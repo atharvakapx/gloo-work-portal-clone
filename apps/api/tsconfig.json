@@ -2,7 +2,15 @@
     "extends": "@gloo-work-portal/typescript-config/base.json",
     "compilerOptions": {
         "outDir": "dist",
-        "rootDir": "src"
+        "rootDir": "src",
+        "target": "ESNext",
+        "module": "NodeNext",
+        "strict": true,
+        "verbatimModuleSyntax": true,
+        "skipLibCheck": true,
+        "types": ["node"],
+        "jsx": "react-jsx",
+        "jsxImportSource": "hono/jsx"
     },
     "include": ["src/**/*"],
     "exclude": ["node_modules", "dist"]

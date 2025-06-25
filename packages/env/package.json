@@ -4,10 +4,11 @@
     "private": true,
     "type": "module",
     "exports": {
-        "./db": "./src/db.ts",
-        "./api": "./src/api.ts"
+        "./db": "./dist/db.js",
+        "./api": "./dist/api.js"
     },
     "scripts": {
+        "build": "tsc",
         "lint": "eslint . --max-warnings 0",
         "check-types": "tsc --noEmit"
     },

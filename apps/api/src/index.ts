@@ -9,6 +9,7 @@ import { trimTrailingSlash } from "hono/trailing-slash";
 
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { API_ENV } from "@gloo-work-portal/env/api";
+import { v1Routes } from "@gloo-work-portal/routes/v1";
 import type { HonoVariables } from "@gloo-work-portal/types/api";
 import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
 
@@ -29,7 +30,7 @@ app.get("/", (c) => {
     return c.redirect("/v1");
 });
 
-// app.route("/v1", v1Routes);
+app.route("/v1", v1Routes);
 
 // Graceful shutdown handling
 process.on("SIGINT", async () => {

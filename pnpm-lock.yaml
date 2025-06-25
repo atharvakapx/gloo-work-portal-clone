@@ -29,6 +29,9 @@ importers:
       '@gloo-work-portal/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@gloo-work-portal/routes':
+        specifier: workspace:*
+        version: link:../../packages/routes
       '@gloo-work-portal/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -219,6 +222,40 @@ importers:
       typescript-eslint:
         specifier: ^8.34.0
         version: 8.34.0(eslint@9.29.0)(typescript@5.8.2)
+
+  packages/routes:
+    dependencies:
+      '@gloo-work-portal/constants':
+        specifier: workspace:*
+        version: link:../constants
+      '@gloo-work-portal/env':
+        specifier: workspace:*
+        version: link:../env
+      '@gloo-work-portal/types':
+        specifier: workspace:*
+        version: link:../types
+      '@gloo-work-portal/utils':
+        specifier: workspace:*
+        version: link:../utils
+      hono:
+        specifier: ^4.8.1
+        version: 4.8.3
+    devDependencies:
+      '@gloo-work-portal/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@gloo-work-portal/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.15.3
+        version: 22.15.3
+      eslint:
+        specifier: ^9.29.0
+        version: 9.29.0
+      typescript:
+        specifier: 5.8.2
+        version: 5.8.2
 
   packages/types:
     dependencies:

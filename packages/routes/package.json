@@ -1,0 +1,28 @@
+{
+    "name": "@gloo-work-portal/routes",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./v1": "./dist/route.js"
+    },
+    "scripts": {
+        "build": "tsc",
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/node": "^22.15.3",
+        "eslint": "^9.29.0",
+        "typescript": "5.8.2"
+    },
+    "dependencies": {
+        "hono": "^4.8.1",
+        "@gloo-work-portal/types": "workspace:*",
+        "@gloo-work-portal/utils": "workspace:*",
+        "@gloo-work-portal/constants": "workspace:*",
+        "@gloo-work-portal/env": "workspace:*"
+    }
+}
