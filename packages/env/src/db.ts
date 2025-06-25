@@ -1,4 +1,8 @@
+import { config } from "@dotenvx/dotenvx";
 import { ArkErrors, type } from "arktype";
+
+// Load .env from root of monorepo
+config();
 
 const DbEnvType = type({
     DATABASE_URL: "string",

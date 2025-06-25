@@ -1,3 +1,3 @@
-import baseConfig from "@gloo-work-portal/eslint-config/base.js";
+import { config as envBaseConfig } from "@gloo-work-portal/eslint-config/base";
 
-export default [...baseConfig];
+export default [...envBaseConfig];

@@ -1,0 +1,32 @@
+{
+    "name": "@gloo-work-portal/db",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts",
+        "./schemas": "./src/schemas/index.ts"
+    },
+    "scripts": {
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit",
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "drizzle-kit migrate",
+        "db:studio": "drizzle-kit studio"
+    },
+    "devDependencies": {
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@gloo-work-portal/env": "workspace:*",
+        "@types/node": "^22.15.3",
+        "@types/pg": "^8.11.10",
+        "drizzle-kit": "^0.30.0",
+        "eslint": "^9.29.0",
+        "typescript": "5.8.2"
+    },
+    "dependencies": {
+        "@gloo-work-portal/env": "workspace:*",
+        "drizzle-orm": "^0.36.4",
+        "pg": "^8.13.1"
+    }
+}

@@ -12,7 +12,8 @@
     },
     "dependencies": {
         "hono": "^4.8.1",
-        "@hono/node-server": "^1.14.4"
+        "@hono/node-server": "^1.14.4",
+        "@gloo-work-portal/env": "workspace:*"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",

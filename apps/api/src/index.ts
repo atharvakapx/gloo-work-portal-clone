@@ -1,3 +1,4 @@
+import { API_ENV } from "@gloo-work-portal/env/api";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -70,11 +71,9 @@ app.onError((err, c) => {
     );
 });
 
-const PORT = Number(process.env.PORT) || 8000;
-
-console.log(`🚀 Server is running on port ${PORT}`);
+console.log(`🚀 Server is running on port ${API_ENV.API_PORT}`);
 
 serve({
     fetch: app.fetch,
-    port: PORT,
+    port: API_ENV.API_PORT,
 });
