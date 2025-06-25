@@ -1,0 +1,25 @@
+{
+    "name": "api",
+    "version": "0.1.0",
+    "type": "module",
+    "private": true,
+    "scripts": {
+        "dev": "tsx watch src/index.ts",
+        "build": "tsc",
+        "start": "node dist/index.js",
+        "lint": "eslint src --max-warnings 0",
+        "check-types": "tsc --noEmit"
+    },
+    "dependencies": {
+        "hono": "^4.8.1",
+        "@hono/node-server": "^1.14.4"
+    },
+    "devDependencies": {
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/node": "^22.15.3",
+        "eslint": "^9.29.0",
+        "tsx": "^4.20.1",
+        "typescript": "5.8.2"
+    }
+}
