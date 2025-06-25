@@ -1,0 +1,27 @@
+{
+    "name": "@gloo-work-portal/utils",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./api": "./src/api.ts",
+        "./general": "./src/general.ts"
+    },
+    "scripts": {
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@gloo-work-portal/types": "workspace:*",
+        "arktype": "^2.0.0",
+        "hono": "^4.8.1",
+        "ulid": "^3.0.1"
+    },
+    "devDependencies": {
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/node": "^22.15.3",
+        "eslint": "^9.29.0",
+        "typescript": "5.8.2"
+    }
+}

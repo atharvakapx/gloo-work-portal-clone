@@ -1,3 +1,5 @@
+import "@dotenvx/dotenvx/config";
+
 import { ArkErrors, type } from "arktype";
 
 const ApiEnvType = type({

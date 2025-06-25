@@ -5,7 +5,8 @@
     "type": "module",
     "exports": {
         ".": "./src/index.ts",
-        "./schemas": "./src/schemas/index.ts"
+        "./schemas": "./src/schemas/index.ts",
+        "./utils": "./src/utils.ts"
     },
     "scripts": {
         "lint": "eslint . --max-warnings 0",
@@ -17,7 +18,6 @@
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
-        "@gloo-work-portal/env": "workspace:*",
         "@types/node": "^22.15.3",
         "@types/pg": "^8.11.10",
         "drizzle-kit": "^0.30.0",
@@ -26,6 +26,9 @@
     },
     "dependencies": {
         "@gloo-work-portal/env": "workspace:*",
+        "@gloo-work-portal/utils": "workspace:*",
+        "@gloo-work-portal/constants": "workspace:*",
+        "@gloo-work-portal/types": "workspace:*",
         "drizzle-orm": "^0.36.4",
         "pg": "^8.13.1"
     }

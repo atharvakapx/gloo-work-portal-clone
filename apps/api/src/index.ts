@@ -1,79 +1,82 @@
-import { API_ENV } from "@gloo-work-portal/env/api";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
-import { cors } from "hono/cors";
-import { logger } from "hono/logger";
+import { logger as loggerMiddleware } from "hono/logger";
+import { poweredBy } from "hono/powered-by";
+import { requestId } from "hono/request-id";
+import { secureHeaders } from "hono/secure-headers";
+import { timing } from "hono/timing";
+import { trimTrailingSlash } from "hono/trailing-slash";
 
-const app = new Hono();
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import type { HonoVariables } from "@gloo-work-portal/types/api";
+import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
 
-// Middleware
-app.use("*", logger());
-app.use("*", cors());
+const app = new Hono<{ Variables: HonoVariables }>();
+app.use(poweredBy({ serverName: "gloo-work-portal" }));
+app.use(trimTrailingSlash());
+app.use(timing());
+app.use(secureHeaders());
+app.use(loggerMiddleware());
+app.use("*", requestId());
 
-// Routes
-app.get("/", (c) => {
-    return c.json({
-        message: "Gloo Work Portal API",
-        version: "0.1.0",
-        timestamp: new Date().toISOString(),
-    });
-});
-
-app.get("/health", (c) => {
-    return c.json({
-        status: "OK",
-        timestamp: new Date().toISOString(),
-    });
-});
-
-// API v1 routes
-const api = new Hono();
-
-api.get("/users", (c) => {
-    return c.json({
-        users: [],
-        total: 0,
-    });
-});
-
-api.get("/users/:id", (c) => {
-    const id = c.req.param("id");
-    return c.json(
-        {
-            id,
-            message: "User not found",
-        },
-        404
-    );
-});
-
-app.route("/api/v1", api);
-
-// 404 handler
-app.notFound((c) => {
-    return c.json(
-        {
-            error: "Not Found",
-            path: c.req.path,
-        },
-        404
-    );
-});
-
-// Error handler
 app.onError((err, c) => {
-    console.error(`${err}`);
-    return c.json(
-        {
-            error: "Internal Server Error",
-        },
-        500
-    );
+    console.error("Internal server error: ", err);
+    return c.json(getErrorApiResponse(err), API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR);
 });
 
-console.log(`🚀 Server is running on port ${API_ENV.API_PORT}`);
-
-serve({
-    fetch: app.fetch,
-    port: API_ENV.API_PORT,
+app.get("/", (c) => {
+    return c.redirect("/v1");
 });
+
+// app.route("/v1", v1Routes);
+
+// Graceful shutdown handling
+process.on("SIGINT", async () => {
+    console.log("\n🛑 Shutting down gracefully...");
+
+    console.log("👋 Goodbye!");
+    process.exit(0);
+});
+
+process.on("SIGTERM", async () => {
+    console.log("\n🛑 Received SIGTERM, shutting down gracefully...");
+
+    process.exit(0);
+});
+
+// Start the servers
+async function startServers() {
+    try {
+        console.log("🚀 Starting Glow Work Portal API Server...");
+
+        // Start HTTP server
+        serve(
+            {
+                fetch: app.fetch,
+                port: API_ENV.API_PORT,
+            },
+            (info) => {
+                console.log(`🌐 HTTP Server running on http://localhost:${info.port}`);
+
+                console.log("\n✅ All services started successfully!");
+            }
+        );
+    } catch (error) {
+        console.error("❌ Failed to start servers:", error);
+        process.exit(1);
+    }
+}
+
+// Handle uncaught exceptions
+process.on("uncaughtException", async (error) => {
+    console.error("💥 Uncaught Exception:", error);
+    process.exit(1);
+});
+
+process.on("unhandledRejection", async (reason, promise) => {
+    console.error("💥 Unhandled Rejection at:", promise, "reason:", reason);
+    process.exit(1);
+});
+
+startServers();

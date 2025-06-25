@@ -20,9 +20,21 @@ importers:
 
   apps/api:
     dependencies:
+      '@dotenvx/dotenvx':
+        specifier: ^1.20.1
+        version: 1.45.1
+      '@gloo-work-portal/constants':
+        specifier: workspace:*
+        version: link:../../packages/constants
       '@gloo-work-portal/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@gloo-work-portal/types':
+        specifier: workspace:*
+        version: link:../../packages/types
+      '@gloo-work-portal/utils':
+        specifier: workspace:*
+        version: link:../../packages/utils
       '@hono/node-server':
         specifier: ^1.14.4
         version: 1.14.4(hono@4.8.3)
@@ -106,9 +118,18 @@ importers:
 
   packages/db:
     dependencies:
+      '@gloo-work-portal/constants':
+        specifier: workspace:*
+        version: link:../constants
       '@gloo-work-portal/env':
         specifier: workspace:*
         version: link:../env
+      '@gloo-work-portal/types':
+        specifier: workspace:*
+        version: link:../types
+      '@gloo-work-portal/utils':
+        specifier: workspace:*
+        version: link:../utils
       drizzle-orm:
         specifier: ^0.36.4
         version: 0.36.4(@types/pg@8.15.4)(@types/react@19.1.0)(pg@8.16.2)(react@19.1.0)
@@ -250,6 +271,37 @@ importers:
       '@types/react-dom':
         specifier: 19.1.1
         version: 19.1.1(@types/react@19.1.0)
+      eslint:
+        specifier: ^9.29.0
+        version: 9.29.0
+      typescript:
+        specifier: 5.8.2
+        version: 5.8.2
+
+  packages/utils:
+    dependencies:
+      '@gloo-work-portal/types':
+        specifier: workspace:*
+        version: link:../types
+      arktype:
+        specifier: ^2.0.0
+        version: 2.1.20
+      hono:
+        specifier: ^4.8.1
+        version: 4.8.3
+      ulid:
+        specifier: ^3.0.1
+        version: 3.0.1
+    devDependencies:
+      '@gloo-work-portal/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@gloo-work-portal/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.15.3
+        version: 22.15.3
       eslint:
         specifier: ^9.29.0
         version: 9.29.0
@@ -1803,6 +1855,7 @@ packages:
 
   glob@7.2.3:
     resolution: {integrity: sha512-nFR0zLpU2YCaRxwoCJvL6UvCH2JFyFVIvwTLsIf21AuHlMskA1hhTdk+LlYJtOlYt9v6dvszD2BGRqBL+iQK9Q==}
+    deprecated: Glob versions prior to v9 are no longer supported
 
   globals@14.0.0:
     resolution: {integrity: sha512-oahGvuMGQlPw/ivIYBjVSrWAfWLBeku5tpPE2fOPLi+WHffIWbuh2tCjhyQhTBPMf5E9jDEH4FOmTYgYwbKwtQ==}
@@ -1918,6 +1971,7 @@ packages:
 
   inflight@1.0.6:
     resolution: {integrity: sha512-k92I/b08q4wvFscXCLvqfsHCrjrF7yiXsQuIVvVE7N82W3+aqpzuUdBbfhWcy/FZR3/4IgflMgKLOsvPDrGCJA==}
+    deprecated: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
 
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
@@ -2131,6 +2185,7 @@ packages:
 
   lodash.get@4.4.2:
     resolution: {integrity: sha512-z+Uw/vLuy6gQe8cfaFWD7p0wVv8fJl3mbzXh33RS+0oW2wvUqiRXiQ69gLWSLpgB5/6sU+r6BlQR0MBILadqTQ==}
+    deprecated: This package is deprecated. Use the optional chaining (?.) operator instead.
 
   lodash.merge@4.6.2:
     resolution: {integrity: sha512-0KpjqXRVvrYyCsX1swR/XTK0va6VQkQM6MNo7PqW77ByjAhoARA8EfrP1N4+KlKj8YS0ZUCtRT/YUuhyYDujIQ==}
@@ -2522,6 +2577,7 @@ packages:
 
   rimraf@3.0.2:
     resolution: {integrity: sha512-JZkJMZkAGFFPP2YqXZXPbMlMBgsxzE8ILs4lMIX/2o0L9UBw9O/Y3o6wFw/i9YLapcUJWwqbi3kdxIPdC62TIA==}
+    deprecated: Rimraf versions prior to v4 are no longer supported
     hasBin: true
 
   run-async@2.4.1:
@@ -2870,6 +2926,10 @@ packages:
   uglify-js@3.19.3:
     resolution: {integrity: sha512-v3Xu+yuwBXisp6QYTcH4UbH+xYJXqnq2m/LtQVWKWzYc1iehYnLixoQDN9FH6/j9/oybfd6W9Ghwkl8+UMKTKQ==}
     engines: {node: '>=0.8.0'}
+    hasBin: true
+
+  ulid@3.0.1:
+    resolution: {integrity: sha512-dPJyqPzx8preQhqq24bBG1YNkvigm87K8kVEHCD+ruZg24t6IFEFv00xMWfxcC4djmFtiTLdFuADn4+DOz6R7Q==}
     hasBin: true
 
   unbox-primitive@1.1.0:
@@ -5655,6 +5715,8 @@ snapshots:
 
   uglify-js@3.19.3:
     optional: true
+
+  ulid@3.0.1: {}
 
   unbox-primitive@1.1.0:
     dependencies:
