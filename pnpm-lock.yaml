@@ -86,6 +86,24 @@ importers:
         specifier: 5.8.2
         version: 5.8.2
 
+  packages/constants:
+    devDependencies:
+      '@gloo-work-portal/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@gloo-work-portal/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.15.3
+        version: 22.15.3
+      eslint:
+        specifier: ^9.29.0
+        version: 9.29.0
+      typescript:
+        specifier: 5.8.2
+        version: 5.8.2
+
   packages/db:
     dependencies:
       '@gloo-work-portal/env':
@@ -180,6 +198,28 @@ importers:
       typescript-eslint:
         specifier: ^8.34.0
         version: 8.34.0(eslint@9.29.0)(typescript@5.8.2)
+
+  packages/types:
+    dependencies:
+      '@gloo-work-portal/constants':
+        specifier: workspace:*
+        version: link:../constants
+    devDependencies:
+      '@gloo-work-portal/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@gloo-work-portal/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^22.15.3
+        version: 22.15.3
+      eslint:
+        specifier: ^9.29.0
+        version: 9.29.0
+      typescript:
+        specifier: 5.8.2
+        version: 5.8.2
 
   packages/typescript-config: {}
 
