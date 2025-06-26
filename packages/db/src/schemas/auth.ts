@@ -1,4 +1,4 @@
-import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core";
 import { generateDbId } from "../utils";
 
 export const users = pgTable("users", {
@@ -23,6 +23,7 @@ export const users = pgTable("users", {
     phone: text("phone"),
     discordUsername: text("discord_username"),
     country: text("country"),
+    costPerHour: smallint("cost_per_hour").notNull(),
 });
 
 export const sessions = pgTable("sessions", {

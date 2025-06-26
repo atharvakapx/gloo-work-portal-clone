@@ -1,5 +1,5 @@
 import type { ExpenseTypeValue } from "@gloo-work-portal/types/db";
-import { boolean, date, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { boolean, date, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { projectTable } from "./project";
@@ -16,6 +16,8 @@ export const expenseTable = pgTable("expenses", {
     includeGst: boolean("include_gst").notNull().default(false),
     projectId: text("project_id").references(() => projectTable.id),
     description: text("description"),
+    isPaid: boolean("is_paid").notNull().default(false),
+    paidOn: timestamp("paid_on", { withTimezone: true }),
 });
 
 export const expenseFileTable = pgTable(

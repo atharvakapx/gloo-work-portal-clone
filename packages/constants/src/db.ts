@@ -12,6 +12,8 @@ export const DB_ID_PREFIXES = {
     CLIENT: "clt",
     PROJECT_SUBMISSION: "psn",
     LEAD: "led",
+    COST: "cst",
+    CAMPAIGN: "cmp",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -87,4 +89,34 @@ export const LEAD_PRIORITY = {
 export const LEAD_TYPE = {
     QUOTATION: "quotation",
     PITCH: "pitch",
+} as const;
+
+export const COST_TYPES = {
+    FIXED: "fixed",
+    TECH: "tech",
+} as const;
+
+export const RENEWAL_TYPES = {
+    ANNUAL: "annual",
+    MONTHLY: "monthly",
+    QUARTERLY: "quarterly",
+    ONE_OFF: "one_off",
+} as const;
+
+export const BILLING_STATUS = {
+    UNBILLED: "unbilled",
+    INVOICED: "invoiced",
+    PAID: "paid",
+} as const;
+
+export const POOF_PROFIT_TYPES = {
+    FIXED: "fixed",
+    PERCENTAGE: "percentage",
+} as const;
+
+export const CAMPAIGN_STATUS = {
+    PENDING: "pending",
+    ACTIVE: "active",
+    ON_HOLD: "on_hold",
+    ENDED: "ended",
 } as const;

@@ -2,13 +2,18 @@ import {
     DB_ID_PREFIXES,
     type APP_ACCESS_TYPES,
     type APPS,
+    type BILLING_STATUS,
+    type CAMPAIGN_STATUS,
+    type COST_TYPES,
     type EXPENSE_TYPES,
     type LEAD_PRIORITY,
     type LEAD_STATUS,
     type LEAD_TYPE,
     type PASSWORD_CATEGORIES,
+    type POOF_PROFIT_TYPES,
     type PROJECT_ACCESS_TYPES,
     type PROJECT_STATUS,
+    type RENEWAL_TYPES,
     type UPLOAD_TYPES,
 } from "@gloo-work-portal/constants/db";
 
@@ -43,3 +48,18 @@ export type LeadPriorityValue = (typeof LEAD_PRIORITY)[LeadPriority];
 
 export type LeadType = keyof typeof LEAD_TYPE;
 export type LeadTypeValue = (typeof LEAD_TYPE)[LeadType];
+
+export type CostType = keyof typeof COST_TYPES;
+export type CostTypeValue = (typeof COST_TYPES)[CostType];
+
+export type RenewalType = keyof typeof RENEWAL_TYPES;
+export type RenewalTypeValue = (typeof RENEWAL_TYPES)[RenewalType];
+
+export type BillingStatus = keyof typeof BILLING_STATUS;
+export type BillingStatusValue = (typeof BILLING_STATUS)[BillingStatus];
+
+export type PoofProfitType = keyof typeof POOF_PROFIT_TYPES;
+export type PoofProfitTypeValue = (typeof POOF_PROFIT_TYPES)[PoofProfitType];
+
+export type CampaignStatus = keyof typeof CAMPAIGN_STATUS;
+export type CampaignStatusValue = (typeof CAMPAIGN_STATUS)[CampaignStatus];
