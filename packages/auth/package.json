@@ -1,0 +1,28 @@
+{
+    "name": "@gloo-work-portal/auth",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./auth": "./dist/auth.js"
+    },
+    "scripts": {
+        "build": "tsc",
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit",
+        "auth:generate": "npx @better-auth/cli generate --output src/auth-schema.ts"
+    },
+    "devDependencies": {
+        "@better-auth/cli": "^1.2.10",
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/node": "^22.15.3",
+        "eslint": "^9.29.0",
+        "typescript": "5.8.2"
+    },
+    "dependencies": {
+        "@gloo-work-portal/db": "workspace:*",
+        "better-auth": "^1.2.10",
+        "drizzle-orm": "^0.36.4"
+    }
+}

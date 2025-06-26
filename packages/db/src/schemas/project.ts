@@ -1,0 +1,75 @@
+import type { ProjectAccessTypeValue, ProjectStatusValue } from "@gloo-work-portal/types/db";
+import { date, numeric, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
+import { users } from "./auth";
+import { clientTable } from "./client";
+import { uploadTable } from "./upload";
+
+export const projectTable = pgTable("projects", {
+    id: getTableIdColumnType("PROJECT"),
+    ...getTableTrackingColumns(),
+    createdBy: text("created_by")
+        .notNull()
+        .references(() => users.id),
+    clientId: text("client_id")
+        .notNull()
+        .references(() => clientTable.id),
+    title: text("title").notNull(),
+    description: text("description"),
+    startDate: date("start_date").notNull(),
+    endDate: date("end_date"),
+    status: text("status").notNull().$type<ProjectStatusValue>().default("active"),
+});
+
+export const projectAccessTable = pgTable(
+    "project_access",
+    {
+        ...getTableTrackingColumns(),
+        projectId: text("project_id")
+            .notNull()
+            .references(() => projectTable.id),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id),
+        accessType: text("access_type").notNull().$type<ProjectAccessTypeValue>(),
+        noOfHours: numeric("no_of_hours", { precision: 5, scale: 2 }).notNull().default("0"),
+    },
+    (table) => [
+        primaryKey({
+            columns: [table.projectId, table.userId],
+            name: "project_access_pk",
+        }),
+    ]
+);
+
+export const projectSubmissionTable = pgTable("project_submissions", {
+    id: getTableIdColumnType("PROJECT_SUBMISSION"),
+    ...getTableTrackingColumns(),
+    projectId: text("project_id")
+        .notNull()
+        .references(() => projectTable.id),
+    submittedBy: text("submitted_by")
+        .notNull()
+        .references(() => users.id),
+    responseBy: text("response_by").references(() => users.id),
+    description: text("description"),
+    responseDeadline: date("response_deadline"),
+});
+
+export const projectSubmissionFilesTable = pgTable(
+    "project_submission_files",
+    {
+        projectSubmissionId: text("project_submission_id")
+            .notNull()
+            .references(() => projectSubmissionTable.id),
+        fileId: text("file_id")
+            .references(() => uploadTable.id)
+            .notNull(),
+    },
+    (table) => [
+        primaryKey({
+            columns: [table.projectSubmissionId, table.fileId],
+            name: "project_submission_files_pk",
+        }),
+    ]
+);

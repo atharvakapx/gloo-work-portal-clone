@@ -1,4 +1,4 @@
-import { timestamp, varchar } from "drizzle-orm/pg-core";
+import { text, timestamp } from "drizzle-orm/pg-core";
 
 import { BASE_DB_ID_LENGTH, DB_ID_PREFIXES } from "@gloo-work-portal/constants/db";
 import type { DbIdPrefix } from "@gloo-work-portal/types/db";
@@ -20,5 +20,7 @@ export function getTableTrackingColumns() {
 }
 
 export function getTableIdColumnType(prefix: DbIdPrefix) {
-    return varchar("id", { length: getDbIdLength(prefix) }).primaryKey();
+    return text("id")
+        .primaryKey()
+        .$defaultFn(() => generateDbId(prefix));
 }
