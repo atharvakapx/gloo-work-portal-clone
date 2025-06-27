@@ -1,4 +1,4 @@
-import { boolean, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, date, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core";
 import { generateDbId } from "../utils";
 
 export const users = pgTable("users", {
@@ -18,12 +18,16 @@ export const users = pgTable("users", {
         .$defaultFn(() => /* @__PURE__ */ new Date())
         .notNull(),
     type: text("type").notNull().default("user"),
+    description: text("description"),
     role: text("role"),
     title: text("title"),
     phone: text("phone"),
     discordUsername: text("discord_username"),
     country: text("country"),
     costPerHour: smallint("cost_per_hour").notNull(),
+    startProbationDate: date("start_probation_date"),
+    endProbationDate: date("end_probation_date"),
+    noOfMonths: smallint("no_of_months"),
 });
 
 export const sessions = pgTable("sessions", {

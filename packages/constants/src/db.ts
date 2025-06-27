@@ -14,6 +14,11 @@ export const DB_ID_PREFIXES = {
     LEAD: "led",
     COST: "cst",
     CAMPAIGN: "cmp",
+    TIME_ENTRY: "tme",
+    RECURRENCE_PATTERN: "rcp",
+    EXPENSE_ITEM: "etm",
+    LEAD_LOG: "llg",
+    CAMPAIGN_LOG: "clg",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -82,13 +87,13 @@ export const LEAD_STATUS = {
 
 export const LEAD_PRIORITY = {
     LOW: "low",
-    MEDIUM: "medium",
     HIGH: "high",
 } as const;
 
 export const LEAD_TYPE = {
     QUOTATION: "quotation",
     PITCH: "pitch",
+    TENDER: "tender",
 } as const;
 
 export const COST_TYPES = {
@@ -99,8 +104,6 @@ export const COST_TYPES = {
 export const RENEWAL_TYPES = {
     ANNUAL: "annual",
     MONTHLY: "monthly",
-    QUARTERLY: "quarterly",
-    ONE_OFF: "one_off",
 } as const;
 
 export const BILLING_STATUS = {
@@ -119,4 +122,25 @@ export const CAMPAIGN_STATUS = {
     ACTIVE: "active",
     ON_HOLD: "on_hold",
     ENDED: "ended",
+} as const;
+
+export const TIME_ENTRY_CATEGORIES = {
+    RETAINERS: "retainers",
+    PROJECTS: "projects",
+    PITCH: "pitch",
+    ADMINISTRATIVE: "administrative",
+} as const;
+
+export const PASSWORD_ACCESS_TYPES = {
+    SHARED_TO_ALL: "shared_to_all",
+    SHARED_TO_USERS: "shared_to_users",
+} as const;
+
+export const CLIENT_TYPES = {
+    RETAINER: "retainer",
+    PROJECT: "project",
+} as const;
+
+export const CAMPAIGN_LOG_TYPES = {
+    STATUS_CHANGE: "status_change",
 } as const;

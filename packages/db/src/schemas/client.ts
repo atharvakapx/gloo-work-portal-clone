@@ -1,3 +1,4 @@
+import type { ClientTypeValue } from "@gloo-work-portal/types/db";
 import { boolean, pgTable, text } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -8,6 +9,7 @@ export const clientTable = pgTable("clients", {
     createdBy: text("created_by")
         .notNull()
         .references(() => users.id),
+    type: text("type").notNull().$type<ClientTypeValue>(),
     name: text("name").notNull(),
     description: text("description"),
     isActive: boolean("is_active").notNull().default(true),

@@ -3,17 +3,21 @@ import {
     type APP_ACCESS_TYPES,
     type APPS,
     type BILLING_STATUS,
+    type CAMPAIGN_LOG_TYPES,
     type CAMPAIGN_STATUS,
+    type CLIENT_TYPES,
     type COST_TYPES,
     type EXPENSE_TYPES,
     type LEAD_PRIORITY,
     type LEAD_STATUS,
     type LEAD_TYPE,
+    type PASSWORD_ACCESS_TYPES,
     type PASSWORD_CATEGORIES,
     type POOF_PROFIT_TYPES,
     type PROJECT_ACCESS_TYPES,
     type PROJECT_STATUS,
     type RENEWAL_TYPES,
+    type TIME_ENTRY_CATEGORIES,
     type UPLOAD_TYPES,
 } from "@gloo-work-portal/constants/db";
 
@@ -63,3 +67,15 @@ export type PoofProfitTypeValue = (typeof POOF_PROFIT_TYPES)[PoofProfitType];
 
 export type CampaignStatus = keyof typeof CAMPAIGN_STATUS;
 export type CampaignStatusValue = (typeof CAMPAIGN_STATUS)[CampaignStatus];
+
+export type TimeEntryCategory = keyof typeof TIME_ENTRY_CATEGORIES;
+export type TimeEntryCategoryValue = (typeof TIME_ENTRY_CATEGORIES)[TimeEntryCategory];
+
+export type PasswordAccessType = keyof typeof PASSWORD_ACCESS_TYPES;
+export type PasswordAccessTypeValue = (typeof PASSWORD_ACCESS_TYPES)[PasswordAccessType];
+
+export type ClientType = keyof typeof CLIENT_TYPES;
+export type ClientTypeValue = (typeof CLIENT_TYPES)[ClientType];
+
+export type CampaignLogType = keyof typeof CAMPAIGN_LOG_TYPES;
+export type CampaignLogTypeValue = (typeof CAMPAIGN_LOG_TYPES)[CampaignLogType];

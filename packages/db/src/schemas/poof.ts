@@ -1,10 +1,12 @@
 import type {
     BillingStatusValue,
+    CampaignLogTypeValue,
     CampaignStatusValue,
     PoofProfitTypeValue,
 } from "@gloo-work-portal/types/db";
 import { date, numeric, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
+import { users } from "./auth";
 import { clientTable } from "./client";
 import { projectTable } from "./project";
 import { uploadTable } from "./upload";
@@ -41,3 +43,17 @@ export const campaignFileTable = pgTable(
     },
     (table) => [primaryKey({ columns: [table.campaignId, table.fileId], name: "campaign_file_pk" })]
 );
+
+export const campaignLogsTable = pgTable("campaign_logs", {
+    id: getTableIdColumnType("CAMPAIGN_LOG"),
+    ...getTableTrackingColumns(),
+    campaignId: text("campaign_id")
+        .notNull()
+        .references(() => campaignTable.id),
+    type: text("type").notNull().$type<CampaignLogTypeValue>(),
+    statusFrom: text("status_from").$type<CampaignStatusValue>(),
+    statusTo: text("status_to").$type<CampaignStatusValue>(),
+    changedBy: text("changed_by")
+        .notNull()
+        .references(() => users.id),
+});

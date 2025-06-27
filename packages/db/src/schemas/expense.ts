@@ -1,9 +1,12 @@
 import type { ExpenseTypeValue } from "@gloo-work-portal/types/db";
-import { boolean, date, pgTable, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { boolean, date, numeric, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { projectTable } from "./project";
 import { uploadTable } from "./upload";
+
+// * staff expense -- staff can't change the payment date (it should be next monday)
+// * project and misc expense -- we have to input payment date (can't be today and past)
 
 export const expenseTable = pgTable("expenses", {
     id: getTableIdColumnType("EXPENSE"),
@@ -12,29 +15,24 @@ export const expenseTable = pgTable("expenses", {
         .notNull()
         .references(() => users.id),
     type: text("type").notNull().$type<ExpenseTypeValue>(),
+    totalAmount: numeric("total_amount", { precision: 10, scale: 2 }).notNull(),
     paymentDate: date("payment_date").notNull(),
-    includeGst: boolean("include_gst").notNull().default(false),
     projectId: text("project_id").references(() => projectTable.id),
     description: text("description"),
     isPaid: boolean("is_paid").notNull().default(false),
     paidOn: timestamp("paid_on", { withTimezone: true }),
 });
 
-export const expenseFileTable = pgTable(
-    "expense_files",
-    {
-        ...getTableTrackingColumns(),
-        expenseId: text("expense_id")
-            .notNull()
-            .references(() => expenseTable.id),
-        fileId: text("file_id")
-            .notNull()
-            .references(() => uploadTable.id),
-    },
-    (table) => [
-        primaryKey({
-            columns: [table.expenseId, table.fileId],
-            name: "expense_file_pk",
-        }),
-    ]
-);
+export const expenseItemsTable = pgTable("expense_items", {
+    id: getTableIdColumnType("EXPENSE_ITEM"),
+    ...getTableTrackingColumns(),
+    expenseId: text("expense_id")
+        .notNull()
+        .references(() => expenseTable.id),
+    fileId: text("file_id")
+        .notNull()
+        .references(() => uploadTable.id),
+    amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
+    description: text("description").notNull(),
+    includeGst: boolean("include_gst").notNull().default(false),
+});

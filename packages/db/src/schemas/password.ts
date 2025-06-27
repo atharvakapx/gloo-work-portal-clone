@@ -1,7 +1,12 @@
-import type { PasswordCategoryValue } from "@gloo-work-portal/types/db";
+import type { PasswordAccessTypeValue } from "@gloo-work-portal/types/db";
 import { pgTable, primaryKey, text, varchar } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
+
+// * shared to all -- means everyone can view the password, only creator and admin can edit, no one can delete except super admin
+// * shared to users - means only the users can view the password, only creator and admin can edit, no one can delete except super admin
+// * email notification - link, createdBy, name of password
+// * update shared_to_all password access on new user addition or deletion
 
 export const passwordTable = pgTable("passwords", {
     id: getTableIdColumnType("PASSWORD"),
@@ -10,7 +15,10 @@ export const passwordTable = pgTable("passwords", {
         .notNull()
         .references(() => users.id),
     name: varchar("name", { length: 50 }).notNull(),
-    category: varchar("category", { length: 20 }).notNull().$type<PasswordCategoryValue>(),
+    accessType: text("access_type")
+        .notNull()
+        .$type<PasswordAccessTypeValue>()
+        .default("shared_to_all"),
     url: text("url").notNull(),
     username: text("username").notNull(),
     password: text("password").notNull(),
