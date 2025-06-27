@@ -1,6 +1,6 @@
 # Gloo Work Portal
 
-A modern full-stack application built with Turborepo, featuring a Next.js frontend and Hono.js API backend.
+A modern full-stack application built with Turborepo, featuring a Next.js frontend, Hono.js API backend, PostgreSQL database with Drizzle ORM, and Better Auth for authentication.
 
 ## What's inside?
 
@@ -10,30 +10,51 @@ This Turborepo includes the following packages/apps:
 
 - `web`: a [Next.js](https://nextjs.org/) app (Frontend)
 - `api`: a [Hono.js](https://hono.dev/) API server (Backend)
+- `@gloo-work-portal/auth`: authentication package using [Better Auth](https://better-auth.com/)
+- `@gloo-work-portal/constants`: shared constants across the application
+- `@gloo-work-portal/db`: database package with [Drizzle ORM](https://orm.drizzle.team/) and PostgreSQL
+- `@gloo-work-portal/env`: environment variable configurations
+- `@gloo-work-portal/routes`: API route definitions and handlers
+- `@gloo-work-portal/types`: shared TypeScript type definitions
 - `@gloo-work-portal/ui`: a React component library shared across applications
+- `@gloo-work-portal/utils`: utility functions and helpers
 - `@gloo-work-portal/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
 - `@gloo-work-portal/typescript-config`: `tsconfig.json`s used throughout the monorepo
 
 Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
 
+### Database Schema
+
+The application includes comprehensive database schemas for:
+
+- **Authentication**: User accounts, sessions, and password management
+- **Client Management**: Client information and access controls
+- **Project Management**: Project tracking and organization
+- **Time Tracking**: Time entries and project time management
+- **Expense Management**: Cost tracking and expense reporting
+- **Lead Management**: Lead generation and tracking
+- **File Management**: Upload and file storage
+- **Proof Management**: Project proof and validation
+
 ### API Endpoints
 
 The Hono.js API (`apps/api`) provides the following endpoints:
 
-- `GET /` - API information and version
-- `GET /health` - Health check endpoint
-- `GET /api/v1/users` - List users
-- `GET /api/v1/users/:id` - Get user by ID
+- `GET /` - Redirects to API v1
+- `GET /v1` - API information and status
+- `GET /v1/health` - Health check endpoint
 
 ### Tech Stack
 
-- **Frontend**: [Next.js](https://nextjs.org/) with [React](https://reactjs.org/)
-- **Backend**: [Hono.js](https://hono.dev/) API server
+- **Frontend**: [Next.js 15](https://nextjs.org/) with [React 19](https://reactjs.org/)
+- **Backend**: [Hono.js](https://hono.dev/) API server with Node.js runtime
+- **Database**: [PostgreSQL](https://postgresql.org/) with [Drizzle ORM](https://orm.drizzle.team/)
+- **Authentication**: [Better Auth](https://better-auth.com/) for secure authentication
 - **Language**: [TypeScript](https://www.typescriptlang.org/) for static type checking
 - **Linting**: [ESLint](https://eslint.org/) for code linting
 - **Formatting**: [Prettier](https://prettier.io) for code formatting
 - **Package Manager**: [pnpm](https://pnpm.io/)
-- **Monorepo**: [Turborepo](https://turborepo.com/)
+- **Monorepo**: [Turborepo](https://turborepo.com/) with hot reloading and caching
 
 ### Getting Started
 
@@ -81,7 +102,31 @@ You can develop a specific package by using a [filter](https://turborepo.com/doc
 pnpm dev --filter=web
 
 # Develop just the API (Hono.js)
-pnpm dev --filter=api
+pnpm dev:api
+```
+
+### Database Management
+
+The project uses Drizzle ORM for database management. Available database commands:
+
+```bash
+# Generate database migrations
+pnpm --filter=db db:generate
+
+# Run database migrations
+pnpm --filter=db db:migrate
+
+# Open Drizzle Studio for database management
+pnpm --filter=db db:studio
+```
+
+### Authentication
+
+Generate auth schema:
+
+```bash
+# Generate authentication schema
+pnpm --filter=auth auth:generate
 ```
 
 ### Production
@@ -106,7 +151,15 @@ pnpm --filter=api start
 Create a `.env` file in `apps/api/` with:
 
 ```bash
+# Server Configuration
 PORT=8000
+
+# Database Configuration
+DATABASE_URL="postgresql://username:password@localhost:5432/gloo_work_portal"
+
+# Authentication Configuration
+BETTER_AUTH_SECRET="your-secret-key-here"
+BETTER_AUTH_URL="http://localhost:8000"
 ```
 
 ### Project Structure
@@ -114,14 +167,21 @@ PORT=8000
 ```
 gloo-work-portal/
 ├── apps/
-│   ├── web/          # Next.js frontend
-│   └── api/          # Hono.js backend API
+│   ├── web/              # Next.js frontend
+│   └── api/              # Hono.js backend API
 ├── packages/
-│   ├── ui/           # Shared React components
+│   ├── auth/             # Better Auth authentication
+│   ├── constants/        # Shared constants
+│   ├── db/               # Drizzle ORM database
+│   ├── env/              # Environment configurations
+│   ├── routes/           # API route definitions
+│   ├── types/            # TypeScript type definitions
+│   ├── ui/               # Shared React components
+│   ├── utils/            # Utility functions
 │   ├── eslint-config/    # Shared ESLint config
 │   └── typescript-config/ # Shared TypeScript config
-├── package.json      # Root package.json
-├── turbo.json        # Turborepo configuration
+├── package.json          # Root package.json
+├── turbo.json            # Turborepo configuration
 └── README.md
 ```
 
@@ -129,21 +189,22 @@ gloo-work-portal/
 
 ```bash
 # Development
-pnpm dev              # Start all apps in development mode
-pnpm dev --filter=web # Start only web app
-pnpm dev --filter=api # Start only API
+pnpm dev              # Start all apps in development mode with hot reloading
+pnpm dev:api          # Start only API with hot reloading
 
 # Building
 pnpm build            # Build all apps and packages
-pnpm build --filter=web # Build only web app
-pnpm build --filter=api # Build only API
+pnpm build:api        # Build only API
 
-# Linting
+# Linting and Type Checking
 pnpm lint             # Lint all packages
-pnpm lint --filter=web # Lint only web app
-
-# Type checking
 pnpm check-types      # Type check all packages
+pnpm format           # Format all code with Prettier
+
+# Database
+pnpm --filter=db db:generate  # Generate database migrations
+pnpm --filter=db db:migrate   # Run database migrations
+pnpm --filter=db db:studio    # Open Drizzle Studio
 ```
 
 ### Remote Caching
