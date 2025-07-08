@@ -1,4 +1,7 @@
-import type { CostTypeValue, RenewalTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    CostTypeValue,
+    RenewalTypeValue,
+} from "@gloo-work-portal/types/db";
 import { boolean, date, numeric, pgTable, text } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";

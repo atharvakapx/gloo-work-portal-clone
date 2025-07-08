@@ -30,7 +30,8 @@ export type UploadType = keyof typeof UPLOAD_TYPES;
 export type UploadTypeValue = (typeof UPLOAD_TYPES)[UploadType];
 
 export type PasswordCategory = keyof typeof PASSWORD_CATEGORIES;
-export type PasswordCategoryValue = (typeof PASSWORD_CATEGORIES)[PasswordCategory];
+export type PasswordCategoryValue =
+    (typeof PASSWORD_CATEGORIES)[PasswordCategory];
 
 export type App = keyof typeof APPS;
 export type AppValue = (typeof APPS)[App];
@@ -39,7 +40,8 @@ export type AppAccessType = keyof typeof APP_ACCESS_TYPES;
 export type AppAccessTypeValue = (typeof APP_ACCESS_TYPES)[AppAccessType];
 
 export type ProjectAccessType = keyof typeof PROJECT_ACCESS_TYPES;
-export type ProjectAccessTypeValue = (typeof PROJECT_ACCESS_TYPES)[ProjectAccessType];
+export type ProjectAccessTypeValue =
+    (typeof PROJECT_ACCESS_TYPES)[ProjectAccessType];
 
 export type ProjectStatus = keyof typeof PROJECT_STATUS;
 export type ProjectStatusValue = (typeof PROJECT_STATUS)[ProjectStatus];
@@ -69,10 +71,12 @@ export type CampaignStatus = keyof typeof CAMPAIGN_STATUS;
 export type CampaignStatusValue = (typeof CAMPAIGN_STATUS)[CampaignStatus];
 
 export type TimeEntryCategory = keyof typeof TIME_ENTRY_CATEGORIES;
-export type TimeEntryCategoryValue = (typeof TIME_ENTRY_CATEGORIES)[TimeEntryCategory];
+export type TimeEntryCategoryValue =
+    (typeof TIME_ENTRY_CATEGORIES)[TimeEntryCategory];
 
 export type PasswordAccessType = keyof typeof PASSWORD_ACCESS_TYPES;
-export type PasswordAccessTypeValue = (typeof PASSWORD_ACCESS_TYPES)[PasswordAccessType];
+export type PasswordAccessTypeValue =
+    (typeof PASSWORD_ACCESS_TYPES)[PasswordAccessType];
 
 export type ClientType = keyof typeof CLIENT_TYPES;
 export type ClientTypeValue = (typeof CLIENT_TYPES)[ClientType];

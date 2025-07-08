@@ -23,7 +23,10 @@ app.use("*", requestId());
 
 app.onError((err, c) => {
     console.error("Internal server error: ", err);
-    return c.json(getErrorApiResponse(err), API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR);
+    return c.json(
+        getErrorApiResponse(err),
+        API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+    );
 });
 
 app.get("/", (c) => {
@@ -58,7 +61,9 @@ async function startServers() {
                 port: API_ENV.API_PORT,
             },
             (info) => {
-                console.log(`🌐 HTTP Server running on http://localhost:${info.port}`);
+                console.log(
+                    `🌐 HTTP Server running on http://localhost:${info.port}`
+                );
 
                 console.log("\n✅ All services started successfully!");
             }

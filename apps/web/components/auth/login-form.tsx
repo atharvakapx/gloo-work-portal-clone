@@ -5,7 +5,10 @@ import logoImg from "@gloo-work-portal/ui/icons/logo.svg";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import Image from "next/image";
 
-export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
+export function LoginForm({
+    className,
+    ...props
+}: React.ComponentProps<"div">) {
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
             <form>
@@ -16,7 +19,9 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
                         </div>
                         <span className="sr-only">Gloo Work Portal</span>
 
-                        <h1 className="text-xl font-bold">Welcome to Gloo Work Portal</h1>
+                        <h1 className="text-xl font-bold">
+                            Welcome to Gloo Work Portal
+                        </h1>
                     </div>
                     <div className="flex flex-col gap-6">
                         <div className="grid gap-3">

@@ -1,6 +1,9 @@
 import { text, timestamp } from "drizzle-orm/pg-core";
 
-import { BASE_DB_ID_LENGTH, DB_ID_PREFIXES } from "@gloo-work-portal/constants/db";
+import {
+    BASE_DB_ID_LENGTH,
+    DB_ID_PREFIXES,
+} from "@gloo-work-portal/constants/db";
 import type { DbIdPrefix } from "@gloo-work-portal/types/db";
 import { generateUniqueId } from "@gloo-work-portal/utils/general";
 

@@ -1,4 +1,11 @@
-import { boolean, date, pgTable, smallint, text, timestamp } from "drizzle-orm/pg-core";
+import {
+    boolean,
+    date,
+    pgTable,
+    smallint,
+    text,
+    timestamp,
+} from "drizzle-orm/pg-core";
 import { generateDbId } from "../utils";
 
 export const users = pgTable("users", {
@@ -72,6 +79,10 @@ export const verifications = pgTable("verifications", {
     identifier: text("identifier").notNull(),
     value: text("value").notNull(),
     expiresAt: timestamp("expires_at").notNull(),
-    createdAt: timestamp("created_at").$defaultFn(() => /* @__PURE__ */ new Date()),
-    updatedAt: timestamp("updated_at").$defaultFn(() => /* @__PURE__ */ new Date()),
+    createdAt: timestamp("created_at").$defaultFn(
+        () => /* @__PURE__ */ new Date()
+    ),
+    updatedAt: timestamp("updated_at").$defaultFn(
+        () => /* @__PURE__ */ new Date()
+    ),
 });

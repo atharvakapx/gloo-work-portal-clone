@@ -22,12 +22,28 @@ export const campaignTable = pgTable("campaigns", {
         .references(() => projectTable.id),
     startDate: date("start_date").notNull(),
     endDate: date("end_date").notNull(),
-    billedAmount: numeric("billed_amount", { precision: 10, scale: 2 }).notNull(),
-    billingStatus: text("billing_status").notNull().$type<BillingStatusValue>().default("unbilled"),
-    poofProfitType: text("poof_profit_type").notNull().$type<PoofProfitTypeValue>(),
-    poofProfitAmount: numeric("poof_profit_amount", { precision: 10, scale: 2 }).notNull(),
-    status: text("status").notNull().$type<CampaignStatusValue>().default("pending"),
-    spentAmount: numeric("spent_amount", { precision: 10, scale: 2 }).notNull().default("0"),
+    billedAmount: numeric("billed_amount", {
+        precision: 10,
+        scale: 2,
+    }).notNull(),
+    billingStatus: text("billing_status")
+        .notNull()
+        .$type<BillingStatusValue>()
+        .default("unbilled"),
+    poofProfitType: text("poof_profit_type")
+        .notNull()
+        .$type<PoofProfitTypeValue>(),
+    poofProfitAmount: numeric("poof_profit_amount", {
+        precision: 10,
+        scale: 2,
+    }).notNull(),
+    status: text("status")
+        .notNull()
+        .$type<CampaignStatusValue>()
+        .default("pending"),
+    spentAmount: numeric("spent_amount", { precision: 10, scale: 2 })
+        .notNull()
+        .default("0"),
 });
 
 export const campaignFileTable = pgTable(
@@ -41,7 +57,12 @@ export const campaignFileTable = pgTable(
             .notNull()
             .references(() => uploadTable.id),
     },
-    (table) => [primaryKey({ columns: [table.campaignId, table.fileId], name: "campaign_file_pk" })]
+    (table) => [
+        primaryKey({
+            columns: [table.campaignId, table.fileId],
+            name: "campaign_file_pk",
+        }),
+    ]
 );
 
 export const campaignLogsTable = pgTable("campaign_logs", {

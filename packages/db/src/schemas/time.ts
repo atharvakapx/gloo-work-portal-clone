@@ -31,13 +31,19 @@ export const recurrenceFrequencyEnum = pgEnum("recurrence_frequency", [
     "yearly",
 ]);
 
-export const timeEntryStatusEnum = pgEnum("time_entry_status", ["draft", "confirmed", "cancelled"]);
+export const timeEntryStatusEnum = pgEnum("time_entry_status", [
+    "draft",
+    "confirmed",
+    "cancelled",
+]);
 
 export const recurrencePatternTable = pgTable("recurrence_patterns", {
     id: getTableIdColumnType("RECURRENCE_PATTERN"),
     ...getTableTrackingColumns(),
     frequency: recurrenceFrequencyEnum("frequency").notNull(),
-    interval: numeric("interval", { precision: 3, scale: 0 }).notNull().default("1"),
+    interval: numeric("interval", { precision: 3, scale: 0 })
+        .notNull()
+        .default("1"),
     daysOfWeek: jsonb("days_of_week").$type<number[]>(), // 0-6 for Sunday-Saturday
     endDate: date("end_date"),
     maxOccurrences: numeric("max_occurrences", { precision: 10, scale: 0 }),
@@ -74,7 +80,10 @@ export const timeEntryTable = pgTable(
         allDay: boolean("all_day").notNull().default(false),
 
         // Duration (computed field - consider making this generated)
-        durationInHours: numeric("duration_in_hours", { precision: 5, scale: 2 }).notNull(),
+        durationInHours: numeric("duration_in_hours", {
+            precision: 5,
+            scale: 2,
+        }).notNull(),
 
         // Classification
         category: text("category").notNull().$type<TimeEntryCategoryValue>(),
@@ -94,7 +103,9 @@ export const timeEntryTable = pgTable(
             () => recurrencePatternTable.id
         ),
         originalDate: date("original_date"), // For tracking exceptions in recurring series
-        isRecurrenceException: boolean("is_recurrence_exception").notNull().default(false),
+        isRecurrenceException: boolean("is_recurrence_exception")
+            .notNull()
+            .default(false),
 
         // Additional data
         notes: jsonb("notes").$type<string[]>().notNull().default([]),

@@ -1,5 +1,12 @@
 import type { ExpenseTypeValue } from "@gloo-work-portal/types/db";
-import { boolean, date, numeric, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import {
+    boolean,
+    date,
+    numeric,
+    pgTable,
+    text,
+    timestamp,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { projectTable } from "./project";

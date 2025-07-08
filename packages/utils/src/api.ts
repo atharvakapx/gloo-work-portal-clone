@@ -1,10 +1,16 @@
-import type { ApiResponseError, ApiResponseSuccess } from "@gloo-work-portal/types/api";
+import type {
+    ApiResponseError,
+    ApiResponseSuccess,
+} from "@gloo-work-portal/types/api";
 import type { Type } from "arktype";
 import { ArkErrors } from "arktype";
 import type { HonoRequest } from "hono";
 import { getErrorMessage, tryCatch } from "./general.js";
 
-export function getSuccessApiResponse<T>(result: T, message: string): ApiResponseSuccess<T> {
+export function getSuccessApiResponse<T>(
+    result: T,
+    message: string
+): ApiResponseSuccess<T> {
     return { success: true, message, result } satisfies ApiResponseSuccess<T>;
 }
 
@@ -25,7 +31,10 @@ export function getErrorApiResponse(
     return { success: false, message, result } satisfies ApiResponseError;
 }
 
-export async function validateReqBody<T>(req: HonoRequest, validatorType: Type<T, object>) {
+export async function validateReqBody<T>(
+    req: HonoRequest,
+    validatorType: Type<T, object>
+) {
     const [body] = await tryCatch(req.json());
 
     const validationResult = validatorType(body);

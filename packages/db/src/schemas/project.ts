@@ -1,4 +1,7 @@
-import type { ProjectAccessTypeValue, ProjectStatusValue } from "@gloo-work-portal/types/db";
+import type {
+    ProjectAccessTypeValue,
+    ProjectStatusValue,
+} from "@gloo-work-portal/types/db";
 import { date, numeric, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -18,7 +21,10 @@ export const projectTable = pgTable("projects", {
     description: text("description"),
     startDate: date("start_date").notNull(),
     endDate: date("end_date"),
-    status: text("status").notNull().$type<ProjectStatusValue>().default("active"),
+    status: text("status")
+        .notNull()
+        .$type<ProjectStatusValue>()
+        .default("active"),
 });
 
 export const projectAccessTable = pgTable(
@@ -31,8 +37,12 @@ export const projectAccessTable = pgTable(
         userId: text("user_id")
             .notNull()
             .references(() => users.id),
-        accessType: text("access_type").notNull().$type<ProjectAccessTypeValue>(),
-        noOfHours: numeric("no_of_hours", { precision: 5, scale: 2 }).notNull().default("0"),
+        accessType: text("access_type")
+            .notNull()
+            .$type<ProjectAccessTypeValue>(),
+        noOfHours: numeric("no_of_hours", { precision: 5, scale: 2 })
+            .notNull()
+            .default("0"),
     },
     (table) => [
         primaryKey({

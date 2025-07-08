@@ -47,3 +47,15 @@ prisma/migrations
 
 # pnpm
 pnpm-lock.yaml
+
+# Ignore artifacts:
+build
+dist
+.next
+.turbo
+node_modules
+
+# Ignore files:
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
