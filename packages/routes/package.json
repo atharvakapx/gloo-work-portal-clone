@@ -4,18 +4,13 @@
     "private": true,
     "type": "module",
     "exports": {
-        "./v1": {
-            "development": "./src/v1/route.ts",
-            "import": "./dist/v1/route.js",
-            "types": "./dist/v1/route.d.ts"
-        }
+        "./v1": "./src/v1/route.ts"
     },
     "files": [
         "dist"
     ],
     "scripts": {
         "clean": "rm -rf dist",
-        "build": "pnpm clean && tsc",
         "lint": "eslint . --max-warnings 0",
         "check-types": "tsc --noEmit"
     },

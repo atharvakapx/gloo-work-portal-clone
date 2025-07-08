@@ -4,33 +4,20 @@
     "private": true,
     "type": "module",
     "exports": {
-        ".": {
-            "development": "./src/index.ts",
-            "import": "./dist/index.js",
-            "types": "./dist/index.d.ts"
-        },
-        "./schemas": {
-            "development": "./src/schemas/index.ts",
-            "import": "./dist/schemas/index.js",
-            "types": "./dist/schemas/index.d.ts"
-        },
-        "./utils": {
-            "development": "./src/utils.ts",
-            "import": "./dist/utils.js",
-            "types": "./dist/utils.d.ts"
-        }
+        ".": "./src/index.ts",
+        "./schemas": "./src/schemas/index.ts",
+        "./utils": "./src/utils.ts"
     },
     "files": [
         "dist"
     ],
     "scripts": {
         "clean": "rm -rf dist",
-        "build": "pnpm clean && tsc",
         "lint": "eslint . --max-warnings 0",
         "check-types": "tsc --noEmit",
-        "db:generate": "node --import tsx ./node_modules/.bin/drizzle-kit generate",
-        "db:migrate": "node --import tsx ./node_modules/.bin/drizzle-kit migrate",
-        "db:studio": "node --import tsx ./node_modules/.bin/drizzle-kit studio"
+        "db:generate": "drizzle-kit generate",
+        "db:migrate": "drizzle-kit migrate",
+        "db:studio": "drizzle-kit studio"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",

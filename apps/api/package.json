@@ -4,8 +4,8 @@
     "type": "module",
     "private": true,
     "scripts": {
-        "dev": "tsx watch --conditions development src/index.ts",
-        "build": "tsc",
+        "dev": "tsx watch src/index.ts",
+        "build": "node build.mjs",
         "start": "node dist/index.js",
         "lint": "eslint src --max-warnings 0",
         "check-types": "tsc --noEmit"
@@ -13,17 +13,22 @@
     "dependencies": {
         "@dotenvx/dotenvx": "^1.20.1",
         "@gloo-work-portal/constants": "workspace:*",
+        "@gloo-work-portal/db": "workspace:*",
         "@gloo-work-portal/env": "workspace:*",
+        "@gloo-work-portal/routes": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
-        "@gloo-work-portal/routes": "workspace:*",
         "@hono/node-server": "^1.14.4",
-        "hono": "^4.8.1"
+        "drizzle-orm": "^0.36.4",
+        "hono": "^4.8.1",
+        "pg": "^8.13.1"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
         "@types/node": "^22.15.3",
+        "esbuild": "^0.25.6",
+        "esbuild-node-externals": "^1.18.0",
         "eslint": "^9.29.0",
         "tsx": "^4.20.1",
         "typescript": "5.8.2"

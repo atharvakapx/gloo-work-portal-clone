@@ -4,18 +4,13 @@
     "private": true,
     "type": "module",
     "exports": {
-        ".": {
-            "development": "./src/auth.ts",
-            "import": "./dist/auth.js",
-            "types": "./dist/auth.d.ts"
-        }
+        ".": "./src/auth.ts"
     },
     "files": [
         "dist"
     ],
     "scripts": {
         "clean": "rm -rf dist",
-        "build": "pnpm clean && tsc",
         "lint": "eslint . --max-warnings 0",
         "check-types": "tsc --noEmit",
         "auth:generate": "npx @better-auth/cli generate --output src/auth-schema.ts"
