@@ -8,7 +8,7 @@ This Turborepo includes the following packages/apps:
 
 ### Apps and Packages
 
-- `web`: a [Next.js](https://nextjs.org/) app (Frontend)
+- `web`: a [Next.js](https://nextjs.org/) app with [shadcn/ui](https://ui.shadcn.com/) (Frontend)
 - `api`: a [Hono.js](https://hono.dev/) API server (Backend)
 - `@gloo-work-portal/auth`: authentication package using [Better Auth](https://better-auth.com/)
 - `@gloo-work-portal/constants`: shared constants across the application
@@ -46,7 +46,7 @@ The Hono.js API (`apps/api`) provides the following endpoints:
 
 ### Tech Stack
 
-- **Frontend**: [Next.js 15](https://nextjs.org/) with [React 19](https://reactjs.org/)
+- **Frontend**: [Next.js 15](https://nextjs.org/) with [React 19](https://reactjs.org/) and [shadcn/ui](https://ui.shadcn.com/)
 - **Backend**: [Hono.js](https://hono.dev/) API server with Node.js runtime
 - **Database**: [PostgreSQL](https://postgresql.org/) with [Drizzle ORM](https://orm.drizzle.team/)
 - **Authentication**: [Better Auth](https://better-auth.com/) for secure authentication
@@ -199,7 +199,11 @@ pnpm build:api        # Build only API
 # Linting and Type Checking
 pnpm lint             # Lint all packages
 pnpm check-types      # Type check all packages
-pnpm format           # Format all code with Prettier
+pnpm format           # Format all files
+pnpm format:check     # Check for formatting errors
+
+# UI Components
+pnpm shadcn:add [component] # Add a new shadcn/ui component to the web app
 
 # Database
 pnpm --filter=db db:generate  # Generate database migrations
@@ -228,3 +232,21 @@ Learn more about the power of Turborepo:
 - [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
 - [Configuration Options](https://turborepo.com/docs/reference/configuration)
 - [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
+
+### Code Quality and CI/CD
+
+This project is configured with a suite of tools to ensure high code quality and a streamlined development workflow.
+
+#### Pre-commit Hooks
+
+[Husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/okonet/lint-staged) are set up to run automated checks before each commit. When you commit, `lint-staged` will automatically format your staged files with [Prettier](https://prettier.io), ensuring consistent code style across the entire codebase.
+
+#### Continuous Integration
+
+A [GitHub Actions](https://github.com/features/actions) workflow is configured in `.github/workflows/ci.yml`. This workflow triggers on every push and pull request to the `main` branch and runs the following checks:
+
+- **Formatting**: Verifies that the code adheres to the Prettier rules.
+- **Linting**: Catches common code style and error-prone patterns using ESLint.
+- **Type Checking**: Ensures type safety with TypeScript.
+
+This helps maintain code quality and prevent regressions from being merged into the main branch.
