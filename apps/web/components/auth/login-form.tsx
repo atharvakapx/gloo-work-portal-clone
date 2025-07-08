@@ -11,12 +11,11 @@ export function LoginForm({ className, ...props }: React.ComponentProps<"div">) 
             <form>
                 <div className="flex flex-col gap-6">
                     <div className="flex flex-col items-center gap-2">
-                        <a href="#" className="flex flex-col items-center gap-2 font-medium">
-                            <div className="flex size-20 items-center justify-center rounded-md">
-                                <Image src={logoImg} alt="Gloo Work Portal" />
-                            </div>
-                            <span className="sr-only">Gloo Work Portal</span>
-                        </a>
+                        <div className="flex w-20 items-center justify-center rounded-md">
+                            <Image src={logoImg} alt="Gloo Work Portal" />
+                        </div>
+                        <span className="sr-only">Gloo Work Portal</span>
+
                         <h1 className="text-xl font-bold">Welcome to Gloo Work Portal</h1>
                     </div>
                     <div className="flex flex-col gap-6">

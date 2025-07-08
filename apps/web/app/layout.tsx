@@ -1,5 +1,6 @@
 import { Geist, Geist_Mono } from "next/font/google";
 
+import { Header } from "@/components/common/header";
 import { Providers } from "@/components/providers";
 import "@gloo-work-portal/ui/globals.css";
 import type { Metadata } from "next";
@@ -27,7 +28,10 @@ export default function RootLayout({
     return (
         <html lang="en" suppressHydrationWarning>
             <body className={`${fontSans.variable} ${fontMono.variable} font-sans antialiased`}>
-                <Providers>{children}</Providers>
+                <Providers>
+                    <Header />
+                    {children}
+                </Providers>
             </body>
         </html>
     );
