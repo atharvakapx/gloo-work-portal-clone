@@ -1,0 +1,20 @@
+{
+    "$schema": "https://ui.shadcn.com/schema.json",
+    "style": "new-york",
+    "rsc": true,
+    "tsx": true,
+    "tailwind": {
+        "config": "",
+        "css": "src/styles/globals.css",
+        "baseColor": "neutral",
+        "cssVariables": true
+    },
+    "iconLibrary": "lucide",
+    "aliases": {
+        "components": "@gloo-work-portal/ui/components",
+        "utils": "@gloo-work-portal/ui/lib/utils",
+        "hooks": "@gloo-work-portal/ui/hooks",
+        "lib": "@gloo-work-portal/ui/lib",
+        "ui": "@gloo-work-portal/ui/components"
+    }
+}

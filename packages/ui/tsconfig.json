@@ -1,8 +1,11 @@
 {
     "extends": "@gloo-work-portal/typescript-config/react-library.json",
     "compilerOptions": {
-        "outDir": "dist"
+        "baseUrl": ".",
+        "paths": {
+            "@gloo-work-portal/ui/*": ["./src/*"]
+        }
     },
-    "include": ["src"],
+    "include": ["."],
     "exclude": ["node_modules", "dist"]
 }

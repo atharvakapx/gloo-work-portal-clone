@@ -4,11 +4,23 @@
     "private": true,
     "type": "module",
     "exports": {
-        "./api": "./dist/api.js",
-        "./db": "./dist/db.js"
+        "./api": {
+            "development": "./src/api.ts",
+            "import": "./dist/api.js",
+            "types": "./dist/api.d.ts"
+        },
+        "./db": {
+            "development": "./src/db.ts",
+            "import": "./dist/db.js",
+            "types": "./dist/db.d.ts"
+        }
     },
+    "files": [
+        "dist"
+    ],
     "scripts": {
-        "build": "tsc",
+        "clean": "rm -rf dist",
+        "build": "pnpm clean && tsc",
         "lint": "eslint . --max-warnings 0",
         "check-types": "tsc --noEmit"
     },
