@@ -5,7 +5,7 @@ import type {
 import type { Type } from "arktype";
 import { ArkErrors } from "arktype";
 import type { HonoRequest } from "hono";
-import { getErrorMessage, tryCatch } from "./general.js";
+import { getErrorMessage, tryCatch } from "./general";
 
 export function getSuccessApiResponse<T>(
     result: T,

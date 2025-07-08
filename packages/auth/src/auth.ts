@@ -16,7 +16,7 @@ export const auth = betterAuth({
     }),
     plugins: [
         magicLink({
-            sendMagicLink: async ({ email, token, url }, request) => {
+            sendMagicLink: async ({ email, token, url }) => {
                 console.log(email, token, url);
             },
             disableSignUp: true,

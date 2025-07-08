@@ -3,9 +3,7 @@
     "compilerOptions": {
         "strictNullChecks": true,
         "outDir": "dist",
-        "rootDir": "src",
-        "module": "ESNext",
-        "moduleResolution": "bundler"
+        "rootDir": "src"
     },
     "include": ["src"],
     "exclude": ["node_modules", "dist"]
