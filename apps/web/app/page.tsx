@@ -1,14 +1,10 @@
-import { Button } from "@gloo-work-portal/ui/components/button";
-import Link from "next/link";
+import { LoginForm } from "@/components/auth/login-form";
 
-export default function Page() {
+export default function HomePage() {
     return (
-        <div className="flex min-h-svh items-center justify-center">
-            <div className="flex flex-col items-center justify-center gap-4">
-                <h1 className="text-2xl font-bold">Hello World</h1>
-                <Link href="/auth">
-                    <Button size="sm">Sign In</Button>
-                </Link>
+        <div className="bg-background flex min-h-[80dvh] flex-col items-center justify-center gap-6 p-6 md:p-10">
+            <div className="w-full max-w-sm">
+                <LoginForm />
             </div>
         </div>
     );

@@ -6,6 +6,7 @@ const ApiEnvType = type({
     API_ENV: "'development' | 'production' | 'preview'",
     TZ: "string = 'Etc/UTC'",
     API_PORT: "string = '8000'",
+    BETTER_AUTH_SECRET: "string",
 });
 
 const envWithDefaults = {

@@ -1,0 +1,39 @@
+name: "gloo-work-portal"
+
+services:
+    postgres:
+        image: postgres:16
+        container_name: gloo-work-portal-postgres
+        restart: always
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: gloo_work_portal
+        ports:
+            - "5432:5432"
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+        networks:
+            - app-net
+
+    redis:
+        image: redis:7.2-alpine
+        container_name: gloo-work-portal-redis
+        restart: always
+        command: redis-server --requirepass redispassword
+        ports:
+            - "6379:6379"
+        volumes:
+            - redis-data:/data
+        networks:
+            - app-net
+
+networks:
+    app-net:
+        name: gloo-work-portal-net
+
+volumes:
+    postgres-data:
+        name: gloo-work-portal-postgres-data
+    redis-data:
+        name: gloo-work-portal-redis-data

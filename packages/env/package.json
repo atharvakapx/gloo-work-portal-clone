@@ -13,7 +13,8 @@
             "development": "./src/db.ts",
             "import": "./dist/db.js",
             "types": "./dist/db.d.ts"
-        }
+        },
+        "./web": "./src/web.ts"
     },
     "files": [
         "dist"

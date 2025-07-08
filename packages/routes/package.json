@@ -31,6 +31,7 @@
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
         "@gloo-work-portal/constants": "workspace:*",
-        "@gloo-work-portal/env": "workspace:*"
+        "@gloo-work-portal/env": "workspace:*",
+        "@gloo-work-portal/auth": "workspace:*"
     }
 }

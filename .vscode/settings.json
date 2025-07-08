@@ -4,7 +4,7 @@
             "mode": "auto"
         }
     ],
-    "cSpell.words": ["gloo", "UNBILLED"],
+    "cSpell.words": ["arktype", "gloo", "UNBILLED"],
     "typescript.tsdk": "node_modules/typescript/lib",
     "editor.formatOnSave": true,
     "editor.defaultFormatter": "esbenp.prettier-vscode",

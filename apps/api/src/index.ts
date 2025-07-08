@@ -12,6 +12,7 @@ import { API_ENV } from "@gloo-work-portal/env/api";
 import { v1Routes } from "@gloo-work-portal/routes/v1";
 import type { HonoVariables } from "@gloo-work-portal/types/api";
 import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
+import { cors } from "hono/cors";
 
 const app = new Hono<{ Variables: HonoVariables }>();
 app.use(poweredBy({ serverName: "gloo-work-portal" }));
@@ -20,6 +21,12 @@ app.use(timing());
 app.use(secureHeaders());
 app.use(loggerMiddleware());
 app.use("*", requestId());
+app.use(
+    cors({
+        origin: "http://localhost:3000",
+        credentials: true,
+    })
+);
 
 app.onError((err, c) => {
     console.error("Internal server error: ", err);

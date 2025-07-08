@@ -1,6 +1,7 @@
 import type { HonoVariables } from "@gloo-work-portal/types/api";
 import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
+import { authRoutes } from "./auth/route.js";
 
 const v1Routes = new Hono<{ Variables: HonoVariables }>();
 
@@ -25,5 +26,7 @@ v1Routes.get("/health", (c) => {
         )
     );
 });
+
+v1Routes.route("/auth", authRoutes);
 
 export { v1Routes };

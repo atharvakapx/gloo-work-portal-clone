@@ -1,9 +1,12 @@
 {
     "extends": "@gloo-work-portal/typescript-config/base.json",
     "compilerOptions": {
+        "strictNullChecks": true,
+        "outDir": "dist",
+        "rootDir": "src",
         "module": "ESNext",
         "moduleResolution": "bundler"
     },
-    "include": ["**/*.ts", "**/*.tsx"],
-    "exclude": ["node_modules"]
+    "include": ["src"],
+    "exclude": ["node_modules", "dist"]
 }
