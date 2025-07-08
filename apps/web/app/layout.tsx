@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { Providers } from "@/components/providers";
 import "@gloo-work-portal/ui/globals.css";
+import type { Metadata } from "next";
 
 const fontSans = Geist({
     subsets: ["latin"],
@@ -12,6 +13,11 @@ const fontMono = Geist_Mono({
     subsets: ["latin"],
     variable: "--font-mono",
 });
+
+export const metadata: Metadata = {
+    title: "Gloo Work Portal",
+    description: "Gloo Work Portal",
+};
 
 export default function RootLayout({
     children,

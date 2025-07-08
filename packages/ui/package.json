@@ -7,14 +7,14 @@
         "./postcss.config": "./postcss.config.mjs",
         "./lib/*": "./src/lib/*.ts",
         "./components/*": "./src/components/*.tsx",
-        "./hooks/*": "./src/hooks/*.ts"
+        "./hooks/*": "./src/hooks/*.ts",
+        "./icons/*": "./src/icons/*"
     },
     "scripts": {
         "lint": "eslint . --max-warnings 0",
         "check-types": "tsc --noEmit"
     },
     "devDependencies": {
-        "tailwindcss": "^4.0.8",
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
         "@tailwindcss/postcss": "^4.0.8",
@@ -23,9 +23,11 @@
         "@types/react": "19.1.0",
         "@types/react-dom": "19.1.1",
         "eslint": "^9.29.0",
+        "tailwindcss": "^4.0.8",
         "typescript": "5.8.2"
     },
     "dependencies": {
+        "@radix-ui/react-label": "^2.1.7",
         "@radix-ui/react-slot": "^1.2.3",
         "class-variance-authority": "^0.7.1",
         "clsx": "^2.1.1",
