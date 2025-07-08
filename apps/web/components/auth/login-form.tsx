@@ -27,7 +27,7 @@ export function LoginForm({
     async function onSubmit(data: LoginSchema) {
         await signIn.magicLink({
             email: data.email,
-            callbackURL: "/dashboard",
+            callbackURL: "http://localhost:3000/dashboard",
         });
     }
 

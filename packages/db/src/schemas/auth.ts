@@ -31,7 +31,7 @@ export const users = pgTable("users", {
     phone: text("phone"),
     discordUsername: text("discord_username"),
     country: text("country"),
-    costPerHour: smallint("cost_per_hour").notNull(),
+    costPerHour: smallint("cost_per_hour"),
     startProbationDate: date("start_probation_date"),
     endProbationDate: date("end_probation_date"),
     noOfMonths: smallint("no_of_months"),

@@ -1,4 +1,5 @@
 import { db } from "@gloo-work-portal/db";
+import * as schema from "@gloo-work-portal/db/schemas";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
@@ -7,6 +8,9 @@ export const auth = betterAuth({
     basePath: "/v1/auth",
     trustedOrigins: ["http://localhost:3000"],
     database: drizzleAdapter(db, {
+        schema: {
+            ...schema,
+        },
         provider: "pg",
         usePlural: true,
     }),
@@ -15,6 +19,7 @@ export const auth = betterAuth({
             sendMagicLink: async ({ email, token, url }, request) => {
                 console.log(email, token, url);
             },
+            disableSignUp: true,
         }),
     ],
     advanced: {
@@ -53,7 +58,7 @@ export const auth = betterAuth({
             costPerHour: {
                 fieldName: "cost_per_hour",
                 type: "number",
-                required: true,
+                required: false,
             },
         },
     },
