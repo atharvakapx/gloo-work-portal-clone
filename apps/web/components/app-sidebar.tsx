@@ -2,7 +2,6 @@
 
 import {
     IconCamera,
-    IconChartBar,
     IconDashboard,
     IconDatabase,
     IconFileAi,
@@ -10,60 +9,41 @@ import {
     IconFileWord,
     IconFolder,
     IconHelp,
-    IconInnerShadowTop,
     IconListDetails,
     IconReport,
     IconSearch,
     IconSettings,
-    IconUsers,
 } from "@tabler/icons-react";
 import * as React from "react";
 
-import { NavDocuments } from "@/components/nav-documents";
 import { NavMain } from "@/components/nav-main";
-import { NavSecondary } from "@/components/nav-secondary";
 import { NavUser } from "@/components/nav-user";
+import { useSession } from "@/lib/auth";
 import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
-    SidebarHeader,
-    SidebarMenu,
-    SidebarMenuButton,
-    SidebarMenuItem,
 } from "@gloo-work-portal/ui/components/sidebar";
 
+const profileImg =
+    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
+
 const data = {
-    user: {
-        name: "shadcn",
-        email: "m@example.com",
-        avatar: "/avatars/shadcn.jpg",
-    },
     navMain: [
         {
-            title: "Dashboard",
-            url: "#",
+            title: "House Rules",
+            url: "/house-rules",
             icon: IconDashboard,
         },
         {
-            title: "Lifecycle",
-            url: "#",
+            title: "Submit Expenses",
+            url: "submit-expenses",
             icon: IconListDetails,
         },
         {
-            title: "Analytics",
-            url: "#",
-            icon: IconChartBar,
-        },
-        {
-            title: "Projects",
-            url: "#",
+            title: "Password Manager",
+            url: "/password-manager",
             icon: IconFolder,
-        },
-        {
-            title: "Team",
-            url: "#",
-            icon: IconUsers,
         },
     ],
     navClouds: [
@@ -151,9 +131,15 @@ const data = {
 };
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+    const { data: session } = useSession();
+
+    // if (!session?.user) {
+    //     return null;
+    // }
+
     return (
         <Sidebar collapsible="offcanvas" {...props}>
-            <SidebarHeader>
+            {/* <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton
@@ -163,20 +149,28 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                             <a href="#">
                                 <IconInnerShadowTop className="!size-5" />
                                 <span className="text-base font-semibold">
-                                    Acme Inc.
+                                    gloo
                                 </span>
                             </a>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>
-            </SidebarHeader>
+            </SidebarHeader> */}
+
             <SidebarContent>
                 <NavMain items={data.navMain} />
-                <NavDocuments items={data.documents} />
-                <NavSecondary items={data.navSecondary} className="mt-auto" />
+                {/* <NavDocuments items={data.documents} /> */}
+                {/* <NavSecondary items={data.navSecondary} className="mt-auto" /> */}
             </SidebarContent>
+
             <SidebarFooter>
-                <NavUser user={data.user} />
+                <NavUser
+                    user={{
+                        avatar: session?.user?.image ?? profileImg,
+                        email: session?.user?.email ?? "hello@gmail.com",
+                        name: session?.user?.name ?? "John Deo",
+                    }}
+                />
             </SidebarFooter>
         </Sidebar>
     );

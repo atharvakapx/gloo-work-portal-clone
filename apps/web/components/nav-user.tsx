@@ -1,13 +1,8 @@
 "use client";
 
-import {
-    IconCreditCard,
-    IconDotsVertical,
-    IconLogout,
-    IconNotification,
-    IconUserCircle,
-} from "@tabler/icons-react";
+import { IconDotsVertical, IconLogout } from "@tabler/icons-react";
 
+import { signOut } from "@/lib/auth";
 import {
     Avatar,
     AvatarFallback,
@@ -16,7 +11,6 @@ import {
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
@@ -39,6 +33,10 @@ export function NavUser({
     };
 }) {
     const { isMobile } = useSidebar();
+
+    function logoutHandler() {
+        signOut();
+    }
 
     return (
         <SidebarMenu>
@@ -97,7 +95,7 @@ export function NavUser({
                             </div>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
-                        <DropdownMenuGroup>
+                        {/* <DropdownMenuGroup>
                             <DropdownMenuItem>
                                 <IconUserCircle />
                                 Account
@@ -110,9 +108,9 @@ export function NavUser({
                                 <IconNotification />
                                 Notifications
                             </DropdownMenuItem>
-                        </DropdownMenuGroup>
+                        </DropdownMenuGroup> */}
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem>
+                        <DropdownMenuItem onClick={logoutHandler}>
                             <IconLogout />
                             Log out
                         </DropdownMenuItem>
