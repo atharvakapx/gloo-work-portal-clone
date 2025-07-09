@@ -2,12 +2,12 @@ import {
     SidebarInset,
     SidebarProvider,
 } from "@gloo-work-portal/ui/components/sidebar";
-import { AppSidebar } from "../app-sidebar";
-import { ChartAreaInteractive } from "../chart-area-interactive";
-import { DataTable } from "../data-table";
-import { SectionCards } from "../section-cards";
-import { SiteHeader } from "../site-header";
+import { AppSidebar } from "./app-sidebar";
+import { ChartAreaInteractive } from "./chart-area-interactive";
+import { DataTable } from "./data-table";
 import data from "./data.json";
+import { SectionCards } from "./section-cards";
+import { SiteHeader } from "./site-header";
 
 export function Dashboard() {
     return (

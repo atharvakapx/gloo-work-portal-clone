@@ -16,8 +16,8 @@ import {
 } from "@tabler/icons-react";
 import * as React from "react";
 
-import { NavMain } from "@/components/nav-main";
-import { NavUser } from "@/components/nav-user";
+import { NavMain } from "@/components/dashboard/nav-main";
+import { NavUser } from "@/components/dashboard/nav-user";
 import { useSession } from "@/lib/auth";
 import {
     Sidebar,
