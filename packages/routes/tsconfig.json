@@ -1,9 +1,9 @@
 {
     "extends": "@gloo-work-portal/typescript-config/base.json",
     "compilerOptions": {
-        "strictNullChecks": true,
         "outDir": "dist",
-        "rootDir": "src"
+        "rootDir": "src",
+        "jsx": "react-jsx"
     },
     "include": ["src"],
     "exclude": ["node_modules", "dist"]
