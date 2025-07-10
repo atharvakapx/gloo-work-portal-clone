@@ -1,5 +1,7 @@
 import { db } from "@gloo-work-portal/db";
 import * as schema from "@gloo-work-portal/db/schemas";
+import { sendEmail } from "@gloo-work-portal/emails/resend";
+import { MagicLinkEmail } from "@gloo-work-portal/emails/templates";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
@@ -16,8 +18,12 @@ export const auth = betterAuth({
     }),
     plugins: [
         magicLink({
-            sendMagicLink: async ({ email, token, url }) => {
-                console.log(email, token, url);
+            sendMagicLink: async ({ email, url }) => {
+                await sendEmail({
+                    to: email,
+                    subject: "Your magic link for Gloo Work Portal",
+                    react: MagicLinkEmail({ url }),
+                });
             },
             disableSignUp: true,
         }),
