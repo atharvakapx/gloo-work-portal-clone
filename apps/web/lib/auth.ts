@@ -7,6 +7,6 @@ import {
 import { createAuthClient } from "better-auth/react";
 
 export const { signIn, signUp, signOut, useSession } = createAuthClient({
-    baseURL: WEB_ENV.NEXT_PUBLIC_API_URL,
+    baseURL: `${WEB_ENV.NEXT_PUBLIC_API_URL}/auth`,
     plugins: [inferAdditionalFields<typeof auth>(), magicLinkClient()],
 });
