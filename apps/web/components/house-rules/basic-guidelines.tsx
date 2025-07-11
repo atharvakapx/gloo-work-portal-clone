@@ -42,10 +42,7 @@ const data = {
 
 export function BasicGuidelines() {
     return (
-        <div
-            id="basic-guidelines"
-            className="flex scroll-mt-40 flex-col gap-5 px-10 py-10"
-        >
+        <div id="basic-guidelines" className="flex flex-col gap-5 px-10 py-10">
             <Heading label="Office Hours & Everyday Work Things" />
 
             {/* official hours */}

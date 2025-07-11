@@ -7,10 +7,7 @@ const data = [
 
 export function PublicHolidays() {
     return (
-        <div
-            id="public-holidays"
-            className="flex scroll-mt-40 flex-col gap-5 px-10 py-10"
-        >
+        <div id="public-holidays" className="flex flex-col gap-5 px-10 py-10">
             <Heading label="Public Holidays" />
 
             <p>

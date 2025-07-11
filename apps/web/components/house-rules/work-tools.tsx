@@ -11,10 +11,7 @@ const data = [
 
 export function WorkTools() {
     return (
-        <div
-            id="work-tools"
-            className="flex scroll-mt-40 flex-col gap-5 px-10 py-10"
-        >
+        <div id="work-tools" className="flex flex-col gap-5 px-10 py-10">
             <Heading label="Work Tools" />
 
             <p>

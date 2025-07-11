@@ -7,10 +7,7 @@ const data = [
 
 export function RemoteTeams() {
     return (
-        <div
-            id="remote-teams"
-            className="flex scroll-mt-40 flex-col gap-5 px-10 py-10"
-        >
+        <div id="remote-teams" className="flex flex-col gap-5 px-10 py-10">
             <Heading label="Remote Teams" />
 
             <ul className="list-disc pl-6">

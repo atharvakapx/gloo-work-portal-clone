@@ -30,10 +30,7 @@ const data = {
 
 export function SingaporeTeam() {
     return (
-        <div
-            id="singapore-team"
-            className="flex scroll-mt-40 flex-col gap-5 px-10 py-10"
-        >
+        <div id="singapore-team" className="flex flex-col gap-5 px-10 py-10">
             <Heading label="Singapore Team" />
 
             {/* office address */}
