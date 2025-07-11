@@ -1,4 +1,4 @@
-import "@dotenvx/dotenvx/config";
+import { DB_ENV } from "@gloo-work-portal/env/db";
 import type { Config } from "drizzle-kit";
 
 export default {
@@ -6,7 +6,7 @@ export default {
     out: "./migrations",
     dialect: "postgresql",
     dbCredentials: {
-        url: process.env.DATABASE_URL!,
+        url: DB_ENV.DATABASE_URL,
     },
     migrations: {
         prefix: "timestamp",

@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@dotenvx/dotenvx':
+        specifier: ^1.20.1
+        version: 1.45.1
     devDependencies:
       husky:
         specifier: ^9.1.7
@@ -29,9 +33,6 @@ importers:
 
   apps/api:
     dependencies:
-      '@dotenvx/dotenvx':
-        specifier: ^1.20.1
-        version: 1.45.1
       '@gloo-work-portal/constants':
         specifier: workspace:*
         version: link:../../packages/constants
@@ -313,7 +314,7 @@ importers:
         specifier: workspace:*
         version: link:../typescript-config
       '@types/node':
-        specifier: ^22.15.3
+        specifier: ^22.16.3
         version: 22.16.3
       '@types/pg':
         specifier: ^8.11.10
@@ -385,9 +386,6 @@ importers:
 
   packages/env:
     dependencies:
-      '@dotenvx/dotenvx':
-        specifier: ^1.20.1
-        version: 1.45.1
       arktype:
         specifier: ^2.0.0
         version: 2.1.20
