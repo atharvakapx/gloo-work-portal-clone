@@ -23,7 +23,7 @@ export function ExpenseClaims() {
 
             <p>
                 Submit all claims (receipts/screenshots of expense) to
-                <strong>finance@kapx.co</strong>
+                <strong> finance@kapx.co</strong>
             </p>
 
             <SubSection
