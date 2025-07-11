@@ -2,11 +2,7 @@ import {
     SidebarInset,
     SidebarProvider,
 } from "@gloo-work-portal/ui/components/sidebar";
-import { AppSidebar } from "./app-sidebar";
-import { DataTable } from "./data-table";
-import data from "./data.json";
-import { SectionCards } from "./section-cards";
-import { SiteHeader } from "./site-header";
+import { AppSidebar } from "./layout/app-sidebar";
 
 export function Dashboard() {
     return (
@@ -20,12 +16,10 @@ export function Dashboard() {
         >
             <AppSidebar variant="inset" />
             <SidebarInset>
-                <SiteHeader />
                 <div className="flex flex-1 flex-col">
                     <div className="@container/main flex flex-1 flex-col gap-2">
                         <div className="flex max-h-[80dvh] flex-col gap-4 overflow-y-auto py-4 md:gap-6 md:py-6">
-                            <SectionCards />
-                            <DataTable data={data} />
+                            DASHBOARD
                         </div>
                     </div>
                 </div>
