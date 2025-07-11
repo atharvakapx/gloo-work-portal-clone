@@ -54,7 +54,7 @@ export class ToastNotification {
         messages: {
             loading: ToastMessage;
             success: (data: T) => ToastMessage;
-            error: (error: any) => ToastMessage;
+            error: (error: unknown) => ToastMessage;
         },
         options?: ExternalToast
     ) {
