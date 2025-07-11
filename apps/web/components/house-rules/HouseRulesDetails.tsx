@@ -58,7 +58,7 @@ export function SubSection({
 
 export function HouseRulesDetails() {
     return (
-        <div className="flex w-full flex-1 justify-center px-8 pb-8">
+        <div className="flex w-full justify-center px-8 pb-8">
             <div className="shadow-accent w-full max-w-5xl rounded-2xl bg-white shadow-2xl">
                 <BasicGuidelines />
 
