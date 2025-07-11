@@ -13,7 +13,7 @@ const data = [
 
 export function HouseRulesButtons() {
     return (
-        <div className="bg-background sticky top-0 z-50 flex w-full items-center justify-center p-8 shadow-sm shadow-black/50">
+        <div className="bg-background sticky top-0 z-50 flex w-full items-center justify-center rounded-t-xl p-8 shadow-sm shadow-black/50">
             <div className="grid w-full max-w-5xl grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
                 {data.map((option, idx) => (
                     <Button key={idx} asChild variant="default" size="lg">
