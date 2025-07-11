@@ -30,11 +30,14 @@ const data = {
 
 export function SingaporeTeam() {
     return (
-        <div id="singapore-team" className="flex flex-col gap-5 px-10 py-10">
+        <div
+            id="singapore-team"
+            className="flex scroll-mt-40 flex-col gap-5 px-10 py-10"
+        >
             <Heading label="Singapore Team" />
 
             {/* office address */}
-            <div className="flex flex-col gap-4 rounded-2xl bg-[#f8f9fa] px-6 py-10">
+            <div className="bg-sidebar-accent flex flex-col gap-4 rounded-2xl px-6 py-10">
                 <SubHeading label="Office Address" />
 
                 <h6>

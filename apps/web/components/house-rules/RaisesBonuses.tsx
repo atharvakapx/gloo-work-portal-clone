@@ -9,7 +9,7 @@ export function RaisesBonuses() {
     return (
         <div
             id="raises-and-bonuses"
-            className="flex flex-col gap-5 px-10 py-10"
+            className="flex scroll-mt-40 flex-col gap-5 px-10 py-10"
         >
             <Heading label="Raises & Bonuses" />
 

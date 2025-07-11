@@ -1,3 +1,4 @@
+import { Separator } from "@gloo-work-portal/ui/components/separator";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { BasicGuidelines } from "./BasicGuidelines";
 import { ExpenseClaims } from "./ExpenseClaims";
@@ -10,8 +11,8 @@ import { WorkTools } from "./WorkTools";
 
 export function Heading({ label }: { label: string }) {
     return (
-        <div className="mb-5">
-            <h2 className="inline border-b-2 border-[#2149c8] pb-3 text-3xl font-bold text-[#fd2d7d]">
+        <div className="mb-5 flex">
+            <h2 className="border-b-2 border-[#2149c8] pb-3 text-3xl font-bold tracking-tight text-[#fd2d7d]">
                 {label}
             </h2>
         </div>
@@ -59,34 +60,34 @@ export function SubSection({
 export function HouseRulesDetails() {
     return (
         <div className="flex w-full justify-center px-8 pb-8">
-            <div className="shadow-accent w-full max-w-5xl rounded-2xl bg-white shadow-2xl">
+            <div className="shadow-accent w-full max-w-5xl rounded-2xl shadow-2xl">
                 <BasicGuidelines />
 
-                <hr />
+                <Separator />
 
                 <PublicHolidays />
 
-                <hr />
+                <Separator />
 
                 <WorkTools />
 
-                <hr />
+                <Separator />
 
                 <SingaporeTeam />
 
-                <hr />
+                <Separator />
 
                 <RemoteTeams />
 
-                <hr />
+                <Separator />
 
                 <RaisesBonuses />
 
-                <hr />
+                <Separator />
 
                 <ExpenseClaims />
 
-                <hr />
+                <Separator />
 
                 <HardwarePolicy />
             </div>

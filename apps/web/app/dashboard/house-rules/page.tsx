@@ -3,7 +3,7 @@ import { HouseRulesDetails } from "@/components/house-rules/HouseRulesDetails";
 
 export default function Page() {
     return (
-        <div className="flex max-h-[calc(100dvh-90px)] w-full flex-col gap-8 overflow-auto">
+        <div className="flex max-h-[calc(100dvh-90px)] w-full flex-col gap-8 overflow-auto scroll-smooth">
             {/* buttons */}
             <HouseRulesButtons />
 

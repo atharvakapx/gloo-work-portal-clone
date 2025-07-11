@@ -11,7 +11,10 @@ const data = [
 
 export function WorkTools() {
     return (
-        <div id="work-tools" className="flex flex-col gap-5 px-10 py-10">
+        <div
+            id="work-tools"
+            className="flex scroll-mt-40 flex-col gap-5 px-10 py-10"
+        >
             <Heading label="Work Tools" />
 
             <p>
@@ -26,13 +29,13 @@ export function WorkTools() {
                     {data.map((option, idx) => (
                         <div
                             key={idx}
-                            className="flex flex-col gap-1 rounded-lg border-l-4 border-[#2149c8] bg-[#f8f9fa] p-6"
+                            className="bg-sidebar-accent flex flex-col gap-1 rounded-lg border-l-4 border-[#2149c8] p-6"
                         >
                             <span className="max-w-40 text-lg font-semibold text-[#fd2d7d]">
                                 {option.title}
                             </span>
 
-                            <span className="max-w-40 text-[#666666]">
+                            <span className="text-muted-foreground max-w-40">
                                 {option.subtitle}
                             </span>
                         </div>
