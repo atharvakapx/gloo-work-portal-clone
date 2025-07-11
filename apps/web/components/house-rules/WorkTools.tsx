@@ -29,9 +29,9 @@ export function WorkTools() {
                     {data.map((option, idx) => (
                         <div
                             key={idx}
-                            className="bg-sidebar-accent flex flex-col gap-1 rounded-lg border-l-4 border-[#2149c8] p-6"
+                            className="bg-sidebar-accent border-chart-3 flex flex-col gap-1 rounded-lg border-l-4 p-6"
                         >
-                            <span className="max-w-40 text-lg font-semibold text-[#fd2d7d]">
+                            <span className="text-primary max-w-40 text-lg font-semibold">
                                 {option.title}
                             </span>
 

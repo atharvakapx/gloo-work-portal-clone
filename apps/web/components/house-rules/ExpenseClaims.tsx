@@ -27,7 +27,7 @@ export function ExpenseClaims() {
             </p>
 
             <SubSection
-                className="text-lg text-[#fd2d7d]"
+                className="text-primary text-lg"
                 listData={data.requirement}
                 title="Email Requirements:"
             />

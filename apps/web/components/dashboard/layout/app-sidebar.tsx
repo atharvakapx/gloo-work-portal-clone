@@ -1,10 +1,6 @@
 "use client";
 
-import {
-    IconDashboard,
-    IconFolder,
-    IconListDetails,
-} from "@tabler/icons-react";
+import { IconBook, IconKey, IconReceipt } from "@tabler/icons-react";
 import * as React from "react";
 
 import { NavMain } from "@/components/dashboard/layout/nav-main";
@@ -23,17 +19,17 @@ const navMain = [
     {
         title: "House Rules",
         url: "/dashboard/house-rules",
-        icon: IconDashboard,
+        icon: IconBook,
     },
     {
         title: "Submit Expenses",
         url: "/dashboard/submit-expenses",
-        icon: IconListDetails,
+        icon: IconReceipt,
     },
     {
         title: "Password Manager",
         url: "/dashboard/password-manager",
-        icon: IconFolder,
+        icon: IconKey,
     },
 ];
 

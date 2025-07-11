@@ -21,8 +21,8 @@ export function HardwarePolicy() {
         >
             <Heading label="Hardware Policy" />
 
-            {/* official hours */}
-            <div className="flex flex-col gap-5 rounded-r-2xl border-l-4 border-[#fd2d7d] bg-[#8F3BA21A] p-3 pb-5">
+            {/* note */}
+            <div className="border-primary bg-card-background/10 flex flex-col gap-5 rounded-r-2xl border-l-4 p-3 pb-5">
                 <h6>
                     <strong>Note:</strong> Our hardware policy formally only
                     applies to non-remote full-time employees in the Singapore
@@ -43,7 +43,7 @@ export function HardwarePolicy() {
                 <SubSection
                     listData={data.ownership}
                     title="Ownership Structure:"
-                    className="text-lg text-[#fd2d7d]"
+                    className="text-primary text-lg"
                 />
             </div>
 

@@ -49,7 +49,7 @@ export function BasicGuidelines() {
             <Heading label="Office Hours & Everyday Work Things" />
 
             {/* official hours */}
-            <div className="flex flex-col gap-5 rounded-r-2xl border-l-4 border-[#fd2d7d] bg-[#8F3BA21A] p-8">
+            <div className="border-primary bg-card-background/10 flex flex-col gap-5 rounded-r-2xl border-l-4 p-8">
                 <SubHeading label="Official Working Hours" />
 
                 <h6>
@@ -64,19 +64,19 @@ export function BasicGuidelines() {
             />
 
             <SubSection
-                listData={data.workEnvironment}
+                listData={data.communication}
                 title="Communication Guidelines"
             />
 
             <SubSection
-                listData={data.workEnvironment}
+                listData={data.dailyHuddle}
                 title="Daily Huddle - 10:00am (SGT)"
             />
 
             {/* punctuality policy */}
-            <div className="flex flex-col gap-4 rounded-r-2xl border-l-4 border-[#fd2d7d] bg-[#8F3BA21A] p-6">
+            <div className="border-primary bg-card-background/10 flex flex-col gap-4 rounded-r-2xl border-l-4 p-6">
                 <SubHeading
-                    className="text-lg text-[#fd2d7d]"
+                    className="text-primary text-lg"
                     label="Punctuality Policy"
                 />
 
@@ -89,13 +89,10 @@ export function BasicGuidelines() {
                 </ul>
             </div>
 
-            <SubSection
-                listData={data.workEnvironment}
-                title="Weekend Checkout"
-            />
+            <SubSection listData={data.weekend} title="Weekend Checkout" />
 
             <SubSection
-                listData={data.workEnvironment}
+                listData={data.leavePolicy}
                 title="Annual Leave Policy"
             />
         </div>

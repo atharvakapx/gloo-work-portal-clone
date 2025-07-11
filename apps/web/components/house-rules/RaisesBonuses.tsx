@@ -13,7 +13,7 @@ export function RaisesBonuses() {
         >
             <Heading label="Raises & Bonuses" />
 
-            <div className="flex flex-col gap-5 rounded-r-2xl border-l-4 border-[#fd2d7d] bg-[#8F3BA21A] p-8">
+            <div className="border-primary bg-card-background/10 flex flex-col gap-5 rounded-r-2xl border-l-4 p-8">
                 <h6>
                     <strong>Important:</strong> Salary increments and bonuses
                     are not guaranteed and will be offered based on your

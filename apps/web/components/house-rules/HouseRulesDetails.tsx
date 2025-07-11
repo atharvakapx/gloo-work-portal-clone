@@ -12,7 +12,7 @@ import { WorkTools } from "./WorkTools";
 export function Heading({ label }: { label: string }) {
     return (
         <div className="mb-5 flex">
-            <h2 className="border-b-2 border-[#2149c8] pb-3 text-3xl font-bold tracking-tight text-[#fd2d7d]">
+            <h2 className="text-primary border-chart-3 border-b-2 pb-3 text-3xl font-bold tracking-tight">
                 {label}
             </h2>
         </div>
@@ -27,7 +27,7 @@ export function SubHeading({
     className?: string;
 }) {
     return (
-        <h3 className={cn("text-xl font-semibold text-[#2149c8]", className)}>
+        <h3 className={cn("text-chart-3 text-xl font-semibold", className)}>
             {label}
         </h3>
     );
