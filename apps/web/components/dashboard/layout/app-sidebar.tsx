@@ -20,6 +20,40 @@ const navMain = [
         title: "House Rules",
         url: "/dashboard/house-rules",
         icon: IconBook,
+        items: [
+            {
+                title: "Basic Guidelines",
+                url: "#basic-guidelines",
+            },
+            {
+                title: "Public Holidays",
+                url: "#public-holidays",
+            },
+            {
+                title: "Work Tools",
+                url: "#work-tools",
+            },
+            {
+                title: "Singapore Team",
+                url: "#singapore-team",
+            },
+            {
+                title: "Remote Teams",
+                url: "#remote-teams",
+            },
+            {
+                title: "Raises & Bonuses",
+                url: "#raises-and-bonuses",
+            },
+            {
+                title: "Expense Claims",
+                url: "#expense-claims",
+            },
+            {
+                title: "Hardware Policy",
+                url: "#hardware-policy",
+            },
+        ],
     },
     {
         title: "Submit Expenses",
