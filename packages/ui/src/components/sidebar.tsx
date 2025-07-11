@@ -1,11 +1,11 @@
 "use client";
 
 import { Slot } from "@radix-ui/react-slot";
-import { cva, VariantProps } from "class-variance-authority";
+import type { VariantProps } from "class-variance-authority";
+import { cva } from "class-variance-authority";
 import { PanelLeftIcon } from "lucide-react";
 import * as React from "react";
 
-import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Separator } from "@gloo-work-portal/ui/components/separator";
@@ -24,6 +24,7 @@ import {
     TooltipTrigger,
 } from "@gloo-work-portal/ui/components/tooltip";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { useIsMobile } from "../hooks/use-mobile";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -149,7 +150,7 @@ function SidebarProvider({
                         } as React.CSSProperties
                     }
                     className={cn(
-                        "group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex min-h-svh w-full",
+                        "group/sidebar-wrapper has-data-[variant=inset]:bg-sidebar flex h-[calc(100dvh-90px)] w-full",
                         className
                     )}
                     {...props}

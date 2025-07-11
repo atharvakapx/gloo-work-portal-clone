@@ -7,6 +7,7 @@ const ApiEnvType = type({
     TZ: "string = 'Etc/UTC'",
     API_PORT: "string = '8000'",
     BETTER_AUTH_SECRET: "string",
+    RESEND_API_KEY: "string",
 });
 
 const envWithDefaults = {

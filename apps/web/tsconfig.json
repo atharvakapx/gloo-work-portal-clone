@@ -6,11 +6,6 @@
             "@/*": ["./*"],
             "@gloo-work-portal/ui/*": ["../../packages/ui/src/*"]
         },
-        "plugins": [
-            {
-                "name": "next"
-            }
-        ],
         "incremental": true
     },
     "include": [

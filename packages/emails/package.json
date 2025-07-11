@@ -1,0 +1,40 @@
+{
+    "name": "@gloo-work-portal/emails",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./resend": "./src/resend.ts",
+        "./templates": "./src/templates/index.ts"
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "dev": "email dev --dir src/templates --port 3050",
+        "export": "email export",
+        "clean": "rm -rf dist",
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@gloo-work-portal/env": "workspace:*",
+        "@react-email/components": "0.2.0",
+        "@react-email/render": "^1.1.3",
+        "hono": "^4.8.1",
+        "react": "^19.1.0",
+        "react-dom": "^19.1.0",
+        "resend": "^4.6.0"
+    },
+    "devDependencies": {
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@react-email/preview-server": "4.1.1",
+        "@types/node": "^22.15.3",
+        "@types/react": "19.1.0",
+        "@types/react-dom": "19.1.1",
+        "eslint": "^9.29.0",
+        "react-email": "^4.1.1",
+        "typescript": "5.8.2"
+    }
+}

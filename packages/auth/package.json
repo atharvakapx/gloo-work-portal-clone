@@ -21,10 +21,12 @@
         "@gloo-work-portal/typescript-config": "workspace:*",
         "@types/node": "^22.15.3",
         "eslint": "^9.29.0",
-        "typescript": "5.8.2"
+        "typescript": "5.8.2",
+        "@types/react": "19.1.0"
     },
     "dependencies": {
         "@gloo-work-portal/db": "workspace:*",
+        "@gloo-work-portal/emails": "workspace:*",
         "better-auth": "^1.2.10",
         "drizzle-orm": "^0.36.4"
     }
