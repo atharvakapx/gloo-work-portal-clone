@@ -9,7 +9,6 @@ import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { arktypeResolver } from "@hookform/resolvers/arktype";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { useBoolean } from "usehooks-ts";
 import { type LoginSchema, loginSchema } from "../../lib/validators";
@@ -18,8 +17,6 @@ export function LoginForm({
     className,
     ...props
 }: React.ComponentProps<"div">) {
-    const router = useRouter();
-
     const {
         value: isLoading,
         setTrue: startLoading,
