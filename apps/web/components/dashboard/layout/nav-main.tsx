@@ -18,7 +18,7 @@ import {
     SidebarMenuSubButton,
     SidebarMenuSubItem,
 } from "@gloo-work-portal/ui/components/sidebar";
-import { useHash } from "@gloo-work-portal/ui/hooks/useHash";
+import { useHash } from "@gloo-work-portal/ui/hooks/use-hash";
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
