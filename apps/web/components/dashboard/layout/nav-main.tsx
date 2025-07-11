@@ -10,6 +10,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from "@gloo-work-portal/ui/components/sidebar";
+import Link from "next/link";
 
 export function NavMain({
     items,
@@ -37,10 +38,10 @@ export function NavMain({
                                     tooltip={item.title}
                                     asChild
                                 >
-                                    <a href={item.url}>
+                                    <Link href={item.url}>
                                         {item.icon && <item.icon />}
                                         <span>{item.title}</span>
-                                    </a>
+                                    </Link>
                                 </SidebarMenuButton>
                             </SidebarMenuItem>
                         );
