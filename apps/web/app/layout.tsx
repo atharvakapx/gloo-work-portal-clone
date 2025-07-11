@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { Header } from "@/components/common/header";
 import { Providers } from "@/components/providers";
+import { Toaster } from "@gloo-work-portal/ui/components/sonner";
 import "@gloo-work-portal/ui/globals.css";
 import type { Metadata } from "next";
 
@@ -33,6 +34,7 @@ export default function RootLayout({
                 <Providers>
                     <Header />
                     {children}
+                    <Toaster />
                 </Providers>
             </body>
         </html>

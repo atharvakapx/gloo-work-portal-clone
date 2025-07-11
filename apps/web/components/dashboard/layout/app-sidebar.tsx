@@ -36,10 +36,6 @@ const navMain = [
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { data: session } = useSession();
 
-    // if (!session?.user) {
-    //     return null;
-    // }
-
     return (
         <Sidebar collapsible="offcanvas" {...props}>
             <SidebarContent>
@@ -50,8 +46,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
                 <NavUser
                     user={{
                         avatar: session?.user?.image ?? profileImg,
-                        email: session?.user?.email ?? "hello@gmail.com",
-                        name: session?.user?.name ?? "John Deo",
+                        email: session?.user?.email ?? "hello@example.com",
+                        name: session?.user?.name ?? "John Doe",
                     }}
                 />
             </SidebarFooter>

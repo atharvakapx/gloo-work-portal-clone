@@ -11,7 +11,7 @@ export async function tryCatch<T, E = Error>(promise: T | Promise<T>) {
 }
 
 export function getErrorMessage(
-    error: Error,
+    error: unknown,
     fallbackMessage: string = "An unknown error occurred!"
 ) {
     return error instanceof Error ? error.message : fallbackMessage;

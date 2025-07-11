@@ -1,4 +1,4 @@
-export default function Page() {
+export default function PasswordManagerPage() {
     return (
         <div className="flex w-full flex-1 items-center justify-center">
             <div className="rounded-lg p-10 text-center shadow-lg">
