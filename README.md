@@ -13,6 +13,7 @@ This Turborepo includes the following packages/apps:
 - `@gloo-work-portal/auth`: authentication package using [Better Auth](https://better-auth.com/)
 - `@gloo-work-portal/constants`: shared constants across the application
 - `@gloo-work-portal/db`: database package with [Drizzle ORM](https://orm.drizzle.team/) and PostgreSQL
+- `@gloo-work-portal/emails`: email templates and sending logic using [Resend](https://resend.com/) and [React Email](https://react.email/)
 - `@gloo-work-portal/env`: environment variable configurations
 - `@gloo-work-portal/routes`: API route definitions and handlers
 - `@gloo-work-portal/types`: shared TypeScript type definitions
@@ -50,6 +51,7 @@ The Hono.js API (`apps/api`) provides the following endpoints:
 - **Backend**: [Hono.js](https://hono.dev/) API server with Node.js runtime
 - **Database**: [PostgreSQL](https://postgresql.org/) with [Drizzle ORM](https://orm.drizzle.team/)
 - **Authentication**: [Better Auth](https://better-auth.com/) for secure authentication
+- **Emailing**: [Resend](https://resend.com/) for sending emails and [React Email](https://react.email/) for building email templates.
 - **Language**: [TypeScript](https://www.typescriptlang.org/) for static type checking
 - **Linting**: [ESLint](https://eslint.org/) for code linting
 - **Formatting**: [Prettier](https://prettier.io) for code formatting
@@ -160,6 +162,9 @@ DATABASE_URL="postgresql://username:password@localhost:5432/gloo_work_portal"
 # Authentication Configuration
 BETTER_AUTH_SECRET="your-secret-key-here"
 BETTER_AUTH_URL="http://localhost:8000"
+
+# Emailing Configuration
+RESEND_API_KEY="your-resend-api-key"
 ```
 
 ### Project Structure
@@ -173,6 +178,7 @@ gloo-work-portal/
 │   ├── auth/             # Better Auth authentication
 │   ├── constants/        # Shared constants
 │   ├── db/               # Drizzle ORM database
+│   ├── emails/           # Email templates and sending
 │   ├── env/              # Environment configurations
 │   ├── routes/           # API route definitions
 │   ├── types/            # TypeScript type definitions
