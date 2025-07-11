@@ -1,4 +1,4 @@
-import { Heading } from "./HouseRulesDetails";
+import { Heading } from "./house-rules-details";
 
 const data = [
     "All salary increments will be applied from the start of Q2 of the year onwards (1st April)",

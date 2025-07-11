@@ -1,4 +1,4 @@
-import { Heading } from "./HouseRulesDetails";
+import { Heading } from "./house-rules-details";
 
 const data = [
     "Remote Working Hours: 9:45am - 6:45pm SGT",

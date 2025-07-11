@@ -1,4 +1,4 @@
-import { Heading } from "./HouseRulesDetails";
+import { Heading } from "./house-rules-details";
 
 const data = [
     { title: "GSuite", subtitle: "All your email inboxes" },

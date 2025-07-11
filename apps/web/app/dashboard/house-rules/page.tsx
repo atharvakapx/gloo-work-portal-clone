@@ -1,5 +1,5 @@
-import { HouseRulesButtons } from "@/components/house-rules/HouseRulesButtons";
-import { HouseRulesDetails } from "@/components/house-rules/HouseRulesDetails";
+import { HouseRulesButtons } from "@/components/house-rules/house-rules-buttons";
+import { HouseRulesDetails } from "@/components/house-rules/house-rules-details";
 
 export default function Page() {
     return (

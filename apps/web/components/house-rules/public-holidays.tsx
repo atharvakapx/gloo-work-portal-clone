@@ -1,4 +1,4 @@
-import { Heading } from "./HouseRulesDetails";
+import { Heading } from "./house-rules-details";
 
 const data = [
     "All recognized public holidays will be listed on your LeaveDates account",

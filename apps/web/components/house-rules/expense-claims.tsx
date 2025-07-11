@@ -1,4 +1,4 @@
-import { Heading, SubSection } from "./HouseRulesDetails";
+import { Heading, SubSection } from "./house-rules-details";
 
 const data = {
     requirement: [

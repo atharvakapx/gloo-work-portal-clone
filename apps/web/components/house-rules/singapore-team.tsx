@@ -1,4 +1,4 @@
-import { Heading, SubHeading, SubSection } from "./HouseRulesDetails";
+import { Heading, SubHeading, SubSection } from "./house-rules-details";
 
 const data = {
     wifi: [

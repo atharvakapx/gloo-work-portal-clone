@@ -1,13 +1,13 @@
 import { Separator } from "@gloo-work-portal/ui/components/separator";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { BasicGuidelines } from "./BasicGuidelines";
-import { ExpenseClaims } from "./ExpenseClaims";
-import { HardwarePolicy } from "./HardwarePolicy";
-import { PublicHolidays } from "./PublicHolidays";
-import { RaisesBonuses } from "./RaisesBonuses";
-import { RemoteTeams } from "./RemoteTeams";
-import { SingaporeTeam } from "./SingaporeTeam";
-import { WorkTools } from "./WorkTools";
+import { BasicGuidelines } from "./basic-guidelines";
+import { ExpenseClaims } from "./expense-claims";
+import { HardwarePolicy } from "./hardware-policy";
+import { PublicHolidays } from "./public-holidays";
+import { RaisesBonuses } from "./raises-bonuses";
+import { RemoteTeams } from "./remote-teams";
+import { SingaporeTeam } from "./singapore-team";
+import { WorkTools } from "./work-tools";
 
 export function Heading({ label }: { label: string }) {
     return (
