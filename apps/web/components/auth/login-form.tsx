@@ -1,21 +1,31 @@
 "use client";
 
-import { signIn, useSession } from "@/lib/auth";
+import { signIn } from "@/lib/auth";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import logoImg from "@gloo-work-portal/ui/icons/logo.svg";
-import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { arktypeResolver } from "@hookform/resolvers/arktype";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { useBoolean } from "usehooks-ts";
 import { type LoginSchema, loginSchema } from "../../lib/validators";
 
 export function LoginForm({
     className,
     ...props
 }: React.ComponentProps<"div">) {
-    const { data: session } = useSession();
+    const router = useRouter();
+
+    const {
+        value: isLoading,
+        setTrue: startLoading,
+        setFalse: stopLoading,
+    } = useBoolean();
+
     const {
         register,
         handleSubmit,
@@ -25,14 +35,26 @@ export function LoginForm({
     });
 
     async function onSubmit(data: LoginSchema) {
-        await signIn.magicLink({
-            email: data.email,
-            callbackURL: "http://localhost:3000/dashboard",
-        });
-    }
+        const toast = new ToastNotification("login-form");
 
-    if (session) {
-        return <div>Logged in as {session.user.email}</div>;
+        try {
+            startLoading();
+
+            toast.loading("Sending magic link...");
+
+            await signIn.magicLink({
+                email: data.email,
+                callbackURL: "http://localhost:3000/dashboard",
+            });
+
+            toast.success("Magic link sent to your email");
+        } catch (error) {
+            toast.error("Error logging in", {
+                description: getErrorMessage(error),
+            });
+        } finally {
+            stopLoading();
+        }
     }
 
     return (
@@ -64,7 +86,11 @@ export function LoginForm({
                                 </p>
                             )}
                         </div>
-                        <Button type="submit" className="w-full">
+                        <Button
+                            type="submit"
+                            className="w-full"
+                            isLoading={isLoading}
+                        >
                             Login
                         </Button>
                     </div>

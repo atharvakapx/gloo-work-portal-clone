@@ -1,7 +1,5 @@
 "use client";
 
-import { IconDotsVertical, IconLogout } from "@tabler/icons-react";
-
 import { signOut } from "@/lib/auth";
 import {
     Avatar,
@@ -22,6 +20,9 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from "@gloo-work-portal/ui/components/sidebar";
+import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import { IconDotsVertical, IconLogout } from "@tabler/icons-react";
 
 export function NavUser({
     user,
@@ -34,8 +35,19 @@ export function NavUser({
 }) {
     const { isMobile } = useSidebar();
 
-    function logoutHandler() {
-        signOut();
+    async function logoutHandler() {
+        const toast = new ToastNotification("logout");
+        try {
+            toast.loading("Logging out...");
+
+            await signOut();
+
+            toast.success("Logged out successfully");
+        } catch (error) {
+            toast.error("Error logging out", {
+                description: getErrorMessage(error),
+            });
+        }
     }
 
     return (
@@ -96,7 +108,10 @@ export function NavUser({
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={logoutHandler}>
+                        <DropdownMenuItem
+                            onClick={logoutHandler}
+                            className="cursor-pointer"
+                        >
                             <IconLogout />
                             Log out
                         </DropdownMenuItem>
