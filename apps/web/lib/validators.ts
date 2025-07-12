@@ -17,6 +17,12 @@ export const expenseSchema = type({
     description: "string?",
     projectId: "string?",
     fileId: "string",
+    items: [
+        {
+            description: "string",
+            price: "number",
+        },
+    ],
 });
 
 export type ExpenseSchema = typeof expenseSchema.infer;

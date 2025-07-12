@@ -17,11 +17,21 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 type Props = {
     options: { value: string; label: string }[];
     placeholder?: string;
+    value?: string;
+    onChange?: (value: string) => void;
 };
 
-export function Combobox({ options, placeholder = "Select Option..." }: Props) {
+export function Combobox({
+    options,
+    placeholder = "Select Option...",
+    onChange,
+    value,
+}: Props) {
     const [open, setOpen] = React.useState(false);
-    const [value, setValue] = React.useState("");
+
+    const selectedLabel = value
+        ? options.find((option) => option.value === value)?.label
+        : placeholder;
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -32,10 +42,7 @@ export function Combobox({ options, placeholder = "Select Option..." }: Props) {
                     aria-expanded={open}
                     className="w-full justify-between"
                 >
-                    {value
-                        ? options.find((option) => option.value === value)
-                              ?.label
-                        : placeholder}
+                    {selectedLabel}
                     <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
             </PopoverTrigger>
@@ -51,11 +58,11 @@ export function Combobox({ options, placeholder = "Select Option..." }: Props) {
                                     key={option.value}
                                     value={option.value}
                                     onSelect={(currentValue) => {
-                                        setValue(
+                                        const selected =
                                             currentValue === value
                                                 ? ""
-                                                : currentValue
-                                        );
+                                                : currentValue;
+                                        onChange?.(selected);
                                         setOpen(false);
                                     }}
                                 >

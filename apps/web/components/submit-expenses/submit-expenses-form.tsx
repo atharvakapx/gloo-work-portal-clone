@@ -1,47 +1,15 @@
 "use client";
 
 import { useSession } from "@/lib/auth";
+import { Button } from "@gloo-work-portal/ui/components/button";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
-import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
 import { FileUploader } from "@gloo-work-portal/ui/components/file-uploader";
+import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
-import { Textarea } from "@gloo-work-portal/ui/components/textarea";
-import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { Controller, useFormContext, useWatch } from "react-hook-form";
-
-const projects = [
-    {
-        value: "next.js",
-        label: "Next.js",
-    },
-    {
-        value: "sveltekit",
-        label: "SvelteKit",
-    },
-    {
-        value: "nuxt.js",
-        label: "Nuxt.js",
-    },
-    {
-        value: "remix",
-        label: "Remix",
-    },
-    {
-        value: "astro",
-        label: "Astro",
-    },
-];
-
-const expenseTypes = [
-    { title: "Staff Claims", subtitle: "Personal expenses", value: "staff" },
-    {
-        title: "Project Costs",
-        subtitle: "Project-related expenses",
-        value: "project",
-    },
-    { title: "Others", subtitle: "Miscellaneous expenses", value: "misc" },
-];
+import { X } from "lucide-react";
+import { Controller, useFieldArray, useFormContext } from "react-hook-form";
+import { ExpenseType } from "./expense-type";
 
 export function SubmitExpenseForm() {
     const {
@@ -51,7 +19,11 @@ export function SubmitExpenseForm() {
     } = useFormContext();
 
     const { data: session } = useSession();
-    const expenseType = useWatch({ control, name: "type" });
+
+    const { fields, append, remove } = useFieldArray({
+        control,
+        name: "items", // this will create form.items[0], form.items[1], ...
+    });
 
     return (
         <>
@@ -68,87 +40,7 @@ export function SubmitExpenseForm() {
                 )}
             </div>
 
-            {/* expense type */}
-            <div className="flex flex-col gap-2">
-                <Label>Expense Type *</Label>
-                <Controller
-                    control={control}
-                    name="type"
-                    render={({ field }) => {
-                        return (
-                            <div className="flex w-full gap-4">
-                                {expenseTypes.map((type) => {
-                                    const isSelected =
-                                        field.value === type.value;
-                                    return (
-                                        <div
-                                            key={type.value}
-                                            role="button"
-                                            onClick={() =>
-                                                field.onChange(type.value)
-                                            }
-                                            className={cn(
-                                                "flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border p-3 transition-colors",
-                                                isSelected
-                                                    ? "bg-primary text-white"
-                                                    : "border-border hover:bg-primary-foreground"
-                                            )}
-                                        >
-                                            <span className="text-sm font-medium">
-                                                {type.title}
-                                            </span>
-                                            <span className="text-center text-xs">
-                                                {type.subtitle}
-                                            </span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        );
-                    }}
-                />
-            </div>
-
-            {/* description (only for "misc") */}
-            {expenseType === "misc" && (
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="description">Description *</Label>
-                    <Textarea
-                        id="description"
-                        placeholder="Explain the expense..."
-                        {...register("description")}
-                    />
-
-                    {errors.description && (
-                        <p className="text-sm text-red-500">
-                            {errors.description?.message as string}
-                        </p>
-                    )}
-                </div>
-            )}
-
-            {/* project (only for "project") */}
-            {expenseType === "project" && (
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="projectId">Project</Label>
-                    <Controller
-                        control={control}
-                        name="projectId"
-                        render={({ field }) => (
-                            <Combobox
-                                options={projects}
-                                value={field.value as string}
-                                onChange={field.onChange}
-                            />
-                        )}
-                    />
-                    {errors.projectId && (
-                        <p className="text-sm text-red-500">
-                            {errors.projectId?.message as string}
-                        </p>
-                    )}
-                </div>
-            )}
+            <ExpenseType />
 
             {/* payment date */}
             <div className="flex w-full flex-col gap-2">
@@ -177,6 +69,53 @@ export function SubmitExpenseForm() {
                 {errors.fileId && (
                     <p className="text-sm text-red-500">
                         {errors.fileId?.message as string}
+                    </p>
+                )}
+            </div>
+
+            <div className="flex flex-col gap-3">
+                <Label>Line Items</Label>
+
+                {fields.map((item, index) => (
+                    <div key={item.id} className="flex items-start gap-5">
+                        <Input
+                            {...register(`items.${index}.description`)}
+                            placeholder="Description"
+                            className="w-4/5"
+                        />
+                        <Input
+                            type="number"
+                            step="0.01"
+                            {...register(`items.${index}.price`, {
+                                valueAsNumber: true,
+                            })}
+                            placeholder="Price"
+                            className="w-1/5"
+                        />
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => remove(index)}
+                        >
+                            <X className="h-4 w-4" />
+                        </Button>
+                    </div>
+                ))}
+
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="w-fit"
+                    onClick={() => append({ description: "", price: "" })}
+                >
+                    + Add Item
+                </Button>
+
+                {/* show error if any */}
+                {errors.items && (
+                    <p className="text-sm text-red-500">
+                        {errors.items?.message as string}
                     </p>
                 )}
             </div>
