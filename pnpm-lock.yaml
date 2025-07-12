@@ -484,6 +484,9 @@ importers:
       '@gloo-work-portal/constants':
         specifier: workspace:*
         version: link:../constants
+      better-auth:
+        specifier: ^1.2.10
+        version: 1.2.12
     devDependencies:
       '@gloo-work-portal/eslint-config':
         specifier: workspace:*
