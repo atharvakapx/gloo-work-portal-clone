@@ -1,15 +1,15 @@
 "use client";
 
-import * as React from "react";
 import {
     ChevronDownIcon,
     ChevronLeftIcon,
     ChevronRightIcon,
 } from "lucide-react";
+import * as React from "react";
 import { DayButton, DayPicker, getDefaultClassNames } from "react-day-picker";
 
-import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Button, buttonVariants } from "@gloo-work-portal/ui/components/button";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
 
 function Calendar({
     className,
@@ -134,7 +134,14 @@ function Calendar({
                 ...classNames,
             }}
             components={{
-                Root: ({ className, rootRef, ...props }) => {
+                Root: ({
+                    className,
+                    rootRef,
+                    ...props
+                }: React.HTMLAttributes<HTMLDivElement> & {
+                    className?: string;
+                    rootRef?: React.Ref<HTMLDivElement>;
+                }) => {
                     return (
                         <div
                             data-slot="calendar"
@@ -144,7 +151,14 @@ function Calendar({
                         />
                     );
                 },
-                Chevron: ({ className, orientation, ...props }) => {
+                Chevron: ({
+                    className,
+                    orientation,
+                    ...props
+                }: React.SVGProps<SVGSVGElement> & {
+                    className?: string;
+                    orientation?: "left" | "right" | "down" | "up";
+                }) => {
                     if (orientation === "left") {
                         return (
                             <ChevronLeftIcon
