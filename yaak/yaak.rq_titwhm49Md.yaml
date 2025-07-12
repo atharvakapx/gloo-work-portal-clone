@@ -1,0 +1,33 @@
+type: http_request
+model: http_request
+id: rq_titwhm49Md
+createdAt: 2025-07-12T13:20:05.345547
+updatedAt: 2025-07-12T14:39:17.028127
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_wSub6d3LeB
+authentication: {}
+authenticationType: null
+body:
+    text: |-
+        {
+          "type": "staff",
+          "items": [
+            {
+              "description": "claude ai pro subscription",
+              "amount": 90.42,
+              "fileId": "abcd"
+            }
+          ]
+        }
+bodyType: application/json
+description: ""
+headers:
+    - enabled: true
+      name: Content-Type
+      value: application/json
+      id: K8NuJe4IFW
+method: POST
+name: submit expense
+sortPriority: -1752325494516.999
+url: ${[ BASE_API_URL ]}/v1/expenses
+urlParameters: []

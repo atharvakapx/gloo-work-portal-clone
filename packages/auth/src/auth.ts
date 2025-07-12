@@ -70,3 +70,11 @@ export const auth = betterAuth({
         },
     },
 });
+
+export type AuthUser = typeof auth.$Infer.Session.user;
+export type AuthSession = typeof auth.$Infer.Session.session;
+
+export type AuthVariables = {
+    user: AuthUser;
+    session: AuthSession;
+};

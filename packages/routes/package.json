@@ -4,7 +4,8 @@
     "private": true,
     "type": "module",
     "exports": {
-        "./v1": "./src/v1/route.ts"
+        "./v1": "./src/v1/route.ts",
+        "./types": "./src/types.ts"
     },
     "files": [
         "dist"
@@ -22,11 +23,14 @@
         "typescript": "5.8.2"
     },
     "dependencies": {
-        "hono": "^4.8.1",
+        "@gloo-work-portal/auth": "workspace:*",
+        "@gloo-work-portal/constants": "workspace:*",
+        "@gloo-work-portal/db": "workspace:*",
+        "@gloo-work-portal/env": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
-        "@gloo-work-portal/constants": "workspace:*",
-        "@gloo-work-portal/env": "workspace:*",
-        "@gloo-work-portal/auth": "workspace:*"
+        "@gloo-work-portal/validators": "workspace:*",
+        "drizzle-orm": "^0.36.4",
+        "hono": "^4.8.1"
     }
 }

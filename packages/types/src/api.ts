@@ -1,5 +1,3 @@
-import type { Session, User } from "better-auth";
-
 export type ApiResponseError = {
     success: false;
     message: string;
@@ -14,7 +12,8 @@ export type ApiResponseSuccess<T> = {
 
 export type ApiResponse<T> = ApiResponseError | ApiResponseSuccess<T>;
 
-export type HonoVariables = {
-    user: User | null;
-    session: Session | null;
+export type ApiPaginationParams = {
+    page: number;
+    limit: number;
+    offset: number;
 };

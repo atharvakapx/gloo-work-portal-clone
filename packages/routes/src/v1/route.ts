@@ -1,8 +1,9 @@
 import { auth } from "@gloo-work-portal/auth";
-import type { HonoVariables } from "@gloo-work-portal/types/api";
 import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
+import type { HonoVariables } from "../types";
 import { authRoutes } from "./auth/route";
+import { expensesRoutes } from "./expenses/route";
 
 const v1Routes = new Hono<{ Variables: HonoVariables }>();
 
@@ -10,8 +11,6 @@ v1Routes.use("*", async (c, next) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
 
     if (!session) {
-        c.set("user", null);
-        c.set("session", null);
         return next();
     }
 
@@ -43,5 +42,6 @@ v1Routes.get("/health", (c) => {
 });
 
 v1Routes.route("/auth", authRoutes);
+v1Routes.route("/expenses", expensesRoutes);
 
 export { v1Routes };

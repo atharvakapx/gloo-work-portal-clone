@@ -16,8 +16,7 @@
         "check-types": "tsc --noEmit"
     },
     "dependencies": {
-        "@gloo-work-portal/constants": "workspace:*",
-        "better-auth": "^1.2.10"
+        "@gloo-work-portal/constants": "workspace:*"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",

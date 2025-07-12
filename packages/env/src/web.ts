@@ -1,19 +1,19 @@
-import { ArkErrors, type } from "arktype";
+import { z } from "zod";
 
-const WebEnvType = type({
-    NEXT_PUBLIC_API_URL: "string",
+const webEnvSchema = z.object({
+    NEXT_PUBLIC_API_URL: z.string(),
 });
 
 const envWithDefaults = {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
 };
 
-const webEnv = WebEnvType(envWithDefaults);
+const parsed = webEnvSchema.safeParse(envWithDefaults);
 
-if (webEnv instanceof ArkErrors) {
-    throw new Error(webEnv.summary);
+if (!parsed.success) {
+    throw new Error(parsed.error.message);
 }
 
 export const WEB_ENV = {
-    ...webEnv,
+    ...parsed.data,
 };

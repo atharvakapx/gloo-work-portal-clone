@@ -1,25 +1,25 @@
-import { ArkErrors, type } from "arktype";
+import { z } from "zod";
 
-const ApiEnvType = type({
-    API_ENV: "'development' | 'production' | 'preview'",
-    TZ: "string = 'Etc/UTC'",
-    API_PORT: "string = '8000'",
-    BETTER_AUTH_SECRET: "string",
-    RESEND_API_KEY: "string",
+const apiEnvSchema = z.object({
+    API_ENV: z.enum(["development", "production", "preview"]),
+    TZ: z.string().default("Etc/UTC"),
+    API_PORT: z.string().default("8000").transform(Number),
+    BETTER_AUTH_SECRET: z.string(),
+    RESEND_API_KEY: z.string(),
 });
 
 const envWithDefaults = {
     ...process.env,
     API_PORT: process.env.API_PORT || "8000",
+    TZ: process.env.TZ || "Etc/UTC",
 };
 
-const apiEnv = ApiEnvType(envWithDefaults);
+const parsed = apiEnvSchema.safeParse(envWithDefaults);
 
-if (apiEnv instanceof ArkErrors) {
-    throw new Error(apiEnv.summary);
+if (!parsed.success) {
+    throw new Error(parsed.error.message);
 }
 
 export const API_ENV = {
-    ...apiEnv,
-    API_PORT: parseInt(apiEnv.API_PORT),
+    ...parsed.data,
 };

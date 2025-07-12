@@ -1,0 +1,27 @@
+type: http_request
+model: http_request
+id: rq_yKhun5t3yb
+createdAt: 2025-07-12T13:16:09.625883
+updatedAt: 2025-07-12T13:18:11.424329
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_UzQirVSVkZ
+authentication: {}
+authenticationType: null
+body:
+    text: |-
+        {
+          "callbackURL": "http://localhost:3000/dashboard",
+          "email": "bhagya@dokreativ.com"
+        }
+bodyType: application/json
+description: ""
+headers:
+    - enabled: true
+      name: Content-Type
+      value: application/json
+      id: neDBEqieud
+method: POST
+name: login via magiclink
+sortPriority: -1752325494516.999
+url: ${[ BASE_API_URL ]}/v1/auth/sign-in/magic-link
+urlParameters: []

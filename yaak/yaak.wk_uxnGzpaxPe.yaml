@@ -1,0 +1,14 @@
+type: workspace
+model: workspace
+id: wk_uxnGzpaxPe
+createdAt: 2025-07-12T13:04:27.648904
+updatedAt: 2025-07-12T13:04:27.648905
+authentication: {}
+authenticationType: null
+description: ""
+headers: []
+name: gloo-work-portal
+encryptionKeyChallenge: null
+settingValidateCertificates: true
+settingFollowRedirects: true
+settingRequestTimeout: 0

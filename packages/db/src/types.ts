@@ -1,0 +1,99 @@
+// INFO: If no allowed roles, all users get access.
+import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
+import { appAccessTable } from "./schemas/access";
+import { accounts, sessions, users, verifications } from "./schemas/auth";
+import { clientTable } from "./schemas/client";
+import { costTable } from "./schemas/cost";
+import { expenseItemsTable, expenseTable } from "./schemas/expense";
+import { leadLogsTable, leadTable } from "./schemas/lead";
+import { passwordAccessTable, passwordTable } from "./schemas/password";
+import {
+    campaignFileTable,
+    campaignLogsTable,
+    campaignTable,
+} from "./schemas/poof";
+import {
+    projectAccessTable,
+    projectSubmissionFilesTable,
+    projectSubmissionTable,
+    projectTable,
+} from "./schemas/project";
+import { recurrencePatternTable, timeEntryTable } from "./schemas/time";
+import { uploadTable } from "./schemas/upload";
+
+export type User = InferSelectModel<typeof users>;
+export type NewUser = InferInsertModel<typeof users>;
+
+export type Session = InferSelectModel<typeof sessions>;
+export type NewSession = InferInsertModel<typeof sessions>;
+
+export type Account = InferSelectModel<typeof accounts>;
+export type NewAccount = InferInsertModel<typeof accounts>;
+
+export type Verification = InferSelectModel<typeof verifications>;
+export type NewVerification = InferInsertModel<typeof verifications>;
+
+export type Expense = InferSelectModel<typeof expenseTable>;
+export type NewExpense = InferInsertModel<typeof expenseTable>;
+
+export type ExpenseItem = InferSelectModel<typeof expenseItemsTable>;
+export type NewExpenseItem = InferInsertModel<typeof expenseItemsTable>;
+
+export type AppAccess = InferSelectModel<typeof appAccessTable>;
+export type NewAppAccess = InferInsertModel<typeof appAccessTable>;
+
+export type Client = InferSelectModel<typeof clientTable>;
+export type NewClient = InferInsertModel<typeof clientTable>;
+
+export type Cost = InferSelectModel<typeof costTable>;
+export type NewCost = InferInsertModel<typeof costTable>;
+
+export type Lead = InferSelectModel<typeof leadTable>;
+export type NewLead = InferInsertModel<typeof leadTable>;
+
+export type LeadLog = InferSelectModel<typeof leadLogsTable>;
+export type NewLeadLog = InferInsertModel<typeof leadLogsTable>;
+
+export type Password = InferSelectModel<typeof passwordTable>;
+export type NewPassword = InferInsertModel<typeof passwordTable>;
+
+export type PasswordAccess = InferSelectModel<typeof passwordAccessTable>;
+export type NewPasswordAccess = InferInsertModel<typeof passwordAccessTable>;
+
+export type Campaign = InferSelectModel<typeof campaignTable>;
+export type NewCampaign = InferInsertModel<typeof campaignTable>;
+
+export type CampaignFile = InferSelectModel<typeof campaignFileTable>;
+export type NewCampaignFile = InferInsertModel<typeof campaignFileTable>;
+
+export type CampaignLog = InferSelectModel<typeof campaignLogsTable>;
+export type NewCampaignLog = InferInsertModel<typeof campaignLogsTable>;
+
+export type Project = InferSelectModel<typeof projectTable>;
+export type NewProject = InferInsertModel<typeof projectTable>;
+
+export type ProjectAccess = InferSelectModel<typeof projectAccessTable>;
+export type NewProjectAccess = InferInsertModel<typeof projectAccessTable>;
+
+export type ProjectSubmission = InferSelectModel<typeof projectSubmissionTable>;
+export type NewProjectSubmission = InferInsertModel<
+    typeof projectSubmissionTable
+>;
+
+export type ProjectSubmissionFile = InferSelectModel<
+    typeof projectSubmissionFilesTable
+>;
+export type NewProjectSubmissionFile = InferInsertModel<
+    typeof projectSubmissionFilesTable
+>;
+
+export type RecurrencePattern = InferSelectModel<typeof recurrencePatternTable>;
+export type NewRecurrencePattern = InferInsertModel<
+    typeof recurrencePatternTable
+>;
+
+export type TimeEntry = InferSelectModel<typeof timeEntryTable>;
+export type NewTimeEntry = InferInsertModel<typeof timeEntryTable>;
+
+export type Upload = InferSelectModel<typeof uploadTable>;
+export type NewUpload = InferInsertModel<typeof uploadTable>;
