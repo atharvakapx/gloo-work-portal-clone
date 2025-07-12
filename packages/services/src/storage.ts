@@ -42,14 +42,22 @@ export class Storage {
         key: string;
         contentType: string;
         isPublic: boolean;
+        expiresInSeconds?: number;
     }) {
+        const key = this.getKey(args.key, args.isPublic);
+
         const command = new PutObjectCommand({
             Bucket: this.bucket,
-            Key: this.getKey(args.key, args.isPublic),
+            Key: key,
             ContentType: args.contentType,
         });
 
-        return getSignedUrl(this.client, command, { expiresIn: 3600 });
+        return {
+            url: getSignedUrl(this.client, command, {
+                expiresIn: args.expiresInSeconds ?? 60 * 60, // 1 hour in seconds
+            }),
+            key,
+        };
     }
 
     async getFileUrl(args: { key: string; isPublic: boolean }) {
@@ -74,3 +82,5 @@ export class Storage {
         return this.client.send(command);
     }
 }
+
+export const storage = new Storage();

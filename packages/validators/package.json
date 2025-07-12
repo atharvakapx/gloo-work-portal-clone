@@ -4,7 +4,8 @@
     "description": "Zod validators for use in routes and web packages.",
     "type": "module",
     "exports": {
-        "./expense": "./src/expense.ts"
+        "./expense": "./src/expense.ts",
+        "./upload": "./src/upload.ts"
     },
     "files": [
         "dist"
@@ -23,6 +24,7 @@
         "@gloo-work-portal/constants": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
+        "mime": "^4.0.7",
         "zod": "^4.0.0"
     },
     "devDependencies": {

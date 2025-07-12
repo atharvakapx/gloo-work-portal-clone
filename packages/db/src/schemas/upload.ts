@@ -1,4 +1,8 @@
-import type { UploadTypeValue } from "@gloo-work-portal/types/db";
+import { UPLOAD_STATUSES } from "@gloo-work-portal/constants/db";
+import type {
+    UploadStatusValue,
+    UploadTypeValue,
+} from "@gloo-work-portal/types/db";
 import { integer, pgTable, text } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -13,4 +17,8 @@ export const uploadTable = pgTable("uploads", {
     path: text("path").notNull(),
     size: integer("size").notNull(),
     fileType: text("file_type").notNull(),
+    status: text("status")
+        .notNull()
+        .$type<UploadStatusValue>()
+        .default(UPLOAD_STATUSES.PENDING),
 });

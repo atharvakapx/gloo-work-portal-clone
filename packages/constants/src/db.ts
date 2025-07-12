@@ -28,7 +28,7 @@ export const EXPENSE_TYPES = {
 } as const;
 
 export const UPLOAD_TYPES = {
-    EXPENSE: "expense",
+    EXPENSE_FILE: "expense-file",
 } as const;
 
 export const PASSWORD_CATEGORIES = {
@@ -148,4 +148,10 @@ export const CAMPAIGN_LOG_TYPES = {
 export const USER_TYPES = {
     USER: "user",
     ADMIN: "admin",
+} as const;
+
+export const UPLOAD_STATUSES = {
+    PENDING: "pending",
+    UPLOADED: "uploaded",
+    FAILED: "failed",
 } as const;
