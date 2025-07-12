@@ -1,6 +1,7 @@
 import {
     DeleteObjectCommand,
     GetObjectCommand,
+    HeadObjectCommand,
     PutObjectCommand,
     S3Client,
 } from "@aws-sdk/client-s3";
@@ -52,12 +53,9 @@ export class Storage {
             ContentType: args.contentType,
         });
 
-        return {
-            url: getSignedUrl(this.client, command, {
-                expiresIn: args.expiresInSeconds ?? 60 * 60, // 1 hour in seconds
-            }),
-            key,
-        };
+        return getSignedUrl(this.client, command, {
+            expiresIn: args.expiresInSeconds ?? 60 * 60, // 1 hour in seconds
+        });
     }
 
     async getFileUrl(args: { key: string; isPublic: boolean }) {
@@ -80,6 +78,23 @@ export class Storage {
         });
 
         return this.client.send(command);
+    }
+
+    async doesFileExist(args: { key: string; isPublic: boolean }) {
+        const command = new HeadObjectCommand({
+            Bucket: this.bucket,
+            Key: this.getKey(args.key, args.isPublic),
+        });
+
+        try {
+            await this.client.send(command);
+            return true;
+        } catch (error: unknown) {
+            if (error instanceof Error && error.name === "NotFound") {
+                return false;
+            }
+            throw error;
+        }
     }
 }
 

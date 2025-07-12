@@ -18,20 +18,23 @@ export async function createUpload(
     const uploadId = generateDbId("UPLOAD");
 
     const upload = await db.transaction(async (tx) => {
-        const { url, key } = await storage.getUploadUrl({
+        const key = `${type}/${uploadId}`;
+
+        const url = await storage.getUploadUrl({
             contentType: fileType,
             isPublic,
-            key: `${type}/${uploadId}`,
+            key,
         });
 
         await tx.insert(uploadTable).values({
             id: uploadId,
             type,
             fileType,
-            path: key,
+            key,
             size: fileSize,
             uploadedBy,
             status: UPLOAD_STATUSES.PENDING,
+            isPublic,
         });
 
         return {

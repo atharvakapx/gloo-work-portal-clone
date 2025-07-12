@@ -6,6 +6,7 @@ import {
     getSuccessApiResponse,
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
+import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { createExpenseSchema } from "@gloo-work-portal/validators/expense";
 import { Hono } from "hono";
 import {
@@ -78,12 +79,28 @@ expensesRoutes.post(
             );
         }
 
-        console.log("data-----", data);
+        const [expense, createExpenseError] = await tryCatch(
+            createExpense({
+                ...data,
+                submittedBy: user.id,
+            })
+        );
 
-        const expense = await createExpense({
-            ...data,
-            submittedBy: user.id,
-        });
+        if (createExpenseError) {
+            const errorMessage = getErrorMessage(createExpenseError);
+
+            if (errorMessage.includes("Upload not found!")) {
+                return c.json(
+                    getErrorApiResponse("File not uploaded!"),
+                    API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                );
+            }
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
 
         return c.json(
             getSuccessApiResponse(expense, "Expense created successfully!"),

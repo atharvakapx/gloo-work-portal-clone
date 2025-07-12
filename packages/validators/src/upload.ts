@@ -4,8 +4,12 @@ import { z } from "zod";
 export const createUploadSchema = z
     .object({
         type: z.enum(UPLOAD_TYPES),
-        fileType: z.string().min(1, "File type is required"),
-        fileSize: z.number().min(1, "File size is required"),
+        fileType: z
+            .string("File type is required")
+            .min(1, "File type is required"),
+        fileSize: z
+            .number("File size is required")
+            .min(1, "File size is required"),
     })
     .check((ctx) => {
         const { type, fileType, fileSize } = ctx.value;

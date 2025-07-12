@@ -1,0 +1,67 @@
+type: http_request
+model: http_request
+id: rq_akaJoQNWMf
+createdAt: 2025-07-12T16:15:52.768106
+updatedAt: 2025-07-12T16:17:06.035193
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_fUtwSqtvyd
+authentication: {}
+authenticationType: null
+body:
+    filePath: /Users/bhagyamudgal/Downloads/3.png
+bodyType: binary
+description: ""
+headers:
+    - enabled: true
+      name: Content-Type
+      value: image/png
+      id: RrhGTsKC9m
+method: PUT
+name: upload to url
+sortPriority: -1752325494516.998
+url: https://gloo-work-portal-dev.1071e314c22ba088b92b92a52dda01c7.r2.cloudflarestorage.com/private/expense-file/upl_01jzzpq5vyycz2ykc7xhv8rv4w
+urlParameters:
+    - enabled: true
+      name: X-Amz-Algorithm
+      value: AWS4-HMAC-SHA256
+      id: BtfTc2JjrH
+    - enabled: true
+      name: X-Amz-Content-Sha256
+      value: UNSIGNED-PAYLOAD
+      id: Fx8VxKYnJS
+    - enabled: true
+      name: X-Amz-Credential
+      value: f3d7ddd6ea8eee5b4fc90bbd72efdbb9/20250712/us-east-1/s3/aws4_request
+      id: nXHcxMFQRn
+    - enabled: true
+      name: X-Amz-Date
+      value: 20250712T161530Z
+      id: Sj8YF27ZfR
+    - enabled: true
+      name: X-Amz-Expires
+      value: "3600"
+      id: 2jiwUt57bk
+    - enabled: true
+      name: X-Amz-Signature
+      value: 4fdca7a9d3bb5a7f38c5fe45206d65dce97b0c1ad542d6290533315d68de3cfb
+      id: va7hQAAH8K
+    - enabled: true
+      name: X-Amz-SignedHeaders
+      value: host
+      id: VPK0qR7j46
+    - enabled: true
+      name: x-amz-checksum-crc32
+      value: AAAAAA==
+      id: MghX4Mt0D8
+    - enabled: true
+      name: x-amz-sdk-checksum-algorithm
+      value: CRC32
+      id: CMQxzfnIEi
+    - enabled: true
+      name: x-id
+      value: PutObject
+      id: BRadUPsjtk
+    - enabled: true
+      name: ""
+      value: ""
+      id: XbW6uN8ys6
