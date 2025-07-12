@@ -678,6 +678,9 @@ importers:
       hono:
         specifier: ^4.8.1
         version: 4.8.4
+      mime:
+        specifier: ^4.0.7
+        version: 4.0.7
       ulid:
         specifier: ^3.0.1
         version: 3.0.1
@@ -712,9 +715,6 @@ importers:
       '@gloo-work-portal/utils':
         specifier: workspace:*
         version: link:../utils
-      mime:
-        specifier: ^4.0.7
-        version: 4.0.7
       zod:
         specifier: ^4.0.0
         version: 4.0.5

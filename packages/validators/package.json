@@ -24,7 +24,6 @@
         "@gloo-work-portal/constants": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
-        "mime": "^4.0.7",
         "zod": "^4.0.0"
     },
     "devDependencies": {

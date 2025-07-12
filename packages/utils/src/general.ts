@@ -1,3 +1,4 @@
+import mime from "mime";
 import { ulid } from "ulid";
 
 export async function tryCatch<T, E = Error>(promise: T | Promise<T>) {
@@ -19,4 +20,8 @@ export function getErrorMessage(
 
 export function generateUniqueId() {
     return ulid().toLowerCase();
+}
+
+export function getFileExtension(fileType: string) {
+    return mime.getExtension(fileType);
 }

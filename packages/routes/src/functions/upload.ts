@@ -4,6 +4,7 @@ import { uploadTable } from "@gloo-work-portal/db/schemas";
 import { generateDbId } from "@gloo-work-portal/db/utils";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { UploadTypeValue } from "@gloo-work-portal/types/db";
+import { getFileExtension } from "@gloo-work-portal/utils/general";
 import type { CreateUploadSchema } from "@gloo-work-portal/validators/upload";
 
 export const PUBLIC_UPLOAD_TYPES: UploadTypeValue[] = [];
@@ -18,7 +19,7 @@ export async function createUpload(
     const uploadId = generateDbId("UPLOAD");
 
     const upload = await db.transaction(async (tx) => {
-        const key = `${type}/${uploadId}`;
+        const key = `${type}/${uploadId}.${getFileExtension(fileType)}`;
 
         const url = await storage.getUploadUrl({
             contentType: fileType,
