@@ -59,7 +59,7 @@ export function SubmitExpense({
     return (
         <div
             className={cn(
-                "flex h-[calc(100dvh-100px)] flex-1 flex-col overflow-y-auto py-10",
+                "max-h-full w-full flex-1 overflow-auto p-6 sm:p-10",
                 className
             )}
             {...props}
@@ -67,7 +67,7 @@ export function SubmitExpense({
             <FormProvider {...methods}>
                 <form
                     onSubmit={methods.handleSubmit(onSubmit)}
-                    className="mx-auto flex w-full max-w-2xl flex-col gap-6 rounded-2xl p-8 shadow-2xl"
+                    className="mx-auto flex h-full w-full max-w-2xl flex-col gap-6 rounded-2xl p-8 shadow-2xl"
                 >
                     <SubmitExpenseForm />
 
