@@ -9,8 +9,8 @@ import { trimTrailingSlash } from "hono/trailing-slash";
 
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { API_ENV } from "@gloo-work-portal/env/api";
+import type { HonoVariables } from "@gloo-work-portal/routes/types";
 import { v1Routes } from "@gloo-work-portal/routes/v1";
-import type { HonoVariables } from "@gloo-work-portal/types/api";
 import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
 import { cors } from "hono/cors";
 
@@ -31,7 +31,7 @@ app.use(
 app.onError((err, c) => {
     console.error("Internal server error: ", err);
     return c.json(
-        getErrorApiResponse(err),
+        getErrorApiResponse("Internal server error!"),
         API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
     );
 });

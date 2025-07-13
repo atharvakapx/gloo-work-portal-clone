@@ -12,6 +12,8 @@ export type ApiResponseSuccess<T> = {
 
 export type ApiResponse<T> = ApiResponseError | ApiResponseSuccess<T>;
 
-export type HonoVariables = {
-    userSessionId?: string;
+export type ApiPaginationParams = {
+    page: number;
+    limit: number;
+    offset: number;
 };

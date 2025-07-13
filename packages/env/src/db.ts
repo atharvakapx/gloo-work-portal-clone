@@ -1,13 +1,13 @@
-import { ArkErrors, type } from "arktype";
+import { z } from "zod";
 
-const DbEnvType = type({
-    DATABASE_URL: "string",
+const dbEnvSchema = z.object({
+    DATABASE_URL: z.string(),
 });
 
-const dbEnv = DbEnvType(process.env);
+const parsed = dbEnvSchema.safeParse(process.env);
 
-if (dbEnv instanceof ArkErrors) {
-    throw new Error(dbEnv.summary);
+if (!parsed.success) {
+    throw new Error(parsed.error.message);
 }
 
-export const DB_ENV = dbEnv;
+export const DB_ENV = parsed.data;

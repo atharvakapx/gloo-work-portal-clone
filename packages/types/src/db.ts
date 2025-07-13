@@ -18,7 +18,9 @@ import {
     type PROJECT_STATUS,
     type RENEWAL_TYPES,
     type TIME_ENTRY_CATEGORIES,
+    type UPLOAD_STATUSES,
     type UPLOAD_TYPES,
+    type USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 
 export type DbIdPrefix = keyof typeof DB_ID_PREFIXES;
@@ -28,6 +30,9 @@ export type ExpenseTypeValue = (typeof EXPENSE_TYPES)[ExpenseType];
 
 export type UploadType = keyof typeof UPLOAD_TYPES;
 export type UploadTypeValue = (typeof UPLOAD_TYPES)[UploadType];
+
+export type UploadStatus = keyof typeof UPLOAD_STATUSES;
+export type UploadStatusValue = (typeof UPLOAD_STATUSES)[UploadStatus];
 
 export type PasswordCategory = keyof typeof PASSWORD_CATEGORIES;
 export type PasswordCategoryValue =
@@ -83,3 +88,6 @@ export type ClientTypeValue = (typeof CLIENT_TYPES)[ClientType];
 
 export type CampaignLogType = keyof typeof CAMPAIGN_LOG_TYPES;
 export type CampaignLogTypeValue = (typeof CAMPAIGN_LOG_TYPES)[CampaignLogType];
+
+export type UserType = keyof typeof USER_TYPES;
+export type UserTypeValue = (typeof USER_TYPES)[UserType];

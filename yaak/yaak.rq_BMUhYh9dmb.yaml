@@ -1,0 +1,18 @@
+type: http_request
+model: http_request
+id: rq_BMUhYh9dmb
+createdAt: 2025-07-12T13:04:54.520311
+updatedAt: 2025-07-12T13:15:56.952703
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_UzQirVSVkZ
+authentication: {}
+authenticationType: null
+body: {}
+bodyType: null
+description: ""
+headers: []
+method: GET
+name: get current session
+sortPriority: -1752325494517.0
+url: ${[ BASE_API_URL ]}/v1/auth/get-session
+urlParameters: []

@@ -1,28 +1,7 @@
-import { type } from "arktype";
+import { z } from "zod";
 
-// **************** LOGIN SCHEMA ***********************
-export const loginSchema = type({
-    email: "string.email",
+export const loginSchema = z.object({
+    email: z.email(),
 });
 
-export type LoginSchema = typeof loginSchema.infer;
-
-// **************** EXPENSE SCHEMA ***********************
-
-export const expenseSchema = type({
-    submittedBy: "string",
-    type: "'staff'|'project'|'misc'",
-    paymentDate: "Date",
-    includeGST: "boolean",
-    description: "string?",
-    projectId: "string?",
-    fileId: "string",
-    items: [
-        {
-            description: "string",
-            price: "number",
-        },
-    ],
-});
-
-export type ExpenseSchema = typeof expenseSchema.infer;
+export type LoginSchema = z.infer<typeof loginSchema>;

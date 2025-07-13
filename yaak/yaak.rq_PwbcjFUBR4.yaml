@@ -1,0 +1,18 @@
+type: http_request
+model: http_request
+id: rq_PwbcjFUBR4
+createdAt: 2025-07-12T13:14:28.025954
+updatedAt: 2025-07-12T13:14:28.025955
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_wSub6d3LeB
+authentication: {}
+authenticationType: null
+body: {}
+bodyType: null
+description: ""
+headers: []
+method: GET
+name: get all expenses
+sortPriority: -1752325494517.0
+url: ${[ BASE_API_URL ]}/v1/expenses
+urlParameters: []
