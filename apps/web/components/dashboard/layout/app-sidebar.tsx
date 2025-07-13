@@ -59,6 +59,16 @@ const navMain = [
         title: "Submit Expenses",
         url: "/dashboard/submit-expenses",
         icon: IconReceipt,
+        items: [
+            {
+                title: "Create Expense",
+                url: "/create-expense",
+            },
+            {
+                title: "View Expenses",
+                url: "/view-expenses",
+            },
+        ],
     },
     {
         title: "Password Manager",

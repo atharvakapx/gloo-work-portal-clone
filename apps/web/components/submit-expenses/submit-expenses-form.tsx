@@ -29,15 +29,10 @@ export function SubmitExpenseForm() {
         <>
             {/* submitted by */}
             <div className="border-border flex flex-col gap-2 rounded-md border p-3">
-                <Label htmlFor="submittedBy">Submitted by:</Label>
+                <Label>Submitted by:</Label>
                 <span className="font-medium">
                     {session?.user?.name || session?.user?.email}
                 </span>
-                {errors.submittedBy && (
-                    <p className="text-sm text-red-500">
-                        {errors.submittedBy?.message as string}
-                    </p>
-                )}
             </div>
 
             <ExpenseType />
@@ -62,44 +57,106 @@ export function SubmitExpenseForm() {
                 )}
             </div>
 
-            {/* file uploader (fileId) */}
-            <div className="flex flex-col gap-2">
-                <Label>Upload Receipt or Invoice *</Label>
-                <FileUploader />
-                {errors.fileId && (
-                    <p className="text-sm text-red-500">
-                        {errors.fileId?.message as string}
-                    </p>
-                )}
-            </div>
-
+            {/* line items */}
             <div className="flex flex-col gap-3">
                 <Label>Line Items</Label>
 
                 {fields.map((item, index) => (
-                    <div key={item.id} className="flex items-start gap-5">
-                        <Input
-                            {...register(`items.${index}.description`)}
-                            placeholder="Description"
-                            className="w-4/5"
-                        />
-                        <Input
-                            type="number"
-                            step="0.01"
-                            {...register(`items.${index}.price`, {
-                                valueAsNumber: true,
-                            })}
-                            placeholder="Price"
-                            className="w-1/5"
-                        />
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => remove(index)}
-                        >
-                            <X className="h-4 w-4" />
-                        </Button>
+                    <div
+                        key={item.id}
+                        className="flex w-full flex-col gap-5 rounded-md border p-4"
+                    >
+                        <div className="gap5 flex w-full gap-5">
+                            <div className="w-4/5">
+                                {/* item-description */}
+                                <Input
+                                    {...register(`items.${index}.description`)}
+                                    placeholder="Description"
+                                />
+
+                                {errors.items?.[index]?.description && (
+                                    <p className="text-sm text-red-500">
+                                        {
+                                            errors.items?.[index]?.description
+                                                ?.message as string
+                                        }
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="w-1/5">
+                                {/* item-amount */}
+                                <Input
+                                    type="number"
+                                    step="0.01"
+                                    {...register(`items.${index}.price`, {
+                                        valueAsNumber: true,
+                                    })}
+                                    placeholder="Price"
+                                    min={0}
+                                />
+                                {errors.items?.[index]?.amount && (
+                                    <p className="text-sm text-red-500">
+                                        {
+                                            errors.items?.[index]?.amount
+                                                ?.message as string
+                                        }
+                                    </p>
+                                )}
+                            </div>
+
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => remove(index)}
+                            >
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+
+                        {/* Include GST */}
+                        <div className="flex items-center gap-3">
+                            <Controller
+                                control={control}
+                                name={`items.${index}.includeGst`}
+                                render={({ field }) => (
+                                    <Checkbox
+                                        id={`includeGst-${index}`}
+                                        checked={field.value}
+                                        onCheckedChange={(checked) =>
+                                            field.onChange(Boolean(checked))
+                                        }
+                                    />
+                                )}
+                            />
+                            <Label htmlFor={`includeGst-${index}`}>
+                                Includes GST
+                            </Label>
+                        </div>
+
+                        {/* File ID */}
+                        <div className="flex flex-col gap-2">
+                            <Label>Upload Receipt or Invoice *</Label>
+                            <Controller
+                                control={control}
+                                name={`items.${index}.fileId`}
+                                render={({ field }) => (
+                                    <FileUploader
+                                    // value={field.value}
+                                    // onChange={field.onChange}
+                                    />
+                                )}
+                            />
+                            {errors.items?.[index]?.fileId && (
+                                <p className="text-sm text-red-500">
+                                    {
+                                        errors.items?.[index]?.fileId
+                                            ?.message as string
+                                    }
+                                </p>
+                            )}
+                        </div>
                     </div>
                 ))}
 
@@ -111,33 +168,6 @@ export function SubmitExpenseForm() {
                 >
                     + Add Item
                 </Button>
-
-                {/* show error if any */}
-                {errors.items && (
-                    <p className="text-sm text-red-500">
-                        {errors.items?.message as string}
-                    </p>
-                )}
-            </div>
-
-            {/* gst */}
-            <div className="border-border flex items-center gap-3 rounded-md border p-3">
-                <Controller
-                    control={control}
-                    name="includeGST"
-                    render={({ field }) => (
-                        <Checkbox
-                            id="includeGST"
-                            checked={field.value}
-                            onCheckedChange={(checked) =>
-                                field.onChange(Boolean(checked))
-                            }
-                        />
-                    )}
-                />
-                <Label htmlFor="includeGST" className="w-full cursor-pointer">
-                    Payments include GST
-                </Label>
             </div>
         </>
     );
