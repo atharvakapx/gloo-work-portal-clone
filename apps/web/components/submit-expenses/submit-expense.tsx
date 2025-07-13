@@ -1,11 +1,13 @@
 "use client";
 
-import { useSession } from "@/lib/auth";
-import { expenseSchema, type ExpenseSchema } from "@/lib/validators";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import { arktypeResolver } from "@hookform/resolvers/arktype";
+import {
+    createExpenseSchema,
+    type CreateExpenseSchema,
+} from "@gloo-work-portal/validators/expense";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
 import { useBoolean } from "usehooks-ts";
 import { SubmitExpenseForm } from "./submit-expenses-form";
@@ -14,16 +16,8 @@ export function SubmitExpense({
     className,
     ...props
 }: React.ComponentProps<"div">) {
-    const { data: session } = useSession();
-
-    const methods = useForm<ExpenseSchema>({
-        mode: "onSubmit",
-        resolver: arktypeResolver(expenseSchema),
-        defaultValues: {
-            submittedBy: session?.user.id ?? "",
-            type: "staff",
-            includeGST: false,
-        },
+    const methods = useForm({
+        resolver: zodResolver(createExpenseSchema),
     });
 
     const {
@@ -32,7 +26,7 @@ export function SubmitExpense({
         setFalse: stopLoading,
     } = useBoolean();
 
-    async function onSubmit(data: ExpenseSchema) {
+    async function onSubmit(data: CreateExpenseSchema) {
         const toast = new ToastNotification("expense-form");
 
         try {
