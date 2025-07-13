@@ -6,7 +6,8 @@
     "exports": {
         "./expense": "./src/expense.ts",
         "./upload": "./src/upload.ts",
-        "./login": "./src/login.ts"
+        "./login": "./src/login.ts",
+        "./user": "./src/user.ts"
     },
     "files": [
         "dist"
