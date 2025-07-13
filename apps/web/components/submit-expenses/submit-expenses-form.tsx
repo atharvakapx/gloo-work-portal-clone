@@ -8,8 +8,17 @@ import { FileUploader } from "@gloo-work-portal/ui/components/file-uploader";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { X } from "lucide-react";
+import type { FieldErrors } from "react-hook-form";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { ExpenseType } from "./expense-type";
+
+function getItemError(
+    errors: FieldErrors[] | undefined,
+    index: number,
+    field: string
+): string | undefined {
+    return errors?.[index]?.[field]?.message as string | undefined;
+}
 
 export function SubmitExpenseForm() {
     const {
@@ -24,6 +33,15 @@ export function SubmitExpenseForm() {
         control,
         name: "items", // this will create form.items[0], form.items[1], ...
     });
+
+    function addItemHandler() {
+        append({
+            description: "",
+            amount: "",
+            fileId: "",
+            includeGst: false,
+        });
+    }
 
     return (
         <>
@@ -67,40 +85,26 @@ export function SubmitExpenseForm() {
                         className="flex w-full flex-col gap-5 rounded-md border p-4"
                     >
                         <div className="gap5 flex w-full gap-5">
-                            <div className="w-4/5">
-                                {/* item-description */}
+                            {/* item-description */}
+                            <div className="w-full">
                                 <Input
                                     {...register(`items.${index}.description`)}
                                     placeholder="Description"
                                 />
 
-                                {errors.items?.[index]?.description && (
+                                {getItemError(
+                                    errors.items as FieldErrors[] | undefined,
+                                    index,
+                                    "description"
+                                ) && (
                                     <p className="text-sm text-red-500">
-                                        {
-                                            errors.items?.[index]?.description
-                                                ?.message as string
-                                        }
-                                    </p>
-                                )}
-                            </div>
-
-                            <div className="w-1/5">
-                                {/* item-amount */}
-                                <Input
-                                    type="number"
-                                    step="0.01"
-                                    {...register(`items.${index}.price`, {
-                                        valueAsNumber: true,
-                                    })}
-                                    placeholder="Price"
-                                    min={0}
-                                />
-                                {errors.items?.[index]?.amount && (
-                                    <p className="text-sm text-red-500">
-                                        {
-                                            errors.items?.[index]?.amount
-                                                ?.message as string
-                                        }
+                                        {getItemError(
+                                            errors.items as
+                                                | FieldErrors[]
+                                                | undefined,
+                                            index,
+                                            "description"
+                                        )}
                                     </p>
                                 )}
                             </div>
@@ -113,6 +117,35 @@ export function SubmitExpenseForm() {
                             >
                                 <X className="h-4 w-4" />
                             </Button>
+                        </div>
+
+                        {/* item-amount */}
+                        <div className="w-full">
+                            <Input
+                                type="number"
+                                step="0.01"
+                                {...register(`items.${index}.amount`, {
+                                    valueAsNumber: true,
+                                })}
+                                placeholder="Price"
+                                min={0}
+                                defaultValue={0}
+                            />
+                            {getItemError(
+                                errors.items as FieldErrors[] | undefined,
+                                index,
+                                "amount"
+                            ) && (
+                                <p className="text-sm text-red-500">
+                                    {getItemError(
+                                        errors.items as
+                                            | FieldErrors[]
+                                            | undefined,
+                                        index,
+                                        "amount"
+                                    )}
+                                </p>
+                            )}
                         </div>
 
                         {/* Include GST */}
@@ -148,12 +181,19 @@ export function SubmitExpenseForm() {
                                     />
                                 )}
                             />
-                            {errors.items?.[index]?.fileId && (
+                            {getItemError(
+                                errors.items as FieldErrors[] | undefined,
+                                index,
+                                "fileId"
+                            ) && (
                                 <p className="text-sm text-red-500">
-                                    {
-                                        errors.items?.[index]?.fileId
-                                            ?.message as string
-                                    }
+                                    {getItemError(
+                                        errors.items as
+                                            | FieldErrors[]
+                                            | undefined,
+                                        index,
+                                        "fileId"
+                                    )}
                                 </p>
                             )}
                         </div>
@@ -164,7 +204,7 @@ export function SubmitExpenseForm() {
                     type="button"
                     variant="outline"
                     className="w-fit"
-                    onClick={() => append({ description: "", price: "" })}
+                    onClick={addItemHandler}
                 >
                     + Add Item
                 </Button>

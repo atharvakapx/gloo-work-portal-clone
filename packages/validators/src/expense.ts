@@ -29,7 +29,10 @@ export const createExpenseSchema = z
             .array(
                 z.object({
                     description: z.string().min(1, "Description is required"),
-                    amount: z.number().min(1, "Amount is required"),
+                    amount: z
+                        .number()
+                        .min(1, "Amount is required")
+                        .min(0, { error: "Invalid amount!" }),
                     includeGst: z.boolean().optional(),
                     fileId: z
                         .string("File ID is required")

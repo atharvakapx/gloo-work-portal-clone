@@ -344,6 +344,9 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
             required = false,
             children,
             className,
+            maxFiles,
+            maxSize,
+            onFileReject,
             ...rootProps
         } = props;
 

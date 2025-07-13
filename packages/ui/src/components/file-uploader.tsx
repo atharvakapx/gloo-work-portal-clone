@@ -31,7 +31,7 @@ export function FileUploader() {
     return (
         <FileUpload
             maxFiles={1}
-            maxSize={5 * 1024 * 1024}
+            maxSize={20 * 1024 * 1024}
             value={files}
             onValueChange={setFiles}
             onFileReject={onFileReject}
@@ -45,7 +45,7 @@ export function FileUploader() {
                         Drag & drop files here
                     </p>
                     <p className="text-muted-foreground text-xs">
-                        Or click to browse (max 1 files, up to 5MB each)
+                        Or click to browse (max 1 files, up to 20MB each)
                     </p>
                 </div>
                 <FileUploadTrigger asChild>

@@ -71,7 +71,7 @@ export function ExpenseType() {
                                                 "flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border p-3 transition-colors",
                                                 isSelected
                                                     ? "bg-primary text-white"
-                                                    : "border-border hover:bg-primary-foreground"
+                                                    : "border-border hover:bg-accent"
                                             )}
                                         >
                                             <span className="text-sm font-medium">
@@ -110,14 +110,14 @@ export function ExpenseType() {
             {/* project (only for "project") */}
             {expenseType === "project" && (
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="projectId">Project</Label>
+                    <Label htmlFor="projectId">Project *</Label>
                     <Controller
                         control={control}
                         name="projectId"
                         render={({ field }) => (
                             <Combobox
                                 options={projects}
-                                value={field.value as string}
+                                value={field.value}
                                 onChange={field.onChange}
                             />
                         )}
