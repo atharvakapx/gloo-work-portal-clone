@@ -1,0 +1,36 @@
+{
+    "name": "@gloo-work-portal/validators",
+    "version": "1.0.0",
+    "description": "Zod validators for use in routes and web packages.",
+    "type": "module",
+    "exports": {
+        "./expense": "./src/expense.ts",
+        "./upload": "./src/upload.ts"
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "clean": "rm -rf dist",
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit"
+    },
+    "keywords": [
+        "gloo-work-portal",
+        "validators",
+        "zod"
+    ],
+    "dependencies": {
+        "@gloo-work-portal/constants": "workspace:*",
+        "@gloo-work-portal/types": "workspace:*",
+        "@gloo-work-portal/utils": "workspace:*",
+        "zod": "^4.0.0"
+    },
+    "devDependencies": {
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/node": "^22.15.3",
+        "eslint": "^9.29.0",
+        "typescript": "5.8.2"
+    }
+}

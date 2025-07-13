@@ -1,3 +1,4 @@
+import type { UserTypeValue } from "@gloo-work-portal/types/db";
 import {
     boolean,
     date,
@@ -24,7 +25,7 @@ export const users = pgTable("users", {
     updatedAt: timestamp("updated_at")
         .$defaultFn(() => /* @__PURE__ */ new Date())
         .notNull(),
-    type: text("type").notNull().default("user"),
+    type: text("type").notNull().default("user").$type<UserTypeValue>(),
     description: text("description"),
     role: text("role"),
     title: text("title"),

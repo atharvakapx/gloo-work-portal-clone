@@ -2,6 +2,7 @@
     "$schema": "https://turborepo.com/schema.json",
     "ui": "tui",
     "globalEnv": [
+        "TZ",
         "DATABASE_URL",
         "API_PORT",
         "BETTER_AUTH_SECRET",

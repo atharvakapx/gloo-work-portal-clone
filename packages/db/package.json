@@ -6,7 +6,8 @@
     "exports": {
         ".": "./src/index.ts",
         "./schemas": "./src/schemas/index.ts",
-        "./utils": "./src/utils.ts"
+        "./utils": "./src/utils.ts",
+        "./types": "./src/types.ts"
     },
     "files": [
         "dist"

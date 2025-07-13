@@ -1,10 +1,11 @@
+import { DEFAULT_API_PAGINATION_LIMIT } from "@gloo-work-portal/constants/api";
 import type {
+    ApiPaginationParams,
     ApiResponseError,
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
-import type { Type } from "arktype";
-import { ArkErrors } from "arktype";
 import type { HonoRequest } from "hono";
+import { ZodError, type ZodType } from "zod";
 import { getErrorMessage, tryCatch } from "./general";
 
 export function getSuccessApiResponse<T>(
@@ -15,13 +16,13 @@ export function getSuccessApiResponse<T>(
 }
 
 export function getErrorApiResponse(
-    error: Error | ArkErrors | string,
+    error: Error | ZodError | string,
     result: unknown | null = null
 ) {
     let message: string;
 
-    if (error instanceof ArkErrors) {
-        message = error.summary;
+    if (error instanceof ZodError) {
+        message = error.issues[0]?.message ?? "Invalid request";
     } else if (error instanceof Error) {
         message = getErrorMessage(error);
     } else {
@@ -33,15 +34,27 @@ export function getErrorApiResponse(
 
 export async function validateReqBody<T>(
     req: HonoRequest,
-    validatorType: Type<T, object>
+    validatorType: ZodType<T, object>
 ) {
     const [body] = await tryCatch(req.json());
 
-    const validationResult = validatorType(body);
+    const validationResult = validatorType.safeParse(body);
 
-    if (validationResult instanceof ArkErrors) {
-        return { data: null, error: validationResult };
+    if (!validationResult.success) {
+        return { data: null, error: validationResult.error };
     }
 
-    return { data: validationResult as T, error: null };
+    return { data: validationResult.data as T, error: null };
+}
+
+export function getPaginationParams(req: HonoRequest): ApiPaginationParams {
+    const { page, limit } = req.query();
+
+    return {
+        page: page ? parseInt(page) : 1,
+        limit: limit ? parseInt(limit) : DEFAULT_API_PAGINATION_LIMIT,
+        offset:
+            (page ? parseInt(page) : 1 - 1) *
+            (limit ? parseInt(limit) : DEFAULT_API_PAGINATION_LIMIT),
+    };
 }

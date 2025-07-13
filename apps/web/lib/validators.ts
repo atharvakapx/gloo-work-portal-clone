@@ -1,7 +1,7 @@
-import { type } from "arktype";
+import { z } from "zod";
 
-export const loginSchema = type({
-    email: "string.email",
+export const loginSchema = z.object({
+    email: z.email(),
 });
 
-export type LoginSchema = typeof loginSchema.infer;
+export type LoginSchema = z.infer<typeof loginSchema>;

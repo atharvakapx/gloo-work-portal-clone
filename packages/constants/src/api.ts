@@ -7,3 +7,5 @@ export const API_RESPONSE_STATUS_CODES = {
     NOT_FOUND: 404,
     INTERNAL_SERVER_ERROR: 500,
 } as const;
+
+export const DEFAULT_API_PAGINATION_LIMIT = 20;

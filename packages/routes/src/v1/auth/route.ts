@@ -1,6 +1,6 @@
 import { auth } from "@gloo-work-portal/auth";
-import type { HonoVariables } from "@gloo-work-portal/types/api";
 import { Hono } from "hono";
+import type { HonoVariables } from "../../types";
 
 const authRoutes = new Hono<{ Variables: HonoVariables }>();
 

@@ -7,7 +7,7 @@ import { Label } from "@gloo-work-portal/ui/components/label";
 import logoImg from "@gloo-work-portal/ui/icons/logo.svg";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import { arktypeResolver } from "@hookform/resolvers/arktype";
+import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { useBoolean } from "usehooks-ts";
@@ -28,7 +28,7 @@ export function LoginForm({
         handleSubmit,
         formState: { errors },
     } = useForm<LoginSchema>({
-        resolver: arktypeResolver(loginSchema),
+        resolver: zodResolver(loginSchema),
     });
 
     async function onSubmit(data: LoginSchema) {

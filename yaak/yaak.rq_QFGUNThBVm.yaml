@@ -1,0 +1,18 @@
+type: http_request
+model: http_request
+id: rq_QFGUNThBVm
+createdAt: 2025-07-12T13:16:40.791168
+updatedAt: 2025-07-12T13:16:49.762154
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_UzQirVSVkZ
+authentication: {}
+authenticationType: null
+body: {}
+bodyType: null
+description: ""
+headers: []
+method: POST
+name: signout
+sortPriority: -1752325494516.998
+url: ${[ BASE_API_URL ]}/v1/auth/sign-out
+urlParameters: []

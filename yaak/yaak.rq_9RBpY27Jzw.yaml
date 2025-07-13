@@ -1,0 +1,28 @@
+type: http_request
+model: http_request
+id: rq_9RBpY27Jzw
+createdAt: 2025-07-12T16:12:47.746883
+updatedAt: 2025-07-12T16:15:28.576057
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_fUtwSqtvyd
+authentication: {}
+authenticationType: null
+body:
+    text: |-
+        {
+          "type": "expense-file",
+          "fileType": "image/png",
+          "fileSize": 1285450
+        }
+bodyType: application/json
+description: ""
+headers:
+    - enabled: true
+      name: Content-Type
+      value: application/json
+      id: K8NuJe4IFW
+method: POST
+name: create upload
+sortPriority: -1752325494516.999
+url: ${[ BASE_API_URL ]}/v1/uploads
+urlParameters: []
