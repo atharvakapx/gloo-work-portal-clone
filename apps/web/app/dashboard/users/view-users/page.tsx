@@ -1,3 +1,4 @@
+import { CreateUser } from "@/components/users/create-user";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import type { CreateUserSchema } from "@gloo-work-portal/validators/user";
 import { columns } from "./columns";
@@ -72,7 +73,8 @@ const dummyUsers = [
 
 export default function ViewUsersPage() {
     return (
-        <div className="h-full w-full p-8">
+        <div className="h-full w-full space-y-8 p-8">
+            <CreateUser />
             <DataTable columns={columns} data={dummyUsers} />
         </div>
     );

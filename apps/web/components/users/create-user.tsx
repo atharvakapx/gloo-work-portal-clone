@@ -1,6 +1,15 @@
 "use client";
 
 import { Button } from "@gloo-work-portal/ui/components/button";
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@gloo-work-portal/ui/components/dialog";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
@@ -9,7 +18,6 @@ import {
 } from "@gloo-work-portal/validators/user";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
-import { useBoolean } from "usehooks-ts";
 import { UserForm } from "./user-form";
 
 export function CreateUser({
@@ -20,18 +28,10 @@ export function CreateUser({
         resolver: zodResolver(createUserSchema),
     });
 
-    const {
-        value: isLoading,
-        setTrue: startLoading,
-        setFalse: stopLoading,
-    } = useBoolean();
-
     async function onSubmit(data: CreateUserSchema) {
         const toast = new ToastNotification("expense-form");
 
         try {
-            startLoading();
-
             toast.loading("Saving expense...");
 
             // TODO: Add main logic here
@@ -43,39 +43,37 @@ export function CreateUser({
             toast.error("Error logging in", {
                 description: getErrorMessage(error),
             });
-        } finally {
-            stopLoading();
         }
     }
 
     console.log("FORM STATE=> ", methods.formState.errors);
 
     return (
-        <div
-            className={cn(
-                "max-h-full w-full flex-1 overflow-auto p-6 sm:p-10",
-                className
-            )}
-            {...props}
-        >
-            <FormProvider {...methods}>
-                <form
-                    onSubmit={methods.handleSubmit(onSubmit)}
-                    className="mx-auto flex h-full w-full max-w-3xl flex-col gap-6 rounded-2xl p-8 shadow-2xl"
-                >
-                    <UserForm />
+        <div className={cn("flex w-full justify-end", className)} {...props}>
+            <Dialog>
+                <FormProvider {...methods}>
+                    <form onSubmit={methods.handleSubmit(onSubmit)}>
+                        <DialogTrigger asChild>
+                            <Button variant="outline">Add User</Button>
+                        </DialogTrigger>
 
-                    {/* button */}
-                    <Button
-                        type="submit"
-                        className="mt-4 w-full"
-                        size="lg"
-                        isLoading={isLoading}
-                    >
-                        Add User
-                    </Button>
-                </form>
-            </FormProvider>
+                        <DialogContent className="p-8 sm:max-w-3xl">
+                            <DialogHeader>
+                                <DialogTitle>Add User</DialogTitle>
+                            </DialogHeader>
+
+                            <UserForm />
+
+                            <DialogFooter className="mt-4">
+                                <DialogClose asChild>
+                                    <Button variant="outline">Cancel</Button>
+                                </DialogClose>
+                                <Button type="submit">Save changes</Button>
+                            </DialogFooter>
+                        </DialogContent>
+                    </form>
+                </FormProvider>
+            </Dialog>
         </div>
     );
 }

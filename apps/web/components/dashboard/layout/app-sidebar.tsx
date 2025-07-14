@@ -81,10 +81,6 @@ const navMain = [
         icon: IconUsers,
         items: [
             {
-                title: "Add User",
-                url: "/create-user",
-            },
-            {
                 title: "View Users",
                 url: "/view-users",
             },
