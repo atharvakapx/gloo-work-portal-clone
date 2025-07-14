@@ -56,17 +56,21 @@ const navMain = [
         ],
     },
     {
-        title: "Submit Expenses",
-        url: "/dashboard/submit-expenses",
+        title: "Expenses",
+        url: "/dashboard/expenses",
         icon: IconReceipt,
         items: [
             {
-                title: "Create Expense",
-                url: "/create-expense",
+                title: "View Expenses",
+                url: "/",
             },
             {
-                title: "View Expenses",
-                url: "/view-expenses",
+                title: "Submit Expense",
+                url: "/create",
+            },
+            {
+                title: "View All Expenses",
+                url: "/all",
             },
         ],
     },
@@ -82,7 +86,7 @@ const navMain = [
         items: [
             {
                 title: "View Users",
-                url: "/view-users",
+                url: "/",
             },
         ],
     },

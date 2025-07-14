@@ -3,7 +3,7 @@ import type { CreateExpenseSchema } from "@gloo-work-portal/validators/expense";
 import { columns } from "./columns";
 import { dummyExpenses } from "./data";
 
-export default function ViewExpensesPage() {
+export default function AllExpensesPage() {
     return (
         <div className="h-full w-full p-8">
             <DataTable
