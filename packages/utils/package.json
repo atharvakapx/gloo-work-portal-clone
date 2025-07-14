@@ -6,7 +6,8 @@
     "exports": {
         "./api": "./src/api.ts",
         "./general": "./src/general.ts",
-        "./date": "./src/date.ts"
+        "./date": "./src/date.ts",
+        "./string": "./src/string.ts"
     },
     "files": [
         "dist"
