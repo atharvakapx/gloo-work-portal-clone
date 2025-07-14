@@ -174,12 +174,15 @@ export function SubmitExpenseForm() {
                             <Controller
                                 control={control}
                                 name={`items.${index}.fileId`}
-                                render={({ field }) => (
-                                    <FileUploader
-                                    // value={field.value}
-                                    // onChange={field.onChange}
-                                    />
-                                )}
+                                render={({ field }) => {
+                                    console.log({ field });
+                                    return (
+                                        <FileUploader
+                                        // value={field.value}
+                                        // onChange={field.onChange}
+                                        />
+                                    );
+                                }}
                             />
                             {getItemError(
                                 errors.items as FieldErrors[] | undefined,
