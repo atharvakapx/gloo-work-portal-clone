@@ -4,9 +4,9 @@ import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
-    createExpenseSchema,
-    type CreateExpenseSchema,
-} from "@gloo-work-portal/validators/expense";
+    createUserSchema,
+    type CreateUserSchema,
+} from "@gloo-work-portal/validators/user";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
 import { useBoolean } from "usehooks-ts";
@@ -17,7 +17,7 @@ export function CreateUser({
     ...props
 }: React.ComponentProps<"div">) {
     const methods = useForm({
-        resolver: zodResolver(createExpenseSchema),
+        resolver: zodResolver(createUserSchema),
     });
 
     const {
@@ -26,7 +26,7 @@ export function CreateUser({
         setFalse: stopLoading,
     } = useBoolean();
 
-    async function onSubmit(data: CreateExpenseSchema) {
+    async function onSubmit(data: CreateUserSchema) {
         const toast = new ToastNotification("expense-form");
 
         try {

@@ -11,12 +11,13 @@ import {
     SelectValue,
 } from "@gloo-work-portal/ui/components/select";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
-import { useFormContext } from "react-hook-form";
+import { Controller, useFormContext } from "react-hook-form";
 
 export function UserForm() {
     const {
         register,
         formState: { errors },
+        control,
     } = useFormContext();
 
     return (
@@ -28,7 +29,7 @@ export function UserForm() {
                     <Label htmlFor="name">Name *</Label>
                     <Input
                         id="name"
-                        {...register}
+                        {...register("name")}
                         placeholder="Enter user name"
                     />
 
@@ -44,7 +45,7 @@ export function UserForm() {
                     <Label htmlFor="email">Email *</Label>
                     <Input
                         id="email"
-                        {...register}
+                        {...register("email")}
                         type="email"
                         placeholder="Enter email address"
                     />
@@ -62,21 +63,35 @@ export function UserForm() {
                 {/* type */}
                 <div className="flex w-full flex-col gap-2">
                     <Label htmlFor="type">Type *</Label>
-                    <Select>
-                        <SelectTrigger id="type" className="w-full">
-                            <SelectValue placeholder="Select a type" />
-                        </SelectTrigger>
+                    <Controller
+                        name="type"
+                        control={control}
+                        render={({ field }) => (
+                            <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                            >
+                                <SelectTrigger id="type" className="w-full">
+                                    <SelectValue placeholder="Select a type" />
+                                </SelectTrigger>
 
-                        <SelectContent>
-                            <SelectGroup>
-                                {Object.values(USER_TYPES).map((val, idx) => (
-                                    <SelectItem key={idx} value={val}>
-                                        {val}
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {Object.values(USER_TYPES).map(
+                                            (val, idx) => (
+                                                <SelectItem
+                                                    key={idx}
+                                                    value={val}
+                                                >
+                                                    {val}
+                                                </SelectItem>
+                                            )
+                                        )}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
 
                     {errors.type && (
                         <p className="text-sm text-red-500">
@@ -88,7 +103,11 @@ export function UserForm() {
                 {/* role */}
                 <div className="flex w-full flex-col gap-2">
                     <Label htmlFor="role">Role</Label>
-                    <Input id="role" {...register("role")} placeholder="" />
+                    <Input
+                        id="role"
+                        {...register("role")}
+                        placeholder="eg: Team Lead"
+                    />
 
                     {errors.role && (
                         <p className="text-sm text-red-500">
@@ -120,7 +139,7 @@ export function UserForm() {
                 <div className="flex w-full flex-col gap-2">
                     <Label htmlFor="phone">Phone</Label>
                     <Input
-                        {...register}
+                        {...register("phone")}
                         id="phone"
                         placeholder="+65 1156 2143"
                         type="number"
@@ -137,7 +156,7 @@ export function UserForm() {
                 <div className="flex w-full flex-col gap-2">
                     <Label htmlFor="discordUsername">Discord username</Label>
                     <Input
-                        {...register}
+                        {...register("discordUsername")}
                         id="discordUsername"
                         placeholder="@xyz"
                     />
@@ -157,7 +176,7 @@ export function UserForm() {
                     <Label htmlFor="title">Title</Label>
                     <Input
                         id="title"
-                        {...register}
+                        {...register("title")}
                         placeholder="eg: Full Stack Developer"
                     />
 
@@ -173,9 +192,10 @@ export function UserForm() {
                     <Label htmlFor="costPerHour">Cost per hour</Label>
                     <Input
                         id="costPerHour"
-                        {...register}
+                        {...register("costPerHour", { valueAsNumber: true })}
                         type="number"
                         placeholder="$ 40"
+                        min={0}
                     />
 
                     {errors.costPerHour && (
@@ -193,6 +213,7 @@ export function UserForm() {
                     id="description"
                     {...register("description")}
                     className="max-h-40"
+                    placeholder="Add a short bio or role description"
                 />
 
                 {errors.description && (
