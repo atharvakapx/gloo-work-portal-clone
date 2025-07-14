@@ -62,7 +62,7 @@ const navMain = [
         items: [
             {
                 title: "View Expenses",
-                url: "/",
+                url: "",
             },
             {
                 title: "Submit Expense",
@@ -86,7 +86,7 @@ const navMain = [
         items: [
             {
                 title: "View Users",
-                url: "/",
+                url: "",
             },
         ],
     },
