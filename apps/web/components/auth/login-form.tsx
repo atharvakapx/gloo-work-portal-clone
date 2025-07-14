@@ -7,11 +7,14 @@ import { Label } from "@gloo-work-portal/ui/components/label";
 import logoImg from "@gloo-work-portal/ui/icons/logo.svg";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import {
+    loginSchema,
+    type LoginSchema,
+} from "@gloo-work-portal/validators/login";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { useBoolean } from "usehooks-ts";
-import { type LoginSchema, loginSchema } from "../../lib/validators";
 
 export function LoginForm({
     className,

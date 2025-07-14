@@ -25,3 +25,10 @@ export function generateUniqueId() {
 export function getFileExtension(fileType: string) {
     return mime.getExtension(fileType);
 }
+
+export function formatNumber(value: number | string, decimal = true): string {
+    return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: decimal ? 2 : 0,
+        maximumFractionDigits: decimal ? 2 : 0,
+    }).format(Number(value));
+}

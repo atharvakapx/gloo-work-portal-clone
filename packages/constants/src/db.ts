@@ -27,6 +27,8 @@ export const EXPENSE_TYPES = {
     MISC: "misc",
 } as const;
 
+export type ExpenseType = (typeof EXPENSE_TYPES)[keyof typeof EXPENSE_TYPES];
+
 export const UPLOAD_TYPES = {
     EXPENSE_FILE: "expense-file",
 } as const;

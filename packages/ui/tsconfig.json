@@ -6,6 +6,9 @@
             "@gloo-work-portal/ui/*": ["./src/*"]
         }
     },
-    "include": ["."],
+    "include": [
+        ".",
+        "../../apps/web/components/submit-expenses/file-upload.tsx"
+    ],
     "exclude": ["node_modules", "dist"]
 }
