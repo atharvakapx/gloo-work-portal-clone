@@ -344,8 +344,11 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
             required = false,
             children,
             className,
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             maxFiles,
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             maxSize,
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
             onFileReject,
             ...rootProps
         } = props;
