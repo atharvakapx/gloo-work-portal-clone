@@ -58,7 +58,7 @@ export function CreateUser({
                         </DialogTrigger>
 
                         <DialogContent className="p-8 sm:max-w-3xl">
-                            <DialogHeader>
+                            <DialogHeader className="mb-8">
                                 <DialogTitle>Add User</DialogTitle>
                             </DialogHeader>
 
