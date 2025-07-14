@@ -50,14 +50,16 @@ export function CreateUser({
 
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>
-            <Dialog>
-                <FormProvider {...methods}>
-                    <form onSubmit={methods.handleSubmit(onSubmit)}>
-                        <DialogTrigger asChild>
-                            <Button variant="outline">Add User</Button>
-                        </DialogTrigger>
+            <FormProvider {...methods}>
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" type="button">
+                            Add User
+                        </Button>
+                    </DialogTrigger>
 
-                        <DialogContent className="p-8 sm:max-w-3xl">
+                    <DialogContent className="p-8 sm:max-w-3xl">
+                        <form onSubmit={methods.handleSubmit(onSubmit)}>
                             <DialogHeader className="mb-8">
                                 <DialogTitle>Add User</DialogTitle>
                             </DialogHeader>
@@ -68,12 +70,13 @@ export function CreateUser({
                                 <DialogClose asChild>
                                     <Button variant="outline">Cancel</Button>
                                 </DialogClose>
+
                                 <Button type="submit">Save changes</Button>
                             </DialogFooter>
-                        </DialogContent>
-                    </form>
-                </FormProvider>
-            </Dialog>
+                        </form>
+                    </DialogContent>
+                </Dialog>
+            </FormProvider>
         </div>
     );
 }
