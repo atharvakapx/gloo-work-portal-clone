@@ -1,6 +1,6 @@
 "use client";
 
-import { IconBook, IconKey, IconReceipt, IconUsers } from "@tabler/icons-react";
+import { IconBook, IconKey, IconReceipt } from "@tabler/icons-react";
 import * as React from "react";
 
 import { NavMain } from "@/components/dashboard/layout/nav-main";
@@ -74,21 +74,6 @@ const navMain = [
         title: "Password Manager",
         url: "/dashboard/password-manager",
         icon: IconKey,
-    },
-    {
-        title: "Manage Users",
-        url: "/dashboard/users",
-        icon: IconUsers,
-        items: [
-            {
-                title: "Add User",
-                url: "/create-user",
-            },
-            {
-                title: "View Users",
-                url: "/view-users",
-            },
-        ],
     },
 ];
 
