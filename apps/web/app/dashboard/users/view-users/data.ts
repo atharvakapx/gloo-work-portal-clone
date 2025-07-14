@@ -1,7 +1,8 @@
 import type { CreateUserSchema } from "@gloo-work-portal/validators/user";
 
-export const dummyUsers: CreateUserSchema[] = [
+export const dummyUsers: (CreateUserSchema & { id: string })[] = [
     {
+        id: "46y75843",
         name: "Alice Johnson",
         email: "alice.johnson@example.com",
         type: "admin",
@@ -15,6 +16,7 @@ export const dummyUsers: CreateUserSchema[] = [
         imageId: "https://randomuser.me/api/portraits/women/1.jpg",
     },
     {
+        id: "65465445645645",
         name: "Bob Lee",
         email: "bob.lee@example.com",
         type: "user",
@@ -28,6 +30,7 @@ export const dummyUsers: CreateUserSchema[] = [
         imageId: "https://randomuser.me/api/portraits/men/2.jpg",
     },
     {
+        id: "46y7556756843",
         name: "Chloe Smith",
         email: "chloe.smith@example.com",
         type: "user",
@@ -41,6 +44,7 @@ export const dummyUsers: CreateUserSchema[] = [
         imageId: "https://randomuser.me/api/portraits/women/3.jpg",
     },
     {
+        id: "756767567567",
         name: "David Patel",
         email: "david.patel@example.com",
         type: "admin",
@@ -54,6 +58,7 @@ export const dummyUsers: CreateUserSchema[] = [
         imageId: "https://randomuser.me/api/portraits/men/4.jpg",
     },
     {
+        id: "7867342342323",
         name: "Emma Garcia",
         email: "emma.garcia@example.com",
         type: "user",
