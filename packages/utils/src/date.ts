@@ -14,7 +14,7 @@ export function getNextMonday(date: Date) {
     return addDays(date, daysUntilNextMonday);
 }
 
-export function formatDate(date) {
+export function formatDate(date: Date | number) {
     return new Intl.DateTimeFormat("en-US", {
         year: "numeric",
         month: "long",
