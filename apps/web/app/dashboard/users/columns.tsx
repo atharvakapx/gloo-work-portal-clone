@@ -9,6 +9,11 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@gloo-work-portal/ui/components/alert-dialog";
+import {
+    Avatar,
+    AvatarFallback,
+    AvatarImage,
+} from "@gloo-work-portal/ui/components/avatar";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     DropdownMenu,
@@ -73,7 +78,7 @@ function UserActionCell({ id }: { id: string }) {
                         </AlertDialogTitle>
                         <AlertDialogDescription>
                             This action cannot be undone. This will permanently
-                            delete your account and remove your data from our
+                            delete their account and remove their data from our
                             servers.
                         </AlertDialogDescription>
                     </AlertDialogHeader>
@@ -95,13 +100,25 @@ function UserActionCell({ id }: { id: string }) {
     );
 }
 
+const profileImg =
+    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
+
 export const columns: ColumnDef<CreateUserSchema & { id: string }>[] = [
     {
         accessorKey: "name",
         header: "Name",
         cell: ({ row }) => (
             <Link href={`/dashboard/users/${row.original.id}`}>
-                {row.original.name ?? "N/A"}
+                <div className="flex items-center gap-2">
+                    <Avatar className="size-6">
+                        <AvatarImage src={profileImg} alt="profile" />
+                        <AvatarFallback>G</AvatarFallback>
+                    </Avatar>
+
+                    <h6 className="hover:underline">
+                        {row.original.name ?? "N/A"}
+                    </h6>
+                </div>
             </Link>
         ),
     },

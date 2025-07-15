@@ -17,6 +17,7 @@ import {
     type CreateUserSchema,
 } from "@gloo-work-portal/validators/user";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus } from "lucide-react";
 import { FormProvider, useForm } from "react-hook-form";
 import { UserForm } from "./user-form";
 
@@ -54,7 +55,7 @@ export function CreateUser({
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button variant="outline" type="button">
-                            Add User
+                            <Plus /> Add User
                         </Button>
                     </DialogTrigger>
 

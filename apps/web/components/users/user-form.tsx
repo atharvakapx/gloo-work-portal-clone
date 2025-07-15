@@ -11,6 +11,7 @@ import {
     SelectValue,
 } from "@gloo-work-portal/ui/components/select";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
+import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Controller, useFormContext } from "react-hook-form";
 
 export function UserForm() {
@@ -83,7 +84,7 @@ export function UserForm() {
                                                     key={idx}
                                                     value={val}
                                                 >
-                                                    {val}
+                                                    {Capitalize(val)}
                                                 </SelectItem>
                                             )
                                         )}
