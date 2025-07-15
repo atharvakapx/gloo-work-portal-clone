@@ -6,7 +6,12 @@ import { dummyUsers } from "./data";
 export default function ViewUsersPage() {
     return (
         <div className="h-full w-full space-y-8 p-8">
-            <CreateUser />
+            <div className="flex w-full justify-between">
+                <h1 className="text-4xl font-semibold">Users</h1>
+
+                <CreateUser />
+            </div>
+
             <DataTable columns={columns} data={dummyUsers} />
         </div>
     );

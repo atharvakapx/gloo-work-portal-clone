@@ -5,7 +5,11 @@ import { dummyExpenses } from "./data";
 
 export default function AllExpensesPage() {
     return (
-        <div className="h-full w-full p-8">
+        <div className="flex h-full w-full flex-col gap-8 p-8">
+            <div className="flex w-full justify-between">
+                <h1 className="text-4xl font-semibold">Expenses</h1>
+            </div>
+
             <DataTable
                 columns={columns}
                 data={dummyExpenses as CreateExpenseSchema[]}
