@@ -43,6 +43,12 @@ export const PASSWORD_CATEGORIES = {
     OTHER: "other",
 } as const;
 
+export const AUTHENTICATION_METHODS = {
+    NONE: "none",
+    GOOGLE: "google",
+    SMS: "sms",
+} as const;
+
 export const APP_ACCESS_TYPES = {
     USER: "user",
     ADMIN: "admin",
