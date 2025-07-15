@@ -1,6 +1,6 @@
 "use client";
 
-import { IconBook, IconKey, IconReceipt } from "@tabler/icons-react";
+import { IconBook, IconKey, IconReceipt, IconUsers } from "@tabler/icons-react";
 import * as React from "react";
 
 import { NavMain } from "@/components/dashboard/layout/nav-main";
@@ -56,17 +56,21 @@ const navMain = [
         ],
     },
     {
-        title: "Submit Expenses",
-        url: "/dashboard/submit-expenses",
+        title: "Expenses",
+        url: "/dashboard/expenses",
         icon: IconReceipt,
         items: [
             {
-                title: "Create Expense",
-                url: "/create-expense",
+                title: "View Expenses",
+                url: "",
             },
             {
-                title: "View Expenses",
-                url: "/view-expenses",
+                title: "Submit Expense",
+                url: "/create",
+            },
+            {
+                title: "View All Expenses",
+                url: "/all",
             },
         ],
     },
@@ -74,6 +78,17 @@ const navMain = [
         title: "Password Manager",
         url: "/dashboard/password-manager",
         icon: IconKey,
+    },
+    {
+        title: "Manage Users",
+        url: "/dashboard/users",
+        icon: IconUsers,
+        items: [
+            {
+                title: "View Users",
+                url: "",
+            },
+        ],
     },
 ];
 

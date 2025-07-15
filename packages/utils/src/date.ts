@@ -13,3 +13,11 @@ export function getNextMonday(date: Date) {
     const daysUntilNextMonday = (8 - day) % 7 || 7;
     return addDays(date, daysUntilNextMonday);
 }
+
+export function formatDate(date: Date | number) {
+    return new Intl.DateTimeFormat("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+    }).format(date);
+}

@@ -1,0 +1,240 @@
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import { FileUploader } from "@gloo-work-portal/ui/components/file-uploader";
+import { Input } from "@gloo-work-portal/ui/components/input";
+import { Label } from "@gloo-work-portal/ui/components/label";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@gloo-work-portal/ui/components/select";
+import { Textarea } from "@gloo-work-portal/ui/components/textarea";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import { Controller, useFormContext } from "react-hook-form";
+
+export function UserForm() {
+    const {
+        register,
+        formState: { errors },
+        control,
+    } = useFormContext();
+
+    return (
+        <div className="flex w-full flex-col gap-6">
+            {/* name | email */}
+            <div className="flex w-full gap-8">
+                {/* name */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="name">Name *</Label>
+                    <Input
+                        id="name"
+                        {...register("name")}
+                        placeholder="Enter user name"
+                    />
+
+                    {errors.name && (
+                        <p className="text-sm text-red-500">
+                            {errors.name.message as string}
+                        </p>
+                    )}
+                </div>
+
+                {/* email */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="email">Email *</Label>
+                    <Input
+                        id="email"
+                        {...register("email")}
+                        type="email"
+                        placeholder="Enter email address"
+                    />
+
+                    {errors.email && (
+                        <p className="text-sm text-red-500">
+                            {errors.email.message as string}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* type | role | country */}
+            <div className="flex w-full gap-8">
+                {/* type */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="type">Type *</Label>
+                    <Controller
+                        name="type"
+                        control={control}
+                        render={({ field }) => (
+                            <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                            >
+                                <SelectTrigger id="type" className="w-full">
+                                    <SelectValue placeholder="Select a type" />
+                                </SelectTrigger>
+
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {Object.values(USER_TYPES).map(
+                                            (val, idx) => (
+                                                <SelectItem
+                                                    key={idx}
+                                                    value={val}
+                                                >
+                                                    {Capitalize(val)}
+                                                </SelectItem>
+                                            )
+                                        )}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+
+                    {errors.type && (
+                        <p className="text-sm text-red-500">
+                            {errors.type.message as string}
+                        </p>
+                    )}
+                </div>
+
+                {/* role */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="role">Role</Label>
+                    <Input
+                        id="role"
+                        {...register("role")}
+                        placeholder="eg: Team Lead"
+                    />
+
+                    {errors.role && (
+                        <p className="text-sm text-red-500">
+                            {errors.role.message as string}
+                        </p>
+                    )}
+                </div>
+
+                {/* country */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="country">Country</Label>
+                    <Input
+                        id="country"
+                        {...register("country")}
+                        placeholder="eg: Singapore"
+                    />
+
+                    {errors.country && (
+                        <p className="text-sm text-red-500">
+                            {errors.country.message as string}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* phone no | discord user name */}
+            <div className="flex w-full gap-8">
+                {/* phone-no */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                        {...register("phone")}
+                        id="phone"
+                        placeholder="+65 1156 2143"
+                        type="number"
+                    />
+
+                    {errors.phone && (
+                        <p className="text-sm text-red-500">
+                            {errors.phone.message as string}
+                        </p>
+                    )}
+                </div>
+
+                {/* discord-username */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="discordUsername">Discord username</Label>
+                    <Input
+                        {...register("discordUsername")}
+                        id="discordUsername"
+                        placeholder="@xyz"
+                    />
+
+                    {errors.discordUsername && (
+                        <p className="text-sm text-red-500">
+                            {errors.discordUsername.message as string}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* title | cost per hour */}
+            <div className="flex w-full gap-8">
+                {/* title */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="title">Title</Label>
+                    <Input
+                        id="title"
+                        {...register("title")}
+                        placeholder="eg: Full Stack Developer"
+                    />
+
+                    {errors.title && (
+                        <p className="text-sm text-red-500">
+                            {errors.title.message as string}
+                        </p>
+                    )}
+                </div>
+
+                {/* cost per hour */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="costPerHour">Cost per hour</Label>
+                    <Input
+                        id="costPerHour"
+                        {...register("costPerHour", { valueAsNumber: true })}
+                        type="number"
+                        placeholder="$ 40"
+                        min={0}
+                    />
+
+                    {errors.costPerHour && (
+                        <p className="text-sm text-red-500">
+                            {errors.costPerHour.message as string}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* description */}
+            <div className="flex flex-col gap-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                    id="description"
+                    {...register("description")}
+                    className="max-h-40"
+                    placeholder="Add a short bio or role description"
+                />
+
+                {errors.description && (
+                    <p className="text-sm text-red-500">
+                        {errors.description.message as string}
+                    </p>
+                )}
+            </div>
+
+            {/* profile image */}
+            <div className="flex flex-col gap-2">
+                <Label htmlFor="fileId">Profile Image</Label>
+                <FileUploader />
+
+                {errors.fileId && (
+                    <p className="text-sm text-red-500">
+                        {errors.fileId.message as string}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}

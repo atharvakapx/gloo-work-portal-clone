@@ -39,6 +39,7 @@ export function NavMain({
     const hash = useHash();
 
     const fullUrl = `${pathname}${hash}`;
+    console.log({ fullUrl });
 
     return (
         <SidebarGroup>
@@ -59,7 +60,9 @@ export function NavMain({
                         );
 
                         const isAnySubActive = subItemsWithFullUrl?.some(
-                            (subItem) => subItem.fullUrl === fullUrl
+                            (subItem) =>
+                                fullUrl === subItem.fullUrl ||
+                                fullUrl.startsWith(subItem.fullUrl)
                         );
 
                         // If item has sub-items, render as Collapsible
@@ -73,14 +76,23 @@ export function NavMain({
                                 >
                                     <SidebarMenuItem>
                                         <CollapsibleTrigger asChild>
-                                            <SidebarMenuButton
-                                                tooltip={item.title}
-                                                isActive={isAnySubActive}
+                                            <Link
+                                                href={
+                                                    item.items?.[0]
+                                                        ? `${item.url}${item.items[0].url}`
+                                                        : item.url
+                                                }
                                             >
-                                                {item.icon && <item.icon />}
-                                                <span>{item.title}</span>
-                                                <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
-                                            </SidebarMenuButton>
+                                                <SidebarMenuButton
+                                                    tooltip={item.title}
+                                                    isActive={isAnySubActive}
+                                                    className="cursor-pointer"
+                                                >
+                                                    {item.icon && <item.icon />}
+                                                    <span>{item.title}</span>
+                                                    <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+                                                </SidebarMenuButton>
+                                            </Link>
                                         </CollapsibleTrigger>
                                         <CollapsibleContent className="mt-1.5">
                                             <SidebarMenuSub>
