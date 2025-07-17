@@ -17,3 +17,14 @@ export type ApiPaginationParams = {
     limit: number;
     offset: number;
 };
+
+export type ApiPaginationMetadata = {
+    totalItemsCount: number;
+    currentPage: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
+    nextPage: number;
+    previousPage: number;
+    isFirstPage: boolean;
+    isLastPage: boolean;
+};

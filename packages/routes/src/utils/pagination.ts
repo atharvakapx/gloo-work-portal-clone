@@ -1,4 +1,7 @@
-import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
+import type {
+    ApiPaginationMetadata,
+    ApiPaginationParams,
+} from "@gloo-work-portal/types/api";
 
 export function getPaginationMetadata({
     paginationParams,
@@ -19,5 +22,5 @@ export function getPaginationMetadata({
         previousPage: currentPage - 1,
         isFirstPage: currentPage === 1,
         isLastPage: currentPage === totalPages,
-    };
+    } satisfies ApiPaginationMetadata;
 }

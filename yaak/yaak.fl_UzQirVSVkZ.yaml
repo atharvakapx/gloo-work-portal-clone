@@ -2,7 +2,7 @@ type: folder
 model: folder
 id: fl_UzQirVSVkZ
 createdAt: 2025-07-12T13:04:49.850361
-updatedAt: 2025-07-12T13:14:37.657186
+updatedAt: 2025-07-17T19:16:28.061133
 workspaceId: wk_uxnGzpaxPe
 folderId: fl_gD65HYRVva
 authentication: {}
@@ -10,4 +10,4 @@ authenticationType: null
 description: ""
 headers: []
 name: auth
-sortPriority: -1752325600000.0
+sortPriority: 3000.0

@@ -1,0 +1,18 @@
+type: http_request
+model: http_request
+id: rq_7vL5kLyY86
+createdAt: 2025-07-17T19:17:40.923775
+updatedAt: 2025-07-17T19:19:23.139276
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_MoRANJzE87
+authentication: {}
+authenticationType: null
+body: {}
+bodyType: null
+description: ""
+headers: []
+method: GET
+name: get all user expenses
+sortPriority: 0.0
+url: ${[ BASE_API_URL ]}/v1/users/usr_01jznyfchhfv9rqhgwq2qwp734/expenses
+urlParameters: []
