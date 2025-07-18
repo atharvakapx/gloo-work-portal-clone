@@ -739,6 +739,9 @@ importers:
 
   packages/utils:
     dependencies:
+      '@gloo-work-portal/api-types':
+        specifier: workspace:*
+        version: link:../api-types
       '@gloo-work-portal/constants':
         specifier: workspace:*
         version: link:../constants
