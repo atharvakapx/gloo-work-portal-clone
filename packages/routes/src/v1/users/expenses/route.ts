@@ -33,7 +33,7 @@ usersExpensesRoutes.get(
         return c.json(
             getSuccessApiResponse(
                 expenses,
-                "All user expenses fetched successfully!"
+                "User expenses fetched successfully!"
             ) satisfies GetAllExpensesApiResponse
         );
     }
