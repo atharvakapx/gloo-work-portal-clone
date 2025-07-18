@@ -333,7 +333,14 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
             value,
             defaultValue,
             onValueChange,
+            onAccept,
+            onFileAccept,
+            onFileReject,
+            onFileValidate,
+            onUpload,
             accept,
+            maxFiles,
+            maxSize,
             dir: dirProp,
             label,
             name,
@@ -344,12 +351,6 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
             required = false,
             children,
             className,
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            maxFiles,
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            maxSize,
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            onFileReject,
             ...rootProps
         } = props;
 
@@ -543,7 +544,7 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
                     }
                 }
             },
-            [store, isControlled, propsRef] // eslint-disable-line
+            [store, isControlled, propsRef]
         );
 
         const onFilesUpload = React.useCallback(
@@ -602,7 +603,7 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
                     }
                 }
             },
-            [store, propsRef.current.onUpload] // eslint-disable-line
+            [store, propsRef.current.onUpload]
         );
 
         const onInputChange = React.useCallback(
@@ -704,7 +705,7 @@ const FileUploadDropzone = React.forwardRef<
             event.preventDefault();
             store.dispatch({ variant: "SET_DRAG_OVER", dragOver: true });
         },
-        [store, propsRef.current.onDragOver] // eslint-disable-line
+        [store, propsRef.current.onDragOver]
     );
 
     const onDragEnter = React.useCallback(
@@ -716,7 +717,7 @@ const FileUploadDropzone = React.forwardRef<
             event.preventDefault();
             store.dispatch({ variant: "SET_DRAG_OVER", dragOver: true });
         },
-        [store, propsRef.current.onDragEnter] // eslint-disable-line
+        [store, propsRef.current.onDragEnter]
     );
 
     const onDragLeave = React.useCallback(
@@ -728,7 +729,7 @@ const FileUploadDropzone = React.forwardRef<
             event.preventDefault();
             store.dispatch({ variant: "SET_DRAG_OVER", dragOver: false });
         },
-        [store, propsRef.current.onDragLeave] // eslint-disable-line
+        [store, propsRef.current.onDragLeave]
     );
 
     const onDrop = React.useCallback(
@@ -752,7 +753,7 @@ const FileUploadDropzone = React.forwardRef<
             inputElement.files = dataTransfer.files;
             inputElement.dispatchEvent(new Event("change", { bubbles: true }));
         },
-        [store, context.inputRef, propsRef.current.onDrop] // eslint-disable-line
+        [store, context.inputRef, propsRef.current.onDrop]
     );
 
     const onKeyDown = React.useCallback(
@@ -767,7 +768,7 @@ const FileUploadDropzone = React.forwardRef<
                 context.inputRef.current?.click();
             }
         },
-        [context.inputRef, propsRef.current.onKeyDown] // eslint-disable-line
+        [context.inputRef, propsRef.current.onKeyDown]
     );
 
     const DropzonePrimitive = asChild ? Slot : "div";
@@ -823,7 +824,7 @@ const FileUploadTrigger = React.forwardRef<
 
             context.inputRef.current?.click();
         },
-        [context.inputRef, propsRef.current] // eslint-disable-line
+        [context.inputRef, propsRef.current]
     );
 
     const TriggerPrimitive = asChild ? Slot : "button";
@@ -861,8 +862,8 @@ const FileUploadList = React.forwardRef<HTMLDivElement, FileUploadListProps>(
 
         const context = useFileUploadContext(LIST_NAME);
 
-        const filesSize = useStore((state) => state.files.size);
-        const shouldRender = forceMount || filesSize > 0;
+        const shouldRender =
+            forceMount || useStore((state) => state.files.size > 0);
 
         if (!shouldRender) return null;
 
@@ -1295,7 +1296,7 @@ const FileUploadItemDelete = React.forwardRef<
                 file: itemContext.fileState.file,
             });
         },
-        [store, itemContext.fileState, propsRef.current?.onClick] // eslint-disable-line
+        [store, itemContext.fileState, propsRef.current?.onClick]
     );
 
     if (!itemContext.fileState) return null;
@@ -1345,10 +1346,11 @@ const FileUploadClear = React.forwardRef<
         [store, propsRef]
     );
 
-    const filesSize = useStore((state) => state.files.size);
-    const shouldRender = forceMount || filesSize > 0;
+    const shouldRender =
+        forceMount || useStore((state) => state.files.size > 0);
 
     if (!shouldRender) return null;
+
     const ClearPrimitive = asChild ? Slot : "button";
 
     return (
@@ -1397,9 +1399,7 @@ export {
     ItemPreview,
     ItemProgress,
     List,
-    //
     Root,
     Trigger,
-    //
     useStore as useFileUpload,
 };

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCreateExpense } from "@/hooks/expenses/useCreateExpense";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
@@ -9,7 +10,6 @@ import {
 } from "@gloo-work-portal/validators/expense";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
-import { useBoolean } from "usehooks-ts";
 import { SubmitExpenseForm } from "./submit-expenses-form";
 
 export function SubmitExpense({
@@ -20,31 +20,25 @@ export function SubmitExpense({
         resolver: zodResolver(createExpenseSchema),
     });
 
-    const {
-        value: isLoading,
-        setTrue: startLoading,
-        setFalse: stopLoading,
-    } = useBoolean();
+    const { mutateAsync, isPending } = useCreateExpense();
 
     async function onSubmit(data: CreateExpenseSchema) {
         const toast = new ToastNotification("expense-form");
 
         try {
-            startLoading();
-
             toast.loading("Saving expense...");
 
-            // TODO: Add main logic here
+            const response = await mutateAsync(data);
 
-            console.log("FINAL SUBMIT DATA =>", data);
+            if (!response.success) {
+                throw new Error(response.message);
+            }
 
             toast.success("Expense saved successfully!");
         } catch (error) {
             toast.error("Error logging in", {
                 description: getErrorMessage(error),
             });
-        } finally {
-            stopLoading();
         }
     }
 
@@ -70,7 +64,7 @@ export function SubmitExpense({
                         type="submit"
                         className="mt-4 w-full"
                         size="lg"
-                        isLoading={isLoading}
+                        isLoading={isPending}
                     >
                         Submit Expense
                     </Button>

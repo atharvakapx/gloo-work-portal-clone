@@ -33,6 +33,8 @@ export const UPLOAD_TYPES = {
     EXPENSE_FILE: "expense-file",
 } as const;
 
+export type UploadType = (typeof UPLOAD_TYPES)[keyof typeof UPLOAD_TYPES];
+
 export const PASSWORD_CATEGORIES = {
     GENERAL: "general",
     PRODUCTION: "production",

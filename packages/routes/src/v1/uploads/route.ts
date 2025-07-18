@@ -1,3 +1,4 @@
+import type { UploadFileApiResponseType } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
     getErrorApiResponse,
@@ -32,7 +33,10 @@ uploadsRoutes.post("/", checkAuthOrRejectUnauthorized(), async (c) => {
     });
 
     return c.json(
-        getSuccessApiResponse(upload, "Upload created successfully!")
+        getSuccessApiResponse(
+            upload,
+            "Upload created successfully!"
+        ) satisfies UploadFileApiResponseType
     );
 });
 

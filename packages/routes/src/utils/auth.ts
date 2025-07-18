@@ -22,6 +22,11 @@ export const checkAuthOrRejectUnauthorized = ({
         const session = c.get("session");
         const user = c.get("user");
 
+        console.log("C=> ", c);
+
+        console.log({ session });
+        console.log({ user });
+
         if (!session || !user) {
             return c.json(
                 getErrorApiResponse("Unauthorized! Please login."),

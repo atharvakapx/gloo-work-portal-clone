@@ -1,14 +1,14 @@
 "use client";
+import type { Expense } from "@gloo-work-portal/api-types";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import type { CreateExpenseSchema } from "@gloo-work-portal/validators/expense";
 import { type ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 
 // This type is used to define the shape of our data.
 // You can use a Zod schema here if you want.
 
-export const columns: ColumnDef<CreateExpenseSchema>[] = [
+export const columns: ColumnDef<Expense>[] = [
     {
         accessorKey: "type",
         header: "Project Type",

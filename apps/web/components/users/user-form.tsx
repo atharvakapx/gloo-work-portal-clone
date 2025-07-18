@@ -1,5 +1,5 @@
+import { FileUploader } from "@/components/upload/file-uploader";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
-import { FileUploader } from "@gloo-work-portal/ui/components/file-uploader";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import {
