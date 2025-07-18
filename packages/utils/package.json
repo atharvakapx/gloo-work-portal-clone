@@ -20,6 +20,7 @@
     "dependencies": {
         "@gloo-work-portal/constants": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
+        "@gloo-work-portal/api-types": "workspace:*",
         "date-fns": "^4.1.0",
         "hono": "^4.8.1",
         "mime": "^4.0.7",

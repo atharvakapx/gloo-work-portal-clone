@@ -1,7 +1,13 @@
 "use client";
 
+import { useFileDownloader } from "@/hooks/useFileDownloader";
+import type { Expense, ExpenseItem } from "@gloo-work-portal/api-types";
+import { GST_PERCENT } from "@gloo-work-portal/constants/general";
 import { Separator } from "@gloo-work-portal/ui/components/separator";
-import { formatDate } from "@gloo-work-portal/utils/date";
+import {
+    constructDateFromISOString,
+    formatDate,
+} from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
     Building,
@@ -17,70 +23,40 @@ import {
     User,
     XCircle,
 } from "lucide-react";
+import Link from "next/link";
 import type React from "react";
 
-const data = {
-    submittedBy: "Himanshu",
-    type: "project",
-    paymentDate: new Date(),
-    projectId: "project-999",
-    description: "Travel expenses for site visit",
-    items: [
-        {
-            description: "Uber to project site",
-            amount: 75.2,
-            includeGst: true,
-            fileId: "file-5",
-        },
-        {
-            description: "Uber to project site",
-            amount: 75.2,
-            includeGst: true,
-            fileId: "file-5",
-        },
-        {
-            description: "Uber to project site",
-            amount: 75.2,
-            includeGst: true,
-            fileId: "file-5",
-        },
-    ],
-};
+// TODO: Move to utils
+function parseAmount(value: string) {
+    const parsed = parseFloat(value);
+    return isNaN(parsed) ? 0 : parsed;
+}
 
-// const calculateItemTotal = (item) => {
-//     const baseAmount = item.amount;
-//     const gstAmount = item.includeGst ? baseAmount * 0.18 : 0;
-//     return baseAmount + gstAmount;
-// };
+function calculateItemGst(item: ExpenseItem) {
+    const base = parseAmount(item.amount);
+    return item.includeGst ? base * (GST_PERCENT / 100) : 0;
+}
 
-// const calculateGrandTotal = () => {
-//     return parseFloat(
-//         data.items
-//             .reduce((total, item) => total + calculateItemTotal(item), 0)
-//             .toFixed(2)
-//     );
-// };
+function calculateItemTotal(item: ExpenseItem) {
+    const base = parseAmount(item.amount);
+    return base + calculateItemGst(item);
+}
 
-const calculateTotalGst = () => {
-    return parseFloat(
-        data.items
-            .reduce((total, item) => {
-                return total + (item.includeGst ? item.amount * 0.18 : 0);
-            }, 0)
-            .toFixed(2)
-    );
-};
+function getSubtotal(items: ExpenseItem[]) {
+    return items.reduce((total, item) => total + parseAmount(item.amount), 0);
+}
 
-const getSubtotal = () => {
-    // Subtotal as seen in the image: 75.2 + 150 + 45.5 = 270.7
-    return parseFloat(
-        data.items.reduce((total, item) => total + item.amount, 0).toFixed(2)
-    );
-};
+function getTotalGst(items: ExpenseItem[]) {
+    return items.reduce((total, item) => total + calculateItemGst(item), 0);
+}
 
-const getGstItemsCount = () => {
-    return data.items.filter((item) => item.includeGst).length;
-};
+function getGrandTotal(items: ExpenseItem[]) {
+    return items.reduce((total, item) => total + calculateItemTotal(item), 0);
+}
+
+function getGstItemCount(items: ExpenseItem[]) {
+    return items.filter((item) => item.includeGst).length;
+}
 
 function OverviewInfoCard({
     icon,
@@ -121,7 +97,16 @@ function SummaryItem({
     );
 }
 
-export function ExpenseDetails() {
+type Props = Expense & { items: ExpenseItem[] };
+
+export function ExpenseDetails({ data }: { data: Props }) {
+    const { downloadFile } = useFileDownloader();
+
+    const userName = data.submittedBy.name || "Unknown User";
+    const paymentDate = formatDate(
+        constructDateFromISOString(data.paymentDate)
+    );
+
     return (
         <div className="mx-auto w-full max-w-6xl space-y-10 p-8">
             {/* Main Header Section (Top, centered) */}
@@ -135,8 +120,7 @@ export function ExpenseDetails() {
                 </h1>
 
                 <p className="text-muted-foreground text-lg">
-                    Submitted by <strong>{data.submittedBy}</strong> on{" "}
-                    {formatDate(data.paymentDate)}
+                    Submitted by <strong>{userName}</strong> on {paymentDate}
                 </p>
             </div>
 
@@ -160,13 +144,13 @@ export function ExpenseDetails() {
                             <OverviewInfoCard
                                 icon={<User size={14} />}
                                 label="Submitted By"
-                                value={data.submittedBy}
+                                value={userName}
                             />
 
                             <OverviewInfoCard
                                 icon={<Calendar size={14} />}
                                 label="Payment Date"
-                                value={formatDate(data.paymentDate)}
+                                value={paymentDate}
                             />
                             <OverviewInfoCard
                                 icon={<Tag size={14} />}
@@ -176,6 +160,7 @@ export function ExpenseDetails() {
                                     data.type.slice(1)
                                 }
                             />
+
                             {data.projectId && (
                                 <OverviewInfoCard
                                     icon={<Building size={14} />}
@@ -184,6 +169,7 @@ export function ExpenseDetails() {
                                 />
                             )}
                         </div>
+
                         {data.description && (
                             <>
                                 <Separator className="my-6" />
@@ -216,64 +202,90 @@ export function ExpenseDetails() {
                                 </div>
                             </div>
                         </div>
+
                         <div className="p-6">
                             <div className="space-y-4">
-                                {data.items.map((item, index) => (
-                                    <div
-                                        key={index}
-                                        className="hover:bg-accent/30 border-border group flex items-center justify-between rounded-xl border p-4 shadow-sm transition-all duration-200"
-                                    >
-                                        <div className="flex-1 pr-4">
-                                            <h4 className="text-foreground mb-1 font-medium">
-                                                {item.description}
-                                            </h4>
-                                            <div className="flex items-center gap-2 text-sm">
-                                                <span className="text-muted-foreground">
-                                                    {formatNumber(item.amount)}
-                                                </span>
-                                                {item.includeGst ? (
-                                                    <span className="flex items-center gap-1 font-medium text-green-600">
-                                                        <CheckCircle
-                                                            size={12}
-                                                        />{" "}
-                                                        GST
-                                                    </span>
-                                                ) : (
-                                                    <span className="flex items-center gap-1 font-medium text-red-600">
-                                                        <XCircle size={12} /> No
-                                                        GST
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="flex items-center gap-3">
-                                            <div className="text-right">
-                                                <p className="text-foreground text-lg font-semibold">
-                                                    {formatNumber("9999")}
-                                                    {/* {formatNumber(
-                                                        calculateItemTotal(item)
-                                                    )} */}
-                                                </p>
-                                                {item.includeGst && (
-                                                    <p className="text-muted-foreground mt-1 text-xs">
-                                                        +
+                                {data.items.map((item, index) => {
+                                    const gstAmount = calculateItemGst(item);
+                                    const total = calculateItemTotal(item);
+                                    const fileUrl = item.file.url;
+
+                                    return (
+                                        <div
+                                            key={index}
+                                            className="hover:bg-accent/30 border-border group flex items-center justify-between rounded-xl border p-4 shadow-sm transition-all duration-200"
+                                        >
+                                            <div className="flex-1 pr-4">
+                                                <h4 className="text-foreground mb-1 font-medium">
+                                                    {item.description}
+                                                </h4>
+                                                <div className="flex items-center gap-2 text-sm">
+                                                    <span className="text-muted-foreground">
                                                         {formatNumber(
-                                                            item.amount * 0.18
+                                                            item.amount
                                                         )}
+                                                    </span>
+                                                    {item.includeGst ? (
+                                                        <span className="flex items-center gap-1 font-medium text-green-600">
+                                                            <CheckCircle
+                                                                size={12}
+                                                            />{" "}
+                                                            GST
+                                                        </span>
+                                                    ) : (
+                                                        <span className="flex items-center gap-1 font-medium text-red-600">
+                                                            <XCircle
+                                                                size={12}
+                                                            />{" "}
+                                                            No GST
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            </div>
+
+                                            <div className="flex items-center gap-3">
+                                                <div className="text-right">
+                                                    <p className="text-foreground text-lg font-semibold">
+                                                        {formatNumber(total)}
                                                     </p>
+                                                    {item.includeGst && (
+                                                        <p className="text-muted-foreground mt-1 text-xs">
+                                                            +
+                                                            {formatNumber(
+                                                                gstAmount
+                                                            )}{" "}
+                                                            GST
+                                                        </p>
+                                                    )}
+                                                </div>
+                                                {fileUrl && (
+                                                    <div className="flex gap-2">
+                                                        <Link
+                                                            href={fileUrl}
+                                                            target="_blank"
+                                                            className="bg-primary/10 text-primary hover:bg-primary/20 flex size-8 items-center justify-center rounded-lg transition-all"
+                                                        >
+                                                            <Eye size={14} />
+                                                        </Link>
+
+                                                        <button
+                                                            onClick={() =>
+                                                                downloadFile(
+                                                                    fileUrl
+                                                                )
+                                                            }
+                                                            className="bg-secondary text-secondary-foreground hover:bg-secondary/80 flex size-8 cursor-pointer items-center justify-center rounded-lg transition-all"
+                                                        >
+                                                            <Download
+                                                                size={14}
+                                                            />
+                                                        </button>
+                                                    </div>
                                                 )}
                                             </div>
-                                            <div className="flex gap-2">
-                                                <button className="bg-primary/10 text-primary hover:bg-primary/20 flex size-8 items-center justify-center rounded-lg transition-all">
-                                                    <Eye size={14} />
-                                                </button>
-                                                <button className="bg-secondary text-secondary-foreground hover:bg-secondary/80 flex size-8 items-center justify-center rounded-lg transition-all">
-                                                    <Download size={14} />
-                                                </button>
-                                            </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </div>
                     </div>
@@ -290,8 +302,7 @@ export function ExpenseDetails() {
                             Total Amount
                         </h3>
                         <p className="text-primary mb-4 text-4xl font-bold">
-                            {formatNumber("9999")}
-                            {/* calculateGrandTotal() */}
+                            {formatNumber(getGrandTotal(data.items))}
                         </p>
                         <p className="text-muted-foreground text-sm">
                             Including all applicable taxes
@@ -316,17 +327,17 @@ export function ExpenseDetails() {
                             />
                             <SummaryItem
                                 label="Subtotal"
-                                value={formatNumber(getSubtotal())}
+                                value={formatNumber(getSubtotal(data.items))}
                                 icon={<DollarSign size={16} />}
                             />
                             <SummaryItem
                                 label="GST Items"
-                                value={`${getGstItemsCount()}/${data.items.length}`}
+                                value={`${getGstItemCount(data.items)}/${data.items.length}`}
                                 icon={<CheckCircle size={16} />}
                             />
                             <SummaryItem
                                 label="GST Amount"
-                                value={formatNumber(calculateTotalGst())}
+                                value={formatNumber(getTotalGst(data.items))}
                                 icon={<FileText size={16} />}
                             />
                         </div>
