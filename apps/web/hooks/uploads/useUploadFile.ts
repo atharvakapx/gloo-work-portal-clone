@@ -8,10 +8,9 @@ import axios from "axios";
 type Data = {
     file: File;
     type: UploadType;
-    onProgress?: (progress: number) => void;
 };
 
-export const uploadFile = async ({ file, type, onProgress }: Data) => {
+export const uploadFile = async ({ file, type }: Data) => {
     const requestBody = {
         fileType: file.type,
         fileSize: file.size,

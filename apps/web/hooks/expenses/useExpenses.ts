@@ -2,10 +2,21 @@ import { apiInstance } from "@/lib/api";
 import type { GetAllExpensesApiResponse } from "@gloo-work-portal/api-types";
 import { useQuery } from "@tanstack/react-query";
 
-type Params = {};
+type Params = {
+    limit?: string;
+    page?: string;
+};
 
 export async function getAllExpenses(params?: Params) {
     const searchParams = new URLSearchParams();
+
+    if (params?.limit) {
+        searchParams.append("limit", params.limit);
+    }
+
+    if (params?.page) {
+        searchParams.append("page", params.page);
+    }
 
     const url = `/expenses?${searchParams.toString()}`;
 

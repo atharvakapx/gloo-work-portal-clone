@@ -50,7 +50,7 @@ export function FileUploader({ maxSizeInMB = 5, type, onUploaded }: Props) {
         } finally {
             setIsUploading(false);
         }
-    }, []);
+    }, []); // eslint-disable-line
 
     const onFileReject = React.useCallback((file: File, message: string) => {
         toast(message, {
