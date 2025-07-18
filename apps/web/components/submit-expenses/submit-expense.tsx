@@ -43,6 +43,7 @@ export function SubmitExpense({
     }
 
     console.log("FORM STATE=> ", methods.formState.errors);
+    console.log("VALUES=> ", methods.getValues());
 
     return (
         <div

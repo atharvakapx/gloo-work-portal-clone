@@ -21,3 +21,9 @@ export function formatDate(date: Date | number) {
         day: "numeric",
     }).format(date);
 }
+
+export function toUTCDateOnlyISOString(date: Date): string {
+    return new Date(
+        Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
+    ).toISOString();
+}

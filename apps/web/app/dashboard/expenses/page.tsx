@@ -1,13 +1,18 @@
 "use client";
 
-import { useExpenses } from "@/hooks/expenses/useExpenses";
+import { useUserExpenses } from "@/hooks/users/useUserExpenses";
+import { useSession } from "@/lib/auth";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { columns } from "./all/columns";
 
 export default function ExpensesPage() {
-    const { data, isLoading, isError } = useExpenses();
+    const { data: session } = useSession();
+
+    const { data, isLoading, isError } = useUserExpenses(
+        session?.user.id as string
+    );
 
     if (isLoading) {
         return <PageLoading />;

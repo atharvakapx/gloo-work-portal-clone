@@ -20,24 +20,16 @@ export const uploadFile = async ({ file, type, onProgress }: Data) => {
 
     const response = await apiInstance.post(`/uploads`, requestBody);
 
-    console.log("response=>  ", response);
-
     const responseData = response.data as UploadFileApiResponseType;
 
     try {
         const fileBinary = await file.arrayBuffer();
 
-        const resp = await axios.put(
-            responseData.result.url,
-            new Uint8Array(fileBinary),
-            {
-                headers: {
-                    "Content-Type": file.type,
-                },
-            }
-        );
-
-        console.log("RES=> ", resp);
+        await axios.put(responseData.result.url, new Uint8Array(fileBinary), {
+            headers: {
+                "Content-Type": file.type,
+            },
+        });
 
         const result = { ...responseData.result, fileName: file.name };
 
@@ -61,12 +53,3 @@ export const useUploadFile = () => {
         },
     });
 };
-
-// onUploadProgress: (progressEvent) => {
-//     if (progressEvent.total) {
-//         const percentCompleted = Math.round(
-//             (progressEvent.loaded * 100) / progressEvent.total
-//         );
-//         onProgress?.(percentCompleted);
-//     }
-// },
