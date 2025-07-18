@@ -34,14 +34,6 @@ export const uploadFile = async ({ file, type, onProgress }: Data) => {
                 headers: {
                     "Content-Type": file.type,
                 },
-                onUploadProgress: (progressEvent) => {
-                    if (progressEvent.total) {
-                        const percentCompleted = Math.round(
-                            (progressEvent.loaded * 100) / progressEvent.total
-                        );
-                        onProgress?.(percentCompleted);
-                    }
-                },
             }
         );
 
@@ -69,3 +61,12 @@ export const useUploadFile = () => {
         },
     });
 };
+
+// onUploadProgress: (progressEvent) => {
+//     if (progressEvent.total) {
+//         const percentCompleted = Math.round(
+//             (progressEvent.loaded * 100) / progressEvent.total
+//         );
+//         onProgress?.(percentCompleted);
+//     }
+// },
