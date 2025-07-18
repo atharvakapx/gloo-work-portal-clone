@@ -2,7 +2,7 @@ type: http_request
 model: http_request
 id: rq_E4uWgkS86k
 createdAt: 2025-07-12T13:18:26.780971
-updatedAt: 2025-07-12T13:19:39.004324
+updatedAt: 2025-07-13T06:24:09.862149
 workspaceId: wk_uxnGzpaxPe
 folderId: fl_UzQirVSVkZ
 authentication: {}
@@ -23,9 +23,9 @@ url: http://localhost:8000/v1/auth/magic-link/verify
 urlParameters:
     - enabled: true
       name: token
-      value: qVtdfAJRdEcSddVAwsMkIAepPOiZwWzi
-      id: RXD3ZE0G89
+      value: XhcLVqrpvTDDDfzjzFhdOlnXKPMmHUry
+      id: xyAmX4DtPI
     - enabled: true
       name: callbackURL
       value: http://localhost:3000/dashboard
-      id: KNyuq6m8ta
+      id: rzbsx9cDXD

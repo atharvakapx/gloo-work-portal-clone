@@ -3,15 +3,53 @@ import { db } from "@gloo-work-portal/db";
 import {
     expenseItemsTable,
     expenseTable,
+    projectTable,
     uploadTable,
+    users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewExpenseItem } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
 import { getNextMonday } from "@gloo-work-portal/utils/date";
 import type { CreateExpenseSchema } from "@gloo-work-portal/validators/expense";
-import { count, eq, inArray } from "drizzle-orm";
+import { count, eq, inArray, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+
+function getExpenseSelect() {
+    return {
+        id: expenseTable.id,
+        submittedBy: {
+            id: users.id,
+            name: users.name,
+        },
+        type: expenseTable.type,
+        totalAmount: expenseTable.totalAmount,
+        paymentDate: expenseTable.paymentDate,
+        projectId: expenseTable.projectId,
+        project: {
+            id: projectTable.id,
+            title: projectTable.title,
+        },
+        description: expenseTable.description,
+        isPaid: expenseTable.isPaid,
+        paidOn: expenseTable.paidOn,
+    };
+}
+
+function getExpenseItemSelect() {
+    return {
+        id: expenseItemsTable.id,
+        amount: expenseItemsTable.amount,
+        description: expenseItemsTable.description,
+        file: {
+            id: uploadTable.id,
+            key: uploadTable.key,
+            isPublic: uploadTable.isPublic,
+            url: sql`null`,
+        },
+        includeGst: expenseItemsTable.includeGst,
+    };
+}
 
 export async function getAllExpenses(paginationParams: ApiPaginationParams) {
     const [{ totalExpensesCount }] = await db
@@ -19,8 +57,37 @@ export async function getAllExpenses(paginationParams: ApiPaginationParams) {
         .from(expenseTable);
 
     const expenses = await db
-        .select()
+        .select(getExpenseSelect())
         .from(expenseTable)
+        .leftJoin(projectTable, eq(expenseTable.projectId, projectTable.id))
+        .innerJoin(users, eq(expenseTable.submittedBy, users.id))
+        .limit(paginationParams.limit)
+        .offset(paginationParams.offset);
+
+    return {
+        expenses,
+        ...getPaginationMetadata({
+            paginationParams,
+            totalItemsCount: totalExpensesCount,
+        }),
+    };
+}
+
+export async function getAllExpensesOfUser(
+    paginationParams: ApiPaginationParams,
+    { userId }: { userId: string }
+) {
+    const [{ totalExpensesCount }] = await db
+        .select({ totalExpensesCount: count(expenseTable.id) })
+        .from(expenseTable)
+        .where(eq(expenseTable.submittedBy, userId));
+
+    const expenses = await db
+        .select(getExpenseSelect())
+        .from(expenseTable)
+        .leftJoin(projectTable, eq(expenseTable.projectId, projectTable.id))
+        .innerJoin(users, eq(expenseTable.submittedBy, users.id))
+        .where(eq(expenseTable.submittedBy, userId))
         .limit(paginationParams.limit)
         .offset(paginationParams.offset);
 
@@ -35,15 +102,55 @@ export async function getAllExpenses(paginationParams: ApiPaginationParams) {
 
 export async function getExpenseById(id: string) {
     const [expense] = await db
-        .select()
+        .select(getExpenseSelect())
         .from(expenseTable)
+        .leftJoin(projectTable, eq(expenseTable.projectId, projectTable.id))
+        .innerJoin(users, eq(expenseTable.submittedBy, users.id))
         .where(eq(expenseTable.id, id));
 
     if (!expense) {
         return null;
     }
 
-    return expense;
+    const expenseItems = await db
+        .select(getExpenseItemSelect())
+        .from(expenseItemsTable)
+        .leftJoin(uploadTable, eq(expenseItemsTable.fileId, uploadTable.id))
+        .where(eq(expenseItemsTable.expenseId, id));
+
+    const items = await Promise.all(
+        expenseItems.map(async (item) => {
+            if (!item.file?.key) {
+                return {
+                    ...item,
+                    file: {
+                        id: null,
+                        key: null,
+                        isPublic: null,
+                        url: null,
+                    },
+                };
+            }
+
+            const fileUrl = await storage.getFileUrl({
+                key: item.file.key,
+                isPublic: item.file.isPublic,
+            });
+
+            return {
+                ...item,
+                file: {
+                    ...item.file,
+                    url: fileUrl,
+                },
+            };
+        })
+    );
+
+    return {
+        ...expense,
+        items,
+    };
 }
 
 export async function createExpense(

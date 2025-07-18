@@ -10,7 +10,9 @@ import { createUpload } from "../../functions/upload";
 import type { HonoVariables } from "../../types";
 import { checkAuthOrRejectUnauthorized } from "../../utils/auth";
 
-const uploadsRoutes = new Hono<{ Variables: HonoVariables }>();
+const uploadsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
+    "/uploads"
+);
 
 uploadsRoutes.post("/", checkAuthOrRejectUnauthorized(), async (c) => {
     const user = c.get("user");

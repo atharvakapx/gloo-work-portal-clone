@@ -1,0 +1,13 @@
+type: folder
+model: folder
+id: fl_gzpFxNVNnu
+createdAt: 2025-07-17T19:16:22.329293
+updatedAt: 2025-07-17T19:16:34.903567
+workspaceId: wk_uxnGzpaxPe
+folderId: fl_gD65HYRVva
+authentication: {}
+authenticationType: null
+description: ""
+headers: []
+name: users
+sortPriority: 500.0

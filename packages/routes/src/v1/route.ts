@@ -5,6 +5,7 @@ import type { HonoVariables } from "../types";
 import { authRoutes } from "./auth/route";
 import { expensesRoutes } from "./expenses/route";
 import { uploadsRoutes } from "./uploads/route";
+import { usersExpensesRoutes } from "./users/expenses/route";
 
 const v1Routes = new Hono<{ Variables: HonoVariables }>();
 
@@ -42,8 +43,9 @@ v1Routes.get("/health", (c) => {
     );
 });
 
-v1Routes.route("/auth", authRoutes);
-v1Routes.route("/expenses", expensesRoutes);
-v1Routes.route("/uploads", uploadsRoutes);
+v1Routes.route("/", authRoutes);
+v1Routes.route("/", expensesRoutes);
+v1Routes.route("/", uploadsRoutes);
+v1Routes.route("/", usersExpensesRoutes);
 
 export { v1Routes };

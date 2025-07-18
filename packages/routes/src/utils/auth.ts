@@ -1,4 +1,6 @@
+import type { AuthUser } from "@gloo-work-portal/auth";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import { APP_ACCESS_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import { appAccessTable } from "@gloo-work-portal/db/schemas";
 import type {
@@ -42,7 +44,19 @@ export const checkAuthOrRejectUnauthorized = ({
         return next();
     });
 
-// * If no allowedAccessTypes are provided, all authenticated users get access.
+/**
+ * @description
+ * Middleware to check if a user has access to a specific app.
+ * It also checks if the user is trying to access a resource that belongs to them.
+ *
+ * It checks for the following in order:
+ * 1. If the user is authenticated.
+ * 2. If the user is a super admin.
+ * 3. If the user has admin access to the app.
+ * 4. If the user has the required access type for the app.
+ *
+ * If no allowedAccessTypes are provided, any user with a valid access entry for this app gets access.
+ */
 export const checkAppAccessOrRejectUnauthorized = ({
     appName,
     allowedAccessTypes,
@@ -74,6 +88,10 @@ export const checkAppAccessOrRejectUnauthorized = ({
                 )
             );
 
+        if (appAccess && appAccess.accessType === APP_ACCESS_TYPES.ADMIN) {
+            return next();
+        }
+
         if (
             !appAccess ||
             (allowedAccessTypes &&
@@ -87,5 +105,38 @@ export const checkAppAccessOrRejectUnauthorized = ({
             );
         }
 
+        const userIdParam = c.req.param("userId");
+
+        if (userIdParam && userIdParam !== user.id) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You are not allowed to access this resource."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        c.set("userAppAccess", appAccess.accessType);
+
         return next();
     });
+
+export function checkIfUserHasAccessToResource({
+    user,
+    userAppAccess,
+    resourceOwnerId,
+}: {
+    user: AuthUser;
+    userAppAccess?: AppAccessTypeValue;
+    resourceOwnerId: string;
+}) {
+    if (user.type === USER_TYPES.ADMIN) {
+        return true;
+    }
+
+    if (userAppAccess === APP_ACCESS_TYPES.ADMIN) {
+        return true;
+    }
+
+    return user.id === resourceOwnerId;
+}

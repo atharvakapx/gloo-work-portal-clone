@@ -2,7 +2,7 @@ type: folder
 model: folder
 id: fl_wSub6d3LeB
 createdAt: 2025-07-12T13:14:28.023514
-updatedAt: 2025-07-12T13:14:28.023516
+updatedAt: 2025-07-17T19:16:28.060220
 workspaceId: wk_uxnGzpaxPe
 folderId: fl_gD65HYRVva
 authentication: {}
@@ -10,4 +10,4 @@ authenticationType: null
 description: ""
 headers: []
 name: expenses
-sortPriority: -1752325600000.0
+sortPriority: 2000.0
