@@ -43,3 +43,5 @@ export type GetAllUsersApiResponse = ApiResponseSuccess<
         users: User[];
     }
 >;
+
+export type GetUserByIdApiResponse = ApiResponseSuccess<User>;

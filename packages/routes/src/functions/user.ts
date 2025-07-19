@@ -150,3 +150,40 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
         }),
     };
 }
+
+export async function getUserById(id: string) {
+    const [user] = await db
+        .select(getUserSelect())
+        .from(users)
+        .leftJoin(uploadTable, eq(uploadTable.id, users.imageId))
+        .where(eq(users.id, id));
+
+    if (!user) {
+        return null;
+    }
+
+    if (!user.image?.key) {
+        return {
+            ...user,
+            image: {
+                id: null,
+                key: null,
+                isPublic: null,
+                url: null,
+            },
+        };
+    }
+
+    const url = await storage.getFileUrl({
+        key: user.image.key,
+        isPublic: user.image.isPublic,
+    });
+
+    return {
+        ...user,
+        image: {
+            ...user.image,
+            url,
+        },
+    };
+}

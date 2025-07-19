@@ -1,6 +1,7 @@
 import type {
     CreateUserApiResponse,
     GetAllUsersApiResponse,
+    GetUserByIdApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
@@ -13,9 +14,12 @@ import {
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { createUserSchema } from "@gloo-work-portal/validators/user";
 import { Hono } from "hono";
-import { createUser, getAllUsers } from "../../functions/user";
+import { createUser, getAllUsers, getUserById } from "../../functions/user";
 import type { HonoVariables } from "../../types";
-import { checkAuthOrRejectUnauthorized } from "../../utils/auth";
+import {
+    checkAuthOrRejectUnauthorized,
+    checkIfUserHasAccessToResource,
+} from "../../utils/auth";
 
 const usersRoutes = new Hono<{ Variables: HonoVariables }>().basePath("/users");
 
@@ -37,6 +41,34 @@ usersRoutes.get(
         );
     }
 );
+
+usersRoutes.get("/:id", checkAuthOrRejectUnauthorized(), async (c) => {
+    const { id } = c.req.param();
+    const user = c.get("user");
+
+    if (!checkIfUserHasAccessToResource({ user, resourceOwnerId: id })) {
+        return c.json(
+            getErrorApiResponse("You are not authorized to view this user!"),
+            API_RESPONSE_STATUS_CODES.FORBIDDEN
+        );
+    }
+
+    const userDetail = await getUserById(id);
+
+    if (!userDetail) {
+        return c.json(
+            getErrorApiResponse("User not found!"),
+            API_RESPONSE_STATUS_CODES.NOT_FOUND
+        );
+    }
+
+    return c.json(
+        getSuccessApiResponse(
+            userDetail,
+            "User fetched successfully!"
+        ) satisfies GetUserByIdApiResponse
+    );
+});
 
 usersRoutes.post(
     "/",
