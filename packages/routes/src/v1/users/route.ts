@@ -1,6 +1,6 @@
 import type {
     CreateUserApiResponse,
-    GetAllExpensesApiResponse,
+    GetAllUsersApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
@@ -13,8 +13,7 @@ import {
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { createUserSchema } from "@gloo-work-portal/validators/user";
 import { Hono } from "hono";
-import { getAllExpenses } from "../../functions/expense";
-import { createUser } from "../../functions/user";
+import { createUser, getAllUsers } from "../../functions/user";
 import type { HonoVariables } from "../../types";
 import { checkAuthOrRejectUnauthorized } from "../../utils/auth";
 
@@ -28,13 +27,13 @@ usersRoutes.get(
     async (c) => {
         const paginationParams = getPaginationParams(c.req);
 
-        const expenses = await getAllExpenses(paginationParams);
+        const users = await getAllUsers(paginationParams);
 
         return c.json(
             getSuccessApiResponse(
-                expenses,
-                "All expenses fetched successfully!"
-            ) satisfies GetAllExpensesApiResponse
+                users,
+                "All users fetched successfully!"
+            ) satisfies GetAllUsersApiResponse
         );
     }
 );

@@ -106,15 +106,44 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
         .select({ totalUsersCount: count(users.id) })
         .from(users);
 
-    const allUsers = await db
+    const userRecords = await db
         .select(getUserSelect())
         .from(users)
         .leftJoin(uploadTable, eq(uploadTable.id, users.imageId))
         .limit(paginationParams.limit)
         .offset(paginationParams.offset);
 
+    const usersWithUrl = await Promise.all(
+        userRecords.map(async (user) => {
+            if (!user.image?.key) {
+                return {
+                    ...user,
+                    image: {
+                        id: null,
+                        key: null,
+                        isPublic: null,
+                        url: null,
+                    },
+                };
+            }
+
+            const url = await storage.getFileUrl({
+                key: user.image.key,
+                isPublic: user.image.isPublic,
+            });
+
+            return {
+                ...user,
+                image: {
+                    ...user.image,
+                    url,
+                },
+            };
+        })
+    );
+
     return {
-        allUsers,
+        users: usersWithUrl,
         ...getPaginationMetadata({
             paginationParams,
             totalItemsCount: totalUsersCount,
