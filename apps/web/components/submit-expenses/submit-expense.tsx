@@ -26,7 +26,7 @@ export function SubmitExpense({
         const toast = new ToastNotification("expense-form");
 
         try {
-            toast.loading("Saving expense...");
+            toast.loading("Submitting expense");
 
             const response = await mutateAsync(data);
 
@@ -34,16 +34,13 @@ export function SubmitExpense({
                 throw new Error(response.message);
             }
 
-            toast.success("Expense saved successfully!");
+            toast.success("Expense submit successfully!");
         } catch (error) {
-            toast.error("Error logging in", {
+            toast.error("Failed to submit expense", {
                 description: getErrorMessage(error),
             });
         }
     }
-
-    console.log("FORM STATE=> ", methods.formState.errors);
-    console.log("VALUES=> ", methods.getValues());
 
     return (
         <div
