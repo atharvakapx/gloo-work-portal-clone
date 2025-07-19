@@ -4,7 +4,10 @@ import { uploadTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewUser } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
-import type { CreateUserSchema } from "@gloo-work-portal/validators/user";
+import type {
+    CreateUserSchema,
+    UpdateUserSchema,
+} from "@gloo-work-portal/validators/user";
 import { count, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -23,7 +26,7 @@ export async function createUser(data: CreateUserSchema) {
         title,
     } = data;
 
-    let userData: NewUser = {
+    const userData: NewUser = {
         name,
         email,
         type,
@@ -55,7 +58,7 @@ export async function createUser(data: CreateUserSchema) {
             throw new Error("Upload not found!");
         }
 
-        userData = { ...userData, imageId };
+        userData.imageId = imageId;
     }
 
     const user = await db.transaction(async (tx) => {
@@ -201,4 +204,66 @@ export async function deleteUser(id: string) {
     await db.delete(users).where(eq(users.id, id));
 
     return id;
+}
+
+export async function updateUser(data: UpdateUserSchema & { id: string }) {
+    const {
+        name,
+        costPerHour,
+        description,
+        country,
+        imageId,
+        discordUsername,
+        phone,
+        role,
+        title,
+    } = data;
+
+    const userData: Partial<NewUser> = {
+        name,
+        costPerHour,
+        description,
+        country,
+        discordUsername,
+        phone,
+        role,
+        title,
+    };
+
+    if (imageId) {
+        const [upload] = await db
+            .select({ key: uploadTable.key, isPublic: uploadTable.isPublic })
+            .from(uploadTable)
+            .where(eq(uploadTable.id, imageId));
+
+        if (!upload) {
+            throw new Error("Upload not found!");
+        }
+
+        const doesFileExist = await storage.doesFileExist({
+            key: upload.key,
+            isPublic: upload.isPublic,
+        });
+
+        if (!doesFileExist) {
+            throw new Error("Upload not found!");
+        }
+
+        userData.imageId = imageId;
+    }
+
+    await db.transaction(async (tx) => {
+        await tx.update(users).set(userData).where(eq(users.id, data.id));
+
+        if (userData.imageId) {
+            await tx
+                .update(uploadTable)
+                .set({
+                    status: UPLOAD_STATUSES.UPLOADED,
+                })
+                .where(eq(uploadTable.id, userData.imageId));
+        }
+    });
+
+    return data.id;
 }

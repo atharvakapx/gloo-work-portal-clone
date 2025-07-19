@@ -18,4 +18,8 @@ export const createUserSchema = z.object({
     imageId: z.string().optional(),
 });
 
+export const updateUserSchema = createUserSchema;
+
 export type CreateUserSchema = z.infer<typeof createUserSchema>;
+
+export type UpdateUserSchema = z.infer<typeof updateUserSchema>;

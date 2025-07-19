@@ -38,6 +38,10 @@ export type CreateUserApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 
+export type UpdateUserApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
 export type DeleteUserApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
