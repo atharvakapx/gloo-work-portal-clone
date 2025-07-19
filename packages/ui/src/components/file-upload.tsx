@@ -333,7 +333,13 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
             value,
             defaultValue,
             onValueChange,
+            onFileAccept,
+            onFileReject,
+            onFileValidate,
+            onUpload,
             accept,
+            maxFiles,
+            maxSize,
             dir: dirProp,
             label,
             name,
@@ -344,14 +350,17 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
             required = false,
             children,
             className,
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            maxFiles,
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            maxSize,
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            onFileReject,
             ...rootProps
         } = props;
+
+        console.log({
+            onFileAccept,
+            onFileReject,
+            onFileValidate,
+            onUpload,
+            maxFiles,
+            maxSize,
+        });
 
         const inputId = React.useId();
         const dropzoneId = React.useId();
@@ -861,8 +870,8 @@ const FileUploadList = React.forwardRef<HTMLDivElement, FileUploadListProps>(
 
         const context = useFileUploadContext(LIST_NAME);
 
-        const filesSize = useStore((state) => state.files.size);
-        const shouldRender = forceMount || filesSize > 0;
+        const hasFiles = useStore((state) => state.files.size > 0);
+        const shouldRender = forceMount || hasFiles;
 
         if (!shouldRender) return null;
 
@@ -1345,10 +1354,11 @@ const FileUploadClear = React.forwardRef<
         [store, propsRef]
     );
 
-    const filesSize = useStore((state) => state.files.size);
-    const shouldRender = forceMount || filesSize > 0;
+    const hasFiles = useStore((state) => state.files.size > 0);
+    const shouldRender = forceMount || hasFiles;
 
     if (!shouldRender) return null;
+
     const ClearPrimitive = asChild ? Slot : "button";
 
     return (
@@ -1397,9 +1407,7 @@ export {
     ItemPreview,
     ItemProgress,
     List,
-    //
     Root,
     Trigger,
-    //
     useStore as useFileUpload,
 };

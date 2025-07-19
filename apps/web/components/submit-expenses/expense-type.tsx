@@ -1,7 +1,9 @@
+import { EXPENSE_TYPES } from "@gloo-work-portal/constants/db";
 import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { useEffect } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
 const projects = [
@@ -42,9 +44,22 @@ export function ExpenseType() {
         control,
         register,
         formState: { errors },
+        setValue,
     } = useFormContext();
 
     const expenseType = useWatch({ control, name: "type" });
+
+    useEffect(() => {
+        if (expenseType === EXPENSE_TYPES.MISC) {
+            setValue("projectId", "");
+        } else if (expenseType === EXPENSE_TYPES.PROJECT) {
+            setValue("projectId", "");
+            setValue("description", "");
+        } else if (expenseType === EXPENSE_TYPES.STAFF) {
+            setValue("projectId", "");
+            setValue("description", "");
+        }
+    }, [expenseType]); // eslint-disable-line
 
     return (
         <>

@@ -1,5 +1,5 @@
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
-import { FileUploader } from "@gloo-work-portal/ui/components/file-uploader";
+import { FileUploader } from "@/components/upload/file-uploader";
+import { UPLOAD_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import {
@@ -227,7 +227,7 @@ export function UserForm() {
             {/* profile image */}
             <div className="flex flex-col gap-2">
                 <Label htmlFor="fileId">Profile Image</Label>
-                <FileUploader />
+                <FileUploader type={UPLOAD_TYPES.USER_PROFILE} />
 
                 {errors.fileId && (
                     <p className="text-sm text-red-500">

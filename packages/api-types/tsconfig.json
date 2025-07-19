@@ -2,7 +2,12 @@
     "extends": "@gloo-work-portal/typescript-config/base.json",
     "compilerOptions": {
         "outDir": "dist",
-        "rootDir": "src"
+        "rootDir": "src",
+        "moduleResolution": "node16",
+        "module": "Node16",
+        "paths": {
+            "@gloo-work-portal/types/*": ["packages/types/src/*"]
+        }
     },
     "include": ["src"],
     "exclude": ["node_modules", "dist"]

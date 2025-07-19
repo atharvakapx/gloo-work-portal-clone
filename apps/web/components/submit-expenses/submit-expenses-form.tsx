@@ -1,15 +1,17 @@
 "use client";
 
 import { useSession } from "@/lib/auth";
+import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
-import { FileUploader } from "@gloo-work-portal/ui/components/file-uploader";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
+import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { X } from "lucide-react";
 import type { FieldErrors } from "react-hook-form";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
+import { FileUploader } from "../upload/file-uploader";
 import { ExpenseType } from "./expense-type";
 
 function getItemError(
@@ -38,7 +40,7 @@ export function SubmitExpenseForm() {
         append({
             description: "",
             amount: "",
-            fileId: "",
+            fileId: undefined,
             includeGst: false,
         });
     }
@@ -63,11 +65,19 @@ export function SubmitExpenseForm() {
                     name="paymentDate"
                     render={({ field }) => (
                         <DatePicker
-                            selected={field.value}
-                            onSelect={field.onChange}
+                            selected={
+                                field.value ? new Date(field.value) : undefined
+                            }
+                            onSelect={(date) => {
+                                const iso = date
+                                    ? toUTCDateOnlyISOString(date)
+                                    : "";
+                                field.onChange(iso);
+                            }}
                         />
                     )}
                 />
+
                 {errors.paymentDate && (
                     <p className="text-sm text-red-500">
                         {errors.paymentDate?.message as string}
@@ -175,15 +185,18 @@ export function SubmitExpenseForm() {
                                 control={control}
                                 name={`items.${index}.fileId`}
                                 render={({ field }) => {
-                                    console.log({ field });
                                     return (
                                         <FileUploader
-                                        // value={field.value}
-                                        // onChange={field.onChange}
+                                            type={UPLOAD_TYPES.EXPENSE_FILE}
+                                            maxSizeInMB={20}
+                                            onUploaded={(id) =>
+                                                field.onChange(id)
+                                            }
                                         />
                                     );
                                 }}
                             />
+
                             {getItemError(
                                 errors.items as FieldErrors[] | undefined,
                                 index,
@@ -202,6 +215,12 @@ export function SubmitExpenseForm() {
                         </div>
                     </div>
                 ))}
+
+                {errors.items && (
+                    <p className="text-sm text-red-500">
+                        {errors.items?.message as string}
+                    </p>
+                )}
 
                 <Button
                     type="button"
