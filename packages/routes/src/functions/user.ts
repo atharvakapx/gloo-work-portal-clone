@@ -187,3 +187,18 @@ export async function getUserById(id: string) {
         },
     };
 }
+
+export async function deleteUser(id: string) {
+    const existingUser = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, id));
+
+    if (!existingUser) {
+        throw new Error("User does not exist!");
+    }
+
+    await db.delete(users).where(eq(users.id, id));
+
+    return id;
+}

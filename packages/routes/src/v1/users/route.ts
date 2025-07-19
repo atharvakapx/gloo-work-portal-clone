@@ -1,5 +1,6 @@
 import type {
     CreateUserApiResponse,
+    DeleteUserApiResponse,
     GetAllUsersApiResponse,
     GetUserByIdApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -14,7 +15,12 @@ import {
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { createUserSchema } from "@gloo-work-portal/validators/user";
 import { Hono } from "hono";
-import { createUser, getAllUsers, getUserById } from "../../functions/user";
+import {
+    createUser,
+    deleteUser,
+    getAllUsers,
+    getUserById,
+} from "../../functions/user";
 import type { HonoVariables } from "../../types";
 import {
     checkAuthOrRejectUnauthorized,
@@ -106,6 +112,33 @@ usersRoutes.post(
                 user,
                 "User created successfully!"
             ) satisfies CreateUserApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+usersRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteUserError] = await tryCatch(deleteUser(id));
+
+        if (deleteUserError) {
+            const errorMessage = getErrorMessage(deleteUserError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "User deleted successfully!"
+            ) satisfies DeleteUserApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
         );
     }
