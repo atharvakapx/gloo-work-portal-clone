@@ -18,6 +18,9 @@ export const users = pgTable("users", {
     emailVerified: boolean("email_verified")
         .$defaultFn(() => false)
         .notNull(),
+    isDeleted: boolean("is_deleted")
+        .$defaultFn(() => false)
+        .notNull(),
     imageId: text("image_id"),
     createdAt: timestamp("created_at")
         .$defaultFn(() => /* @__PURE__ */ new Date())

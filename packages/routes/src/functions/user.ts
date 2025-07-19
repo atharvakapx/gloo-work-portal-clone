@@ -8,7 +8,7 @@ import type {
     CreateUserSchema,
     UpdateUserSchema,
 } from "@gloo-work-portal/validators/user";
-import { count, eq, sql } from "drizzle-orm";
+import { and, count, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 export async function createUser(data: CreateUserSchema) {
@@ -107,12 +107,14 @@ function getUserSelect() {
 export async function getAllUsers(paginationParams: ApiPaginationParams) {
     const [{ totalUsersCount }] = await db
         .select({ totalUsersCount: count(users.id) })
-        .from(users);
+        .from(users)
+        .where(eq(users.isDeleted, false));
 
     const userRecords = await db
         .select(getUserSelect())
         .from(users)
         .leftJoin(uploadTable, eq(uploadTable.id, users.imageId))
+        .where(eq(users.isDeleted, false))
         .limit(paginationParams.limit)
         .offset(paginationParams.offset);
 
@@ -159,7 +161,7 @@ export async function getUserById(id: string) {
         .select(getUserSelect())
         .from(users)
         .leftJoin(uploadTable, eq(uploadTable.id, users.imageId))
-        .where(eq(users.id, id));
+        .where(and(eq(users.id, id), eq(users.isDeleted, false)));
 
     if (!user) {
         return null;
@@ -201,12 +203,21 @@ export async function deleteUser(id: string) {
         throw new Error("User does not exist!");
     }
 
-    await db.delete(users).where(eq(users.id, id));
+    await db.update(users).set({ isDeleted: true }).where(eq(users.id, id));
 
     return id;
 }
 
 export async function updateUser(data: UpdateUserSchema & { id: string }) {
+    const [existingUser] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.id, data.id), eq(users.isDeleted, false)));
+
+    if (!existingUser) {
+        throw new Error("User not found!");
+    }
+
     const {
         name,
         costPerHour,
