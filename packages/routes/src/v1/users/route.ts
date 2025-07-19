@@ -122,7 +122,7 @@ usersRoutes.post(
     }
 );
 
-usersRoutes.put("/:id", checkAuthOrRejectUnauthorized(), async (c) => {
+usersRoutes.patch("/:id", checkAuthOrRejectUnauthorized(), async (c) => {
     const { id } = c.req.param();
     const user = c.get("user");
 
