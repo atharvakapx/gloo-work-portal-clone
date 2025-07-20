@@ -22,6 +22,13 @@
             "when": 1752336447111,
             "tag": "20250712160727_sad_imperial_guard",
             "breakpoints": true
+        },
+        {
+            "idx": 3,
+            "version": "7",
+            "when": 1752996972492,
+            "tag": "20250720073612_huge_madripoor",
+            "breakpoints": true
         }
     ]
 }
