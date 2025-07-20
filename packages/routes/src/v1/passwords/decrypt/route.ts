@@ -39,7 +39,7 @@ usersExpensesRoutes.get(
         return c.json(
             getSuccessApiResponse(
                 { password },
-                "Decrypted password fetched successfully!"
+                "Password fetched successfully!"
             ) satisfies GetDecryptedPasswordApiResponse
         );
     }
