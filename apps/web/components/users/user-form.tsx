@@ -1,4 +1,5 @@
 import { FileUploader } from "@/components/upload/file-uploader";
+import type { User } from "@gloo-work-portal/api-types";
 import { UPLOAD_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
@@ -14,7 +15,7 @@ import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Controller, useFormContext } from "react-hook-form";
 
-export function UserForm() {
+export function UserForm({ defaultData }: { defaultData?: User }) {
     const {
         register,
         formState: { errors },
@@ -32,6 +33,7 @@ export function UserForm() {
                         id="name"
                         {...register("name")}
                         placeholder="Enter user name"
+                        defaultValue={defaultData?.name}
                     />
 
                     {errors.name && (
@@ -49,6 +51,7 @@ export function UserForm() {
                         {...register("email")}
                         type="email"
                         placeholder="Enter email address"
+                        defaultValue={defaultData?.email}
                     />
 
                     {errors.email && (
@@ -108,6 +111,7 @@ export function UserForm() {
                         id="role"
                         {...register("role")}
                         placeholder="eg: Team Lead"
+                        defaultValue={defaultData?.role ?? ""}
                     />
 
                     {errors.role && (
@@ -124,6 +128,7 @@ export function UserForm() {
                         id="country"
                         {...register("country")}
                         placeholder="eg: Singapore"
+                        defaultValue={defaultData?.country ?? ""}
                     />
 
                     {errors.country && (
@@ -144,6 +149,7 @@ export function UserForm() {
                         id="phone"
                         placeholder="+65 1156 2143"
                         type="number"
+                        defaultValue={defaultData?.phone ?? ""}
                     />
 
                     {errors.phone && (
@@ -160,6 +166,7 @@ export function UserForm() {
                         {...register("discordUsername")}
                         id="discordUsername"
                         placeholder="@xyz"
+                        defaultValue={defaultData?.discordUsername ?? ""}
                     />
 
                     {errors.discordUsername && (
@@ -179,6 +186,7 @@ export function UserForm() {
                         id="title"
                         {...register("title")}
                         placeholder="eg: Full Stack Developer"
+                        defaultValue={defaultData?.title ?? ""}
                     />
 
                     {errors.title && (
@@ -197,7 +205,7 @@ export function UserForm() {
                         type="number"
                         placeholder="$ 40"
                         min={0}
-                        defaultValue={0}
+                        defaultValue={defaultData?.costPerHour ?? 0}
                     />
 
                     {errors.costPerHour && (
@@ -216,6 +224,7 @@ export function UserForm() {
                     {...register("description")}
                     className="max-h-40"
                     placeholder="Add a short bio or role description"
+                    defaultValue={defaultData?.description ?? ""}
                 />
 
                 {errors.description && (
@@ -236,7 +245,11 @@ export function UserForm() {
                             <FileUploader
                                 type={UPLOAD_TYPES.USER_PROFILE}
                                 maxSizeInMB={5}
-                                onUploaded={(id) => field.onChange(id)}
+                                onUploaded={(id) => {
+                                    console.log({ id });
+                                    field.onChange(id);
+                                }}
+                                defaultValue={defaultData?.image?.url ?? ""}
                             />
                         );
                     }}

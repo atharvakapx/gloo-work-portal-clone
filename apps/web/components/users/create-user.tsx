@@ -30,7 +30,7 @@ export function CreateUser({
     const { mutateAsync } = useCreateUser();
     const closeRef = useRef<HTMLButtonElement | null>(null);
 
-    const methods = useForm({
+    const methods = useForm<CreateUserSchema>({
         resolver: zodResolver(createUserSchema),
     });
 

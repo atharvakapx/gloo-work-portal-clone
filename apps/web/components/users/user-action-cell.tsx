@@ -25,9 +25,11 @@ import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { UpdateUser } from "./update-user";
 
 export function UserActionCell({ user }: { user: User }) {
     const [open, setOpen] = useState(false);
+    const [openUpdate, setOpenUpdate] = useState(false);
 
     const { mutateAsync } = useDeleteUser();
 
@@ -72,7 +74,12 @@ export function UserActionCell({ user }: { user: User }) {
 
                     <DropdownMenuSeparator />
 
-                    <DropdownMenuItem>
+                    <DropdownMenuItem
+                        onSelect={(e) => {
+                            e.preventDefault();
+                            setOpenUpdate(true);
+                        }}
+                    >
                         <Pencil className="h-4 w-4" />
                         Edit
                     </DropdownMenuItem>
@@ -111,6 +118,12 @@ export function UserActionCell({ user }: { user: User }) {
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
+
+            <UpdateUser
+                open={openUpdate}
+                defaultData={user}
+                setOpen={(v) => setOpenUpdate(v)}
+            />
         </>
     );
 }

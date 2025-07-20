@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useUploadFile } from "@/hooks/uploads/useUploadFile";
@@ -22,11 +23,21 @@ type Props = {
     maxSizeInMB?: number;
     type: UploadType;
     onUploaded?: (id: string) => void;
+    defaultValue?: string;
 };
 
-export function FileUploader({ maxSizeInMB = 5, type, onUploaded }: Props) {
+export function FileUploader({
+    maxSizeInMB = 5,
+    type,
+    onUploaded,
+    defaultValue,
+}: Props) {
+    console.log({ defaultValue });
     const [isUploading, setIsUploading] = React.useState(false);
     const [file, setFile] = React.useState<File | null>();
+    const [previewUrl, setPreviewUrl] = React.useState<string | null>(
+        defaultValue ?? null
+    );
 
     const { mutateAsync } = useUploadFile();
 
@@ -39,6 +50,8 @@ export function FileUploader({ maxSizeInMB = 5, type, onUploaded }: Props) {
                 type,
             });
 
+            setPreviewUrl(null); // Clear default preview
+            setFile(file); // Track new file
             onUploaded?.(res.id);
         } catch (error) {
             setIsUploading(false);
@@ -61,6 +74,12 @@ export function FileUploader({ maxSizeInMB = 5, type, onUploaded }: Props) {
             }" has been rejected`,
         });
     }, []);
+
+    const handleRemove = () => {
+        setFile(null);
+        setPreviewUrl(null);
+        onUploaded?.("");
+    };
 
     return (
         <div className="flex flex-col gap-6">
@@ -95,6 +114,7 @@ export function FileUploader({ maxSizeInMB = 5, type, onUploaded }: Props) {
                         </Button>
                     </FileUploadTrigger>
                 </FileUploadDropzone>
+
                 <FileUploadList>
                     {file && (
                         <FileUploadItem value={file}>
@@ -106,6 +126,7 @@ export function FileUploader({ maxSizeInMB = 5, type, onUploaded }: Props) {
                                         variant="ghost"
                                         size="icon"
                                         className="size-7"
+                                        onClick={handleRemove}
                                     >
                                         <X />
                                     </Button>
@@ -115,6 +136,31 @@ export function FileUploader({ maxSizeInMB = 5, type, onUploaded }: Props) {
                         </FileUploadItem>
                     )}
                 </FileUploadList>
+
+                {!file && previewUrl && (
+                    <div className="relative flex h-10 w-full items-center gap-2">
+                        <div className="flex w-full justify-center">
+                            <img
+                                src={previewUrl}
+                                alt="Default Preview"
+                                className="size-10 object-contain"
+                            />
+                        </div>
+
+                        <p className="text-muted-foreground shrink-0 text-xs">
+                            Existing Profile Image
+                        </p>
+
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7"
+                            onClick={handleRemove}
+                        >
+                            <X />
+                        </Button>
+                    </div>
+                )}
             </FileUpload>
         </div>
     );
