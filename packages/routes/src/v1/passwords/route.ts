@@ -1,0 +1,185 @@
+import type {
+    CreatePasswordApiResponse,
+    DeletePasswordApiResponse,
+    GetAllPasswordsApiResponse,
+    GetPasswordByIdApiResponse,
+} from "@gloo-work-portal/api-types";
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import {
+    APP_ACCESS_TYPES,
+    APPS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
+import {
+    getErrorApiResponse,
+    getPaginationParams,
+    getSuccessApiResponse,
+    validateReqBody,
+} from "@gloo-work-portal/utils/api";
+import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
+import { createPasswordSchema } from "@gloo-work-portal/validators/password";
+import { Hono } from "hono";
+import {
+    createPassword,
+    deletePassword,
+    getAllPasswords,
+    getPasswordById,
+} from "../../functions/password";
+import type { HonoVariables } from "../../types";
+import {
+    checkAppAccessOrRejectUnauthorized,
+    checkAuthOrRejectUnauthorized,
+    checkIfUserHasAccessToResource,
+} from "../../utils/auth";
+
+const passwordsRoutes = new Hono<{
+    Variables: HonoVariables;
+}>().basePath("/passwords");
+
+passwordsRoutes.get(
+    "/",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const paginationParams = getPaginationParams(c.req);
+
+        const passwords = await getAllPasswords(paginationParams);
+
+        return c.json(
+            getSuccessApiResponse(
+                passwords,
+                "All passwords fetched successfully!"
+            ) satisfies GetAllPasswordsApiResponse
+        );
+    }
+);
+
+passwordsRoutes.get(
+    "/:id",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PASSWORD_MANAGER,
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+        const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
+
+        const password = await getPasswordById(id);
+
+        if (!password) {
+            return c.json(
+                getErrorApiResponse("Password not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        if (
+            password.createdBy &&
+            !checkIfUserHasAccessToResource({
+                user,
+                userAppAccess,
+                resourceOwnerId: password.createdBy.id,
+            })
+        ) {
+            return c.json(
+                getErrorApiResponse(
+                    "You are not authorized to view this password!"
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                password,
+                "Password fetched successfully!"
+            ) satisfies GetPasswordByIdApiResponse
+        );
+    }
+);
+
+passwordsRoutes.post(
+    "/",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PASSWORD_MANAGER,
+    }),
+    async (c) => {
+        const user = c.get("user");
+
+        const { data, error } = await validateReqBody(
+            c.req,
+            createPasswordSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [password, createPasswordError] = await tryCatch(
+            createPassword({ ...data, createdBy: user.id })
+        );
+
+        if (createPasswordError) {
+            const errorMessage = getErrorMessage(createPasswordError);
+
+            if (errorMessage.includes("Upload not found!")) {
+                return c.json(
+                    getErrorApiResponse("File not uploaded!"),
+                    API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                );
+            }
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                password,
+                "Password created successfully!"
+            ) satisfies CreatePasswordApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+passwordsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deletePasswordError] = await tryCatch(deletePassword(id));
+
+        if (deletePasswordError) {
+            const errorMessage = getErrorMessage(deletePasswordError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Password deleted successfully!"
+            ) satisfies DeletePasswordApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+export { passwordsRoutes };

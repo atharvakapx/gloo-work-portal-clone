@@ -7,7 +7,8 @@
         "./api": "./src/api.ts",
         "./general": "./src/general.ts",
         "./date": "./src/date.ts",
-        "./string": "./src/string.ts"
+        "./string": "./src/string.ts",
+        "./password": "./src/password.ts"
     },
     "files": [
         "dist"
@@ -18,9 +19,11 @@
         "check-types": "tsc --noEmit"
     },
     "dependencies": {
-        "@gloo-work-portal/constants": "workspace:*",
-        "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/api-types": "workspace:*",
+        "@gloo-work-portal/constants": "workspace:*",
+        "@gloo-work-portal/env": "workspace:*",
+        "@gloo-work-portal/types": "workspace:*",
+        "crypto-js": "^4.2.0",
         "date-fns": "^4.1.0",
         "hono": "^4.8.1",
         "mime": "^4.0.7",
@@ -30,6 +33,7 @@
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/crypto-js": "^4.2.2",
         "@types/node": "^22.15.3",
         "eslint": "^9.29.0",
         "typescript": "5.8.2"
