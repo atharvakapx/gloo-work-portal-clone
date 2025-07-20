@@ -6,6 +6,7 @@ import { authRoutes } from "./auth/route";
 import { expensesRoutes } from "./expenses/route";
 import { uploadsRoutes } from "./uploads/route";
 import { usersExpensesRoutes } from "./users/expenses/route";
+import { usersRoutes } from "./users/route";
 
 const v1Routes = new Hono<{ Variables: HonoVariables }>();
 
@@ -47,5 +48,6 @@ v1Routes.route("/", authRoutes);
 v1Routes.route("/", expensesRoutes);
 v1Routes.route("/", uploadsRoutes);
 v1Routes.route("/", usersExpensesRoutes);
+v1Routes.route("/", usersRoutes);
 
 export { v1Routes };

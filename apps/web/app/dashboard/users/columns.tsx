@@ -1,122 +1,34 @@
-"use client";
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from "@gloo-work-portal/ui/components/alert-dialog";
+import { UserActionCell } from "@/components/users/user-action-cell";
+import type { User } from "@gloo-work-portal/api-types";
 import {
     Avatar,
     AvatarFallback,
     AvatarImage,
 } from "@gloo-work-portal/ui/components/avatar";
-import { Button } from "@gloo-work-portal/ui/components/button";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from "@gloo-work-portal/ui/components/dropdown-menu";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import type { CreateUserSchema } from "@gloo-work-portal/validators/user";
 import { type ColumnDef } from "@tanstack/react-table";
-import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-
-function UserActionCell({ id }: { id: string }) {
-    const [open, setOpen] = useState(false);
-
-    return (
-        <>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <MoreHorizontal />
-                    </Button>
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild>
-                        <Link href={`/dashboard/users/${id}`}>
-                            <Eye className="h-4 w-4" />
-                            View
-                        </Link>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuSeparator />
-
-                    <DropdownMenuItem>
-                        <Pencil className="h-4 w-4" />
-                        Edit
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                        onSelect={(e) => {
-                            e.preventDefault();
-                            setOpen(true);
-                        }}
-                        variant="destructive"
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        Delete
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
-
-            <AlertDialog open={open} onOpenChange={setOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            Are you absolutely sure?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This action cannot be undone. This will permanently
-                            delete their account and remove their data from our
-                            servers.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            onClick={() => {
-                                // TODO: Call delete API
-                                console.log("Deleting user:", id);
-                                setOpen(false);
-                            }}
-                        >
-                            Continue
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-        </>
-    );
-}
 
 const profileImg =
     "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
 
-export const columns: ColumnDef<CreateUserSchema & { id: string }>[] = [
+export const columns: ColumnDef<User>[] = [
     {
         accessorKey: "name",
         header: "Name",
-        cell: ({ row }) => (
-            <Link href={`/dashboard/users/${row.original.id}`}>
+        cell: ({ row: { original } }) => (
+            <Link href={`/dashboard/users/${original.id}`}>
                 <div className="flex items-center gap-2">
                     <Avatar className="size-6">
-                        <AvatarImage src={profileImg} alt="profile" />
+                        <AvatarImage
+                            src={original.image?.url ?? profileImg}
+                            alt="profile"
+                        />
                         <AvatarFallback>G</AvatarFallback>
                     </Avatar>
 
                     <h6 className="hover:underline">
-                        {row.original.name ?? "N/A"}
+                        {original.name || "Unknown User"}
                     </h6>
                 </div>
             </Link>
@@ -138,13 +50,15 @@ export const columns: ColumnDef<CreateUserSchema & { id: string }>[] = [
     {
         accessorKey: "role",
         header: "Role",
+        cell: ({ row: { original } }) => original.role || "N/A",
     },
     {
         accessorKey: "discordUsername",
         header: "Discord",
+        cell: ({ row: { original } }) => original.discordUsername || "N/A",
     },
     {
         id: "action",
-        cell: ({ row }) => <UserActionCell id={row.original.id} />,
+        cell: ({ row }) => <UserActionCell user={row.original} />,
     },
 ];

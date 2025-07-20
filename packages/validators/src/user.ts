@@ -13,9 +13,14 @@ export const createUserSchema = z.object({
     costPerHour: z
         .number()
         .min(0, "Cost per hour cannot be negative")
-        .optional(),
+        .optional()
+        .nullable(),
     description: z.string().trim().optional(),
     imageId: z.string().optional(),
 });
 
+export const updateUserSchema = createUserSchema.partial();
+
 export type CreateUserSchema = z.infer<typeof createUserSchema>;
+
+export type UpdateUserSchema = z.infer<typeof updateUserSchema>;

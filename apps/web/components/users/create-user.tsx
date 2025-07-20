@@ -1,5 +1,6 @@
 "use client";
 
+import { useCreateUser } from "@/hooks/users/useCreateUser";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Dialog,
@@ -18,6 +19,7 @@ import {
 } from "@gloo-work-portal/validators/user";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
+import { useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { UserForm } from "./user-form";
 
@@ -25,29 +27,35 @@ export function CreateUser({
     className,
     ...props
 }: React.ComponentProps<"div">) {
-    const methods = useForm({
+    const { mutateAsync } = useCreateUser();
+    const closeRef = useRef<HTMLButtonElement | null>(null);
+
+    const methods = useForm<CreateUserSchema>({
         resolver: zodResolver(createUserSchema),
     });
 
     async function onSubmit(data: CreateUserSchema) {
-        const toast = new ToastNotification("expense-form");
+        const toast = new ToastNotification("create-user");
 
         try {
-            toast.loading("Saving expense...");
+            toast.loading("Creating user");
 
-            // TODO: Add main logic here
+            const response = await mutateAsync(data);
 
-            console.log("FINAL SUBMIT DATA =>", data);
+            if (!response.success) {
+                throw new Error(response.message);
+            }
 
-            toast.success("Expense saved successfully!");
+            toast.success("User created successfully!");
+
+            methods.reset();
+            closeRef.current?.click();
         } catch (error) {
-            toast.error("Error logging in", {
+            toast.error("Failed to create user", {
                 description: getErrorMessage(error),
             });
         }
     }
-
-    console.log("FORM STATE=> ", methods.formState.errors);
 
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>
@@ -69,7 +77,9 @@ export function CreateUser({
 
                             <DialogFooter className="mt-4">
                                 <DialogClose asChild>
-                                    <Button variant="outline">Cancel</Button>
+                                    <Button ref={closeRef} variant="outline">
+                                        Cancel
+                                    </Button>
                                 </DialogClose>
 
                                 <Button type="submit">Save changes</Button>
