@@ -1,9 +1,24 @@
+"use client";
 import { CreateUser } from "@/components/users/create-user";
+import { useUsers } from "@/hooks/users/useUsers";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
+import { PageError } from "@gloo-work-portal/ui/components/page-error";
+import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { columns } from "./columns";
-import { dummyUsers } from "./data";
 
-export default function ViewUsersPage() {
+export default function UsersPage() {
+    const { data, isLoading, isError } = useUsers();
+
+    if (isLoading) {
+        return <PageLoading />;
+    }
+    if (isError) {
+        return <PageError />;
+    }
+    if (!data) {
+        return null;
+    }
+
     return (
         <div className="h-full w-full space-y-8 p-8">
             <div className="flex w-full justify-between">
@@ -12,7 +27,7 @@ export default function ViewUsersPage() {
                 <CreateUser />
             </div>
 
-            <DataTable columns={columns} data={dummyUsers} />
+            <DataTable columns={columns} data={data.users} />
         </div>
     );
 }

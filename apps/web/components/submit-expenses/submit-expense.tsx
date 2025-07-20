@@ -35,6 +35,7 @@ export function SubmitExpense({
             }
 
             toast.success("Expense submit successfully!");
+            methods.reset();
         } catch (error) {
             toast.error("Failed to submit expense", {
                 description: getErrorMessage(error),

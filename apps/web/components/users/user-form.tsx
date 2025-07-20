@@ -197,6 +197,7 @@ export function UserForm() {
                         type="number"
                         placeholder="$ 40"
                         min={0}
+                        defaultValue={0}
                     />
 
                     {errors.costPerHour && (
@@ -226,12 +227,24 @@ export function UserForm() {
 
             {/* profile image */}
             <div className="flex flex-col gap-2">
-                <Label htmlFor="fileId">Profile Image</Label>
-                <FileUploader type={UPLOAD_TYPES.USER_PROFILE} />
+                <Label htmlFor="imageId">Profile Image</Label>
+                <Controller
+                    control={control}
+                    name={"imageId"}
+                    render={({ field }) => {
+                        return (
+                            <FileUploader
+                                type={UPLOAD_TYPES.USER_PROFILE}
+                                maxSizeInMB={5}
+                                onUploaded={(id) => field.onChange(id)}
+                            />
+                        );
+                    }}
+                />
 
-                {errors.fileId && (
+                {errors.imageId && (
                     <p className="text-sm text-red-500">
-                        {errors.fileId.message as string}
+                        {errors.imageId.message as string}
                     </p>
                 )}
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import type { User } from "@gloo-work-portal/api-types";
 import {
     Avatar,
     AvatarFallback,
@@ -14,25 +15,14 @@ import {
     MapPin,
     Phone,
     Shield,
-    User,
+    User as UserIcon,
 } from "lucide-react";
 import type React from "react";
 
-const user = {
-    name: "Alice Johnson",
-    email: "alice.johnson@example.com",
-    type: "admin",
-    role: "Team Lead",
-    country: "USA",
-    phone: "+1-555-1234",
-    discordUsername: "alicej#1234",
-    title: "Frontend Engineer",
-    costPerHour: 50,
-    description: "Handles all things UI.",
-    imageUrl: "https://github.com/shadcn.png",
-};
+const defaultImg =
+    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
 
-export function UserDetails() {
+export function UserDetails({ user }: { user: User }) {
     return (
         <div className="mx-auto max-w-4xl space-y-6 p-8">
             {/* Header Section */}
@@ -40,7 +30,7 @@ export function UserDetails() {
                 <div className="flex flex-col items-center space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
                     <Avatar className="border-border size-24 border-2">
                         <AvatarImage
-                            src={user.imageUrl}
+                            src={user.image?.url ?? defaultImg}
                             className="object-cover"
                         />
                         <AvatarFallback className="bg-primary/10 text-primary text-xl font-semibold">
@@ -62,7 +52,7 @@ export function UserDetails() {
                                     user.type.slice(1)}
                             </span>
                             <span className="bg-secondary text-secondary-foreground inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
-                                <User size={12} />
+                                <UserIcon size={12} />
                                 {user.role}
                             </span>
                         </div>
@@ -100,17 +90,17 @@ export function UserDetails() {
                         <ContactItem
                             icon={<Phone size={16} />}
                             label="Phone"
-                            value={user.phone}
+                            value={user.phone || "N/A"}
                         />
                         <ContactItem
                             icon={<MapPin size={16} />}
                             label="Location"
-                            value={user.country}
+                            value={user.country || "N/A"}
                         />
                         <ContactItem
                             icon={<IconBrandDiscord size={16} />}
                             label="Discord"
-                            value={user.discordUsername}
+                            value={user.discordUsername || "N/A"}
                         />
                     </div>
                 </div>
@@ -118,16 +108,16 @@ export function UserDetails() {
                 {/* Professional Details */}
                 <div className="bg-card rounded-xl border p-6 shadow-sm">
                     <div className="mb-4 flex items-center gap-2">
-                        <User className="text-primary size-5" />
+                        <UserIcon className="text-primary size-5" />
                         <h2 className="text-foreground text-lg font-semibold">
                             Professional Details
                         </h2>
                     </div>
 
                     <div className="mb-6 grid gap-4 sm:grid-cols-2">
-                        <InfoItem label="Role" value={user.role} />
+                        <InfoItem label="Role" value={user.role || "N/A"} />
                         <InfoItem label="Type" value={user.type} />
-                        <InfoItem label="Title" value={user.title} />
+                        <InfoItem label="Title" value={user.title || "N/A"} />
                         <InfoItem
                             label="Rate"
                             value={`$${user.costPerHour}/hr`}
@@ -144,7 +134,7 @@ export function UserDetails() {
                             </h3>
                         </div>
                         <p className="text-muted-foreground text-sm leading-relaxed">
-                            {user.description}
+                            {user.description || "N/A"}
                         </p>
                     </div>
                 </div>
