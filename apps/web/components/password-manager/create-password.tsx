@@ -29,7 +29,7 @@ export function CreatePassword({
     const methods = useForm<CreatePasswordSchema>({
         resolver: zodResolver(createPasswordSchema),
         defaultValues: {
-            authenticationMethod: AUTHENTICATION_METHODS.NONE,
+            twoFactor: AUTHENTICATION_METHODS.NONE,
         },
     });
 

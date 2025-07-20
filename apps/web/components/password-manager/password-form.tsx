@@ -189,11 +189,9 @@ export function PasswordForm() {
             <div className="flex gap-8">
                 {/* auth method */}
                 <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="authenticationMethod">
-                        2FA Requirement
-                    </Label>
+                    <Label htmlFor="twoFactor">2FA Requirement</Label>
                     <Controller
-                        name="authenticationMethod"
+                        name="twoFactor"
                         control={control}
                         render={({ field }) => (
                             <Select
@@ -201,7 +199,7 @@ export function PasswordForm() {
                                 value={field.value}
                             >
                                 <SelectTrigger
-                                    id="authenticationMethod"
+                                    id="twoFactor"
                                     className="w-full"
                                 >
                                     <SelectValue placeholder="Select a type" />
@@ -222,9 +220,9 @@ export function PasswordForm() {
                         )}
                     />
 
-                    {errors.authenticationMethod && (
+                    {errors.twoFactor && (
                         <p className="text-sm text-red-500">
-                            {errors.authenticationMethod.message as string}
+                            {errors.twoFactor.message as string}
                         </p>
                     )}
                 </div>

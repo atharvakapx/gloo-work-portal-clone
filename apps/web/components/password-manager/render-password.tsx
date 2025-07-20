@@ -133,7 +133,7 @@ export function RenderPassword({ data }: { data: CreatePasswordSchema }) {
                     <div className="flex flex-col gap-2">
                         <Label>2FA Requirement</Label>
                         <div className="bg-card border-border rounded border p-2 capitalize">
-                            {data.authenticationMethod}
+                            {data.twoFactor}
                         </div>
                     </div>
 

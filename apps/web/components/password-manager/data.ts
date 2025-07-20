@@ -7,7 +7,7 @@ export const Passwords: CreatePasswordSchema[] = [
         url: "https://github.com",
         username: "deploy_bot",
         password: "F9#kWz1m@2qX",
-        authenticationMethod: "none",
+        twoFactor: "none",
         twoFactorDetails: "",
     },
     {
@@ -16,7 +16,7 @@ export const Passwords: CreatePasswordSchema[] = [
         url: "https://ads.google.com",
         username: "marketing@company.com",
         password: "T$3vKc#91LpX",
-        authenticationMethod: "google",
+        twoFactor: "google",
         twoFactorDetails: "Use Google authentication",
     },
     {
@@ -25,7 +25,7 @@ export const Passwords: CreatePasswordSchema[] = [
         url: "https://hr.internal.com",
         username: "hr_admin",
         password: "aZ!9r3^Fpq1t",
-        authenticationMethod: "sms",
+        twoFactor: "sms",
         twoFactorDetails: "Use SMS verification",
     },
     {
@@ -34,7 +34,7 @@ export const Passwords: CreatePasswordSchema[] = [
         url: "https://clientworkspace.slack.com",
         username: "project_manager",
         password: "Qp#7L9r%1aBc",
-        authenticationMethod: "none",
+        twoFactor: "none",
         twoFactorDetails: "",
     },
     {
@@ -43,7 +43,7 @@ export const Passwords: CreatePasswordSchema[] = [
         url: "https://mailchimp.com",
         username: "growth.team@company.com",
         password: "Xp9!Lc2^eFzT",
-        authenticationMethod: "sms",
+        twoFactor: "sms",
         twoFactorDetails: "Use phone for 2FA",
     },
 ];
