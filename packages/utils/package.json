@@ -23,7 +23,6 @@
         "@gloo-work-portal/constants": "workspace:*",
         "@gloo-work-portal/env": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
-        "crypto-js": "^4.2.0",
         "date-fns": "^4.1.0",
         "hono": "^4.8.1",
         "mime": "^4.0.7",

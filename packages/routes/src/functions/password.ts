@@ -39,7 +39,7 @@ export async function createPassword(
         createdBy,
     } = data;
 
-    const encryptedPassword = encrypt(password);
+    const encryptedPassword = await encrypt(password);
 
     const passwordData: NewPassword = {
         name,
@@ -63,8 +63,8 @@ export async function createPassword(
 }
 
 export async function getAllPasswords(paginationParams: ApiPaginationParams) {
-    const [{ totalExpensesCount }] = await db
-        .select({ totalExpensesCount: count(passwordTable.id) })
+    const [{ totalPasswordsCount }] = await db
+        .select({ totalPasswordsCount: count(passwordTable.id) })
         .from(passwordTable);
 
     const passwords = await db
@@ -78,7 +78,7 @@ export async function getAllPasswords(paginationParams: ApiPaginationParams) {
         passwords,
         ...getPaginationMetadata({
             paginationParams,
-            totalItemsCount: totalExpensesCount,
+            totalItemsCount: totalPasswordsCount,
         }),
     };
 }
@@ -122,7 +122,7 @@ export async function getDecryptedPassword(id: string) {
         return null;
     }
 
-    const decryptedPassword = decrypt(password.encrypted);
+    const decryptedPassword = await decrypt(password.encrypted);
 
     return decryptedPassword;
 }

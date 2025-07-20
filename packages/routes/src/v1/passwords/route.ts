@@ -2,6 +2,7 @@ import type {
     CreatePasswordApiResponse,
     DeletePasswordApiResponse,
     GetAllPasswordsApiResponse,
+    GetDecryptedPasswordApiResponse,
     GetPasswordByIdApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -23,6 +24,7 @@ import {
     createPassword,
     deletePassword,
     getAllPasswords,
+    getDecryptedPassword,
     getPasswordById,
 } from "../../functions/password";
 import type { HonoVariables } from "../../types";
@@ -178,6 +180,34 @@ passwordsRoutes.delete(
                 "Password deleted successfully!"
             ) satisfies DeletePasswordApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+passwordsRoutes.get(
+    "/:id/decrypt",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+    }),
+    async (c) => {
+        const id = c.req.param("id");
+
+        const password = await getDecryptedPassword(id);
+
+        if (!password) {
+            return c.json(
+                getErrorApiResponse("Password not found!!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { password },
+                "Password fetched successfully!"
+            ) satisfies GetDecryptedPasswordApiResponse
         );
     }
 );
