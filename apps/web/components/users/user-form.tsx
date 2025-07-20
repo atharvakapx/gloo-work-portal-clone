@@ -245,10 +245,7 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                             <FileUploader
                                 type={UPLOAD_TYPES.USER_PROFILE}
                                 maxSizeInMB={5}
-                                onUploaded={(id) => {
-                                    console.log({ id });
-                                    field.onChange(id);
-                                }}
+                                onUploaded={(id) => field.onChange(id)}
                                 defaultValue={defaultData?.image?.url ?? ""}
                             />
                         );
