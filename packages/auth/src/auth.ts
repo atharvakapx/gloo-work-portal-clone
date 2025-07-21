@@ -6,9 +6,14 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
 
+const TRUSTED_ORIGINS =
+    process.env.NODE_ENV === "production"
+        ? ["https://app.gloo.work"]
+        : ["http://localhost:3000", "https://app.gloo.work"];
+
 export const auth = betterAuth({
     basePath: "/v1/auth",
-    trustedOrigins: ["http://localhost:3000"],
+    trustedOrigins: TRUSTED_ORIGINS,
     database: drizzleAdapter(db, {
         schema: {
             ...schema,

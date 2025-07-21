@@ -14,6 +14,11 @@ import { v1Routes } from "@gloo-work-portal/routes/v1";
 import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
 import { cors } from "hono/cors";
 
+const CORS_ORIGINS =
+    process.env.NODE_ENV === "production"
+        ? ["https://app.gloo.work"]
+        : ["http://localhost:3000", "https://app.gloo.work"];
+
 const app = new Hono<{ Variables: HonoVariables }>();
 app.use(poweredBy({ serverName: "gloo-work-portal" }));
 app.use(trimTrailingSlash());
@@ -23,7 +28,7 @@ app.use(loggerMiddleware());
 app.use("*", requestId());
 app.use(
     cors({
-        origin: "http://localhost:3000",
+        origin: CORS_ORIGINS,
         credentials: true,
     })
 );
