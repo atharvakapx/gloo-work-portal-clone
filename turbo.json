@@ -6,7 +6,8 @@
         "DATABASE_URL",
         "API_PORT",
         "BETTER_AUTH_SECRET",
-        "NEXT_PUBLIC_API_URL"
+        "NEXT_PUBLIC_API_URL",
+        "NODE_ENV"
     ],
     "tasks": {
         "build": {
