@@ -1,19 +1,19 @@
 "use client";
 
+import type { Password } from "@gloo-work-portal/api-types";
 import {
     Tabs,
     TabsList,
     TabsTrigger,
 } from "@gloo-work-portal/ui/components/tabs";
 import { useState } from "react";
-import { Passwords } from "./data";
 import { RenderPassword } from "./render-password";
 
-export function RenderPasswords() {
+export function RenderPasswords({ data }: { data: Password[] }) {
     const [tab, setTab] = useState("all");
 
     return (
-        <div className="flex w-full flex-col gap-8">
+        <div className="flex h-full w-full flex-col gap-8">
             {/* Tabs for filters */}
             <Tabs value={tab} onValueChange={setTab} className="w-[400px]">
                 <TabsList>
@@ -23,11 +23,17 @@ export function RenderPasswords() {
             </Tabs>
 
             {/* Password cards */}
-            <div className="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-                {Passwords.map((p) => (
-                    <RenderPassword key={p.name} data={p} />
-                ))}
-            </div>
+            {data.length > 0 ? (
+                <div className="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
+                    {data.map((p) => (
+                        <RenderPassword key={p.id} data={p} />
+                    ))}
+                </div>
+            ) : (
+                <div className="flex h-full w-full items-center justify-center">
+                    <p>No data found!</p>
+                </div>
+            )}
         </div>
     );
 }

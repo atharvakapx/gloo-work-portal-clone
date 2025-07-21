@@ -97,10 +97,9 @@ export function PasswordForm() {
             <div className="flex w-full flex-col gap-2">
                 <Label htmlFor="url">URL</Label>
                 <Input
-                    {...register("url")}
                     id="url"
                     placeholder="eg: https://slack.com"
-                    type="url"
+                    {...register("url")}
                 />
 
                 {errors.url && (
