@@ -15,9 +15,7 @@ export const auth = betterAuth({
     basePath: "/v1/auth",
     trustedOrigins: TRUSTED_ORIGINS,
     database: drizzleAdapter(db, {
-        schema: {
-            ...schema,
-        },
+        schema,
         provider: "pg",
         usePlural: true,
     }),

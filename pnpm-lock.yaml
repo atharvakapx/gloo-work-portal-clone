@@ -418,8 +418,8 @@ importers:
         specifier: workspace:*
         version: link:../typescript-config
       '@react-email/preview-server':
-        specifier: 4.1.3
-        version: 4.1.3(postcss@8.5.6)(ts-node@10.9.2(@types/node@22.16.3)(typescript@5.8.2))
+        specifier: 4.1.1
+        version: 4.1.1(postcss@8.5.6)(ts-node@10.9.2(@types/node@22.16.3)(typescript@5.8.2))
       '@types/node':
         specifier: ^22.15.3
         version: 22.16.3
@@ -2982,8 +2982,8 @@ packages:
     peerDependencies:
       react: ^18.0 || ^19.0 || ^19.0.0-rc
 
-  '@react-email/preview-server@4.1.3':
-    resolution: {integrity: sha512-BsxIKYvEeH8CyysHKj1D5t0XLd8vVoz7E2pdD7xaQNZytpuzZEqbnwgtWoaVRHj4dDimtMrb42jYC+9nCjZsOg==}
+  '@react-email/preview-server@4.1.1':
+    resolution: {integrity: sha512-zAvxph5X0GYErpcNwBxVeoizcEbeTF+Nwp/xKqavu9l8smjY429m8oHpmkACcbHwG59QdAXszKkDwx79KLN3Xg==}
 
   '@react-email/preview@0.0.13':
     resolution: {integrity: sha512-F7j9FJ0JN/A4d7yr+aw28p4uX7VLWs7hTHtLo7WRyw4G+Lit6Zucq4UWKRxJC8lpsUdzVmG7aBJnKOT+urqs/w==}
@@ -9578,7 +9578,7 @@ snapshots:
       md-to-react-email: 5.0.5(react@19.1.0)
       react: 19.1.0
 
-  '@react-email/preview-server@4.1.3(postcss@8.5.6)(ts-node@10.9.2(@types/node@22.16.3)(typescript@5.8.2))':
+  '@react-email/preview-server@4.1.1(postcss@8.5.6)(ts-node@10.9.2(@types/node@22.16.3)(typescript@5.8.2))':
     dependencies:
       '@babel/core': 7.26.10
       '@babel/parser': 7.28.0

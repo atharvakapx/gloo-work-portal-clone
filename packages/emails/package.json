@@ -29,7 +29,7 @@
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
-        "@react-email/preview-server": "4.1.3",
+        "@react-email/preview-server": "4.1.1",
         "@types/node": "^22.15.3",
         "@types/react": "^19.1.0",
         "@types/react-dom": "^19.1.0",
