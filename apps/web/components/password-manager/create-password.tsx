@@ -1,5 +1,6 @@
 "use client";
 
+import { useCreatePassword } from "@/hooks/passwords/useCreatePassword";
 import { AUTHENTICATION_METHODS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@gloo-work-portal/validators/password";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
+import { useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { PasswordForm } from "./password-form";
 
@@ -26,32 +28,38 @@ export function CreatePassword({
     className,
     ...props
 }: React.ComponentProps<"div">) {
+    const { mutateAsync } = useCreatePassword();
+    const closeRef = useRef<HTMLButtonElement | null>(null);
+
     const methods = useForm<CreatePasswordSchema>({
         resolver: zodResolver(createPasswordSchema),
         defaultValues: {
-            authenticationMethod: AUTHENTICATION_METHODS.NONE,
+            twoFactor: AUTHENTICATION_METHODS.NONE,
         },
     });
 
     async function onSubmit(data: CreatePasswordSchema) {
-        const toast = new ToastNotification("expense-form");
+        const toast = new ToastNotification("create-password");
 
         try {
-            toast.loading("Saving expense...");
+            toast.loading("Saving password");
 
-            // TODO: Add main logic here
+            const response = await mutateAsync(data);
 
-            console.log("FINAL SUBMIT DATA =>", data);
+            if (!response.success) {
+                throw new Error(response.message);
+            }
 
-            toast.success("Expense saved successfully!");
+            toast.success("Password saved successfully!");
+
+            methods.reset();
+            closeRef.current?.click();
         } catch (error) {
-            toast.error("Error logging in", {
+            toast.error("Failed to save password", {
                 description: getErrorMessage(error),
             });
         }
     }
-
-    console.log("FORM STATE=> ", methods.formState.errors);
 
     return (
         <div className={cn("flex", className)} {...props}>
@@ -73,7 +81,9 @@ export function CreatePassword({
 
                             <DialogFooter className="mt-4">
                                 <DialogClose asChild>
-                                    <Button variant="outline">Cancel</Button>
+                                    <Button ref={closeRef} variant="outline">
+                                        Cancel
+                                    </Button>
                                 </DialogClose>
 
                                 <Button type="submit">Save changes</Button>

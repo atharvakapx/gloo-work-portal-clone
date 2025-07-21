@@ -10,8 +10,12 @@ export const createPasswordSchema = z.object({
     url: z.string().trim().min(1, "URL is required"),
     username: z.string().trim().min(1, "Username is required"),
     password: z.string().trim().min(1, "Password is required"),
-    authenticationMethod: z.enum(Object.values(AUTHENTICATION_METHODS)),
+    twoFactor: z.enum(Object.values(AUTHENTICATION_METHODS)),
     twoFactorDetails: z.string().trim().optional(),
 });
 
+export const updatePasswordSchema = createPasswordSchema.partial();
+
 export type CreatePasswordSchema = z.infer<typeof createPasswordSchema>;
+
+export type UpdatePasswordSchema = z.infer<typeof updatePasswordSchema>;

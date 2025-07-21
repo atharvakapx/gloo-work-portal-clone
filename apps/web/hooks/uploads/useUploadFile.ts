@@ -8,9 +8,10 @@ import axios from "axios";
 type Data = {
     file: File;
     type: UploadType;
+    onProgress?: (progress: number) => void;
 };
 
-export const uploadFile = async ({ file, type }: Data) => {
+export const uploadFile = async ({ file, type, onProgress }: Data) => {
     const requestBody = {
         fileType: file.type,
         fileSize: file.size,
@@ -27,6 +28,14 @@ export const uploadFile = async ({ file, type }: Data) => {
         await axios.put(responseData.result.url, new Uint8Array(fileBinary), {
             headers: {
                 "Content-Type": file.type,
+            },
+            onUploadProgress: (event) => {
+                if (onProgress && event.total) {
+                    const progress = Math.round(
+                        (event.loaded * 100) / event.total
+                    );
+                    onProgress(progress);
+                }
             },
         });
 

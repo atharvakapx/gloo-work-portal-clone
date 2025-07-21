@@ -51,13 +51,13 @@ export function ExpenseType() {
 
     useEffect(() => {
         if (expenseType === EXPENSE_TYPES.MISC) {
-            setValue("projectId", "");
+            setValue("projectId", null);
         } else if (expenseType === EXPENSE_TYPES.PROJECT) {
-            setValue("projectId", "");
-            setValue("description", "");
+            setValue("projectId", null);
+            setValue("description", null);
         } else if (expenseType === EXPENSE_TYPES.STAFF) {
-            setValue("projectId", "");
-            setValue("description", "");
+            setValue("projectId", null);
+            setValue("description", null);
         }
     }, [expenseType]); // eslint-disable-line
 

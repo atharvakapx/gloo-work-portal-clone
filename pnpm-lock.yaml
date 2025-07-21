@@ -745,6 +745,9 @@ importers:
       '@gloo-work-portal/constants':
         specifier: workspace:*
         version: link:../constants
+      '@gloo-work-portal/env':
+        specifier: workspace:*
+        version: link:../env
       '@gloo-work-portal/types':
         specifier: workspace:*
         version: link:../types
@@ -770,6 +773,9 @@ importers:
       '@gloo-work-portal/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
+      '@types/crypto-js':
+        specifier: ^4.2.2
+        version: 4.2.2
       '@types/node':
         specifier: ^22.15.3
         version: 22.16.3
@@ -3414,6 +3420,9 @@ packages:
 
   '@types/cors@2.8.19':
     resolution: {integrity: sha512-mFNylyeyqN93lfe/9CSxOGREz8cpzAhH+E93xJ4xWQf62V8sQ/24reV2nyzUWM6H6Xji+GGHpkbLe7pVoUEskg==}
+
+  '@types/crypto-js@4.2.2':
+    resolution: {integrity: sha512-sDOLlVbHhXpAUAL0YHDUUwDZf3iN4Bwi4W6a0W0b+QcAezUbRtH4FVb+9J4h+XFPW7l/gQ9F8qC7P+Ec4k8QVQ==}
 
   '@types/d3-array@3.2.1':
     resolution: {integrity: sha512-Y2Jn2idRrLzUfAKV2LyRImR+y4oa2AntrgID95SHJxuMUrkNXmanDSed71sRNZysveJVt1hLLemQZIady0FpEg==}
@@ -10183,6 +10192,8 @@ snapshots:
   '@types/cors@2.8.19':
     dependencies:
       '@types/node': 22.16.3
+
+  '@types/crypto-js@4.2.2': {}
 
   '@types/d3-array@3.2.1': {}
 

@@ -1,4 +1,7 @@
-import type { PasswordAccessTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    PasswordAccessTypeValue,
+    PasswordCategoryValue,
+} from "@gloo-work-portal/types/db";
 import { pgTable, primaryKey, text, varchar } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -24,6 +27,7 @@ export const passwordTable = pgTable("passwords", {
     password: text("password").notNull(),
     twoFactor: text("two_factor"),
     twoFactorDetails: text("two_factor_details"),
+    category: text("category").notNull().$type<PasswordCategoryValue>(),
 });
 
 export const passwordAccessTable = pgTable(

@@ -304,6 +304,7 @@ export function ExpenseDetails({ data }: { data: Props }) {
                         <p className="text-primary mb-4 text-4xl font-bold">
                             {formatNumber(getGrandTotal(data.items))}
                         </p>
+
                         <p className="text-muted-foreground text-sm">
                             Including all applicable taxes
                         </p>

@@ -32,7 +32,6 @@ export function FileUploader({
     onUploaded,
     defaultValue,
 }: Props) {
-    console.log({ defaultValue });
     const [isUploading, setIsUploading] = React.useState(false);
     const [file, setFile] = React.useState<File | null>();
     const [previewUrl, setPreviewUrl] = React.useState<string | null>(
@@ -41,29 +40,36 @@ export function FileUploader({
 
     const { mutateAsync } = useUploadFile();
 
-    const onUpload = React.useCallback(async (file: File) => {
-        try {
-            setIsUploading(true);
+    const onUpload = React.useCallback(
+        async (
+            file: File,
+            { onProgress }: { onProgress: (progress: number) => void }
+        ) => {
+            try {
+                setIsUploading(true);
 
-            const res = await mutateAsync({
-                file,
-                type,
-            });
+                const res = await mutateAsync({
+                    file,
+                    type,
+                    onProgress,
+                });
 
-            setPreviewUrl(null); // Clear default preview
-            setFile(file); // Track new file
-            onUploaded?.(res.id);
-        } catch (error) {
-            setIsUploading(false);
-            toast.error(
-                error instanceof Error
-                    ? error.message
-                    : "An unknown error occurred"
-            );
-        } finally {
-            setIsUploading(false);
-        }
-    }, []); // eslint-disable-line
+                setPreviewUrl(null);
+                setFile(file);
+                onUploaded?.(res.id);
+            } catch (error) {
+                setIsUploading(false);
+                toast.error(
+                    error instanceof Error
+                        ? error.message
+                        : "An unknown error occurred"
+                );
+            } finally {
+                setIsUploading(false);
+            }
+        },
+        [] // eslint-disable-line
+    );
 
     const onFileReject = React.useCallback((file: File, message: string) => {
         toast(message, {
@@ -88,7 +94,12 @@ export function FileUploader({
                 maxFiles={1}
                 maxSize={maxSizeInMB * 1024 * 1024}
                 onAccept={(files) => setFile(files?.[0])}
-                onUpload={(files) => onUpload(files[0])}
+                onUpload={(files, { onProgress }) =>
+                    onUpload(files[0], {
+                        onProgress: (progress) =>
+                            onProgress(files[0], progress),
+                    })
+                }
                 onFileReject={onFileReject}
                 disabled={isUploading}
             >

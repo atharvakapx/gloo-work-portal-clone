@@ -1,3 +1,5 @@
+import { useDecryptPassword } from "@/hooks/passwords/useDecryptPassword";
+import type { Password } from "@gloo-work-portal/api-types";
 import {
     Dialog,
     DialogContent,
@@ -6,24 +8,80 @@ import {
     DialogTrigger,
 } from "@gloo-work-portal/ui/components/dialog";
 import { Label } from "@gloo-work-portal/ui/components/label";
+import { Spinner } from "@gloo-work-portal/ui/components/spinner";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@gloo-work-portal/ui/components/tooltip";
+import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import type { CreatePasswordSchema } from "@gloo-work-portal/validators/password";
 import { Copy, ExternalLink, Eye, EyeOff, LockKeyhole } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-export function RenderPassword({ data }: { data: CreatePasswordSchema }) {
+const AUTO_HIDE_TIMEOUT = 5000; // 5 seconds
+
+export function RenderPassword({ data }: { data: Password }) {
     const [showPass, setShowPass] = useState(false);
+    const { mutateAsync, isPending } = useDecryptPassword();
+    const [decryptedPass, setDecryptedPass] = useState<null | string>(null);
+    const hideTimeout = useRef<NodeJS.Timeout | null>(null);
+    const toast = useRef(new ToastNotification()).current;
 
-    function copyText(text: string) {
-        navigator.clipboard.writeText(text);
-    }
+    // Cleanup decrypted password on dialog close
+    const handleDialogOpenChange = useCallback((open: boolean) => {
+        if (!open) {
+            setShowPass(false);
+            setDecryptedPass(null);
+            if (hideTimeout.current) {
+                clearTimeout(hideTimeout.current);
+            }
+        }
+    }, []);
 
-    function showPasswordHandler() {
+    // Auto-hide password after timeout
+    useEffect(() => {
+        if (showPass && decryptedPass) {
+            hideTimeout.current = setTimeout(() => {
+                setShowPass(false);
+            }, AUTO_HIDE_TIMEOUT);
+            return () => {
+                if (hideTimeout.current) clearTimeout(hideTimeout.current);
+            };
+        }
+        return;
+    }, [showPass, decryptedPass]);
+
+    const copyText = useCallback(
+        (text: string) => {
+            navigator.clipboard.writeText(text);
+            toast.success("Copied to clipboard");
+        },
+        [toast]
+    );
+
+    const fetchDecryptedPassword = useCallback(async () => {
+        try {
+            const response = await mutateAsync(data.id);
+            setDecryptedPass(response.result.password);
+        } catch (error) {
+            toast.error("Failed to decrypt password", {
+                description: getErrorMessage(error),
+            });
+        }
+    }, [mutateAsync, data.id, toast]);
+
+    const showPasswordHandler = useCallback(async () => {
+        if (!showPass && !decryptedPass) {
+            await fetchDecryptedPassword();
+        }
         setShowPass((p) => !p);
-    }
+    }, [showPass, decryptedPass, fetchDecryptedPassword]);
 
     return (
-        <Dialog>
+        <Dialog onOpenChange={handleDialogOpenChange}>
             <DialogTrigger>
                 <div className="border-border bg-card hover:border-primary/30 group relative flex h-full cursor-pointer flex-col justify-between rounded-xl border shadow-sm transition-all duration-200 hover:shadow-md">
                     {/* Card Header */}
@@ -35,18 +93,15 @@ export function RenderPassword({ data }: { data: CreatePasswordSchema }) {
                                     size={20}
                                 />
                             </div>
-
                             <h3 className="text-card-foreground text-start text-base font-semibold">
                                 {data.name}
                             </h3>
                         </div>
-
                         {/* Category Badge */}
                         <span className="bg-secondary/20 text-foreground rounded-full px-3 py-1 text-xs font-medium">
                             {Capitalize(data.category)}
                         </span>
                     </div>
-
                     {/* Card Body */}
                     <div className="flex w-full flex-col items-start px-5 pb-5">
                         {/* URL */}
@@ -54,7 +109,6 @@ export function RenderPassword({ data }: { data: CreatePasswordSchema }) {
                             <ExternalLink size={14} className="shrink-0" />
                             <span className="truncate">{data.url}</span>
                         </div>
-
                         {/* Username small hint */}
                         <div className="text-muted-foreground mt-2 text-xs">
                             {data.username}
@@ -63,89 +117,153 @@ export function RenderPassword({ data }: { data: CreatePasswordSchema }) {
                 </div>
             </DialogTrigger>
 
-            <DialogContent className="max-w-md">
-                <DialogHeader className="items-start">
-                    <DialogTitle>{data.name}</DialogTitle>
-
-                    <span className="bg-secondary/20 text-foreground rounded-full px-3 py-1 text-xs font-medium">
-                        {Capitalize(data.category)}
-                    </span>
-                </DialogHeader>
-
-                <div className="flex flex-col gap-6">
-                    {/* url */}
-                    <div className="flex flex-col gap-2">
-                        <Label>URL</Label>
-                        <div className="bg-card border-border rounded border p-2">
-                            {data.url}
+            <TooltipProvider>
+                <DialogContent className="max-w-md">
+                    <button
+                        style={{
+                            opacity: 0,
+                            position: "absolute",
+                            pointerEvents: "none",
+                        }}
+                        autoFocus
+                        tabIndex={-1}
+                        aria-hidden="true"
+                    />
+                    <DialogHeader className="items-start">
+                        <DialogTitle>{data.name}</DialogTitle>
+                        <span className="bg-secondary/20 text-foreground rounded-full px-3 py-1 text-xs font-medium">
+                            {Capitalize(data.category)}
+                        </span>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-6">
+                        {/* url */}
+                        <div className="flex flex-col gap-2">
+                            <Label>URL</Label>
+                            <div className="bg-card border-border rounded border p-2">
+                                {data.url}
+                            </div>
                         </div>
-                    </div>
 
-                    {/* username */}
-                    <div className="flex flex-col gap-2">
-                        <Label>Username</Label>
-                        <div className="bg-card border-border flex items-center justify-between rounded border p-2">
-                            <span>{data.username}</span>
-
-                            <button
-                                onClick={() => copyText(data.username)}
-                                className="cursor-pointer"
-                            >
-                                <Copy size={20} />
-                            </button>
+                        {/* username */}
+                        <div className="flex flex-col gap-2">
+                            <Label>Username</Label>
+                            <div className="bg-card border-border flex items-center justify-between rounded border p-2">
+                                <span>{data.username}</span>
+                                <TooltipProvider>
+                                    <Tooltip>
+                                        <TooltipTrigger asChild>
+                                            <button
+                                                onClick={() =>
+                                                    copyText(data.username)
+                                                }
+                                                className="cursor-pointer"
+                                                aria-label="Copy username"
+                                                tabIndex={-1}
+                                            >
+                                                <Copy size={20} />
+                                            </button>
+                                        </TooltipTrigger>
+                                        <TooltipContent>
+                                            Copy username
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </TooltipProvider>
+                            </div>
                         </div>
-                    </div>
 
-                    {/* password */}
-                    <div className="flex flex-col gap-2">
-                        <Label>Password</Label>
-                        <div className="bg-card border-border flex items-center justify-between rounded border p-2">
-                            <span>
-                                {showPass ? "*************" : data.password}
-                            </span>
-
-                            {/* hide | copy buttons */}
-                            <div className="flex items-center gap-3">
-                                {/* show/hide password */}
-                                <button
-                                    onClick={showPasswordHandler}
-                                    className="cursor-pointer"
-                                >
-                                    {showPass ? (
-                                        <Eye className="text-card-foreground size-5" />
+                        {/* password */}
+                        <div className="flex flex-col gap-2">
+                            <Label>Password</Label>
+                            <div className="bg-card border-border flex items-center justify-between gap-3 rounded border p-2">
+                                <span>
+                                    {isPending ? (
+                                        <Spinner size="sm" />
+                                    ) : showPass && decryptedPass ? (
+                                        decryptedPass
                                     ) : (
-                                        <EyeOff className="text-card-foreground size-5" />
+                                        "*************"
                                     )}
-                                </button>
+                                </span>
+                                {/* hide | copy buttons */}
+                                <div className="flex items-center gap-3">
+                                    {/* show/hide password */}
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <button
+                                                    onClick={
+                                                        showPasswordHandler
+                                                    }
+                                                    className="cursor-pointer"
+                                                    aria-label={
+                                                        showPass
+                                                            ? "Hide password"
+                                                            : "Show password"
+                                                    }
+                                                    disabled={isPending}
+                                                >
+                                                    {showPass ? (
+                                                        <Eye className="text-card-foreground size-5" />
+                                                    ) : (
+                                                        <EyeOff className="text-card-foreground size-5" />
+                                                    )}
+                                                </button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                {showPass
+                                                    ? "Hide password"
+                                                    : "Show password"}
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
 
-                                {/* copy */}
-                                <button
-                                    onClick={() => copyText(data.password)}
-                                    className="cursor-pointer"
-                                >
-                                    <Copy className="text-card-foreground size-5" />
-                                </button>
+                                    {/* copy */}
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <button
+                                                    onClick={() =>
+                                                        decryptedPass &&
+                                                        copyText(decryptedPass)
+                                                    }
+                                                    className="cursor-pointer"
+                                                    aria-label="Copy password"
+                                                    disabled={
+                                                        !decryptedPass ||
+                                                        isPending
+                                                    }
+                                                    tabIndex={-1}
+                                                >
+                                                    <Copy className="text-card-foreground size-5" />
+                                                </button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                Copy password
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 2fa requirement */}
+                        <div className="flex flex-col gap-2">
+                            <Label>2FA Requirement</Label>
+                            <div className="bg-card border-border rounded border p-2 capitalize">
+                                {data.twoFactor}
+                            </div>
+                        </div>
+
+                        {/* 2fa details */}
+                        <div className="flex flex-col gap-2">
+                            <Label>2FA Details</Label>
+                            <div className="bg-card border-border rounded border p-2">
+                                {data.twoFactorDetails}
                             </div>
                         </div>
                     </div>
-
-                    {/* 2fa requirement */}
-                    <div className="flex flex-col gap-2">
-                        <Label>2FA Requirement</Label>
-                        <div className="bg-card border-border rounded border p-2 capitalize">
-                            {data.authenticationMethod}
-                        </div>
-                    </div>
-
-                    {/* 2fa details */}
-                    <div className="flex flex-col gap-2">
-                        <Label>2FA Details</Label>
-                        <div className="bg-card border-border rounded border p-2">
-                            {data.twoFactorDetails}
-                        </div>
-                    </div>
-                </div>
-            </DialogContent>
+                </DialogContent>
+            </TooltipProvider>
         </Dialog>
     );
 }
