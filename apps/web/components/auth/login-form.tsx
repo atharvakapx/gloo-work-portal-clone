@@ -44,7 +44,10 @@ export function LoginForm({
 
             await signIn.magicLink({
                 email: data.email,
-                callbackURL: "http://localhost:3000/dashboard",
+                callbackURL:
+                    process.env.NODE_ENV === "production"
+                        ? "https://app.gloo.work/dashboard"
+                        : "http://localhost:3000/dashboard",
             });
 
             toast.success("Magic link sent to your email");

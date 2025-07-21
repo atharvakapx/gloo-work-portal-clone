@@ -3,6 +3,7 @@ import { z } from "zod";
 const apiEnvSchema = z.object({
     API_ENV: z.enum(["development", "production", "preview"]),
     TZ: z.string().default("Etc/UTC"),
+    DATABASE_URL: z.string(),
     API_PORT: z.string().default("8000").transform(Number),
     BETTER_AUTH_SECRET: z.string(),
     RESEND_API_KEY: z.string(),
@@ -15,13 +16,7 @@ const apiEnvSchema = z.object({
     ENCRYPTION_SECRET: z.string(),
 });
 
-const envWithDefaults = {
-    ...process.env,
-    API_PORT: process.env.API_PORT || "8000",
-    TZ: process.env.TZ || "Etc/UTC",
-};
-
-const parsed = apiEnvSchema.safeParse(envWithDefaults);
+const parsed = apiEnvSchema.safeParse(process.env);
 
 if (!parsed.success) {
     throw new Error(parsed.error.message);
