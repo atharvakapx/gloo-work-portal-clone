@@ -7,5 +7,6 @@ export * from "./lead";
 export * from "./password";
 export * from "./poof";
 export * from "./project";
+export * from "./relations";
 export * from "./time";
 export * from "./upload";
