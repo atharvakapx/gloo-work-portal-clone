@@ -6,7 +6,7 @@
     "scripts": {
         "dev": "dotenvx run -- tsx watch src/index.ts",
         "build": "dotenvx run -- node build.mjs",
-        "start": "dotenvx run -- node dist/index.js",
+        "start": "dotenvx run --ignore=MISSING_ENV_FILE -- node dist/index.js",
         "lint": "eslint src --max-warnings 0",
         "check-types": "tsc --noEmit"
     },
