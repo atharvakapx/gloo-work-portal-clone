@@ -38,8 +38,8 @@ export const createExpenseSchema = z
                 "At least one expense item in required!"
             )
             .min(1, "At least one expense item is required"),
-        description: z.string().optional(),
-        projectId: z.string().optional(),
+        description: z.string().optional().nullable(),
+        projectId: z.string().optional().nullable(),
     })
     .check((ctx) => {
         if (ctx.value.type === "misc" || ctx.value.type === "project") {
