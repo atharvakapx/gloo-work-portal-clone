@@ -36,25 +36,13 @@ WORKDIR /app
 # Install dotenvx for environment variable management
 RUN npm install -g @dotenvx/dotenvx
 
-# Create non-root user
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 hono
-
 # Copy the built application
 COPY --from=installer /app/apps/api/dist ./apps/api/dist
 COPY --from=installer /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=installer /app/node_modules ./node_modules
 
-# Change ownership of the app directory
-RUN chown -R hono:nodejs /app
-USER hono
-
 # Expose port (default API port from env)
 EXPOSE 8000
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:8000/v1/health || exit 1
 
 # Start the application
 CMD ["dotenvx", "run", "--ignore=MISSING_ENV_FILE", "--", "node", "apps/api/dist/index.js"]
