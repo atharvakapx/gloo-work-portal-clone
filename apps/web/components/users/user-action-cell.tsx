@@ -22,14 +22,16 @@ import {
 } from "@gloo-work-portal/ui/components/dropdown-menu";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Eye, Key, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { UpdateUser } from "./update-user";
+import { UserAccess } from "./user-access";
 
 export function UserActionCell({ user }: { user: User }) {
     const [open, setOpen] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
+    const [openAccess, setOpenAccess] = useState(false);
 
     const { mutateAsync } = useDeleteUser();
 
@@ -87,6 +89,16 @@ export function UserActionCell({ user }: { user: User }) {
                     <DropdownMenuItem
                         onSelect={(e) => {
                             e.preventDefault();
+                            setOpenAccess(true);
+                        }}
+                    >
+                        <Key className="h-4 w-4" />
+                        Access
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem
+                        onSelect={(e) => {
+                            e.preventDefault();
                             setOpen(true);
                         }}
                         variant="destructive"
@@ -123,6 +135,12 @@ export function UserActionCell({ user }: { user: User }) {
                 open={openUpdate}
                 defaultData={user}
                 setOpen={(v) => setOpenUpdate(v)}
+            />
+
+            <UserAccess
+                open={openAccess}
+                defaultData={user}
+                setOpen={(v) => setOpenAccess(v)}
             />
         </>
     );

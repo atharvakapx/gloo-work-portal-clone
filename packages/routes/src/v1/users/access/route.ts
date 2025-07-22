@@ -1,0 +1,141 @@
+import type {
+    CreateUserApiResponse,
+    DeleteUserApiResponse,
+    UpdateUserApiResponse,
+} from "@gloo-work-portal/api-types";
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    getErrorApiResponse,
+    getSuccessApiResponse,
+    validateReqBody,
+} from "@gloo-work-portal/utils/api";
+import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
+import {
+    createUserSchema,
+    updateUserSchema,
+} from "@gloo-work-portal/validators/user";
+import { Hono } from "hono";
+import type { HonoVariables } from "../../../types";
+import { checkAuthOrRejectUnauthorized } from "../../../utils/auth";
+
+const usersRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
+    "/users/:userId/access"
+);
+
+usersRoutes.post(
+    "/",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const { data, error } = await validateReqBody(c.req, createUserSchema);
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [user, createUserError] = await tryCatch(createUser(data));
+
+        if (createUserError) {
+            const errorMessage = getErrorMessage(createUserError);
+
+            if (errorMessage.includes("Upload not found!")) {
+                return c.json(
+                    getErrorApiResponse("File not uploaded!"),
+                    API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                );
+            }
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                user,
+                "User created successfully!"
+            ) satisfies CreateUserApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+usersRoutes.patch("", checkAuthOrRejectUnauthorized(), async (c) => {
+    const { id } = c.req.param();
+    const user = c.get("user");
+
+    if (!checkIfUserHasAccessToResource({ user, resourceOwnerId: id })) {
+        return c.json(
+            getErrorApiResponse("You are not authorized to update this user!"),
+            API_RESPONSE_STATUS_CODES.FORBIDDEN
+        );
+    }
+
+    const { data, error } = await validateReqBody(c.req, updateUserSchema);
+
+    if (error) {
+        return c.json(
+            getErrorApiResponse(error),
+            API_RESPONSE_STATUS_CODES.BAD_REQUEST
+        );
+    }
+
+    const [, updateUserError] = await tryCatch(updateUser({ ...data, id }));
+
+    if (updateUserError) {
+        const errorMessage = getErrorMessage(updateUserError);
+
+        if (errorMessage.includes("Upload not found!")) {
+            return c.json(
+                getErrorApiResponse("File not uploaded!"),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        return c.json(
+            getErrorApiResponse(errorMessage),
+            API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+        );
+    }
+
+    return c.json(
+        getSuccessApiResponse(
+            { id },
+            "User updated successfully!"
+        ) satisfies UpdateUserApiResponse,
+        API_RESPONSE_STATUS_CODES.CREATED
+    );
+});
+
+usersRoutes.delete(
+    "/",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteUserError] = await tryCatch(deleteUser(id));
+
+        if (deleteUserError) {
+            const errorMessage = getErrorMessage(deleteUserError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "User deleted successfully!"
+            ) satisfies DeleteUserApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+export { usersRoutes };
