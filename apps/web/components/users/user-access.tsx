@@ -36,6 +36,12 @@ export function UserAccess({
 
     const methods = useForm<CreateUserAccessSchema>({
         resolver: zodResolver(createUserAccessSchema),
+        defaultValues: {
+            items: defaultData?.appAccesses?.map((access) => ({
+                app: access.app,
+                role: access.accessType,
+            })),
+        },
     });
 
     async function onSubmit(data: CreateUserAccessSchema) {

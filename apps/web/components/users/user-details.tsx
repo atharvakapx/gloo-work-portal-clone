@@ -6,11 +6,13 @@ import {
     AvatarFallback,
     AvatarImage,
 } from "@gloo-work-portal/ui/components/avatar";
+import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Separator } from "@radix-ui/react-dropdown-menu";
 import { IconBrandDiscord } from "@tabler/icons-react";
 import {
     DollarSign,
     FileText,
+    Key,
     Mail,
     MapPin,
     Phone,
@@ -138,6 +140,33 @@ export function UserDetails({ user }: { user: User }) {
                         </p>
                     </div>
                 </div>
+            </div>
+
+            {/* app access */}
+            <div className="bg-card flex flex-col rounded-xl border p-6 shadow-sm">
+                <div className="mb-4 flex items-center gap-2">
+                    <Key className="text-primary size-5" />
+                    <h2 className="text-foreground text-lg font-semibold">
+                        Access Details
+                    </h2>
+                </div>
+
+                {user.appAccesses?.map((appAccess, idx) => (
+                    <div
+                        key={idx}
+                        className="bg-card flex justify-between rounded-lg p-3"
+                    >
+                        <InfoItem
+                            label="App"
+                            value={Capitalize(appAccess.app)}
+                        />
+
+                        <InfoItem
+                            label="Access Type"
+                            value={Capitalize(appAccess.accessType)}
+                        />
+                    </div>
+                ))}
             </div>
         </div>
     );

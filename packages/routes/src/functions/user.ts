@@ -141,12 +141,21 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
                 isPublic: user.image.isPublic,
             });
 
+            const appAccesses = await db
+                .select({
+                    app: appAccessTable.app,
+                    accessType: appAccessTable.accessType,
+                })
+                .from(appAccessTable)
+                .where(eq(appAccessTable.userId, user.id));
+
             return {
                 ...user,
                 image: {
                     ...user.image,
                     url,
                 },
+                appAccesses,
             };
         })
     );
