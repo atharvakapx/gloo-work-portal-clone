@@ -1,3 +1,4 @@
+import { useUpdateUserAccess } from "@/hooks/users/useUpdateUserAccess";
 import type { User } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
@@ -31,29 +32,33 @@ export function UserAccess({
     ...props
 }: Props) {
     const closeRef = useRef<HTMLButtonElement | null>(null);
+    const { mutateAsync } = useUpdateUserAccess();
 
     const methods = useForm<CreateUserAccessSchema>({
         resolver: zodResolver(createUserAccessSchema),
     });
 
     async function onSubmit(data: CreateUserAccessSchema) {
-        const toast = new ToastNotification("update-user");
+        const toast = new ToastNotification("update-user-access");
 
         try {
             toast.loading("Updating user");
 
-            // const response = await mutateAsync({ ...data, id: defaultData.id });
+            const response = await mutateAsync({
+                ...data,
+                userId: defaultData.id,
+            });
 
-            // if (!response.success) {
-            //     throw new Error(response.message);
-            // }
+            if (!response.success) {
+                throw new Error(response.message);
+            }
 
-            toast.success("User updated successfully!");
+            toast.success("User access updated successfully!");
 
             methods.reset();
             closeRef.current?.click();
         } catch (error) {
-            toast.error("Failed to update user", {
+            toast.error("Failed to update user access", {
                 description: getErrorMessage(error),
             });
         }

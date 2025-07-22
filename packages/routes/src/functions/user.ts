@@ -1,6 +1,10 @@
 import { UPLOAD_STATUSES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { uploadTable, users } from "@gloo-work-portal/db/schemas";
+import {
+    appAccessTable,
+    uploadTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
 import type { NewUser } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
@@ -184,12 +188,21 @@ export async function getUserById(id: string) {
         isPublic: user.image.isPublic,
     });
 
+    const appAccesses = await db
+        .select({
+            app: appAccessTable.app,
+            accessType: appAccessTable.accessType,
+        })
+        .from(appAccessTable)
+        .where(eq(appAccessTable.userId, id));
+
     return {
         ...user,
         image: {
             ...user.image,
             url,
         },
+        appAccesses,
     };
 }
 

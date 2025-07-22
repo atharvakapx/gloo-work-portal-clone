@@ -2,7 +2,11 @@ import type {
     ApiPaginationMetadata,
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
-import type { UserTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    AppAccessTypeValue,
+    AppValue,
+    UserTypeValue,
+} from "@gloo-work-portal/types/db";
 
 export type UserImage =
     | {
@@ -32,6 +36,10 @@ export type User = {
     name: string;
     title: string | null;
     image: UserImage;
+    appAccesses?: {
+        accessType: AppAccessTypeValue;
+        app: AppValue;
+    }[];
 };
 
 export type CreateUserApiResponse = ApiResponseSuccess<{
@@ -53,3 +61,7 @@ export type GetAllUsersApiResponse = ApiResponseSuccess<
 >;
 
 export type GetUserByIdApiResponse = ApiResponseSuccess<User>;
+
+export type UpdateUserAccessApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;

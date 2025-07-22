@@ -2,7 +2,6 @@ import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
 import { z } from "zod";
 
 export const createUserAccessSchema = z.object({
-    userId: z.string().trim().min(1, "User ID is required"),
     items: z
         .array(
             z.object({

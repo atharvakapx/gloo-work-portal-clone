@@ -95,13 +95,15 @@ export function AccessForm({ defaultData }: { defaultData?: User }) {
                                 )}
                             />
                             {getItemError(
-                                errors.items as FieldErrors[],
+                                errors.items as FieldErrors[] | undefined,
                                 index,
                                 "app"
                             ) && (
                                 <p className="mt-1 text-sm text-red-500">
                                     {getItemError(
-                                        errors.items as FieldErrors[],
+                                        errors.items as
+                                            | FieldErrors[]
+                                            | undefined,
                                         index,
                                         "app"
                                     )}
@@ -147,13 +149,15 @@ export function AccessForm({ defaultData }: { defaultData?: User }) {
                             />
 
                             {getItemError(
-                                errors.items as FieldErrors[],
+                                errors.items as FieldErrors[] | undefined,
                                 index,
                                 "role"
                             ) && (
                                 <p className="mt-1 text-sm text-red-500">
                                     {getItemError(
-                                        errors.items as FieldErrors[],
+                                        errors.items as
+                                            | FieldErrors[]
+                                            | undefined,
                                         index,
                                         "role"
                                     )}
