@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 type Data = CreateUserAccessSchema & { userId: string };
 
 export const updateUserAccess = async (data: Data) => {
-    const response = await apiInstance.put(
+    const response = await apiInstance.patch(
         `/users/${data.userId}/access`,
         data
     );

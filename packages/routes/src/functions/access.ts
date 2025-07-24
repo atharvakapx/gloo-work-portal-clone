@@ -1,14 +1,16 @@
 import { db } from "@gloo-work-portal/db";
 import { appAccessTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewAppAccess } from "@gloo-work-portal/db/types";
+import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
 import type { CreateUserAccessSchema } from "@gloo-work-portal/validators/access";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 export async function updateUserAccess(
     data: CreateUserAccessSchema & { userId: string }
 ) {
     const { items, userId } = data;
 
+    // Ensure user exists
     const [existingUser] = await db
         .select({ id: users.id })
         .from(users)
@@ -18,22 +20,68 @@ export async function updateUserAccess(
         throw new Error("User not found!");
     }
 
-    const accessData: NewAppAccess[] = [];
+    // Fetch existing access for all apps
+    const existingAccessList = await db
+        .select({ app: appAccessTable.app, role: appAccessTable.accessType })
+        .from(appAccessTable)
+        .where(eq(appAccessTable.userId, userId));
 
-    for (const item of items) {
-        accessData.push({
-            accessType: item.role,
-            app: item.app,
-            userId,
-        });
+    const existingMap = new Map(existingAccessList.map((a) => [a.app, a.role]));
+
+    // Decide what to do for each item
+    const toUpdate: { app: AppValue; newRole: AppAccessTypeValue }[] = [];
+    const toInsert: NewAppAccess[] = [];
+    const toRevoke: AppValue[] = [];
+
+    for (const { app, access, role } of items) {
+        const currentRole = existingMap.get(app);
+
+        if (access === false) {
+            // Needs to be revoked
+            if (currentRole) toRevoke.push(app);
+        } else {
+            if (!currentRole) {
+                // Doesn't exist -> INSERT
+                toInsert.push({ userId, app, accessType: role });
+            } else if (currentRole !== role) {
+                // Role changed -> UPDATE
+                toUpdate.push({ newRole: role, app });
+            }
+            // If same role → do nothing
+        }
     }
 
+    // Run
     await db.transaction(async (tx) => {
-        await tx
-            .delete(appAccessTable)
-            .where(eq(appAccessTable.userId, userId));
+        // Bulk delete
+        if (toRevoke.length > 0) {
+            await tx
+                .delete(appAccessTable)
+                .where(
+                    and(
+                        eq(appAccessTable.userId, userId),
+                        inArray(appAccessTable.app, toRevoke)
+                    )
+                );
+        }
 
-        await tx.insert(appAccessTable).values(accessData);
+        // Bulk insert
+        if (toInsert.length > 0) {
+            await tx.insert(appAccessTable).values(toInsert);
+        }
+
+        // Batch update (still N UPDATEs but fewer)
+        for (const { app, newRole } of toUpdate) {
+            await tx
+                .update(appAccessTable)
+                .set({ accessType: newRole })
+                .where(
+                    and(
+                        eq(appAccessTable.userId, userId),
+                        eq(appAccessTable.app, app)
+                    )
+                );
+        }
     });
 
     return userId;

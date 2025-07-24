@@ -40,6 +40,7 @@ export function UserAccess({
             items: defaultData?.appAccesses?.map((access) => ({
                 app: access.app,
                 role: access.accessType,
+                access: true,
             })),
         },
     });

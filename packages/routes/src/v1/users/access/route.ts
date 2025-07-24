@@ -17,7 +17,7 @@ const userAccessRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
     "/users/:userId/access"
 );
 
-userAccessRoutes.put(
+userAccessRoutes.patch(
     "/",
     checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
     async (c) => {
