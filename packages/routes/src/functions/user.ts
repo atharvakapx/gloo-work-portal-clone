@@ -189,8 +189,6 @@ export async function getUserById(id: string) {
         .from(appAccessTable)
         .where(eq(appAccessTable.userId, id));
 
-    console.log("appAccesses=>  ", appAccesses);
-
     if (!user.image?.key) {
         return {
             ...user,

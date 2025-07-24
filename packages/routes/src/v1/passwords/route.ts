@@ -40,9 +40,7 @@ const passwordsRoutes = new Hono<{
 
 passwordsRoutes.get(
     "/",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
