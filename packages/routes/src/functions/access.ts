@@ -40,6 +40,8 @@ export async function updateUserAccess(
             // Needs to be revoked
             if (currentRole) toRevoke.push(app);
         } else {
+            if (!role) throw new Error(`Role required for app ${app}`);
+
             if (!currentRole) {
                 // Doesn't exist -> INSERT
                 toInsert.push({ userId, app, accessType: role });
