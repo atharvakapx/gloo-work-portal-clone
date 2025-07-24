@@ -6,11 +6,14 @@ import {
     AvatarFallback,
     AvatarImage,
 } from "@gloo-work-portal/ui/components/avatar";
+import { Button } from "@gloo-work-portal/ui/components/button";
+import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Separator } from "@radix-ui/react-dropdown-menu";
 import { IconBrandDiscord } from "@tabler/icons-react";
 import {
     DollarSign,
     FileText,
+    Key,
     Mail,
     MapPin,
     Phone,
@@ -18,128 +21,182 @@ import {
     User as UserIcon,
 } from "lucide-react";
 import type React from "react";
+import { useState } from "react";
+import { UserAccess } from "./user-access";
 
 const defaultImg =
     "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
 
 export function UserDetails({ user }: { user: User }) {
+    const [openAccess, setOpenAccess] = useState(false);
+
     return (
-        <div className="mx-auto max-w-4xl space-y-6 p-8">
-            {/* Header Section */}
-            <div className="bg-card rounded-xl border p-8 shadow-sm">
-                <div className="flex flex-col items-center space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
-                    <Avatar className="border-border size-24 border-2">
-                        <AvatarImage
-                            src={user.image?.url ?? defaultImg}
-                            className="object-cover"
-                        />
-                        <AvatarFallback className="bg-primary/10 text-primary text-xl font-semibold">
-                            AJ
-                        </AvatarFallback>
-                    </Avatar>
+        <>
+            <div className="mx-auto max-w-4xl space-y-6 p-8">
+                {/* Header Section */}
+                <div className="bg-card relative rounded-xl border p-8 shadow-sm">
+                    <div className="flex flex-col items-center space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
+                        <Avatar className="border-border size-24 border-2">
+                            <AvatarImage
+                                src={user.image?.url ?? defaultImg}
+                                className="object-cover"
+                            />
+                            <AvatarFallback className="bg-primary/10 text-primary text-xl font-semibold">
+                                AJ
+                            </AvatarFallback>
+                        </Avatar>
 
-                    <div className="flex-1 text-center sm:text-left">
-                        <h1 className="text-foreground mb-2 text-2xl font-bold">
-                            {user.name}
-                        </h1>
-                        <p className="text-muted-foreground mb-3 text-lg">
-                            {user.title}
-                        </p>
-                        <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                            <span className="bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
-                                <Shield size={12} />
-                                {user.type.charAt(0).toUpperCase() +
-                                    user.type.slice(1)}
+                        <div className="flex-1 text-center sm:text-left">
+                            <h1 className="text-foreground mb-2 text-2xl font-bold">
+                                {user.name}
+                            </h1>
+                            <p className="text-muted-foreground mb-3 text-lg">
+                                {user.title}
+                            </p>
+                            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                                <span className="bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
+                                    <Shield size={12} />
+                                    {user.type.charAt(0).toUpperCase() +
+                                        user.type.slice(1)}
+                                </span>
+                                <span className="bg-secondary text-secondary-foreground inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
+                                    <UserIcon size={12} />
+                                    {user.role}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="bg-primary/5 flex items-center gap-2 rounded-lg border px-4 py-2">
+                            <DollarSign size={20} className="text-primary" />
+                            <span className="text-foreground text-2xl font-bold">
+                                ${user.costPerHour}
                             </span>
-                            <span className="bg-secondary text-secondary-foreground inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
-                                <UserIcon size={12} />
-                                {user.role}
+                            <span className="text-muted-foreground text-sm">
+                                /hr
                             </span>
                         </div>
                     </div>
 
-                    <div className="bg-primary/5 flex items-center gap-2 rounded-lg border px-4 py-2">
-                        <DollarSign size={20} className="text-primary" />
-                        <span className="text-foreground text-2xl font-bold">
-                            ${user.costPerHour}
-                        </span>
-                        <span className="text-muted-foreground text-sm">
-                            /hr
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            {/* Content Grid */}
-            <div className="flex flex-col gap-6 lg:flex-row">
-                {/* Contact Information */}
-                <div className="bg-card rounded-xl border p-6 shadow-sm">
-                    <div className="mb-4 flex items-center gap-2">
-                        <Mail className="text-primary size-5" />
-                        <h2 className="text-foreground text-lg font-semibold">
-                            Contact Information
-                        </h2>
-                    </div>
-
-                    <div className="space-y-4">
-                        <ContactItem
-                            icon={<Mail size={16} />}
-                            label="Email"
-                            value={user.email}
-                        />
-                        <ContactItem
-                            icon={<Phone size={16} />}
-                            label="Phone"
-                            value={user.phone || "N/A"}
-                        />
-                        <ContactItem
-                            icon={<MapPin size={16} />}
-                            label="Location"
-                            value={user.country || "N/A"}
-                        />
-                        <ContactItem
-                            icon={<IconBrandDiscord size={16} />}
-                            label="Discord"
-                            value={user.discordUsername || "N/A"}
-                        />
-                    </div>
+                    <Button
+                        onClick={() => {
+                            setOpenAccess(true);
+                        }}
+                        className="text-primary/80 absolute right-2 top-2 flex cursor-pointer items-center gap-2 hover:text-white"
+                        variant={"ghost"}
+                    >
+                        <Key className="h-4 w-4" />
+                        Edit Access
+                    </Button>
                 </div>
 
-                {/* Professional Details */}
-                <div className="bg-card rounded-xl border p-6 shadow-sm">
-                    <div className="mb-4 flex items-center gap-2">
-                        <UserIcon className="text-primary size-5" />
-                        <h2 className="text-foreground text-lg font-semibold">
-                            Professional Details
-                        </h2>
-                    </div>
-
-                    <div className="mb-6 grid gap-4 sm:grid-cols-2">
-                        <InfoItem label="Role" value={user.role || "N/A"} />
-                        <InfoItem label="Type" value={user.type} />
-                        <InfoItem label="Title" value={user.title || "N/A"} />
-                        <InfoItem
-                            label="Rate"
-                            value={`$${user.costPerHour}/hr`}
-                        />
-                    </div>
-
-                    <Separator className="my-6" />
-
-                    <div>
-                        <div className="mb-3 flex items-center gap-2">
-                            <FileText className="text-primary size-4" />
-                            <h3 className="text-foreground text-sm font-medium">
-                                Description
-                            </h3>
+                {/* Content Grid */}
+                <div className="flex flex-col gap-6 lg:flex-row">
+                    {/* Contact Information */}
+                    <div className="bg-card rounded-xl border p-6 shadow-sm">
+                        <div className="mb-4 flex items-center gap-2">
+                            <Mail className="text-primary size-5" />
+                            <h2 className="text-foreground text-lg font-semibold">
+                                Contact Information
+                            </h2>
                         </div>
-                        <p className="text-muted-foreground text-sm leading-relaxed">
-                            {user.description || "N/A"}
-                        </p>
+
+                        <div className="space-y-4">
+                            <ContactItem
+                                icon={<Mail size={16} />}
+                                label="Email"
+                                value={user.email}
+                            />
+                            <ContactItem
+                                icon={<Phone size={16} />}
+                                label="Phone"
+                                value={user.phone || "N/A"}
+                            />
+                            <ContactItem
+                                icon={<MapPin size={16} />}
+                                label="Location"
+                                value={user.country || "N/A"}
+                            />
+                            <ContactItem
+                                icon={<IconBrandDiscord size={16} />}
+                                label="Discord"
+                                value={user.discordUsername || "N/A"}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Professional Details */}
+                    <div className="bg-card rounded-xl border p-6 shadow-sm">
+                        <div className="mb-4 flex items-center gap-2">
+                            <UserIcon className="text-primary size-5" />
+                            <h2 className="text-foreground text-lg font-semibold">
+                                Professional Details
+                            </h2>
+                        </div>
+
+                        <div className="mb-6 grid gap-4 sm:grid-cols-2">
+                            <InfoItem label="Role" value={user.role || "N/A"} />
+                            <InfoItem label="Type" value={user.type} />
+                            <InfoItem
+                                label="Title"
+                                value={user.title || "N/A"}
+                            />
+                            <InfoItem
+                                label="Rate"
+                                value={`$${user.costPerHour}/hr`}
+                            />
+                        </div>
+
+                        <Separator className="my-6" />
+
+                        <div>
+                            <div className="mb-3 flex items-center gap-2">
+                                <FileText className="text-primary size-4" />
+                                <h3 className="text-foreground text-sm font-medium">
+                                    Description
+                                </h3>
+                            </div>
+                            <p className="text-muted-foreground text-sm leading-relaxed">
+                                {user.description || "N/A"}
+                            </p>
+                        </div>
                     </div>
                 </div>
+
+                {/* app access */}
+                <div className="bg-card flex flex-col rounded-xl border p-6 shadow-sm">
+                    <div className="mb-4 flex items-center gap-2">
+                        <Key className="text-primary size-5" />
+                        <h2 className="text-foreground text-lg font-semibold">
+                            Access Details
+                        </h2>
+                    </div>
+
+                    {user.appAccesses?.map((appAccess, idx) => (
+                        <div
+                            key={idx}
+                            className="bg-card flex justify-between rounded-lg p-3"
+                        >
+                            <InfoItem
+                                label="App"
+                                value={Capitalize(appAccess.app)}
+                            />
+
+                            <InfoItem
+                                label="Access Type"
+                                value={Capitalize(appAccess.accessType)}
+                            />
+                        </div>
+                    ))}
+                </div>
             </div>
-        </div>
+
+            <UserAccess
+                open={openAccess}
+                defaultData={user}
+                setOpen={(v) => setOpenAccess(v)}
+                className="absolute"
+            />
+        </>
     );
 }
 
