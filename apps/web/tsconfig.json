@@ -4,7 +4,8 @@
         "baseUrl": ".",
         "paths": {
             "@/*": ["./*"],
-            "@gloo-work-portal/ui/*": ["../../packages/ui/src/*"]
+            "@gloo-work-portal/ui/*": ["../../packages/ui/src/*"],
+            "@gloo-work-portal/types/*": ["../../packages/types/src/*"]
         },
         "incremental": true
     },

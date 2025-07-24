@@ -59,7 +59,7 @@ export function SubmitExpenseForm() {
 
             {/* payment date */}
             <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="paymentDate">Payment Date *</Label>
+                <Label htmlFor="paymentDate">Reimbursement Date *</Label>
                 <Controller
                     control={control}
                     name="paymentDate"
