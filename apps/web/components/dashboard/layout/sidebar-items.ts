@@ -5,11 +5,13 @@ import {
     IconKey,
     IconReceipt,
     IconUsers,
+    type Icon,
     type IconProps,
 } from "@tabler/icons-react";
+import type { ForwardRefExoticComponent, RefAttributes } from "react";
 
 export type TablerIcon = ForwardRefExoticComponent<
-    IconProps & React.RefAttributes<SVGSVGElement>
+    IconProps & RefAttributes<Icon>
 >;
 
 /**

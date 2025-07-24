@@ -108,7 +108,7 @@ export function NavMain({
                                             {!isParentAccessible ? (
                                                 <div
                                                     className="flex cursor-not-allowed items-center gap-2 opacity-50"
-                                                    title="You don’t have access. Ask admin."
+                                                    title="You don't have access to this app. Please ask admin to provide you access"
                                                 >
                                                     {item.icon && <item.icon />}
                                                     <span>{item.title}</span>
@@ -205,7 +205,7 @@ export function NavMain({
                                 ) : (
                                     <div
                                         className="flex cursor-not-allowed items-center gap-2 opacity-50"
-                                        title="You don’t have access. Ask admin."
+                                        title="You don't have access to this app. Please ask admin to provide you access"
                                     >
                                         {item.icon && <item.icon />}
                                         <span>{item.title}</span>

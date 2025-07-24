@@ -23,9 +23,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { data: session } = useSession();
     const { data } = useUser(session?.user.id as string);
 
-    const [appAccessMap, setAppAccessMap] = React.useState<
-        Record<AppValue, AppAccessTypeValue>
-    >({});
+    const [appAccessMap, setAppAccessMap] = React.useState<Record<
+        AppValue,
+        AppAccessTypeValue
+    > | null>(null);
 
     React.useEffect(() => {
         if (data) {
@@ -35,6 +36,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
     if (!data) {
         return;
+    }
+
+    if (!appAccessMap) {
+        return null;
     }
 
     return (
