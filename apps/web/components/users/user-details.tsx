@@ -42,7 +42,7 @@ export function UserDetails({ user }: { user: User }) {
                                 className="object-cover"
                             />
                             <AvatarFallback className="bg-primary/10 text-primary text-xl font-semibold">
-                                AJ
+                                {user?.name?.charAt(0)?.toUpperCase() || "U"}
                             </AvatarFallback>
                         </Avatar>
 

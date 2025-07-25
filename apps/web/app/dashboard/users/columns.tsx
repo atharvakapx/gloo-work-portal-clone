@@ -24,7 +24,9 @@ export const columns: ColumnDef<User>[] = [
                             src={original.image?.url ?? profileImg}
                             alt="profile"
                         />
-                        <AvatarFallback>G</AvatarFallback>
+                        <AvatarFallback>
+                            {original.name?.charAt(0)?.toUpperCase() || "U"}
+                        </AvatarFallback>
                     </Avatar>
 
                     <h6 className="hover:underline">
