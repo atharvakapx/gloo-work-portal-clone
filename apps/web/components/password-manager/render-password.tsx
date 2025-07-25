@@ -65,11 +65,15 @@ export function RenderPassword({ data }: { data: Password }) {
     const fetchDecryptedPassword = useCallback(async () => {
         try {
             const response = await mutateAsync(data.id);
-            setDecryptedPass(response.result.password);
+            const password = response.result.password;
+
+            setDecryptedPass(password);
+            return password;
         } catch (error) {
             toast.error("Failed to decrypt password", {
                 description: getErrorMessage(error),
             });
+            return null;
         }
     }, [mutateAsync, data.id, toast]);
 
@@ -79,6 +83,18 @@ export function RenderPassword({ data }: { data: Password }) {
         }
         setShowPass((p) => !p);
     }, [showPass, decryptedPass, fetchDecryptedPassword]);
+
+    async function copyHandler() {
+        let password = decryptedPass;
+
+        if (!password) {
+            password = await fetchDecryptedPassword();
+        }
+
+        if (password) {
+            copyText(password);
+        }
+    }
 
     return (
         <Dialog onOpenChange={handleDialogOpenChange}>
@@ -222,16 +238,10 @@ export function RenderPassword({ data }: { data: Password }) {
                                         <Tooltip>
                                             <TooltipTrigger asChild>
                                                 <button
-                                                    onClick={() =>
-                                                        decryptedPass &&
-                                                        copyText(decryptedPass)
-                                                    }
+                                                    onClick={copyHandler}
                                                     className="cursor-pointer"
                                                     aria-label="Copy password"
-                                                    disabled={
-                                                        !decryptedPass ||
-                                                        isPending
-                                                    }
+                                                    disabled={isPending}
                                                     tabIndex={-1}
                                                 >
                                                     <Copy className="text-card-foreground size-5" />

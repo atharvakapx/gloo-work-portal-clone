@@ -69,7 +69,7 @@ export function UserDetails({ user }: { user: User }) {
                         <div className="bg-primary/5 flex items-center gap-2 rounded-lg border px-4 py-2">
                             <DollarSign size={20} className="text-primary" />
                             <span className="text-foreground text-2xl font-bold">
-                                ${user.costPerHour}
+                                S${user.costPerHour}
                             </span>
                             <span className="text-muted-foreground text-sm">
                                 /hr
@@ -142,7 +142,7 @@ export function UserDetails({ user }: { user: User }) {
                             />
                             <InfoItem
                                 label="Rate"
-                                value={`$${user.costPerHour}/hr`}
+                                value={`S$ ${user.costPerHour}/hr`}
                             />
                         </div>
 

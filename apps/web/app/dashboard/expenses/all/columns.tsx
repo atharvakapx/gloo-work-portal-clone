@@ -51,7 +51,7 @@ export const columns: ColumnDef<Expense>[] = [
         accessorKey: "totalAmount",
         header: "Total Amount",
         cell: ({ row }) => {
-            return `$ ${formatNumber(row.original.totalAmount)}`;
+            return `S$ ${formatNumber(row.original.totalAmount)}`;
         },
     },
 ];

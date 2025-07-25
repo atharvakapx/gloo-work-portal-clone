@@ -7,7 +7,10 @@ import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
-import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
+import {
+    getNextMonday,
+    toUTCDateOnlyISOString,
+} from "@gloo-work-portal/utils/date";
 import { X } from "lucide-react";
 import type { FieldErrors } from "react-hook-form";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
@@ -63,6 +66,9 @@ export function SubmitExpenseForm() {
                 <Controller
                     control={control}
                     name="paymentDate"
+                    defaultValue={toUTCDateOnlyISOString(
+                        getNextMonday(new Date())
+                    )}
                     render={({ field }) => (
                         <DatePicker
                             selected={
