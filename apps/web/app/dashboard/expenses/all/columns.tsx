@@ -36,7 +36,11 @@ export const columns: ColumnDef<Expense>[] = [
     {
         accessorKey: "type",
         header: "Project Type",
-        cell: ({ row }) => <span>{Capitalize(row.original.type)}</span>,
+        cell: ({ row }) => (
+            <span className="border-border rounded-full border px-3 py-1">
+                {Capitalize(row.original.type)}
+            </span>
+        ),
     },
     {
         accessorKey: "isPaid",
