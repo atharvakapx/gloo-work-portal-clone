@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeleteUser } from "@/hooks/users/useDeleteUser";
+import { useSession } from "@/lib/auth";
 import type { User } from "@gloo-work-portal/api-types";
 import {
     AlertDialog,
@@ -29,6 +30,7 @@ import { UpdateUser } from "./update-user";
 import { UserAccess } from "./user-access";
 
 export function UserActionCell({ user }: { user: User }) {
+    const { data: session } = useSession();
     const [open, setOpen] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openAccess, setOpenAccess] = useState(false);
@@ -102,6 +104,7 @@ export function UserActionCell({ user }: { user: User }) {
                             setOpen(true);
                         }}
                         variant="destructive"
+                        disabled={session?.user.id === user.id}
                     >
                         <Trash2 className="h-4 w-4" />
                         Delete

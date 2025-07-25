@@ -31,10 +31,10 @@ export function UserDetails({ user }: { user: User }) {
     const [openAccess, setOpenAccess] = useState(false);
 
     return (
-        <>
-            <div className="mx-auto max-w-4xl space-y-6 p-8">
+        <div className="w-full">
+            <div className="mx-auto w-full max-w-4xl space-y-6 p-8">
                 {/* Header Section */}
-                <div className="bg-card relative rounded-xl border p-8 shadow-sm">
+                <div className="bg-card relative w-full rounded-xl border p-8 shadow-sm">
                     <div className="flex flex-col items-center space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
                         <Avatar className="border-border size-24 border-2">
                             <AvatarImage
@@ -90,9 +90,9 @@ export function UserDetails({ user }: { user: User }) {
                 </div>
 
                 {/* Content Grid */}
-                <div className="flex flex-col gap-6 lg:flex-row">
+                <div className="flex w-full flex-col gap-6 lg:flex-row">
                     {/* Contact Information */}
-                    <div className="bg-card rounded-xl border p-6 shadow-sm">
+                    <div className="bg-card w-full rounded-xl border p-6 shadow-sm">
                         <div className="mb-4 flex items-center gap-2">
                             <Mail className="text-primary size-5" />
                             <h2 className="text-foreground text-lg font-semibold">
@@ -125,7 +125,7 @@ export function UserDetails({ user }: { user: User }) {
                     </div>
 
                     {/* Professional Details */}
-                    <div className="bg-card rounded-xl border p-6 shadow-sm">
+                    <div className="bg-card w-full rounded-xl border p-6 shadow-sm">
                         <div className="mb-4 flex items-center gap-2">
                             <UserIcon className="text-primary size-5" />
                             <h2 className="text-foreground text-lg font-semibold">
@@ -163,7 +163,7 @@ export function UserDetails({ user }: { user: User }) {
                 </div>
 
                 {/* app access */}
-                <div className="bg-card flex flex-col rounded-xl border p-6 shadow-sm">
+                <div className="bg-card flex w-full flex-col rounded-xl border p-6 shadow-sm">
                     <div className="mb-4 flex items-center gap-2">
                         <Key className="text-primary size-5" />
                         <h2 className="text-foreground text-lg font-semibold">
@@ -196,7 +196,7 @@ export function UserDetails({ user }: { user: User }) {
                 setOpen={(v) => setOpenAccess(v)}
                 className="absolute"
             />
-        </>
+        </div>
     );
 }
 
