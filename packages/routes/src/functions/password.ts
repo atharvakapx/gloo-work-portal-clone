@@ -3,7 +3,10 @@ import { passwordTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewPassword } from "@gloo-work-portal/db/types";
 import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
 import { decrypt, encrypt } from "@gloo-work-portal/utils/password";
-import type { CreatePasswordSchema } from "@gloo-work-portal/validators/password";
+import type {
+    CreatePasswordSchema,
+    UpdatePasswordSchema,
+} from "@gloo-work-portal/validators/password";
 import { count, eq } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -60,6 +63,50 @@ export async function createPassword(
         });
 
     return newPassword;
+}
+
+export async function updatePassword(
+    data: UpdatePasswordSchema & { id: string }
+) {
+    const [existingPassword] = await db
+        .select({ id: passwordTable.id })
+        .from(passwordTable)
+        .where(eq(passwordTable.id, data.id));
+
+    if (!existingPassword) {
+        throw new Error("Password not found!");
+    }
+
+    const {
+        name,
+        category,
+        twoFactor,
+        password,
+        url,
+        twoFactorDetails,
+        username,
+    } = data;
+
+    const passwordData: Partial<NewPassword> = {
+        name,
+        category,
+        twoFactor,
+        twoFactorDetails,
+        username,
+        url,
+    };
+
+    if (password) {
+        const encryptedPassword = await encrypt(password);
+        passwordData.password = encryptedPassword;
+    }
+
+    await db
+        .update(passwordTable)
+        .set(passwordData)
+        .where(eq(passwordTable.id, data.id));
+
+    return data.id;
 }
 
 export async function getAllPasswords(paginationParams: ApiPaginationParams) {

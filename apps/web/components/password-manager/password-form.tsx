@@ -1,3 +1,4 @@
+import type { Password } from "@gloo-work-portal/api-types";
 import {
     AUTHENTICATION_METHODS,
     PASSWORD_CATEGORIES,
@@ -23,7 +24,11 @@ import { Eye, EyeOff, RefreshCcw } from "lucide-react";
 import { useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 
-export function PasswordForm() {
+export function PasswordForm({
+    defaultData,
+}: {
+    defaultData?: Password & { decryptedPassword: string };
+}) {
     const [showPassword, setShowPassword] = useState(false);
     const {
         register,
@@ -47,6 +52,7 @@ export function PasswordForm() {
                     id="name"
                     {...register("name")}
                     placeholder="eg: Slack"
+                    defaultValue={defaultData?.name ?? ""}
                 />
 
                 {errors.name && (
@@ -62,6 +68,7 @@ export function PasswordForm() {
                 <Controller
                     name="category"
                     control={control}
+                    defaultValue={defaultData?.category}
                     render={({ field }) => (
                         <Select
                             onValueChange={field.onChange}
@@ -100,6 +107,7 @@ export function PasswordForm() {
                     id="url"
                     placeholder="eg: https://slack.com"
                     {...register("url")}
+                    defaultValue={defaultData?.url}
                 />
 
                 {errors.url && (
@@ -118,6 +126,7 @@ export function PasswordForm() {
                         {...register("username")}
                         id="username"
                         placeholder="admin@xyz"
+                        defaultValue={defaultData?.username}
                     />
 
                     {errors.username && (
@@ -135,6 +144,7 @@ export function PasswordForm() {
                         id="password"
                         type={showPassword ? "text" : "password"}
                         className="w-full pr-20"
+                        defaultValue={defaultData?.decryptedPassword}
                     />
 
                     <Tooltip>
@@ -152,7 +162,6 @@ export function PasswordForm() {
                             <p>Generate Password</p>
                         </TooltipContent>
                     </Tooltip>
-
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <button
@@ -175,7 +184,6 @@ export function PasswordForm() {
                             </p>
                         </TooltipContent>
                     </Tooltip>
-
                     {errors.password && (
                         <p className="text-sm text-red-500">
                             {errors.password.message as string}
@@ -192,6 +200,7 @@ export function PasswordForm() {
                     <Controller
                         name="twoFactor"
                         control={control}
+                        defaultValue={defaultData?.twoFactor}
                         render={({ field }) => (
                             <Select
                                 onValueChange={field.onChange}
@@ -233,6 +242,7 @@ export function PasswordForm() {
                         id="twoFactorDetails"
                         {...register("twoFactorDetails")}
                         placeholder="eg: Use phone for 2FA"
+                        defaultValue={defaultData?.twoFactorDetails ?? ""}
                     />
 
                     {errors.twoFactorDetails && (

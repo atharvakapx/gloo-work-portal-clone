@@ -4,6 +4,7 @@ import type {
     GetAllPasswordsApiResponse,
     GetDecryptedPasswordApiResponse,
     GetPasswordByIdApiResponse,
+    UpdatePasswordApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
@@ -18,7 +19,10 @@ import {
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
-import { createPasswordSchema } from "@gloo-work-portal/validators/password";
+import {
+    createPasswordSchema,
+    updatePasswordSchema,
+} from "@gloo-work-portal/validators/password";
 import { Hono } from "hono";
 import {
     createPassword,
@@ -26,6 +30,7 @@ import {
     getAllPasswords,
     getDecryptedPassword,
     getPasswordById,
+    updatePassword,
 } from "../../functions/password";
 import type { HonoVariables } from "../../types";
 import {
@@ -100,6 +105,50 @@ passwordsRoutes.get(
                 password,
                 "Password fetched successfully!"
             ) satisfies GetPasswordByIdApiResponse
+        );
+    }
+);
+
+passwordsRoutes.patch(
+    "/:id",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PASSWORD_MANAGER,
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const { data, error } = await validateReqBody(
+            c.req,
+            updatePasswordSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [password, updatePasswordError] = await tryCatch(
+            updatePassword({ ...data, id })
+        );
+
+        if (updatePasswordError) {
+            const errorMessage = getErrorMessage(updatePasswordError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id: password },
+                "Password updated successfully!"
+            ) satisfies UpdatePasswordApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
         );
     }
 );
