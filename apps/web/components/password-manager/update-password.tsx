@@ -49,21 +49,32 @@ export function UpdatePassword({
         const normalize = (val: unknown) =>
             val === undefined || val === null ? "" : val;
 
-        // Build the changed fields only
+        type UpdatePasswordKey = keyof UpdatePasswordSchema;
         const updatedFields: Partial<UpdatePasswordSchema> = {};
 
-        for (const key in data) {
-            const typedKey = key as keyof UpdatePasswordSchema;
-            const newValue = normalize(data[typedKey]);
+        for (const typedKey in data) {
+            if (Object.prototype.hasOwnProperty.call(data, typedKey)) {
+                const key = typedKey as UpdatePasswordKey;
 
-            // Special handling for password: compare with decrypted password
-            const oldValue =
-                typedKey === "password"
-                    ? normalize(defaultData.decryptedPassword)
-                    : normalize(defaultData[typedKey]);
+                // Normalize values for comparison
+                const newValue = normalize(data[key]);
 
-            if (newValue !== oldValue) {
-                updatedFields[typedKey] = data[typedKey];
+                // Access defaultData with the specific key
+                const oldValue =
+                    key === "password"
+                        ? normalize(defaultData.decryptedPassword)
+                        : normalize(
+                              defaultData[key as keyof typeof defaultData]
+                          );
+
+                // If the values are different, add it to the updatedFields object
+                if (newValue !== oldValue) {
+                    // Create a temporary object with the correct key-value pair
+                    const update = { [key]: data[key] };
+                    // Use Object.assign to merge the new key-value pair.
+                    // This is safer than direct assignment with dynamic keys.
+                    Object.assign(updatedFields, update);
+                }
             }
         }
 
