@@ -31,6 +31,7 @@ import { UserAccess } from "./user-access";
 
 export function UserActionCell({ user }: { user: User }) {
     const { data: session } = useSession();
+
     const [open, setOpen] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openAccess, setOpenAccess] = useState(false);
@@ -60,57 +61,66 @@ export function UserActionCell({ user }: { user: User }) {
 
     return (
         <>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <MoreHorizontal />
-                    </Button>
-                </DropdownMenuTrigger>
+            <div onClick={(e) => e.stopPropagation()}>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            variant="ghost"
+                            className="h-8 w-8 p-0"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal />
+                        </Button>
+                    </DropdownMenuTrigger>
 
-                <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild>
-                        <Link href={`/dashboard/users/${user.id}`}>
-                            <Eye className="h-4 w-4" />
-                            View
-                        </Link>
-                    </DropdownMenuItem>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                            <Link href={`/dashboard/users/${user.id}`}>
+                                <Eye className="h-4 w-4" />
+                                View
+                            </Link>
+                        </DropdownMenuItem>
 
-                    <DropdownMenuSeparator />
+                        <DropdownMenuSeparator />
 
-                    <DropdownMenuItem
-                        onSelect={(e) => {
-                            e.preventDefault();
-                            setOpenUpdate(true);
-                        }}
-                    >
-                        <Pencil className="h-4 w-4" />
-                        Edit
-                    </DropdownMenuItem>
+                        <DropdownMenuItem asChild>
+                            <button
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setOpenUpdate(true);
+                                }}
+                            >
+                                <Pencil className="h-4 w-4" />
+                                Edit
+                            </button>
+                        </DropdownMenuItem>
 
-                    <DropdownMenuItem
-                        onSelect={(e) => {
-                            e.preventDefault();
-                            setOpenAccess(true);
-                        }}
-                    >
-                        <Key className="h-4 w-4" />
-                        Access
-                    </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={(e) => {
+                                e.preventDefault();
+                                setOpenAccess(true);
+                            }}
+                        >
+                            <Key className="h-4 w-4" />
+                            Access
+                        </DropdownMenuItem>
 
-                    <DropdownMenuItem
-                        onSelect={(e) => {
-                            e.preventDefault();
-                            setOpen(true);
-                        }}
-                        variant="destructive"
-                        disabled={session?.user.id === user.id}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        Delete
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+                        <DropdownMenuItem
+                            onSelect={(e) => {
+                                e.preventDefault();
+                                setOpen(true);
+                            }}
+                            variant="destructive"
+                            disabled={session?.user.id === user.id}
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            Delete
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
 
             <AlertDialog open={open} onOpenChange={setOpen}>
                 <AlertDialogContent>

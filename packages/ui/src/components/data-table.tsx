@@ -33,6 +33,19 @@ export function DataTable<TData, TValue>({
         getCoreRowModel: getCoreRowModel(),
     });
 
+    const handleRowClick = (e: React.MouseEvent, rowData: TData) => {
+        // Check if the click target is a button, link, or inside a dropdown
+        const target = e.target as HTMLElement;
+        const isInteractiveElement = target.closest(
+            'button, a, [role="menuitem"], [data-radix-dropdown-menu-content]'
+        );
+
+        // Only trigger row click if it's not an interactive element
+        if (!isInteractiveElement && onRowClick) {
+            onRowClick(rowData);
+        }
+    };
+
     return (
         <div className="rounded-md border">
             <Table>
@@ -66,7 +79,9 @@ export function DataTable<TData, TValue>({
                                         row.getIsSelected() && "selected"
                                     }
                                     className="hover:bg-muted cursor-pointer"
-                                    onClick={() => onRowClick?.(row.original)}
+                                    onClick={(e) =>
+                                        handleRowClick(e, row.original)
+                                    }
                                 >
                                     {row.getVisibleCells().map((cell) => (
                                         <TableCell key={cell.id}>
