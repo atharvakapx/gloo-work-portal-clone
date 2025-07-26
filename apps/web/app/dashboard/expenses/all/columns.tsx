@@ -7,20 +7,13 @@ import {
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { type ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 
 export const columns: ColumnDef<Expense>[] = [
     {
         accessorKey: "submittedBy",
         header: "Submitted By",
-        cell: ({ row }) => (
-            <Link
-                href={`/dashboard/expenses/${row.original.id}`}
-                className="hover:underline"
-            >
-                {Capitalize(row.original.submittedBy.name || "Unknown User")}
-            </Link>
-        ),
+        cell: ({ row }) =>
+            Capitalize(row.original.submittedBy.name || "Unknown User"),
     },
     {
         accessorKey: "paymentDate",
@@ -36,7 +29,11 @@ export const columns: ColumnDef<Expense>[] = [
     {
         accessorKey: "type",
         header: "Project Type",
-        cell: ({ row }) => <span>{Capitalize(row.original.type)}</span>,
+        cell: ({ row }) => (
+            <span className="border-border rounded-full border px-3 py-1">
+                {Capitalize(row.original.type)}
+            </span>
+        ),
     },
     {
         accessorKey: "isPaid",
@@ -47,7 +44,7 @@ export const columns: ColumnDef<Expense>[] = [
         accessorKey: "totalAmount",
         header: "Total Amount",
         cell: ({ row }) => {
-            return `$ ${formatNumber(row.original.totalAmount)}`;
+            return `S$ ${formatNumber(row.original.totalAmount)}`;
         },
     },
 ];

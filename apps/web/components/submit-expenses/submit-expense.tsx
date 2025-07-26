@@ -1,8 +1,13 @@
 "use client";
 
 import { useCreateExpense } from "@/hooks/expenses/useCreateExpense";
+import { EXPENSE_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import {
+    getNextMonday,
+    toUTCDateOnlyISOString,
+} from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     createExpenseSchema,
@@ -18,6 +23,10 @@ export function SubmitExpense({
 }: React.ComponentProps<"div">) {
     const methods = useForm({
         resolver: zodResolver(createExpenseSchema),
+        defaultValues: {
+            paymentDate: toUTCDateOnlyISOString(getNextMonday(new Date())),
+            type: EXPENSE_TYPES.STAFF,
+        },
     });
 
     const { mutateAsync, isPending } = useCreateExpense();

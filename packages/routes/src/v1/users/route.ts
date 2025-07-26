@@ -173,7 +173,15 @@ usersRoutes.delete(
     "/:id",
     checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
     async (c) => {
+        const user = c.get("user");
         const { id } = c.req.param();
+
+        if (user.id === id) {
+            return c.json(
+                getErrorApiResponse("You cannot delete your own account."),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
 
         const [, deleteUserError] = await tryCatch(deleteUser(id));
 

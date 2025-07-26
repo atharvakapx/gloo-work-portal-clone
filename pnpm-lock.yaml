@@ -121,6 +121,9 @@ importers:
       '@gloo-work-portal/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@gloo-work-portal/types':
+        specifier: workspace:*
+        version: link:../../packages/types
       '@gloo-work-portal/ui':
         specifier: workspace:*
         version: link:../../packages/ui

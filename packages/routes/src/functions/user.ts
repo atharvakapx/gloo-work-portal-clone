@@ -124,6 +124,14 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
 
     const usersWithUrl = await Promise.all(
         userRecords.map(async (user) => {
+            const appAccesses = await db
+                .select({
+                    app: appAccessTable.app,
+                    accessType: appAccessTable.accessType,
+                })
+                .from(appAccessTable)
+                .where(eq(appAccessTable.userId, user.id));
+
             if (!user.image?.key) {
                 return {
                     ...user,
@@ -133,6 +141,7 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
                         isPublic: null,
                         url: null,
                     },
+                    appAccesses,
                 };
             }
 
@@ -140,14 +149,6 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
                 key: user.image.key,
                 isPublic: user.image.isPublic,
             });
-
-            const appAccesses = await db
-                .select({
-                    app: appAccessTable.app,
-                    accessType: appAccessTable.accessType,
-                })
-                .from(appAccessTable)
-                .where(eq(appAccessTable.userId, user.id));
 
             return {
                 ...user,
@@ -180,6 +181,14 @@ export async function getUserById(id: string) {
         return null;
     }
 
+    const appAccesses = await db
+        .select({
+            app: appAccessTable.app,
+            accessType: appAccessTable.accessType,
+        })
+        .from(appAccessTable)
+        .where(eq(appAccessTable.userId, id));
+
     if (!user.image?.key) {
         return {
             ...user,
@@ -189,6 +198,7 @@ export async function getUserById(id: string) {
                 isPublic: null,
                 url: null,
             },
+            appAccesses,
         };
     }
 
@@ -196,14 +206,6 @@ export async function getUserById(id: string) {
         key: user.image.key,
         isPublic: user.image.isPublic,
     });
-
-    const appAccesses = await db
-        .select({
-            app: appAccessTable.app,
-            accessType: appAccessTable.accessType,
-        })
-        .from(appAccessTable)
-        .where(eq(appAccessTable.userId, id));
 
     return {
         ...user,
@@ -250,6 +252,7 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         phone,
         role,
         title,
+        type,
     } = data;
 
     const userData: Partial<NewUser> = {
@@ -262,6 +265,10 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         role,
         title,
     };
+
+    if (type) {
+        userData.type = type;
+    }
 
     if (imageId) {
         const [upload] = await db

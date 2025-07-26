@@ -1,0 +1,122 @@
+import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
+import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
+import {
+    IconBook,
+    IconKey,
+    IconReceipt,
+    IconUsers,
+    type Icon,
+    type IconProps,
+} from "@tabler/icons-react";
+import type { ForwardRefExoticComponent, RefAttributes } from "react";
+
+export type TablerIcon = ForwardRefExoticComponent<
+    IconProps & RefAttributes<Icon>
+>;
+
+/**
+ * Type for a sub-item inside a sidebar section
+ */
+export type SidebarSubItem = {
+    title: string;
+    url: string;
+    requiredLevel?: AppAccessTypeValue;
+};
+
+/**
+ * Type for a top-level sidebar item
+ */
+export type SidebarItem = {
+    title: string;
+    url: string;
+    icon?: TablerIcon;
+    appKey?: AppValue;
+    requiredLevel?: AppAccessTypeValue;
+    items?: SidebarSubItem[];
+};
+
+export const SIDEBAR_ITEMS: SidebarItem[] = [
+    {
+        title: "House Rules",
+        url: "/dashboard/house-rules",
+        icon: IconBook,
+        appKey: APPS.HOUSE_RULES,
+        requiredLevel: APP_ACCESS_TYPES.USER,
+        items: [
+            {
+                title: "Basic Guidelines",
+                url: "#basic-guidelines",
+            },
+            {
+                title: "Public Holidays",
+                url: "#public-holidays",
+            },
+            {
+                title: "Work Tools",
+                url: "#work-tools",
+            },
+            {
+                title: "Singapore Team",
+                url: "#singapore-team",
+            },
+            {
+                title: "Remote Teams",
+                url: "#remote-teams",
+            },
+            {
+                title: "Raises & Bonuses",
+                url: "#raises-and-bonuses",
+            },
+            {
+                title: "Expense Claims",
+                url: "#expense-claims",
+            },
+            {
+                title: "Hardware Policy",
+                url: "#hardware-policy",
+            },
+        ],
+    },
+    {
+        title: "Expenses",
+        url: "/dashboard/expenses",
+        icon: IconReceipt,
+        appKey: APPS.SUBMIT_EXPENSE_FORM,
+        items: [
+            {
+                title: "View Expenses",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Submit Expense",
+                url: "/create",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "View All Expenses",
+                url: "/all",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+        ],
+    },
+    {
+        title: "Password Manager",
+        url: "/dashboard/password-manager",
+        icon: IconKey,
+        appKey: APPS.PASSWORD_MANAGER,
+        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+    },
+    {
+        title: "Manage Users",
+        url: "/dashboard/users",
+        icon: IconUsers,
+        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+        items: [
+            {
+                title: "View Users",
+                url: "",
+            },
+        ],
+    },
+];

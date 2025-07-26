@@ -51,7 +51,7 @@ export function AccessForm({ defaultData }: { defaultData?: User }) {
 
     // Only show items that are currently granted (access=true)
     const visibleFields = fields.filter(
-        (_, idx) => items[idx]?.access !== false
+        (_, idx) => items?.[idx]?.access !== false
     );
 
     return (
