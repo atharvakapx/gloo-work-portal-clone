@@ -84,17 +84,14 @@ export function UserActionCell({ user }: { user: User }) {
 
                         <DropdownMenuSeparator />
 
-                        <DropdownMenuItem asChild>
-                            <button
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setOpenUpdate(true);
-                                }}
-                            >
-                                <Pencil className="h-4 w-4" />
-                                Edit
-                            </button>
+                        <DropdownMenuItem
+                            onSelect={(e) => {
+                                e.preventDefault();
+                                setOpenUpdate(true);
+                            }}
+                        >
+                            <Pencil className="h-4 w-4" />
+                            Edit
                         </DropdownMenuItem>
 
                         <DropdownMenuItem
@@ -122,39 +119,44 @@ export function UserActionCell({ user }: { user: User }) {
                 </DropdownMenu>
             </div>
 
-            <AlertDialog open={open} onOpenChange={setOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            Are you absolutely sure?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This action cannot be undone. This will permanently
-                            delete their account and remove their data from our
-                            servers.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <div onClick={(e) => e.stopPropagation()}>
+                <AlertDialog open={open} onOpenChange={setOpen}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>
+                                Are you absolutely sure?
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This action cannot be undone. This will
+                                permanently delete their account and remove
+                                their data from our servers.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
 
-                        <AlertDialogAction onClick={deleteUserHandler}>
-                            Continue
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                            <AlertDialogAction onClick={deleteUserHandler}>
+                                Continue
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </div>
 
-            <UpdateUser
-                open={openUpdate}
-                defaultData={user}
-                setOpen={(v) => setOpenUpdate(v)}
-            />
+            {/* Wrap modals to prevent overlay clicks from bubbling */}
+            <div onClick={(e) => e.stopPropagation()}>
+                <UpdateUser
+                    open={openUpdate}
+                    defaultData={user}
+                    setOpen={(v) => setOpenUpdate(v)}
+                />
 
-            <UserAccess
-                open={openAccess}
-                defaultData={user}
-                setOpen={(v) => setOpenAccess(v)}
-            />
+                <UserAccess
+                    open={openAccess}
+                    defaultData={user}
+                    setOpen={(v) => setOpenAccess(v)}
+                />
+            </div>
         </>
     );
 }
