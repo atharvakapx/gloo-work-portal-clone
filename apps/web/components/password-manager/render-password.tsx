@@ -220,7 +220,7 @@ export function RenderPassword({ data }: { data: Password }) {
                                 <div className="bg-card border-border flex items-center justify-between gap-3 rounded border p-2">
                                     <span>
                                         {isPending ? (
-                                            <Spinner size="sm" />
+                                            <Spinner size="xs" />
                                         ) : showPass && decryptedPass ? (
                                             decryptedPass
                                         ) : (
