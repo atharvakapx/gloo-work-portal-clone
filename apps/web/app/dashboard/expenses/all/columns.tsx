@@ -7,20 +7,13 @@ import {
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { type ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
 
 export const columns: ColumnDef<Expense>[] = [
     {
         accessorKey: "submittedBy",
         header: "Submitted By",
-        cell: ({ row }) => (
-            <Link
-                href={`/dashboard/expenses/${row.original.id}`}
-                className="hover:underline"
-            >
-                {Capitalize(row.original.submittedBy.name || "Unknown User")}
-            </Link>
-        ),
+        cell: ({ row }) =>
+            Capitalize(row.original.submittedBy.name || "Unknown User"),
     },
     {
         accessorKey: "paymentDate",
