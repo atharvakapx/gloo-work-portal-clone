@@ -14,6 +14,7 @@ import {
     type CreateExpenseSchema,
 } from "@gloo-work-portal/validators/expense";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { SubmitExpenseForm } from "./submit-expenses-form";
 
@@ -21,6 +22,8 @@ export function SubmitExpense({
     className,
     ...props
 }: React.ComponentProps<"div">) {
+    const [resetKey, setResetKey] = useState(0);
+
     const methods = useForm({
         resolver: zodResolver(createExpenseSchema),
         defaultValues: {
@@ -45,6 +48,8 @@ export function SubmitExpense({
 
             toast.success("Expense submit successfully!");
             methods.reset();
+
+            setResetKey((prev) => prev + 1);
         } catch (error) {
             toast.error("Failed to submit expense", {
                 description: getErrorMessage(error),
@@ -62,6 +67,7 @@ export function SubmitExpense({
         >
             <FormProvider {...methods}>
                 <form
+                    key={resetKey}
                     onSubmit={methods.handleSubmit(onSubmit)}
                     className="mx-auto flex h-full w-full max-w-2xl flex-col gap-6 rounded-2xl p-8 shadow-2xl"
                 >

@@ -108,7 +108,7 @@ export function ExpenseDetails({ data }: { data: Props }) {
     );
 
     return (
-        <div className="mx-auto w-full max-w-6xl space-y-10 p-8">
+        <div className="mx-auto w-full max-w-6xl space-y-10 px-8 py-10">
             {/* Main Header Section (Top, centered) */}
             <div className="mb-10 text-center">
                 <div className="bg-muted border-border text-muted-foreground mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl border shadow-sm">

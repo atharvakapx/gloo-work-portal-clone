@@ -31,6 +31,7 @@ import { UserAccess } from "./user-access";
 
 export function UserActionCell({ user }: { user: User }) {
     const { data: session } = useSession();
+
     const [open, setOpen] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openAccess, setOpenAccess] = useState(false);
@@ -60,91 +61,102 @@ export function UserActionCell({ user }: { user: User }) {
 
     return (
         <>
-            <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Open menu</span>
-                        <MoreHorizontal />
-                    </Button>
-                </DropdownMenuTrigger>
+            <div onClick={(e) => e.stopPropagation()}>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            variant="ghost"
+                            className="h-8 w-8 p-0"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <span className="sr-only">Open menu</span>
+                            <MoreHorizontal />
+                        </Button>
+                    </DropdownMenuTrigger>
 
-                <DropdownMenuContent align="end">
-                    <DropdownMenuItem asChild>
-                        <Link href={`/dashboard/users/${user.id}`}>
-                            <Eye className="h-4 w-4" />
-                            View
-                        </Link>
-                    </DropdownMenuItem>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuItem asChild>
+                            <Link href={`/dashboard/users/${user.id}`}>
+                                <Eye className="h-4 w-4" />
+                                View
+                            </Link>
+                        </DropdownMenuItem>
 
-                    <DropdownMenuSeparator />
+                        <DropdownMenuSeparator />
 
-                    <DropdownMenuItem
-                        onSelect={(e) => {
-                            e.preventDefault();
-                            setOpenUpdate(true);
-                        }}
-                    >
-                        <Pencil className="h-4 w-4" />
-                        Edit
-                    </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={(e) => {
+                                e.preventDefault();
+                                setOpenUpdate(true);
+                            }}
+                        >
+                            <Pencil className="h-4 w-4" />
+                            Edit
+                        </DropdownMenuItem>
 
-                    <DropdownMenuItem
-                        onSelect={(e) => {
-                            e.preventDefault();
-                            setOpenAccess(true);
-                        }}
-                    >
-                        <Key className="h-4 w-4" />
-                        Access
-                    </DropdownMenuItem>
+                        <DropdownMenuItem
+                            onSelect={(e) => {
+                                e.preventDefault();
+                                setOpenAccess(true);
+                            }}
+                        >
+                            <Key className="h-4 w-4" />
+                            Access
+                        </DropdownMenuItem>
 
-                    <DropdownMenuItem
-                        onSelect={(e) => {
-                            e.preventDefault();
-                            setOpen(true);
-                        }}
-                        variant="destructive"
-                        disabled={session?.user.id === user.id}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                        Delete
-                    </DropdownMenuItem>
-                </DropdownMenuContent>
-            </DropdownMenu>
+                        <DropdownMenuItem
+                            onSelect={(e) => {
+                                e.preventDefault();
+                                setOpen(true);
+                            }}
+                            variant="destructive"
+                            disabled={session?.user.id === user.id}
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            Delete
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
+            </div>
 
-            <AlertDialog open={open} onOpenChange={setOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            Are you absolutely sure?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            This action cannot be undone. This will permanently
-                            delete their account and remove their data from our
-                            servers.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <div onClick={(e) => e.stopPropagation()}>
+                <AlertDialog open={open} onOpenChange={setOpen}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>
+                                Are you absolutely sure?
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This action cannot be undone. This will
+                                permanently delete their account and remove
+                                their data from our servers.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
 
-                        <AlertDialogAction onClick={deleteUserHandler}>
-                            Continue
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+                            <AlertDialogAction onClick={deleteUserHandler}>
+                                Continue
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
+            </div>
 
-            <UpdateUser
-                open={openUpdate}
-                defaultData={user}
-                setOpen={(v) => setOpenUpdate(v)}
-            />
+            {/* Wrap modals to prevent overlay clicks from bubbling */}
+            <div onClick={(e) => e.stopPropagation()}>
+                <UpdateUser
+                    open={openUpdate}
+                    defaultData={user}
+                    setOpen={(v) => setOpenUpdate(v)}
+                />
 
-            <UserAccess
-                open={openAccess}
-                defaultData={user}
-                setOpen={(v) => setOpenAccess(v)}
-            />
+                <UserAccess
+                    open={openAccess}
+                    defaultData={user}
+                    setOpen={(v) => setOpenAccess(v)}
+                />
+            </div>
         </>
     );
 }

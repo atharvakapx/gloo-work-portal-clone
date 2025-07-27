@@ -22,7 +22,7 @@ export default function ExpenseDetailsPage() {
     }
 
     return (
-        <div className="flex max-h-full w-full justify-center overflow-auto">
+        <div className="h-full w-full overflow-auto">
             <ExpenseDetails data={data} />
         </div>
     );
