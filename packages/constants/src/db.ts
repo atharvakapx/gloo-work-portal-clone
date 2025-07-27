@@ -145,6 +145,7 @@ export const TIME_ENTRY_CATEGORIES = {
 export const PASSWORD_ACCESS_TYPES = {
     SHARED_TO_ALL: "shared_to_all",
     SHARED_TO_USERS: "shared_to_users",
+    PRIVATE: "private",
 } as const;
 
 export const CLIENT_TYPES = {

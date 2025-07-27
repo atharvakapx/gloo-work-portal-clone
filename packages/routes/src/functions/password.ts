@@ -1,13 +1,21 @@
+import { PASSWORD_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { passwordTable, users } from "@gloo-work-portal/db/schemas";
-import type { NewPassword } from "@gloo-work-portal/db/types";
+import {
+    passwordAccessTable,
+    passwordTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
+import type {
+    NewPassword,
+    NewPasswordAccess,
+} from "@gloo-work-portal/db/types";
 import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
 import { decrypt, encrypt } from "@gloo-work-portal/utils/password";
 import type {
     CreatePasswordSchema,
     UpdatePasswordSchema,
 } from "@gloo-work-portal/validators/password";
-import { count, eq } from "drizzle-orm";
+import { and, count, eq, inArray } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getPasswordSelect() {
@@ -40,6 +48,8 @@ export async function createPassword(
         username,
         twoFactorDetails,
         createdBy,
+        accessType,
+        sharedWithUsers,
     } = data;
 
     const encryptedPassword = await encrypt(password);
@@ -53,14 +63,59 @@ export async function createPassword(
         category,
         password: encryptedPassword,
         createdBy,
+        accessType,
     };
 
-    const [newPassword] = await db
-        .insert(passwordTable)
-        .values(passwordData)
-        .returning({
-            id: passwordTable.id,
-        });
+    const passwordAccessData: NewPasswordAccess[] = [];
+
+    const newPassword = await db.transaction(async (trx) => {
+        const [newPassword] = await trx
+            .insert(passwordTable)
+            .values(passwordData)
+            .returning({
+                id: passwordTable.id,
+            });
+
+        if (accessType === PASSWORD_ACCESS_TYPES.PRIVATE) {
+            passwordAccessData.push({
+                passwordId: newPassword.id,
+                userId: createdBy,
+            });
+        } else if (accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+            if (!sharedWithUsers) {
+                throw new Error(
+                    "sharedWithUsers can't be null when access type is sharedToUsers!"
+                );
+            }
+
+            const existingUsers = await trx
+                .select({ id: users.id })
+                .from(users)
+                .where(
+                    and(
+                        inArray(users.id, sharedWithUsers),
+                        eq(users.isDeleted, false)
+                    )
+                );
+
+            if (existingUsers.length !== sharedWithUsers.length) {
+                throw new Error("One or more users not found!");
+            }
+
+            for (const user of existingUsers) {
+                passwordAccessData.push({
+                    passwordId: newPassword.id,
+                    userId: user.id,
+                });
+            }
+        }
+
+        if (passwordAccessData.length > 0) {
+            await trx.insert(passwordAccessTable).values(passwordAccessData);
+        }
+
+        return newPassword;
+    });
 
     return newPassword;
 }
