@@ -75,7 +75,7 @@ export function MultiSelectDropdown<T>(props: MultiSelectProps<T>) {
                                 {selectedOptions
                                     .slice(0, maxCount)
                                     .map((value) => {
-                                        const option = options.find(
+                                        const option = options?.find(
                                             (opt) =>
                                                 getSelectedValue(opt) === value
                                         );

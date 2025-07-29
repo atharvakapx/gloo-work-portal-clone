@@ -1,18 +1,13 @@
+import { getAllUsers } from "@/hooks/users/useUsers";
+import type { User } from "@gloo-work-portal/api-types";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { MultiSelectDropdown } from "@gloo-work-portal/ui/components/multi-select-dropdown";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 
-type User = {
-    id: string;
-    name: string;
-};
-
 export function SelectUsers() {
     const {
-        register,
-        control,
         setValue,
         watch,
         formState: { errors },
@@ -41,14 +36,8 @@ export function SelectUsers() {
         const fetchUsers = async () => {
             setIsLoading(true);
             try {
-                // const response = await axios.get("/api/users", {
-                //     params: { q: debouncedQuery },
-                // });
-                setUsers([
-                    { id: "u123", name: "Alice Admin" },
-                    { id: "u456", name: "Bob Builder" },
-                ]);
-                // setUsers(response.data);
+                const response = await getAllUsers();
+                setUsers(response.users);
             } catch (err) {
                 console.error("Error fetching users", err);
                 setUsers([]);
