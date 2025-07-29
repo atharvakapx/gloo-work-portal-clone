@@ -11,8 +11,9 @@ const searchRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
 
 searchRoutes.get("/users", checkAuthOrRejectUnauthorized(), async (c) => {
     const q = c.req.query("q") ?? "";
+    const user = c.get("user");
 
-    const users = await searchUsersByName(q);
+    const users = await searchUsersByName(q, user.id);
 
     return c.json(
         getSuccessApiResponse(

@@ -3,7 +3,7 @@ import { uploadTable, users } from "@gloo-work-portal/db/schemas";
 import { storage } from "@gloo-work-portal/services/storage";
 import { eq, sql } from "drizzle-orm";
 
-export async function searchUsersByName(query: string) {
+export async function searchUsersByName(query: string, userId: string) {
     const trimmedQuery = query.trim().toLowerCase();
     if (!trimmedQuery) return [];
 
@@ -20,7 +20,7 @@ export async function searchUsersByName(query: string) {
         .from(users)
         .leftJoin(uploadTable, eq(uploadTable.id, users.imageId))
         .where(
-            sql`LOWER(${users.name}) LIKE ${"%" + trimmedQuery + "%"} AND ${users.isDeleted} = false`
+            sql`LOWER(${users.name}) LIKE ${"%" + trimmedQuery + "%"} AND ${users.isDeleted} = false AND ${users.id} != ${userId}`
         )
         .limit(6);
 
