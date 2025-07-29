@@ -1,3 +1,5 @@
+"use client";
+
 import { CheckIcon, ChevronDown, XCircle } from "lucide-react"; // Import Spinner
 import * as React from "react";
 import { cn } from "../lib/utils";
@@ -14,37 +16,36 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { Spinner } from "./spinner";
 
-type Option<T = string> = {
-    label: string;
-    value: T;
-};
-
-interface MultiSelectProps<T = string> {
-    options?: Option<T>[]; // Optional options
+type MultiSelectProps<T> = {
+    options?: T[]; // Optional options
     selectedOptions?: string[]; // Optional selected options
     onChange?: (selected: string[]) => void; // Optional change handler
     onSearchChange?: (query: string) => void; // Optional search change handler
     searchQuery?: string; // Optional search query
     placeholder?: string; // Optional placeholder
-    getLabel: (option: Option<T>) => string; // Required getLabel function
-    getSelectedValue: (option: Option<T>) => string; // Required getSelectedValue function
+    getLabel: (option: T) => string; // Required getLabel function
+    getSelectedValue: (option: T) => string; // Required getSelectedValue function
     maxCount?: number; // Optional maxCount, defaults to 10
     isLoading?: boolean; // Optional isLoading prop for loading state
-}
+};
 
-export function MultiSelectDropdown<T>({
-    options = [], // Default to an empty array
-    selectedOptions = [], // Default to an empty array
-    onChange,
-    onSearchChange,
-    searchQuery = "",
-    placeholder = "Select options",
-    getLabel,
-    getSelectedValue,
-    maxCount = 10,
-    isLoading = false, // Default to false
-}: MultiSelectProps<T>) {
-    const [isPopoverOpen, setIsPopoverOpen] = React.useState(false);
+export function MultiSelectDropdown<T>(props: MultiSelectProps<T>) {
+    const {
+        options,
+        selectedOptions = [],
+        onChange,
+        onSearchChange,
+        searchQuery = "",
+        placeholder = "Select options",
+        getLabel,
+        getSelectedValue,
+        maxCount = 10,
+        isLoading = false,
+    } = props;
+
+    const [isPopoverOpen, setIsPopoverOpen] = React.useState(true);
+
+    console.log({ options });
 
     const toggleOption = (optionValue: string) => {
         const newSelectedValues = selectedOptions.includes(optionValue)
@@ -132,12 +133,20 @@ export function MultiSelectDropdown<T>({
                     )}
                 </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-                <Command>
+
+            <PopoverContent
+                className="p-0"
+                align="start"
+                sideOffset={4}
+                style={{ width: "var(--radix-popover-trigger-width)" }}
+            >
+                <Command shouldFilter={false}>
                     <CommandInput
                         placeholder="Search..."
                         value={searchQuery}
-                        onValueChange={(e) => onSearchChange?.(e)} // Fix search change handling
+                        onValueChange={(e) => {
+                            onSearchChange?.(e);
+                        }}
                     />
                     <CommandList>
                         <CommandGroup>
@@ -146,7 +155,7 @@ export function MultiSelectDropdown<T>({
                                     <Spinner size="sm" />
                                 </div>
                             ) : (
-                                options.map((option) => {
+                                options?.map((option) => {
                                     const isSelected = selectedOptions.includes(
                                         getSelectedValue(option)
                                     );
@@ -177,6 +186,7 @@ export function MultiSelectDropdown<T>({
                             )}
                         </CommandGroup>
                         <CommandSeparator />
+
                         <CommandGroup>
                             {selectedOptions.length > 0 && (
                                 <CommandItem

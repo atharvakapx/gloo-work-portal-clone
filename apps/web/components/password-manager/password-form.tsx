@@ -40,7 +40,7 @@ export function PasswordForm({
         watch,
     } = useFormContext();
 
-    const accessType = watch("accessType");
+    const accessType = watch("accessType", defaultData?.accessType);
 
     const handleGeneratePassword = () => {
         const newPassword = generatePassword();
@@ -116,7 +116,7 @@ export function PasswordForm({
                     <Controller
                         name="accessType"
                         control={control}
-                        defaultValue={defaultData?.category}
+                        defaultValue={defaultData?.accessType}
                         render={({ field }) => (
                             <Select
                                 onValueChange={field.onChange}
