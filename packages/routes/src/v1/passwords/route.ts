@@ -75,7 +75,7 @@ passwordsRoutes.get(
         const user = c.get("user");
         const userAppAccess = c.get("userAppAccess");
 
-        const password = await getPasswordById(id);
+        const password = await getPasswordById(id, user.id);
 
         if (!password) {
             return c.json(
@@ -94,7 +94,7 @@ passwordsRoutes.get(
         ) {
             return c.json(
                 getErrorApiResponse(
-                    "You are not authorized to view this password!"
+                    "You are not authorized to access this password!"
                 ),
                 API_RESPONSE_STATUS_CODES.FORBIDDEN
             );
@@ -240,8 +240,9 @@ passwordsRoutes.get(
     }),
     async (c) => {
         const id = c.req.param("id");
+        const user = c.get("user");
 
-        const password = await getDecryptedPassword(id);
+        const password = await getDecryptedPassword(id, user.id);
 
         if (!password) {
             return c.json(
