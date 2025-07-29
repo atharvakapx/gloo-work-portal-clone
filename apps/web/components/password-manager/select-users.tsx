@@ -10,7 +10,6 @@ export function SelectUsers() {
         setValue,
         watch,
         formState: { errors },
-        getValues,
     } = useFormContext();
 
     const [query, setQuery] = useState("");
@@ -21,11 +20,7 @@ export function SelectUsers() {
 
     const shouldFetch = debouncedQuery.length >= 2;
 
-    const {
-        data: searchResults,
-        isLoading,
-        isError,
-    } = useSearchUsers(
+    const { data: searchResults, isLoading } = useSearchUsers(
         {
             q: debouncedQuery,
         },
