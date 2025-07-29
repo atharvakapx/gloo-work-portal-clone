@@ -45,8 +45,6 @@ export function MultiSelectDropdown<T>(props: MultiSelectProps<T>) {
 
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(true);
 
-    console.log({ options });
-
     const toggleOption = (optionValue: string) => {
         const newSelectedValues = selectedOptions.includes(optionValue)
             ? selectedOptions.filter((value) => value !== optionValue)
