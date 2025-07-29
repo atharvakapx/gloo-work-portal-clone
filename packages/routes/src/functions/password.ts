@@ -380,3 +380,29 @@ export async function getDecryptedPassword(id: string, userId: string) {
 
     return await decrypt(password.encrypted);
 }
+
+export async function getAllPasswordsOfUser(
+    paginationParams: ApiPaginationParams,
+    { userId }: { userId: string }
+) {
+    const [{ totalPasswordsCount }] = await db
+        .select({ totalPasswordsCount: count(passwordTable.id) })
+        .from(passwordTable)
+        .where(eq(passwordTable.createdBy, userId));
+
+    const passwords = await db
+        .select(getPasswordSelect())
+        .from(passwordTable)
+        .innerJoin(users, eq(passwordTable.createdBy, users.id))
+        .where(eq(passwordTable.createdBy, userId))
+        .limit(paginationParams.limit)
+        .offset(paginationParams.offset);
+
+    return {
+        passwords,
+        ...getPaginationMetadata({
+            paginationParams,
+            totalItemsCount: totalPasswordsCount,
+        }),
+    };
+}
