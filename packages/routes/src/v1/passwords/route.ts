@@ -48,12 +48,21 @@ passwordsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const paginationParams = getPaginationParams(c.req);
 
-        const passwords = await getAllPasswords(paginationParams);
+        const passwords = await getAllPasswords(paginationParams, {
+            userId: c.get("user").id,
+        });
+
+        if (!passwords) {
+            return c.json(
+                getErrorApiResponse("Password not found!!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
 
         return c.json(
             getSuccessApiResponse(

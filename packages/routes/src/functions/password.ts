@@ -18,7 +18,7 @@ import type {
     CreatePasswordSchema,
     UpdatePasswordSchema,
 } from "@gloo-work-portal/validators/password";
-import { and, count, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, or } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getPasswordSelect() {
@@ -233,15 +233,65 @@ export async function updatePassword(
     return data.id;
 }
 
-export async function getAllPasswords(paginationParams: ApiPaginationParams) {
+export async function getAllPasswords(
+    paginationParams: ApiPaginationParams,
+    { userId }: { userId: string }
+) {
+    const [user] = await db
+        .select({ type: users.type })
+        .from(users)
+        .where(eq(users.id, userId));
+
+    if (!user) {
+        return null;
+    }
+
+    // if user is admin then fetch all the passwords
+    if (user.type === USER_TYPES.ADMIN) {
+        const [{ totalPasswordsCount }] = await db
+            .select({ totalPasswordsCount: count(passwordTable.id) })
+            .from(passwordTable);
+
+        const passwords = await db
+            .select(getPasswordSelect())
+            .from(passwordTable)
+            .innerJoin(users, eq(passwordTable.createdBy, users.id))
+            .limit(paginationParams.limit)
+            .offset(paginationParams.offset);
+
+        return {
+            passwords,
+            ...getPaginationMetadata({
+                paginationParams,
+                totalItemsCount: totalPasswordsCount,
+            }),
+        };
+    }
+
+    const defaultWhere = or(
+        eq(passwordTable.createdBy, userId),
+        eq(passwordTable.accessType, PASSWORD_ACCESS_TYPES.SHARED_TO_ALL),
+        eq(passwordAccessTable.userId, userId)
+    );
+
     const [{ totalPasswordsCount }] = await db
         .select({ totalPasswordsCount: count(passwordTable.id) })
-        .from(passwordTable);
+        .from(passwordTable)
+        .leftJoin(
+            passwordAccessTable,
+            eq(passwordAccessTable.passwordId, passwordTable.id)
+        )
+        .where(defaultWhere);
 
     const passwords = await db
         .select(getPasswordSelect())
         .from(passwordTable)
         .innerJoin(users, eq(passwordTable.createdBy, users.id))
+        .leftJoin(
+            passwordAccessTable,
+            eq(passwordAccessTable.passwordId, passwordTable.id)
+        )
+        .where(defaultWhere)
         .limit(paginationParams.limit)
         .offset(paginationParams.offset);
 
