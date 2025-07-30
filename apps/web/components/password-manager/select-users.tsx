@@ -26,8 +26,6 @@ export function SelectUsers({ defaultData }: { defaultData?: Password }) {
         shouldFetch
     );
 
-    console.log({ defaultData });
-
     useEffect(() => {
         if (defaultData?.sharedWithUsers) {
             console.log(defaultData.sharedWithUsers);
