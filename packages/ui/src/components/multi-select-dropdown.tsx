@@ -89,6 +89,7 @@ export function MultiSelectDropdown<T>(props: MultiSelectProps<T>) {
                                     );
                                 })}
                             </div>
+
                             <div className="flex items-center justify-between">
                                 <XCircle
                                     className="text-muted-foreground mx-2 h-4 cursor-pointer"

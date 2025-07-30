@@ -1,24 +1,21 @@
 import { useSearchUsers } from "@/hooks/search/useSearchUsers";
-import type { SearchUserResult } from "@gloo-work-portal/api-types";
+import type { Password, SearchUserResult } from "@gloo-work-portal/api-types";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { MultiSelectDropdown } from "@gloo-work-portal/ui/components/multi-select-dropdown";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFormContext } from "react-hook-form";
 
-export function SelectUsers() {
+export function SelectUsers({ defaultData }: { defaultData?: Password }) {
     const {
         setValue,
-        watch,
         formState: { errors },
-        getValues,
     } = useFormContext();
 
     const [query, setQuery] = useState("");
     const [selectedUsers, setSelectedUsers] = useState<SearchUserResult[]>([]);
 
     const debouncedQuery = useDebounce(query, 500); // Debounce search
-    const formSelectedUsers = watch("sharedWithUsers");
 
     const shouldFetch = debouncedQuery.length >= 2;
 
@@ -29,11 +26,18 @@ export function SelectUsers() {
         shouldFetch
     );
 
-    // useEffect(() => {
-    //     if (formSelectedUsers) {
-    //         setSelectedUsers(formSelectedUsers);
-    //     }
-    // }, [formSelectedUsers]);
+    console.log({ defaultData });
+
+    useEffect(() => {
+        if (defaultData?.sharedWithUsers) {
+            console.log(defaultData.sharedWithUsers);
+            setSelectedUsers(defaultData.sharedWithUsers);
+            setValue(
+                "sharedWithUsers",
+                defaultData.sharedWithUsers.map((u) => u.id)
+            );
+        }
+    }, [defaultData, setValue]);
 
     const handleChange = (selected: SearchUserResult[]) => {
         setSelectedUsers(selected);

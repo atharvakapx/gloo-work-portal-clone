@@ -1,3 +1,4 @@
+import type { Password } from "@gloo-work-portal/api-types";
 import {
     PASSWORD_ACCESS_TYPES,
     USER_TYPES,
@@ -20,6 +21,22 @@ import type {
 } from "@gloo-work-portal/validators/password";
 import { and, count, eq, inArray, or } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+
+async function fetchPasswordUsers(id: string) {
+    return await db
+        .select({
+            id: users.id,
+            name: users.name,
+        })
+        .from(passwordAccessTable)
+        .innerJoin(users, eq(users.id, passwordAccessTable.userId))
+        .where(
+            and(
+                eq(passwordAccessTable.passwordId, id),
+                eq(users.isDeleted, false)
+            )
+        );
+}
 
 function getPasswordSelect() {
     return {
@@ -252,12 +269,23 @@ export async function getAllPasswords(
             .select({ totalPasswordsCount: count(passwordTable.id) })
             .from(passwordTable);
 
-        const passwords = await db
+        const rawPasswords = await db
             .select(getPasswordSelect())
             .from(passwordTable)
             .innerJoin(users, eq(passwordTable.createdBy, users.id))
             .limit(paginationParams.limit)
             .offset(paginationParams.offset);
+
+        const passwords: Password[] = [];
+
+        for (const password of rawPasswords) {
+            if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+                const users = await fetchPasswordUsers(password.id);
+                passwords.push({ ...password, sharedWithUsers: users });
+            } else {
+                passwords.push(password);
+            }
+        }
 
         return {
             passwords,
@@ -342,7 +370,11 @@ export async function getPasswordById(id: string, userId: string) {
                 )
             );
 
-        return haveAccess ? password : null;
+        if (!haveAccess) return null;
+
+        const users = await fetchPasswordUsers(id);
+
+        return { ...password, sharedWithUsers: users } satisfies Password;
     }
 
     return null;

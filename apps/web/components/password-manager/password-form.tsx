@@ -153,7 +153,7 @@ export function PasswordForm({
             </div>
 
             {accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS && (
-                <SelectUsers />
+                <SelectUsers defaultData={defaultData} />
             )}
 
             {/* url */}
