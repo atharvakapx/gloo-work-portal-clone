@@ -1,8 +1,9 @@
 import { useSearchUsers } from "@/hooks/search/useSearchUsers";
+import type { SearchUserResult } from "@gloo-work-portal/api-types";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { MultiSelectDropdown } from "@gloo-work-portal/ui/components/multi-select-dropdown";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 
 export function SelectUsers() {
@@ -10,10 +11,11 @@ export function SelectUsers() {
         setValue,
         watch,
         formState: { errors },
+        getValues,
     } = useFormContext();
 
     const [query, setQuery] = useState("");
-    const [selectedUsers, setSelectedUsers] = useState<string[]>([]);
+    const [selectedUsers, setSelectedUsers] = useState<SearchUserResult[]>([]);
 
     const debouncedQuery = useDebounce(query, 500); // Debounce search
     const formSelectedUsers = watch("sharedWithUsers");
@@ -27,15 +29,18 @@ export function SelectUsers() {
         shouldFetch
     );
 
-    useEffect(() => {
-        if (formSelectedUsers) {
-            setSelectedUsers(formSelectedUsers);
-        }
-    }, [formSelectedUsers]);
+    // useEffect(() => {
+    //     if (formSelectedUsers) {
+    //         setSelectedUsers(formSelectedUsers);
+    //     }
+    // }, [formSelectedUsers]);
 
-    const handleChange = (selectedIds: string[]) => {
-        setSelectedUsers(selectedIds);
-        setValue("sharedWithUsers", selectedIds);
+    const handleChange = (selected: SearchUserResult[]) => {
+        setSelectedUsers(selected);
+        setValue(
+            "sharedWithUsers",
+            selected.map((u) => u.id)
+        );
     };
 
     return (

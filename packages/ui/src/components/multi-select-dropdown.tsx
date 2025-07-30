@@ -3,7 +3,6 @@
 import { CheckIcon, ChevronDown, XCircle } from "lucide-react"; // Import Spinner
 import * as React from "react";
 import { cn } from "../lib/utils";
-import { Badge } from "./badge";
 import { Button } from "./button";
 import {
     Command,
@@ -18,14 +17,13 @@ import { Spinner } from "./spinner";
 
 type MultiSelectProps<T> = {
     options?: T[]; // Optional options
-    selectedOptions?: string[]; // Optional selected options
-    onChange?: (selected: string[]) => void; // Optional change handler
+    selectedOptions?: T[]; // Optional selected options
+    onChange?: (selected: T[]) => void;
     onSearchChange?: (query: string) => void; // Optional search change handler
     searchQuery?: string; // Optional search query
     placeholder?: string; // Optional placeholder
     getLabel: (option: T) => string; // Required getLabel function
     getSelectedValue: (option: T) => string; // Required getSelectedValue function
-    maxCount?: number; // Optional maxCount, defaults to 10
     isLoading?: boolean; // Optional isLoading prop for loading state
 };
 
@@ -39,17 +37,20 @@ export function MultiSelectDropdown<T>(props: MultiSelectProps<T>) {
         placeholder = "Select options",
         getLabel,
         getSelectedValue,
-        maxCount = 10,
         isLoading = false,
     } = props;
 
     const [isPopoverOpen, setIsPopoverOpen] = React.useState(true);
 
-    const toggleOption = (optionValue: string) => {
-        const newSelectedValues = selectedOptions.includes(optionValue)
-            ? selectedOptions.filter((value) => value !== optionValue)
-            : [...selectedOptions, optionValue];
-        onChange?.(newSelectedValues);
+    const toggleOption = (option: T) => {
+        const selectedIds = selectedOptions.map(getSelectedValue);
+        const id = getSelectedValue(option);
+        const isSelected = selectedIds.includes(id);
+        const newSelected = isSelected
+            ? selectedOptions.filter((item) => getSelectedValue(item) !== id)
+            : [...selectedOptions, option];
+
+        onChange?.(newSelected);
     };
 
     const handleClear = () => {
@@ -70,48 +71,23 @@ export function MultiSelectDropdown<T>(props: MultiSelectProps<T>) {
                     {selectedOptions.length > 0 ? (
                         <div className="flex w-full items-center justify-between">
                             <div className="flex flex-wrap items-center">
-                                {selectedOptions
-                                    .slice(0, maxCount)
-                                    .map((value) => {
-                                        const option = options?.find(
-                                            (opt) =>
-                                                getSelectedValue(opt) === value
-                                        );
-                                        return (
-                                            option && (
-                                                <Badge
-                                                    key={value}
-                                                    className="m-1 bg-blue-100 text-blue-700"
-                                                >
-                                                    {getLabel(option)}
-                                                    <XCircle
-                                                        className="ml-2 h-4 w-4 cursor-pointer"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            toggleOption(value);
-                                                        }}
-                                                    />
-                                                </Badge>
-                                            )
-                                        );
-                                    })}
-                                {selectedOptions.length > maxCount && (
-                                    <Badge className="text-foreground border-foreground/1 m-1 bg-transparent hover:bg-transparent">
-                                        {`+ ${selectedOptions.length - maxCount} more`}
-                                        <XCircle
-                                            className="ml-2 h-4 w-4 cursor-pointer"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onChange?.(
-                                                    selectedOptions.slice(
-                                                        0,
-                                                        maxCount
-                                                    )
-                                                );
-                                            }}
-                                        />
-                                    </Badge>
-                                )}
+                                {selectedOptions.map((value, idx) => {
+                                    return (
+                                        <div
+                                            key={idx}
+                                            className="m-1 flex items-center gap-1 rounded-2xl bg-blue-100 px-2 py-1 text-blue-700"
+                                        >
+                                            {getLabel(value)}
+                                            <XCircle
+                                                className="ml-2 h-4 w-4 cursor-pointer"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    toggleOption(value);
+                                                }}
+                                            />
+                                        </div>
+                                    );
+                                })}
                             </div>
                             <div className="flex items-center justify-between">
                                 <XCircle
@@ -154,16 +130,17 @@ export function MultiSelectDropdown<T>(props: MultiSelectProps<T>) {
                                 </div>
                             ) : (
                                 options?.map((option) => {
-                                    const isSelected = selectedOptions.includes(
+                                    const selectedIds =
+                                        selectedOptions.map(getSelectedValue);
+                                    const isSelected = selectedIds.includes(
                                         getSelectedValue(option)
                                     );
+
                                     return (
                                         <CommandItem
                                             key={getSelectedValue(option)}
                                             onSelect={() =>
-                                                toggleOption(
-                                                    getSelectedValue(option)
-                                                )
+                                                toggleOption(option)
                                             }
                                             className="cursor-pointer"
                                         >

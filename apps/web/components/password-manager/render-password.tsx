@@ -292,12 +292,14 @@ export function RenderPassword({ data }: { data: Password }) {
                             </div>
 
                             {/* 2fa details */}
-                            <div className="flex flex-col gap-2">
-                                <Label>2FA Details</Label>
-                                <div className="bg-card border-border rounded border p-2">
-                                    {data.twoFactorDetails}
+                            {data.twoFactorDetails && (
+                                <div className="flex flex-col gap-2">
+                                    <Label>2FA Details</Label>
+                                    <div className="bg-card border-border rounded border p-2">
+                                        {data.twoFactorDetails}
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
                     </DialogContent>
                 </TooltipProvider>
