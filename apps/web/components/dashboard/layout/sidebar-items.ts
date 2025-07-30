@@ -130,4 +130,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             },
         ],
     },
+    {
+        title: "Team Directory",
+        url: "/dashboard/team-directory",
+        icon: IconUsers,
+        requiredLevel: APP_ACCESS_TYPES.USER,
+        appKey: APPS.TEAM_DIRECTORY,
+    },
 ];
