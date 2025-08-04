@@ -49,10 +49,8 @@ export function RenderPassword({ data }: { data: Password }) {
     const {
         data: decryptedPassword,
         isLoading,
-        status,
-    } = useDecryptPassword(data.id, queryEnabled);
-
-    console.log({ decryptedPassword });
+        refetch,
+    } = useDecryptPassword(data.id, queryEnabled && dialogOpen);
 
     // Cleanup decrypted password on dialog close
     const handleDialogOpenChange = useCallback((open: boolean) => {
@@ -100,6 +98,7 @@ export function RenderPassword({ data }: { data: Password }) {
 
         // If query is already resolved and we have data, return it
         if (decryptedPassword?.result.password) {
+            setDecryptedPass(decryptedPassword?.result.password);
             return decryptedPassword.result.password;
         }
 
@@ -111,6 +110,7 @@ export function RenderPassword({ data }: { data: Password }) {
         // Use refetchPassword to get fresh data
         try {
             const response = await decryptPassword(data.id);
+            setDecryptedPass(response.result.password);
             return response.result.password;
         } catch (error) {
             console.error("Error fetching decrypted password:", error);
@@ -332,7 +332,11 @@ export function RenderPassword({ data }: { data: Password }) {
                                                         disabled={isLoading}
                                                         aria-label="Copy password"
                                                     >
-                                                        <Copy className="text-muted-foreground size-5" />
+                                                        {isCopying ? (
+                                                            <Spinner size="xs" />
+                                                        ) : (
+                                                            <Copy className="text-muted-foreground size-5" />
+                                                        )}
                                                     </button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
@@ -419,9 +423,23 @@ export function RenderPassword({ data }: { data: Password }) {
                         ...data,
                         decryptedPassword: decryptedPass,
                     }}
-                    onUpdate={() => setDialogOpen(false)}
+                    onUpdate={() => {
+                        setDialogOpen(false);
+                        refetch();
+                    }}
                 />
             )}
         </>
     );
 }
+
+// useEffect(() => {
+//     if (defaultData) {
+//         // eslint-disable-next-line @typescript-eslint/no-unused-vars
+//         const { id, decryptedPassword, ...rest } = defaultData;
+
+//         const cleaned = JSON.parse(JSON.stringify(rest));
+
+//         methods.reset(cleaned);
+//     }
+// }, [defaultData, open]); // eslint-disable-line

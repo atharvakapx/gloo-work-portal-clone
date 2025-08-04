@@ -28,7 +28,6 @@ export function SelectUsers({ defaultData }: { defaultData?: Password }) {
 
     useEffect(() => {
         if (defaultData?.sharedWithUsers) {
-            console.log(defaultData.sharedWithUsers);
             setSelectedUsers(defaultData.sharedWithUsers);
             setValue(
                 "sharedWithUsers",

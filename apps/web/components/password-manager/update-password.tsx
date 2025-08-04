@@ -2,6 +2,7 @@
 
 import { useUpdatePassword } from "@/hooks/passwords/useUpdatePassword";
 import type { Password } from "@gloo-work-portal/api-types";
+import { AUTHENTICATION_METHODS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Dialog,
@@ -18,7 +19,7 @@ import {
     type UpdatePasswordSchema,
 } from "@gloo-work-portal/validators/password";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { PasswordForm } from "./password-form";
 
@@ -43,6 +44,27 @@ export function UpdatePassword({
     const methods = useForm<UpdatePasswordSchema>({
         resolver: zodResolver(updatePasswordSchema),
     });
+
+    useEffect(() => {
+        if (defaultData) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { id, decryptedPassword, twoFactor, ...rest } = defaultData;
+
+            const cleanedRest = JSON.parse(JSON.stringify(rest));
+
+            const formValues: UpdatePasswordSchema = {
+                ...cleanedRest,
+                password: decryptedPassword, // Map decryptedPassword to the 'password' field
+                twoFactor:
+                    twoFactor === null
+                        ? AUTHENTICATION_METHODS.NONE
+                        : twoFactor,
+                twoFactorDetails: cleanedRest.twoFactorDetails || "",
+            };
+
+            methods.reset(formValues);
+        }
+    }, [defaultData, open]); // eslint-disable-line
 
     async function onSubmit(data: UpdatePasswordSchema) {
         const toast = new ToastNotification("update-password");

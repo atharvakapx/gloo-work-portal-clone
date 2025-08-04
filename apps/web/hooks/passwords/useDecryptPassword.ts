@@ -13,5 +13,7 @@ export const useDecryptPassword = (passwordId: string, enabled = true) => {
         queryKey: ["decrypt-password", { passwordId }],
         queryFn: () => decryptPassword(passwordId),
         enabled,
+        staleTime: 0,
+        gcTime: 0,
     });
 };
