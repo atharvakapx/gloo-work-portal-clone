@@ -44,5 +44,10 @@
     },
     "dependencies": {
         "@dotenvx/dotenvx": "^1.20.1"
+    },
+    "pnpm": {
+        "overrides": {
+            "drizzle-orm": "^0.44.4"
+        }
     }
 }

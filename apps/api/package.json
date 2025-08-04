@@ -18,7 +18,7 @@
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
         "@hono/node-server": "^1.14.4",
-        "drizzle-orm": "^0.36.4",
+        "drizzle-orm": "^0.44.4",
         "hono": "^4.8.1",
         "pg": "^8.13.1",
         "resend": "^4.6.0"
