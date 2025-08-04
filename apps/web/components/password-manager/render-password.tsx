@@ -1,4 +1,7 @@
-import { useDecryptPassword } from "@/hooks/passwords/useDecryptPassword";
+import {
+    decryptPassword,
+    useDecryptPassword,
+} from "@/hooks/passwords/useDecryptPassword";
 import type { Password } from "@gloo-work-portal/api-types";
 import { PASSWORD_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -18,7 +21,6 @@ import {
     TooltipTrigger,
 } from "@gloo-work-portal/ui/components/tooltip";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
-import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import {
     Copy,
@@ -37,10 +39,20 @@ export function RenderPassword({ data }: { data: Password }) {
     const [showPass, setShowPass] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
-    const { mutateAsync, isPending } = useDecryptPassword();
-    const [decryptedPass, setDecryptedPass] = useState<null | string>(null);
+    const [queryEnabled, setQueryEnabled] = useState(false);
+    const [isCopying, setIsCopying] = useState(false);
     const hideTimeout = useRef<NodeJS.Timeout | null>(null);
     const toast = useRef(new ToastNotification()).current;
+    const [decryptedPass, setDecryptedPass] = useState<null | string>(null);
+
+    // useQuery for decrypting the password, but it will only be enabled when needed
+    const {
+        data: decryptedPassword,
+        isLoading,
+        status,
+    } = useDecryptPassword(data.id, queryEnabled);
+
+    console.log({ decryptedPassword });
 
     // Cleanup decrypted password on dialog close
     const handleDialogOpenChange = useCallback((open: boolean) => {
@@ -49,6 +61,7 @@ export function RenderPassword({ data }: { data: Password }) {
         if (!open) {
             setShowPass(false);
             setDecryptedPass(null);
+            setQueryEnabled(false);
             if (hideTimeout.current) {
                 clearTimeout(hideTimeout.current);
             }
@@ -76,47 +89,73 @@ export function RenderPassword({ data }: { data: Password }) {
         [toast]
     );
 
-    const fetchDecryptedPassword = useCallback(async () => {
-        try {
-            const response = await mutateAsync(data.id);
-            const password = response.result.password;
+    // Updated fetchDecryptedPassword that properly waits for the result
+    const fetchDecryptedPassword = useCallback(async (): Promise<
+        string | null
+    > => {
+        // If we already have the decrypted password, return it
+        if (decryptedPass) {
+            return decryptedPass;
+        }
 
-            setDecryptedPass(password);
-            return password;
+        // If query is already resolved and we have data, return it
+        if (decryptedPassword?.result.password) {
+            return decryptedPassword.result.password;
+        }
+
+        // If query is not enabled yet, enable it and wait for result
+        if (!queryEnabled) {
+            setQueryEnabled(true);
+        }
+
+        // Use refetchPassword to get fresh data
+        try {
+            const response = await decryptPassword(data.id);
+            return response.result.password;
         } catch (error) {
-            toast.error("Failed to decrypt password", {
-                description: getErrorMessage(error),
-            });
+            console.error("Error fetching decrypted password:", error);
+            toast.error("Failed to decrypt password");
             return null;
         }
-    }, [mutateAsync, data.id, toast]);
+    }, [decryptedPass, decryptedPassword, queryEnabled, toast, data.id]);
 
-    const showPasswordHandler = useCallback(async () => {
+    // Show password handler (fetches password if not already fetched)
+    const showPasswordHandler = useCallback(() => {
         if (!showPass && !decryptedPass) {
-            await fetchDecryptedPassword();
+            fetchDecryptedPassword();
         }
-        setShowPass((p) => !p);
+        setShowPass((prevState) => !prevState);
     }, [showPass, decryptedPass, fetchDecryptedPassword]);
 
-    async function copyHandler() {
-        let password = decryptedPass;
+    // Fixed copy handler that properly waits for password decryption
+    const copyHandler = useCallback(async () => {
+        setIsCopying(true);
+        try {
+            const password = await fetchDecryptedPassword();
 
-        if (!password) {
-            password = await fetchDecryptedPassword();
+            if (password) {
+                copyText(password);
+            } else {
+                toast.error("Failed to get password");
+            }
+        } catch (error) {
+            console.error("Error in copy handler:", error);
+            toast.error("Failed to copy password");
+        } finally {
+            setIsCopying(false);
         }
+    }, [fetchDecryptedPassword, copyText, toast]);
 
-        if (password) {
-            copyText(password);
+    // Update decrypted password once the query resolves
+    useEffect(() => {
+        if (decryptedPassword?.result.password) {
+            setDecryptedPass(decryptedPassword.result.password);
         }
-    }
+    }, [decryptedPassword]);
 
     return (
         <>
-            <Dialog
-                key={data}
-                open={dialogOpen}
-                onOpenChange={handleDialogOpenChange}
-            >
+            <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
                 <DialogTrigger>
                     <div className="border-border bg-card hover:border-primary/30 group relative flex h-full cursor-pointer flex-col justify-between rounded-xl border shadow-sm transition-all duration-200 hover:shadow-md">
                         {/* Card Header */}
@@ -184,8 +223,9 @@ export function RenderPassword({ data }: { data: Password }) {
 
                                 <Button
                                     onClick={async () => {
-                                        if (!decryptedPass)
+                                        if (!decryptedPass) {
                                             await fetchDecryptedPassword();
+                                        }
                                         setOpenUpdate(true);
                                     }}
                                     variant="ghost"
@@ -246,7 +286,7 @@ export function RenderPassword({ data }: { data: Password }) {
                                 </Label>
                                 <div className="border-border bg-muted flex items-center justify-between rounded-lg border px-3 py-2">
                                     <span>
-                                        {isPending ? (
+                                        {isLoading ? (
                                             <Spinner size="xs" />
                                         ) : showPass && decryptedPass ? (
                                             decryptedPass
@@ -262,7 +302,7 @@ export function RenderPassword({ data }: { data: Password }) {
                                                         onClick={
                                                             showPasswordHandler
                                                         }
-                                                        disabled={isPending}
+                                                        disabled={isLoading}
                                                         aria-label={
                                                             showPass
                                                                 ? "Hide password"
@@ -289,7 +329,7 @@ export function RenderPassword({ data }: { data: Password }) {
                                                 <TooltipTrigger asChild>
                                                     <button
                                                         onClick={copyHandler}
-                                                        disabled={isPending}
+                                                        disabled={isLoading}
                                                         aria-label="Copy password"
                                                     >
                                                         <Copy className="text-muted-foreground size-5" />

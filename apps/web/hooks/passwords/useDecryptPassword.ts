@@ -1,6 +1,6 @@
 import { apiInstance } from "@/lib/api";
 import type { GetDecryptedPasswordApiResponse } from "@gloo-work-portal/api-types";
-import { useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 
 export const decryptPassword = async (passwordId: string) => {
     const response = await apiInstance.get(`/passwords/${passwordId}/decrypt`);
@@ -8,9 +8,10 @@ export const decryptPassword = async (passwordId: string) => {
     return response.data as GetDecryptedPasswordApiResponse;
 };
 
-export const useDecryptPassword = () => {
-    return useMutation({
-        mutationFn: (passwordId: string) => decryptPassword(passwordId),
-        mutationKey: ["decrypt-password"],
+export const useDecryptPassword = (passwordId: string, enabled = true) => {
+    return useQuery({
+        queryKey: ["decrypt-password", { passwordId }],
+        queryFn: () => decryptPassword(passwordId),
+        enabled,
     });
 };
