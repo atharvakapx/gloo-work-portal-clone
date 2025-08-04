@@ -1,0 +1,153 @@
+import type {
+    CreateClientApiResponse,
+    GetAllClientsApiResponse,
+    GetClientByIdApiResponse,
+    UpdateClientApiResponse,
+} from "@gloo-work-portal/api-types";
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    getErrorApiResponse,
+    getPaginationParams,
+    getSuccessApiResponse,
+    validateReqBody,
+} from "@gloo-work-portal/utils/api";
+import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
+import {
+    createClientSchema,
+    updateClientSchema,
+} from "@gloo-work-portal/validators/client";
+import { Hono } from "hono";
+import {
+    createClient,
+    getAllClients,
+    getClientById,
+    updateClient,
+} from "../../functions/client";
+import type { HonoVariables } from "../../types";
+import { checkAuthOrRejectUnauthorized } from "../../utils/auth";
+
+const clientsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
+    "/clients"
+);
+
+clientsRoutes.post(
+    "/",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const { data, error } = await validateReqBody(
+            c.req,
+            createClientSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [client, createClientError] = await tryCatch(createClient(data));
+
+        if (createClientError) {
+            const errorMessage = getErrorMessage(createClientError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                client,
+                "Client created successfully!"
+            ) satisfies CreateClientApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+clientsRoutes.get(
+    "/",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const paginationParams = getPaginationParams(c.req);
+
+        const clients = await getAllClients(paginationParams);
+
+        return c.json(
+            getSuccessApiResponse(
+                clients,
+                "All clients fetched successfully!"
+            ) satisfies GetAllClientsApiResponse
+        );
+    }
+);
+
+clientsRoutes.get(
+    "/:id",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const client = await getClientById(id);
+
+        if (!client) {
+            return c.json(
+                getErrorApiResponse("Client not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                client,
+                "Client fetched successfully!"
+            ) satisfies GetClientByIdApiResponse
+        );
+    }
+);
+
+clientsRoutes.patch(
+    "/:id",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const { data, error } = await validateReqBody(
+            c.req,
+            updateClientSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [, updateClientError] = await tryCatch(
+            updateClient({ ...data, id })
+        );
+
+        if (updateClientError) {
+            const errorMessage = getErrorMessage(updateClientError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Client updated successfully!"
+            ) satisfies UpdateClientApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+export { clientsRoutes };
