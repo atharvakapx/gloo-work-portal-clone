@@ -35,6 +35,8 @@ clientsRoutes.post(
     "/",
     checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
     async (c) => {
+        const user = c.get("user");
+
         const { data, error } = await validateReqBody(
             c.req,
             createClientSchema
@@ -47,7 +49,9 @@ clientsRoutes.post(
             );
         }
 
-        const [client, createClientError] = await tryCatch(createClient(data));
+        const [client, createClientError] = await tryCatch(
+            createClient({ ...data, submittedBy: user.id })
+        );
 
         if (createClientError) {
             const errorMessage = getErrorMessage(createClientError);
