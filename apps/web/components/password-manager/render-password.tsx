@@ -36,6 +36,7 @@ const AUTO_HIDE_TIMEOUT = 5000; // 5 seconds
 export function RenderPassword({ data }: { data: Password }) {
     const [showPass, setShowPass] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
+    const [dialogOpen, setDialogOpen] = useState(false);
     const { mutateAsync, isPending } = useDecryptPassword();
     const [decryptedPass, setDecryptedPass] = useState<null | string>(null);
     const hideTimeout = useRef<NodeJS.Timeout | null>(null);
@@ -43,6 +44,8 @@ export function RenderPassword({ data }: { data: Password }) {
 
     // Cleanup decrypted password on dialog close
     const handleDialogOpenChange = useCallback((open: boolean) => {
+        setDialogOpen(open);
+
         if (!open) {
             setShowPass(false);
             setDecryptedPass(null);
@@ -109,7 +112,11 @@ export function RenderPassword({ data }: { data: Password }) {
 
     return (
         <>
-            <Dialog onOpenChange={handleDialogOpenChange}>
+            <Dialog
+                key={data}
+                open={dialogOpen}
+                onOpenChange={handleDialogOpenChange}
+            >
                 <DialogTrigger>
                     <div className="border-border bg-card hover:border-primary/30 group relative flex h-full cursor-pointer flex-col justify-between rounded-xl border shadow-sm transition-all duration-200 hover:shadow-md">
                         {/* Card Header */}
@@ -372,6 +379,7 @@ export function RenderPassword({ data }: { data: Password }) {
                         ...data,
                         decryptedPassword: decryptedPass,
                     }}
+                    onUpdate={() => setDialogOpen(false)}
                 />
             )}
         </>

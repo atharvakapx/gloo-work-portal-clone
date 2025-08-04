@@ -26,6 +26,7 @@ type Props = {
     open: boolean;
     defaultData: Password & { decryptedPassword: string };
     setOpen: (open: boolean) => void;
+    onUpdate?: () => void;
 } & React.ComponentProps<"div">;
 
 export function UpdatePassword({
@@ -33,6 +34,7 @@ export function UpdatePassword({
     defaultData,
     open,
     setOpen,
+    onUpdate,
     ...props
 }: Props) {
     const { mutateAsync } = useUpdatePassword();
@@ -81,6 +83,8 @@ export function UpdatePassword({
         // If nothing changed, notify and exit
         if (Object.keys(updatedFields).length === 0) {
             toast.info("No changes detected.");
+            closeRef.current?.click();
+            onUpdate?.();
             return;
         }
 
@@ -102,6 +106,7 @@ export function UpdatePassword({
 
             methods.reset();
             closeRef.current?.click();
+            onUpdate?.();
         } catch (error) {
             toast.error("Failed to update password", {
                 description: getErrorMessage(error),
