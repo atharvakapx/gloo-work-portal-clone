@@ -1,5 +1,6 @@
 import { useDecryptPassword } from "@/hooks/passwords/useDecryptPassword";
 import type { Password } from "@gloo-work-portal/api-types";
+import { PASSWORD_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Dialog,
@@ -145,7 +146,7 @@ export function RenderPassword({ data }: { data: Password }) {
                 </DialogTrigger>
 
                 <TooltipProvider>
-                    <DialogContent className="max-w-md">
+                    <DialogContent className="bg-card max-w-xl rounded-xl px-6 py-5 shadow-xl">
                         <button
                             style={{
                                 opacity: 0,
@@ -156,41 +157,57 @@ export function RenderPassword({ data }: { data: Password }) {
                             tabIndex={-1}
                             aria-hidden="true"
                         />
-                        <DialogHeader className="items-start">
-                            <div className="flex items-center gap-4">
-                                <DialogTitle>{data.name}</DialogTitle>
+
+                        {/* Header */}
+                        <DialogHeader className="border-border border-b pb-4">
+                            <div className="flex items-start justify-between">
+                                <div>
+                                    <DialogTitle className="text-card-foreground text-2xl font-semibold">
+                                        {data.name}
+                                    </DialogTitle>
+                                    <div className="mt-2 flex flex-wrap gap-2">
+                                        <span className="bg-secondary/40 text-secondary rounded-full px-3 py-1 text-xs font-medium">
+                                            {Capitalize(data.category)}
+                                        </span>
+                                        <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-xs font-medium capitalize">
+                                            {Capitalize(data.accessType)}
+                                        </span>
+                                    </div>
+                                </div>
 
                                 <Button
                                     onClick={async () => {
-                                        if (!decryptedPass) {
+                                        if (!decryptedPass)
                                             await fetchDecryptedPassword();
-                                        }
                                         setOpenUpdate(true);
                                     }}
                                     variant="ghost"
                                     size="icon"
+                                    className="mr-8"
                                 >
                                     <PencilLine size={16} />
                                 </Button>
                             </div>
-                            <span className="bg-secondary/20 text-foreground rounded-full px-3 py-1 text-xs font-medium">
-                                {Capitalize(data.category)}
-                            </span>
                         </DialogHeader>
 
-                        <div className="flex flex-col gap-6">
-                            {/* url */}
-                            <div className="flex flex-col gap-2">
-                                <Label>URL</Label>
-                                <div className="bg-card border-border rounded border p-2">
+                        {/* Main Grid */}
+                        <div className="text-card-foreground grid grid-cols-1 gap-6 py-6 text-sm md:grid-cols-2">
+                            {/* URL */}
+                            <div className="space-y-1 md:col-span-2">
+                                <Label className="text-muted-foreground">
+                                    Website
+                                </Label>
+                                <div className="border-border bg-muted rounded-lg border px-3 py-2 text-sm">
                                     {data.url}
                                 </div>
                             </div>
 
-                            {/* username */}
-                            <div className="flex flex-col gap-2">
-                                <Label>Username</Label>
-                                <div className="bg-card border-border flex items-center justify-between rounded border p-2">
+                            {/* Username */}
+                            <div className="space-y-1">
+                                <Label className="text-muted-foreground">
+                                    Username
+                                </Label>
+                                <div className="border-border bg-muted flex items-center justify-between rounded-lg border px-3 py-2">
                                     <span>{data.username}</span>
                                     <TooltipProvider>
                                         <Tooltip>
@@ -199,11 +216,12 @@ export function RenderPassword({ data }: { data: Password }) {
                                                     onClick={() =>
                                                         copyText(data.username)
                                                     }
-                                                    className="cursor-pointer"
                                                     aria-label="Copy username"
-                                                    tabIndex={-1}
                                                 >
-                                                    <Copy size={20} />
+                                                    <Copy
+                                                        size={18}
+                                                        className="text-muted-foreground"
+                                                    />
                                                 </button>
                                             </TooltipTrigger>
                                             <TooltipContent>
@@ -214,10 +232,12 @@ export function RenderPassword({ data }: { data: Password }) {
                                 </div>
                             </div>
 
-                            {/* password */}
-                            <div className="flex flex-col gap-2">
-                                <Label>Password</Label>
-                                <div className="bg-card border-border flex items-center justify-between gap-3 rounded border p-2">
+                            {/* Password */}
+                            <div className="col-span-1 space-y-1">
+                                <Label className="text-muted-foreground">
+                                    Password
+                                </Label>
+                                <div className="border-border bg-muted flex items-center justify-between rounded-lg border px-3 py-2">
                                     <span>
                                         {isPending ? (
                                             <Spinner size="xs" />
@@ -227,9 +247,7 @@ export function RenderPassword({ data }: { data: Password }) {
                                             "*************"
                                         )}
                                     </span>
-                                    {/* hide | copy buttons */}
                                     <div className="flex items-center gap-3">
-                                        {/* show/hide password */}
                                         <TooltipProvider>
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
@@ -237,18 +255,17 @@ export function RenderPassword({ data }: { data: Password }) {
                                                         onClick={
                                                             showPasswordHandler
                                                         }
-                                                        className="cursor-pointer"
+                                                        disabled={isPending}
                                                         aria-label={
                                                             showPass
                                                                 ? "Hide password"
                                                                 : "Show password"
                                                         }
-                                                        disabled={isPending}
                                                     >
                                                         {showPass ? (
-                                                            <Eye className="text-card-foreground size-5" />
+                                                            <Eye className="text-muted-foreground size-5" />
                                                         ) : (
-                                                            <EyeOff className="text-card-foreground size-5" />
+                                                            <EyeOff className="text-muted-foreground size-5" />
                                                         )}
                                                     </button>
                                                 </TooltipTrigger>
@@ -260,18 +277,15 @@ export function RenderPassword({ data }: { data: Password }) {
                                             </Tooltip>
                                         </TooltipProvider>
 
-                                        {/* copy */}
                                         <TooltipProvider>
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
                                                     <button
                                                         onClick={copyHandler}
-                                                        className="cursor-pointer"
-                                                        aria-label="Copy password"
                                                         disabled={isPending}
-                                                        tabIndex={-1}
+                                                        aria-label="Copy password"
                                                     >
-                                                        <Copy className="text-card-foreground size-5" />
+                                                        <Copy className="text-muted-foreground size-5" />
                                                     </button>
                                                 </TooltipTrigger>
                                                 <TooltipContent>
@@ -283,20 +297,67 @@ export function RenderPassword({ data }: { data: Password }) {
                                 </div>
                             </div>
 
-                            {/* 2fa requirement */}
-                            <div className="flex flex-col gap-2">
-                                <Label>2FA Requirement</Label>
-                                <div className="bg-card border-border rounded border p-2 capitalize">
-                                    {data.twoFactor}
+                            {/* 2FA */}
+                            <div className="space-y-1">
+                                <Label className="text-muted-foreground">
+                                    2FA
+                                </Label>
+                                <div className="border-border bg-muted rounded-lg border px-3 py-2 capitalize">
+                                    {data.twoFactor || "None"}
                                 </div>
                             </div>
 
-                            {/* 2fa details */}
-                            <div className="flex flex-col gap-2">
-                                <Label>2FA Details</Label>
-                                <div className="bg-card border-border rounded border p-2">
-                                    {data.twoFactorDetails}
+                            {/* 2FA Details */}
+                            {data.twoFactorDetails && (
+                                <div className="space-y-1">
+                                    <Label className="text-muted-foreground">
+                                        2FA Details
+                                    </Label>
+                                    <div className="border-border bg-muted rounded-lg border px-3 py-2">
+                                        {data.twoFactorDetails}
+                                    </div>
                                 </div>
+                            )}
+                        </div>
+
+                        {/* Shared Info */}
+                        <div className="border-border text-muted-foreground mt-4 border-t pt-4 text-sm">
+                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <div>
+                                    <Label className="text-muted-foreground">
+                                        Created By
+                                    </Label>
+                                    <div className="border-border bg-muted mt-1 rounded-lg border px-3 py-2">
+                                        {data.createdBy.name}
+                                    </div>
+                                </div>
+
+                                {data.accessType ===
+                                    PASSWORD_ACCESS_TYPES.SHARED_TO_USERS && (
+                                    <div>
+                                        <Label className="text-muted-foreground">
+                                            Shared With
+                                        </Label>
+                                        <div className="mt-1 flex flex-wrap gap-2">
+                                            {data.sharedWithUsers?.length ? (
+                                                data.sharedWithUsers.map(
+                                                    (user) => (
+                                                        <span
+                                                            key={user.id}
+                                                            className="bg-card-background/80 text-card-foreground rounded-full px-3 py-1 text-xs shadow-sm"
+                                                        >
+                                                            {user.name}
+                                                        </span>
+                                                    )
+                                                )
+                                            ) : (
+                                                <div className="border-border bg-muted rounded-lg border px-3 py-2">
+                                                    Not shared
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </DialogContent>

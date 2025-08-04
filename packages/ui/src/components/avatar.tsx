@@ -21,14 +21,19 @@ function Avatar({
     );
 }
 
+const profileImg =
+    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
+
 function AvatarImage({
     className,
+    src,
     ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
     return (
         <AvatarPrimitive.Image
             data-slot="avatar-image"
             className={cn("aspect-square size-full", className)}
+            src={src || profileImg}
             {...props}
         />
     );

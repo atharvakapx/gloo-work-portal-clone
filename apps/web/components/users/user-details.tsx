@@ -11,7 +11,6 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Separator } from "@radix-ui/react-dropdown-menu";
 import { IconBrandDiscord } from "@tabler/icons-react";
 import {
-    DollarSign,
     FileText,
     Key,
     Mail,
@@ -22,6 +21,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { LuPencilLine } from "react-icons/lu";
 import { UserAccess } from "./user-access";
 
 const defaultImg =
@@ -50,15 +50,18 @@ export function UserDetails({ user }: { user: User }) {
                             <h1 className="text-foreground mb-2 text-2xl font-bold">
                                 {user.name}
                             </h1>
+
                             <p className="text-muted-foreground mb-3 text-lg">
                                 {user.title}
                             </p>
+
                             <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                                 <span className="bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
                                     <Shield size={12} />
                                     {user.type.charAt(0).toUpperCase() +
                                         user.type.slice(1)}
                                 </span>
+
                                 <span className="bg-secondary text-secondary-foreground inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
                                     <UserIcon size={12} />
                                     {user.role}
@@ -67,7 +70,7 @@ export function UserDetails({ user }: { user: User }) {
                         </div>
 
                         <div className="bg-primary/5 flex items-center gap-2 rounded-lg border px-4 py-2">
-                            <DollarSign size={20} className="text-primary" />
+                            <span className="text-primary font-medium">S$</span>
                             <span className="text-foreground text-2xl font-bold">
                                 S${user.costPerHour}
                             </span>
@@ -76,17 +79,6 @@ export function UserDetails({ user }: { user: User }) {
                             </span>
                         </div>
                     </div>
-
-                    <Button
-                        onClick={() => {
-                            setOpenAccess(true);
-                        }}
-                        className="text-primary/80 absolute right-2 top-2 flex cursor-pointer items-center gap-2 hover:text-white"
-                        variant={"ghost"}
-                    >
-                        <Key className="h-4 w-4" />
-                        Edit Access
-                    </Button>
                 </div>
 
                 {/* Content Grid */}
@@ -164,11 +156,24 @@ export function UserDetails({ user }: { user: User }) {
 
                 {/* app access */}
                 <div className="bg-card flex w-full flex-col rounded-xl border p-6 shadow-sm">
-                    <div className="mb-4 flex items-center gap-2">
-                        <Key className="text-primary size-5" />
-                        <h2 className="text-foreground text-lg font-semibold">
-                            Access Details
-                        </h2>
+                    <div className="mb-4 flex w-full items-center justify-between">
+                        <div className="flex items-center gap-2">
+                            <Key className="text-primary size-5" />
+                            <h2 className="text-foreground text-lg font-semibold">
+                                Access Details
+                            </h2>
+                        </div>
+
+                        <Button
+                            onClick={() => {
+                                setOpenAccess(true);
+                            }}
+                            className="text-primary/80 flex cursor-pointer items-center gap-2 hover:text-white"
+                            variant={"ghost"}
+                        >
+                            <LuPencilLine className="text-xl" />
+                            Edit Access
+                        </Button>
                     </div>
 
                     {user.appAccesses?.map((appAccess, idx) => (

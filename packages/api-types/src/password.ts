@@ -7,6 +7,11 @@ import type {
     PasswordCategoryValue,
 } from "@gloo-work-portal/types/db";
 
+type user = {
+    id: string;
+    name: string;
+};
+
 export type Password = {
     id: string;
     category: PasswordCategoryValue;
@@ -21,6 +26,7 @@ export type Password = {
         id: string;
         name: string;
     };
+    sharedWithUsers?: user[] | null;
 };
 
 export type CreatePasswordApiResponse = ApiResponseSuccess<{

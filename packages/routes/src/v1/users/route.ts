@@ -6,7 +6,7 @@ import type {
     UpdateUserApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getPaginationParams,
@@ -28,6 +28,7 @@ import {
 } from "../../functions/user";
 import type { HonoVariables } from "../../types";
 import {
+    checkAppAccessOrRejectUnauthorized,
     checkAuthOrRejectUnauthorized,
     checkIfUserHasAccessToResource,
 } from "../../utils/auth";
@@ -36,8 +37,9 @@ const usersRoutes = new Hono<{ Variables: HonoVariables }>().basePath("/users");
 
 usersRoutes.get(
     "/",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.TEAM_DIRECTORY,
     }),
     async (c) => {
         const paginationParams = getPaginationParams(c.req);

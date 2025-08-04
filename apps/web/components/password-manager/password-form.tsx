@@ -1,6 +1,7 @@
 import type { Password } from "@gloo-work-portal/api-types";
 import {
     AUTHENTICATION_METHODS,
+    PASSWORD_ACCESS_TYPES,
     PASSWORD_CATEGORIES,
 } from "@gloo-work-portal/constants/db";
 import { Input } from "@gloo-work-portal/ui/components/input";
@@ -23,6 +24,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Eye, EyeOff, RefreshCcw } from "lucide-react";
 import { useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { SelectUsers } from "./select-users";
 
 export function PasswordForm({
     defaultData,
@@ -35,7 +37,10 @@ export function PasswordForm({
         formState: { errors },
         control,
         setValue,
+        watch,
     } = useFormContext();
+
+    const accessType = watch("accessType", defaultData?.accessType);
 
     const handleGeneratePassword = () => {
         const newPassword = generatePassword();
@@ -62,43 +67,94 @@ export function PasswordForm({
                 )}
             </div>
 
-            {/* category */}
-            <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="category">Category</Label>
-                <Controller
-                    name="category"
-                    control={control}
-                    defaultValue={defaultData?.category}
-                    render={({ field }) => (
-                        <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
-                        >
-                            <SelectTrigger id="category" className="w-full">
-                                <SelectValue placeholder="Select a category" />
-                            </SelectTrigger>
+            {/* category | access type */}
+            <div className="flex gap-8">
+                {/* category */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="category">Category</Label>
+                    <Controller
+                        name="category"
+                        control={control}
+                        defaultValue={defaultData?.category}
+                        render={({ field }) => (
+                            <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                            >
+                                <SelectTrigger id="category" className="w-full">
+                                    <SelectValue placeholder="Select a category" />
+                                </SelectTrigger>
 
-                            <SelectContent>
-                                <SelectGroup>
-                                    {Object.values(PASSWORD_CATEGORIES).map(
-                                        (val, idx) => (
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {Object.values(PASSWORD_CATEGORIES).map(
+                                            (val, idx) => (
+                                                <SelectItem
+                                                    key={idx}
+                                                    value={val}
+                                                >
+                                                    {Capitalize(val)}
+                                                </SelectItem>
+                                            )
+                                        )}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
+
+                    {errors.category && (
+                        <p className="text-sm text-red-500">
+                            {errors.category.message as string}
+                        </p>
+                    )}
+                </div>
+
+                {/* access type */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="accessType">Access Type</Label>
+                    <Controller
+                        name="accessType"
+                        control={control}
+                        defaultValue={defaultData?.accessType}
+                        render={({ field }) => (
+                            <Select
+                                onValueChange={field.onChange}
+                                value={field.value}
+                            >
+                                <SelectTrigger
+                                    id="accessType"
+                                    className="w-full"
+                                >
+                                    <SelectValue placeholder="Select access type" />
+                                </SelectTrigger>
+
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {Object.values(
+                                            PASSWORD_ACCESS_TYPES
+                                        ).map((val, idx) => (
                                             <SelectItem key={idx} value={val}>
                                                 {Capitalize(val)}
                                             </SelectItem>
-                                        )
-                                    )}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                    )}
-                />
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        )}
+                    />
 
-                {errors.category && (
-                    <p className="text-sm text-red-500">
-                        {errors.category.message as string}
-                    </p>
-                )}
+                    {errors.accessType && (
+                        <p className="text-sm text-red-500">
+                            {errors.accessType.message as string}
+                        </p>
+                    )}
+                </div>
             </div>
+
+            {accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS && (
+                <SelectUsers defaultData={defaultData} />
+            )}
 
             {/* url */}
             <div className="flex w-full flex-col gap-2">

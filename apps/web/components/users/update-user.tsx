@@ -48,10 +48,51 @@ export function UpdateUser({
     async function onSubmit(data: UpdateUserSchema) {
         const toast = new ToastNotification("update-user");
 
+        // Normalize undefined/null to empty string for consistent comparison
+        const normalize = (val: unknown) =>
+            val === undefined || val === null ? "" : val;
+
+        type UpdateUserKey = keyof UpdateUserSchema;
+        const updatedFields: Partial<UpdateUserSchema> = {};
+
+        for (const typedKey in data) {
+            if (Object.prototype.hasOwnProperty.call(data, typedKey)) {
+                const key = typedKey as UpdateUserKey;
+
+                // Normalize values for comparison
+                const newValue = normalize(data[key]);
+
+                // Access defaultData with the specific key
+                const oldValue = normalize(
+                    defaultData[key as keyof typeof defaultData]
+                );
+
+                // If the values are different, add it to the updatedFields object
+                if (newValue !== oldValue) {
+                    // Create a temporary object with the correct key-value pair
+                    const update = { [key]: data[key] };
+                    // Use Object.assign to merge the new key-value pair.
+                    // This is safer than direct assignment with dynamic keys.
+                    Object.assign(updatedFields, update);
+                }
+            }
+        }
+
+        // If nothing changed, notify and exit
+        if (Object.keys(updatedFields).length === 0) {
+            toast.info("No changes detected.");
+            return;
+        }
+
         try {
+            const payload: Partial<UpdateUserSchema> & { id: string } = {
+                ...updatedFields,
+                id: defaultData.id,
+            };
+
             toast.loading("Updating user");
 
-            const response = await mutateAsync({ ...data, id: defaultData.id });
+            const response = await mutateAsync(payload);
 
             if (!response.success) {
                 throw new Error(response.message);

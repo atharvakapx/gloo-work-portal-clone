@@ -1,7 +1,10 @@
 "use client";
 
 import { useCreatePassword } from "@/hooks/passwords/useCreatePassword";
-import { AUTHENTICATION_METHODS } from "@gloo-work-portal/constants/db";
+import {
+    AUTHENTICATION_METHODS,
+    PASSWORD_ACCESS_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Dialog,
@@ -35,6 +38,7 @@ export function CreatePassword({
         resolver: zodResolver(createPasswordSchema),
         defaultValues: {
             twoFactor: AUTHENTICATION_METHODS.NONE,
+            accessType: PASSWORD_ACCESS_TYPES.SHARED_TO_ALL,
         },
     });
 

@@ -1,14 +1,42 @@
+import type { Password } from "@gloo-work-portal/api-types";
+import {
+    PASSWORD_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { passwordTable, users } from "@gloo-work-portal/db/schemas";
-import type { NewPassword } from "@gloo-work-portal/db/types";
+import {
+    passwordAccessTable,
+    passwordTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
+import type {
+    NewPassword,
+    NewPasswordAccess,
+} from "@gloo-work-portal/db/types";
 import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
 import { decrypt, encrypt } from "@gloo-work-portal/utils/password";
 import type {
     CreatePasswordSchema,
     UpdatePasswordSchema,
 } from "@gloo-work-portal/validators/password";
-import { count, eq } from "drizzle-orm";
+import { and, count, eq, inArray, or } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+
+async function fetchPasswordUsers(id: string) {
+    return await db
+        .select({
+            id: users.id,
+            name: users.name,
+        })
+        .from(passwordAccessTable)
+        .innerJoin(users, eq(users.id, passwordAccessTable.userId))
+        .where(
+            and(
+                eq(passwordAccessTable.passwordId, id),
+                eq(users.isDeleted, false)
+            )
+        );
+}
 
 function getPasswordSelect() {
     return {
@@ -40,6 +68,8 @@ export async function createPassword(
         username,
         twoFactorDetails,
         createdBy,
+        accessType,
+        sharedWithUsers,
     } = data;
 
     const encryptedPassword = await encrypt(password);
@@ -53,14 +83,59 @@ export async function createPassword(
         category,
         password: encryptedPassword,
         createdBy,
+        accessType,
     };
 
-    const [newPassword] = await db
-        .insert(passwordTable)
-        .values(passwordData)
-        .returning({
-            id: passwordTable.id,
-        });
+    const passwordAccessData: NewPasswordAccess[] = [];
+
+    const newPassword = await db.transaction(async (trx) => {
+        const [newPassword] = await trx
+            .insert(passwordTable)
+            .values(passwordData)
+            .returning({
+                id: passwordTable.id,
+            });
+
+        if (accessType === PASSWORD_ACCESS_TYPES.PRIVATE) {
+            passwordAccessData.push({
+                passwordId: newPassword.id,
+                userId: createdBy,
+            });
+        } else if (accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+            if (!sharedWithUsers) {
+                throw new Error(
+                    "sharedWithUsers can't be null when access type is sharedToUsers!"
+                );
+            }
+
+            const existingUsers = await trx
+                .select({ id: users.id })
+                .from(users)
+                .where(
+                    and(
+                        inArray(users.id, sharedWithUsers),
+                        eq(users.isDeleted, false)
+                    )
+                );
+
+            if (existingUsers.length !== sharedWithUsers.length) {
+                throw new Error("One or more users do not exist.");
+            }
+
+            for (const user of existingUsers) {
+                passwordAccessData.push({
+                    passwordId: newPassword.id,
+                    userId: user.id,
+                });
+            }
+        }
+
+        if (passwordAccessData.length > 0) {
+            await trx.insert(passwordAccessTable).values(passwordAccessData);
+        }
+
+        return newPassword;
+    });
 
     return newPassword;
 }
@@ -69,7 +144,11 @@ export async function updatePassword(
     data: UpdatePasswordSchema & { id: string }
 ) {
     const [existingPassword] = await db
-        .select({ id: passwordTable.id })
+        .select({
+            id: passwordTable.id,
+            accessType: passwordTable.accessType,
+            createdBy: passwordTable.createdBy,
+        })
         .from(passwordTable)
         .where(eq(passwordTable.id, data.id));
 
@@ -85,39 +164,162 @@ export async function updatePassword(
         url,
         twoFactorDetails,
         username,
+        accessType,
+        sharedWithUsers,
     } = data;
 
-    const passwordData: Partial<NewPassword> = {
-        name,
-        category,
-        twoFactor,
-        twoFactorDetails,
-        username,
-        url,
-    };
+    const passwordData: Partial<NewPassword> = {};
 
-    if (password) {
+    if (name !== undefined) passwordData.name = name;
+
+    if (category !== undefined) passwordData.category = category;
+
+    if (twoFactor !== undefined) passwordData.twoFactor = twoFactor;
+
+    if (twoFactorDetails !== undefined)
+        passwordData.twoFactorDetails = twoFactorDetails;
+
+    if (username !== undefined) passwordData.username = username;
+
+    if (url !== undefined) passwordData.url = url;
+
+    if (accessType !== undefined) passwordData.accessType = accessType;
+
+    if (password !== undefined) {
         const encryptedPassword = await encrypt(password);
         passwordData.password = encryptedPassword;
     }
 
-    await db
-        .update(passwordTable)
-        .set(passwordData)
-        .where(eq(passwordTable.id, data.id));
+    await db.transaction(async (trx) => {
+        if (passwordData.accessType) {
+            // Clear existing access records
+            await trx
+                .delete(passwordAccessTable)
+                .where(eq(passwordAccessTable.passwordId, data.id));
+
+            // Re-insert based on new accessType
+            if (accessType === PASSWORD_ACCESS_TYPES.PRIVATE) {
+                await trx.insert(passwordAccessTable).values({
+                    passwordId: data.id,
+                    userId: existingPassword.createdBy,
+                });
+            }
+
+            if (accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+                if (!sharedWithUsers || sharedWithUsers.length === 0) {
+                    throw new Error(
+                        "sharedWithUsers must be provided and non-empty when accessType is SHARED_TO_USERS."
+                    );
+                }
+
+                const existingUsers = await trx
+                    .select({ id: users.id })
+                    .from(users)
+                    .where(
+                        and(
+                            inArray(users.id, sharedWithUsers),
+                            eq(users.isDeleted, false)
+                        )
+                    );
+
+                if (existingUsers.length !== sharedWithUsers.length) {
+                    throw new Error(
+                        "One or more users in sharedWithUsers do not exist or are deleted."
+                    );
+                }
+
+                const accessData: NewPasswordAccess[] = existingUsers.map(
+                    (user) => ({
+                        passwordId: data.id,
+                        userId: user.id,
+                    })
+                );
+
+                await trx.insert(passwordAccessTable).values(accessData);
+            }
+        }
+
+        if (Object.keys(passwordData).length > 0) {
+            await trx
+                .update(passwordTable)
+                .set(passwordData)
+                .where(eq(passwordTable.id, data.id));
+        }
+    });
 
     return data.id;
 }
 
-export async function getAllPasswords(paginationParams: ApiPaginationParams) {
+export async function getAllPasswords(
+    paginationParams: ApiPaginationParams,
+    { userId }: { userId: string }
+) {
+    const [user] = await db
+        .select({ type: users.type })
+        .from(users)
+        .where(eq(users.id, userId));
+
+    if (!user) {
+        return null;
+    }
+
+    // if user is admin then fetch all the passwords
+    if (user.type === USER_TYPES.ADMIN) {
+        const [{ totalPasswordsCount }] = await db
+            .select({ totalPasswordsCount: count(passwordTable.id) })
+            .from(passwordTable);
+
+        const rawPasswords = await db
+            .select(getPasswordSelect())
+            .from(passwordTable)
+            .innerJoin(users, eq(passwordTable.createdBy, users.id))
+            .limit(paginationParams.limit)
+            .offset(paginationParams.offset);
+
+        const passwords: Password[] = [];
+
+        for (const password of rawPasswords) {
+            if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+                const users = await fetchPasswordUsers(password.id);
+                passwords.push({ ...password, sharedWithUsers: users });
+            } else {
+                passwords.push(password);
+            }
+        }
+
+        return {
+            passwords,
+            ...getPaginationMetadata({
+                paginationParams,
+                totalItemsCount: totalPasswordsCount,
+            }),
+        };
+    }
+
+    const defaultWhere = or(
+        eq(passwordTable.createdBy, userId),
+        eq(passwordTable.accessType, PASSWORD_ACCESS_TYPES.SHARED_TO_ALL),
+        eq(passwordAccessTable.userId, userId)
+    );
+
     const [{ totalPasswordsCount }] = await db
         .select({ totalPasswordsCount: count(passwordTable.id) })
-        .from(passwordTable);
+        .from(passwordTable)
+        .leftJoin(
+            passwordAccessTable,
+            eq(passwordAccessTable.passwordId, passwordTable.id)
+        )
+        .where(defaultWhere);
 
     const passwords = await db
         .select(getPasswordSelect())
         .from(passwordTable)
         .innerJoin(users, eq(passwordTable.createdBy, users.id))
+        .leftJoin(
+            passwordAccessTable,
+            eq(passwordAccessTable.passwordId, passwordTable.id)
+        )
+        .where(defaultWhere)
         .limit(paginationParams.limit)
         .offset(paginationParams.offset);
 
@@ -130,7 +332,7 @@ export async function getAllPasswords(paginationParams: ApiPaginationParams) {
     };
 }
 
-export async function getPasswordById(id: string) {
+export async function getPasswordById(id: string, userId: string) {
     const [password] = await db
         .select(getPasswordSelect())
         .from(passwordTable)
@@ -141,27 +343,77 @@ export async function getPasswordById(id: string) {
         return null;
     }
 
-    return password;
+    if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_ALL) {
+        return password;
+    }
+
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+
+    if (!user) return null;
+
+    if (user.type === USER_TYPES.ADMIN) {
+        return password;
+    }
+
+    if (password.accessType === PASSWORD_ACCESS_TYPES.PRIVATE) {
+        return password.createdBy.id === user.id ? password : null;
+    }
+
+    if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+        const [haveAccess] = await db
+            .select()
+            .from(passwordAccessTable)
+            .where(
+                and(
+                    eq(passwordAccessTable.userId, userId),
+                    eq(passwordAccessTable.passwordId, id)
+                )
+            );
+
+        if (!haveAccess) return null;
+
+        const users = await fetchPasswordUsers(id);
+
+        return { ...password, sharedWithUsers: users } satisfies Password;
+    }
+
+    return null;
 }
 
 export async function deletePassword(id: string) {
-    const existingPassword = await db
-        .select({ id: passwordTable.id })
+    const [existingPassword] = await db
+        .select({ id: passwordTable.id, accessType: passwordTable.accessType })
         .from(passwordTable)
         .where(eq(passwordTable.id, id));
 
     if (!existingPassword) {
-        throw new Error("Password does not exist!");
+        throw new Error(`Password with ID ${id} not found.`);
     }
 
-    await db.delete(passwordTable).where(eq(passwordTable.id, id));
+    await db.transaction(async (tx) => {
+        if (
+            existingPassword.accessType === PASSWORD_ACCESS_TYPES.PRIVATE ||
+            existingPassword.accessType ===
+                PASSWORD_ACCESS_TYPES.SHARED_TO_USERS
+        ) {
+            await tx
+                .delete(passwordAccessTable)
+                .where(eq(passwordAccessTable.passwordId, id));
+        }
+
+        await tx.delete(passwordTable).where(eq(passwordTable.id, id));
+    });
 
     return id;
 }
 
-export async function getDecryptedPassword(id: string) {
+export async function getDecryptedPassword(id: string, userId: string) {
     const [password] = await db
-        .select({ encrypted: passwordTable.password })
+        .select({
+            encrypted: passwordTable.password,
+            accessType: passwordTable.accessType,
+            createdBy: passwordTable.createdBy,
+        })
         .from(passwordTable)
         .where(eq(passwordTable.id, id));
 
@@ -169,7 +421,70 @@ export async function getDecryptedPassword(id: string) {
         return null;
     }
 
-    const decryptedPassword = await decrypt(password.encrypted);
+    // SHARED_TO_ALL – no auth check needed
+    if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_ALL) {
+        return await decrypt(password.encrypted);
+    }
 
-    return decryptedPassword;
+    // Fetch user only if needed
+    const [user] = await db
+        .select({ type: users.type, id: users.id })
+        .from(users)
+        .where(eq(users.id, userId));
+
+    if (!user) return null;
+
+    const isAdmin = user.type === USER_TYPES.ADMIN;
+
+    if (password.accessType === PASSWORD_ACCESS_TYPES.PRIVATE) {
+        if (!isAdmin && password.createdBy !== user.id) {
+            return null;
+        }
+    }
+
+    if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+        if (!isAdmin) {
+            const [haveAccess] = await db
+                .select()
+                .from(passwordAccessTable)
+                .where(
+                    and(
+                        eq(passwordAccessTable.userId, userId),
+                        eq(passwordAccessTable.passwordId, id)
+                    )
+                );
+
+            if (!haveAccess) {
+                return null;
+            }
+        }
+    }
+
+    return await decrypt(password.encrypted);
+}
+
+export async function getAllPasswordsOfUser(
+    paginationParams: ApiPaginationParams,
+    { userId }: { userId: string }
+) {
+    const [{ totalPasswordsCount }] = await db
+        .select({ totalPasswordsCount: count(passwordTable.id) })
+        .from(passwordTable)
+        .where(eq(passwordTable.createdBy, userId));
+
+    const passwords = await db
+        .select(getPasswordSelect())
+        .from(passwordTable)
+        .innerJoin(users, eq(passwordTable.createdBy, users.id))
+        .where(eq(passwordTable.createdBy, userId))
+        .limit(paginationParams.limit)
+        .offset(paginationParams.offset);
+
+    return {
+        passwords,
+        ...getPaginationMetadata({
+            paginationParams,
+            totalItemsCount: totalPasswordsCount,
+        }),
+    };
 }

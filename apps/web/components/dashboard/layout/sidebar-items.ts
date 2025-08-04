@@ -105,7 +105,18 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         url: "/dashboard/password-manager",
         icon: IconKey,
         appKey: APPS.PASSWORD_MANAGER,
-        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+        items: [
+            {
+                title: "View Passwords",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "View All Passwords",
+                url: "/all",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+        ],
     },
     {
         title: "Manage Users",
@@ -118,5 +129,12 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "",
             },
         ],
+    },
+    {
+        title: "Team Directory",
+        url: "/dashboard/team-directory",
+        icon: IconUsers,
+        requiredLevel: APP_ACCESS_TYPES.USER,
+        appKey: APPS.TEAM_DIRECTORY,
     },
 ];
