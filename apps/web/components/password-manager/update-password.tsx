@@ -2,6 +2,7 @@
 
 import { useUpdatePassword } from "@/hooks/passwords/useUpdatePassword";
 import type { Password } from "@gloo-work-portal/api-types";
+import { AUTHENTICATION_METHODS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Dialog,
@@ -18,7 +19,7 @@ import {
     type UpdatePasswordSchema,
 } from "@gloo-work-portal/validators/password";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { PasswordForm } from "./password-form";
 
@@ -26,6 +27,7 @@ type Props = {
     open: boolean;
     defaultData: Password & { decryptedPassword: string };
     setOpen: (open: boolean) => void;
+    onUpdate?: () => void;
 } & React.ComponentProps<"div">;
 
 export function UpdatePassword({
@@ -33,6 +35,7 @@ export function UpdatePassword({
     defaultData,
     open,
     setOpen,
+    onUpdate,
     ...props
 }: Props) {
     const { mutateAsync } = useUpdatePassword();
@@ -41,6 +44,27 @@ export function UpdatePassword({
     const methods = useForm<UpdatePasswordSchema>({
         resolver: zodResolver(updatePasswordSchema),
     });
+
+    useEffect(() => {
+        if (defaultData) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { id, decryptedPassword, twoFactor, ...rest } = defaultData;
+
+            const cleanedRest = JSON.parse(JSON.stringify(rest));
+
+            const formValues: UpdatePasswordSchema = {
+                ...cleanedRest,
+                password: decryptedPassword, // Map decryptedPassword to the 'password' field
+                twoFactor:
+                    twoFactor === null
+                        ? AUTHENTICATION_METHODS.NONE
+                        : twoFactor,
+                twoFactorDetails: cleanedRest.twoFactorDetails || "",
+            };
+
+            methods.reset(formValues);
+        }
+    }, [defaultData, open]); // eslint-disable-line
 
     async function onSubmit(data: UpdatePasswordSchema) {
         const toast = new ToastNotification("update-password");
@@ -81,6 +105,8 @@ export function UpdatePassword({
         // If nothing changed, notify and exit
         if (Object.keys(updatedFields).length === 0) {
             toast.info("No changes detected.");
+            closeRef.current?.click();
+            onUpdate?.();
             return;
         }
 
@@ -102,6 +128,7 @@ export function UpdatePassword({
 
             methods.reset();
             closeRef.current?.click();
+            onUpdate?.();
         } catch (error) {
             toast.error("Failed to update password", {
                 description: getErrorMessage(error),

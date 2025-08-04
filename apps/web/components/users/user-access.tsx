@@ -14,7 +14,7 @@ import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import type { CreateUserAccessSchema } from "@gloo-work-portal/validators/access";
 import { createUserAccessSchema } from "@gloo-work-portal/validators/access";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { AccessForm } from "./access-form";
 
@@ -44,6 +44,19 @@ export function UserAccess({
             })),
         },
     });
+
+    // inside UserAccess component
+    useEffect(() => {
+        if (defaultData?.appAccesses) {
+            methods.reset({
+                items: defaultData.appAccesses.map((access) => ({
+                    app: access.app,
+                    role: access.accessType,
+                    access: true,
+                })),
+            });
+        }
+    }, [defaultData, open]); // eslint-disable-line
 
     async function onSubmit(data: CreateUserAccessSchema) {
         const toast = new ToastNotification("update-user-access");

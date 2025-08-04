@@ -18,7 +18,7 @@ import {
     type UpdateUserSchema,
 } from "@gloo-work-portal/validators/user";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { UserForm } from "./user-form";
 
@@ -44,6 +44,17 @@ export function UpdateUser({
             type: defaultData?.type,
         },
     });
+
+    useEffect(() => {
+        if (defaultData) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { id, image, ...rest } = defaultData;
+
+            const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
+
+            methods.reset(cleaned);
+        }
+    }, [defaultData, open]); // eslint-disable-line
 
     async function onSubmit(data: UpdateUserSchema) {
         const toast = new ToastNotification("update-user");

@@ -19,9 +19,11 @@ export const useUpdateUserAccess = () => {
 
     return useMutation({
         mutationFn: (data: Data) => updateUserAccess(data),
-        mutationKey: ["user-access", { type: "update" }],
+        mutationKey: ["users", { type: "update" }],
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ["user-access"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["users"],
+            });
         },
     });
 };
