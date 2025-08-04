@@ -6,6 +6,7 @@ import { authRoutes } from "./auth/route";
 import { clientsRoutes } from "./clients/route";
 import { expensesRoutes } from "./expenses/route";
 import { passwordsRoutes } from "./passwords/route";
+import { projectsRoutes } from "./projects/route";
 import { searchRoutes } from "./search/users/route";
 import { uploadsRoutes } from "./uploads/route";
 import { userAccessRoutes } from "./users/access/route";
@@ -59,5 +60,6 @@ v1Routes.route("/", passwordsRoutes);
 v1Routes.route("/", usersPasswordsRoutes);
 v1Routes.route("/", searchRoutes);
 v1Routes.route("/", clientsRoutes);
+v1Routes.route("/", projectsRoutes);
 
 export { v1Routes };

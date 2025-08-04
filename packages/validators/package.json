@@ -10,7 +10,8 @@
         "./user": "./src/user.ts",
         "./password": "./src/password.ts",
         "./access": "./src/access.ts",
-        "./client": "./src/client.ts"
+        "./client": "./src/client.ts",
+        "./project": "./src/project.ts"
     },
     "files": [
         "dist"
