@@ -18,14 +18,15 @@
         "check-types": "tsc --noEmit",
         "db:generate": "dotenvx run -- drizzle-kit generate",
         "db:migrate": "dotenvx run -- drizzle-kit migrate",
-        "db:studio": "dotenvx run -- drizzle-kit studio"
+        "db:studio": "dotenvx run -- drizzle-kit studio",
+        "db:push": "dotenvx run -- drizzle-kit push"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
         "@types/node": "^22.16.3",
         "@types/pg": "^8.11.10",
-        "drizzle-kit": "^0.30.0",
+        "drizzle-kit": "^0.31.4",
         "eslint": "^9.29.0",
         "tsx": "^4.20.1",
         "typescript": "5.8.2"
@@ -35,7 +36,7 @@
         "@gloo-work-portal/env": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
-        "drizzle-orm": "^0.36.4",
+        "drizzle-orm": "^0.44.4",
         "pg": "^8.13.1"
     }
 }

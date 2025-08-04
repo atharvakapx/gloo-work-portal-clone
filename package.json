@@ -19,9 +19,10 @@
         "format": "prettier --write --ignore-unknown . ",
         "check-types": "turbo run check-types",
         "shadcn:add": "cd apps/web && pnpm dlx shadcn@canary add",
-        "db:generate": "cd packages/db && pnpm drizzle-kit generate",
-        "db:migrate": "cd packages/db && pnpm drizzle-kit migrate",
-        "db:studio": "cd packages/db && pnpm drizzle-kit studio",
+        "db:generate": "cd packages/db && pnpm db:generate",
+        "db:migrate": "cd packages/db && pnpm db:migrate",
+        "db:studio": "cd packages/db && pnpm db:studio",
+        "db:push": "cd packages/db && pnpm db:push",
         "prepare": "husky",
         "docker:up": "docker-compose up -d",
         "docker:down": "docker-compose down"
