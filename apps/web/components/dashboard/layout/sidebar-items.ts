@@ -137,4 +137,16 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         requiredLevel: APP_ACCESS_TYPES.USER,
         appKey: APPS.TEAM_DIRECTORY,
     },
+    {
+        title: "Manage Clients",
+        url: "/dashboard/clients",
+        icon: IconUsers,
+        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+        items: [
+            {
+                title: "View Clients",
+                url: "",
+            },
+        ],
+    },
 ];

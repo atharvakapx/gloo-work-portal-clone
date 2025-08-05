@@ -60,7 +60,7 @@ export async function getAllClients(paginationParams: ApiPaginationParams) {
     const clients = await db
         .select(getClientSelect())
         .from(clientTable)
-        .innerJoin(users, eq(clientTable.createdAt, users.id))
+        .innerJoin(users, eq(clientTable.createdBy, users.id))
         .limit(paginationParams.limit)
         .offset(paginationParams.offset);
 
