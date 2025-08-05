@@ -9,8 +9,8 @@ export const createClientSchema = z.object({
     address: z.string().trim().optional(),
     phone: z.string().trim().optional(),
     email: z.string().trim().optional(),
-    website: z.string().trim().optional(),
-    notes: z.string().trim().optional(),
+    website: z.string().trim().optional().nullable(),
+    notes: z.string().trim().optional().nullable(),
 });
 
 export const updateClientSchema = createClientSchema.partial();

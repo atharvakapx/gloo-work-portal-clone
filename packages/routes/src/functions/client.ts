@@ -122,7 +122,7 @@ export async function updateClient(data: UpdateClientSchema & { id: string }) {
 
     await db
         .update(clientTable)
-        .set(clientTable)
+        .set(clientData)
         .where(eq(clientTable.id, data.id));
 
     return data.id;
