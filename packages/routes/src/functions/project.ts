@@ -1,26 +1,29 @@
+import type { Project } from "@gloo-work-portal/api-types";
 import { db } from "@gloo-work-portal/db";
-import { clientTable, projectTable } from "@gloo-work-portal/db/schemas";
+import { clientTable, projectTable, users } from "@gloo-work-portal/db/schemas";
+import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
 import type { CreateProjectSchema } from "@gloo-work-portal/validators/project";
-import { eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
+import { getPaginationMetadata } from "../utils/pagination";
 
-// function getProjectSelect() {
-//     return {
-//         id: clientTable.id,
-//         type: clientTable.type,
-//         phone: clientTable.phone,
-//         description: clientTable.description,
-//         email: clientTable.email,
-//         name: clientTable.name,
-//         address: clientTable.address,
-//         isActive: clientTable.isActive,
-//         notes: clientTable.notes,
-//         website: clientTable.website,
-//         createdBy: {
-//             id: users.id,
-//             name: users.name,
-//         },
-//     };
-// }
+function getProjectSelect() {
+    return {
+        id: projectTable.id,
+        description: projectTable.description,
+        startDate: projectTable.startDate,
+        endDate: projectTable.endDate,
+        status: projectTable.status,
+        title: projectTable.title,
+        createdBy: {
+            id: users.id,
+            name: users.name,
+        },
+        client: {
+            id: clientTable.id,
+            name: clientTable.name,
+        },
+    };
+}
 
 export async function createProject(
     data: CreateProjectSchema & { submittedBy: string }
@@ -66,4 +69,31 @@ export async function createProject(
         });
 
     return project;
+}
+
+export async function getAllProjectsOfClient(
+    paginationParams: ApiPaginationParams,
+    { clientId }: { clientId: string }
+) {
+    const [{ totalProjectsCount }] = await db
+        .select({ totalProjectsCount: count(projectTable.id) })
+        .from(projectTable)
+        .where(eq(projectTable.clientId, clientId));
+
+    const projects: Project[] = await db
+        .select(getProjectSelect())
+        .from(projectTable)
+        .innerJoin(clientTable, eq(clientTable.id, projectTable.clientId))
+        .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .where(eq(clientTable.id, clientId))
+        .limit(paginationParams.limit)
+        .offset(paginationParams.offset);
+
+    return {
+        projects,
+        ...getPaginationMetadata({
+            paginationParams,
+            totalItemsCount: totalProjectsCount,
+        }),
+    };
 }

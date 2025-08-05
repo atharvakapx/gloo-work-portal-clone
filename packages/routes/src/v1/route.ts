@@ -3,6 +3,7 @@ import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
 import type { HonoVariables } from "../types";
 import { authRoutes } from "./auth/route";
+import { clientsProjectsRoutes } from "./clients/projects/route";
 import { clientsRoutes } from "./clients/route";
 import { expensesRoutes } from "./expenses/route";
 import { passwordsRoutes } from "./passwords/route";
@@ -61,5 +62,6 @@ v1Routes.route("/", usersPasswordsRoutes);
 v1Routes.route("/", searchRoutes);
 v1Routes.route("/", clientsRoutes);
 v1Routes.route("/", projectsRoutes);
+v1Routes.route("/", clientsProjectsRoutes);
 
 export { v1Routes };
