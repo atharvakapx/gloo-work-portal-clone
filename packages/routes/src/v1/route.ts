@@ -61,7 +61,7 @@ v1Routes.route("/", passwordsRoutes);
 v1Routes.route("/", usersPasswordsRoutes);
 v1Routes.route("/", searchRoutes);
 v1Routes.route("/", clientsRoutes);
-v1Routes.route("/", projectsRoutes);
 v1Routes.route("/", clientsProjectsRoutes);
+v1Routes.route("/", projectsRoutes);
 
 export { v1Routes };
