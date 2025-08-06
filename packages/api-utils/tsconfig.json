@@ -1,0 +1,11 @@
+{
+    "extends": "@gloo-work-portal/typescript-config/base.json",
+    "compilerOptions": {
+        "outDir": "dist",
+        "paths": {
+            "@gloo-work-portal/db/*": ["../db/src/*"]
+        }
+    },
+    "include": ["src"],
+    "exclude": ["node_modules", "dist"]
+}

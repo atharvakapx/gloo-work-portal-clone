@@ -1,12 +1,12 @@
-import { db } from "@gloo-work-portal/db";
-import { clientTable, users } from "@gloo-work-portal/db/schemas";
-import type { NewClient } from "@gloo-work-portal/db/types";
-import type { ApiParams } from "@gloo-work-portal/types/api";
 import {
     buildSortingQuery,
     buildWhereQuery,
     getTotalCount,
-} from "@gloo-work-portal/utils/db";
+} from "@gloo-work-portal/api-utils";
+import { db } from "@gloo-work-portal/db";
+import { clientTable, users } from "@gloo-work-portal/db/schemas";
+import type { NewClient } from "@gloo-work-portal/db/types";
+import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateClientSchema,
     UpdateClientSchema,

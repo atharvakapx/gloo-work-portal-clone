@@ -17,7 +17,6 @@ export function SelectClient({ defaultData }: { defaultData?: Project }) {
 
     const {
         formState: { errors },
-        control,
         setValue,
     } = useFormContext();
 

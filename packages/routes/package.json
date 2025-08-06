@@ -32,6 +32,7 @@
         "@gloo-work-portal/validators": "workspace:*",
         "@gloo-work-portal/services": "workspace:*",
         "@gloo-work-portal/api-types": "workspace:*",
+        "@gloo-work-portal/api-utils": "workspace:*",
         "drizzle-orm": "^0.44.4",
         "hono": "^4.8.1"
     }

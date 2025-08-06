@@ -3,6 +3,7 @@ import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { Building2, Globe, Mail, Phone, User } from "lucide-react";
 import { useParams } from "next/navigation";
+import type React from "react";
 
 export function ClientDetails() {
     const params = useParams();
@@ -68,30 +69,30 @@ export function ClientDetails() {
                     <InfoCard
                         title="Email"
                         value={data.email}
-                        icon={Mail}
+                        icon={<Mail size={20} />}
                         isLink={true}
                     />
                     <InfoCard
                         title="Phone"
                         value={data.phone}
-                        icon={Phone}
+                        icon={<Phone size={20} />}
                         isLink={true}
                     />
                     <InfoCard
                         title="Website"
                         value={data.website}
-                        icon={Globe}
+                        icon={<Globe size={20} />}
                         isLink={true}
                     />
                     <InfoCard
                         title="Address"
                         value={data.address}
-                        icon={Building2}
+                        icon={<Building2 size={20} />}
                     />
                     <InfoCard
                         title="Created By"
                         value={data.createdBy.name}
-                        icon={User}
+                        icon={<User size={20} />}
                     />
                 </div>
 
@@ -113,12 +114,12 @@ export function ClientDetails() {
 function InfoCard({
     title,
     value,
-    icon: Icon,
+    icon,
     isLink = false,
 }: {
     title: string;
     value: string | null;
-    icon: any;
+    icon: React.ReactNode;
     isLink?: boolean;
 }) {
     const content = value ? (
@@ -142,7 +143,7 @@ function InfoCard({
         <div className="bg-card rounded-lg border p-5 shadow-sm">
             <div className="flex items-center gap-3">
                 <div className="bg-secondary/20 text-secondary flex h-10 w-10 items-center justify-center rounded-md">
-                    <Icon size={20} />
+                    {icon}
                 </div>
                 <div>
                     <h4 className="text-muted-foreground text-sm font-medium">
