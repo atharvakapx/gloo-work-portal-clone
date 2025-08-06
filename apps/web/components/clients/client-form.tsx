@@ -107,7 +107,18 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                 {/* isActive */}
                 <div className="mt-7 flex w-full flex-col gap-2">
                     <div className="flex items-center space-x-2">
-                        <Switch id="isActive" />
+                        <Controller
+                            control={control}
+                            name="isActive"
+                            render={({ field }) => (
+                                <Switch
+                                    id="isActive"
+                                    checked={field.value}
+                                    onCheckedChange={field.onChange}
+                                />
+                            )}
+                        />
+
                         <Label htmlFor="isActive">Active</Label>
                     </div>
 

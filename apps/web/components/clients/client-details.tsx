@@ -1,6 +1,7 @@
 import { useClient } from "@/hooks/clients/useClient";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import { Building2, Globe, Mail, Phone, User } from "lucide-react";
 import { useParams } from "next/navigation";
 
 export function ClientDetails() {
@@ -17,63 +18,88 @@ export function ClientDetails() {
 
     return (
         <div className="w-full">
-            <div className="mx-auto w-full max-w-4xl space-y-6 p-8">
-                {/* Client Header Card */}
-                <div className="bg-card rounded-xl border p-8 shadow-md">
-                    <h1 className="text-foreground mb-2 text-2xl font-bold">
-                        {data.name}
-                    </h1>
+            <div className="mx-auto w-full max-w-4xl space-y-8 p-8">
+                {/* Client Hero Header */}
+                <div className="bg-card rounded-2xl p-10 shadow-xl">
+                    <div className="flex items-center space-x-4">
+                        <h1 className="text-4xl font-bold leading-tight">
+                            {data.name}
+                        </h1>
+                        <span
+                            className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${
+                                data.isActive
+                                    ? "bg-green-500 text-white"
+                                    : "bg-red-500 text-white"
+                            }`}
+                        >
+                            {data.isActive ? "Active" : "Inactive"}
+                        </span>
+                    </div>
                     {data.description && (
-                        <p className="text-muted-foreground mb-4 text-base">
+                        <p className="text-muted-foreground mt-2 max-w-2xl text-lg">
                             {data.description}
                         </p>
                     )}
 
-                    <div className="text-muted-foreground flex flex-wrap gap-4 text-sm">
-                        <div>
-                            <span className="text-foreground font-medium">
-                                Type:
-                            </span>{" "}
-                            {data.type}
-                        </div>
-                        <div>
-                            <span className="text-foreground font-medium">
-                                Status:
-                            </span>{" "}
-                            {data.isActive ? (
-                                <span className="text-green-600 dark:text-green-400">
-                                    Active
+                    <div className="text-muted-foreground mt-6 flex flex-wrap items-center gap-6 text-sm">
+                        <div className="flex items-center gap-2">
+                            <User size={16} className="text-secondary" />
+                            <span>
+                                Created By:{" "}
+                                <span className="font-medium">
+                                    {data.createdBy?.name ?? "Unknown"}
                                 </span>
-                            ) : (
-                                <span className="text-red-600 dark:text-red-400">
-                                    Inactive
-                                </span>
-                            )}
+                            </span>
                         </div>
-                        <div>
-                            <span className="text-foreground font-medium">
-                                Created By:
-                            </span>{" "}
-                            {data.createdBy?.name ?? "Unknown"}
+                        <div className="flex items-center gap-2">
+                            <Building2 size={16} className="text-secondary" />
+                            <span>
+                                Type:{" "}
+                                <span className="border-border rounded-full border px-3 py-1 font-medium">
+                                    {data.type}
+                                </span>
+                            </span>
                         </div>
                     </div>
                 </div>
 
-                {/* Info Grid */}
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                    <InfoCard title="Phone" value={data.phone} />
-                    <InfoCard title="Email" value={data.email} />
-                    <InfoCard title="Website" value={data.website} isLink />
-                    <InfoCard title="Address" value={data.address} />
+                {/* Detailed Information Grid */}
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <InfoCard
+                        title="Email"
+                        value={data.email}
+                        icon={Mail}
+                        isLink={true}
+                    />
+                    <InfoCard
+                        title="Phone"
+                        value={data.phone}
+                        icon={Phone}
+                        isLink={true}
+                    />
+                    <InfoCard
+                        title="Website"
+                        value={data.website}
+                        icon={Globe}
+                        isLink={true}
+                    />
+                    <InfoCard
+                        title="Address"
+                        value={data.address}
+                        icon={Building2}
+                    />
+                    <InfoCard
+                        title="Created By"
+                        value={data.createdBy.name}
+                        icon={User}
+                    />
                 </div>
 
                 {/* Notes Section */}
                 {data.notes && (
-                    <div className="bg-muted rounded-lg border p-6">
-                        <h3 className="text-foreground mb-2 text-lg font-semibold">
-                            Notes
-                        </h3>
-                        <p className="text-muted-foreground whitespace-pre-line">
+                    <div className="bg-card-background border-border rounded-lg border p-6 shadow-md">
+                        <h3 className="text-xl font-semibold">Notes</h3>
+                        <p className="text-muted-foreground mt-2 whitespace-pre-line">
                             {data.notes}
                         </p>
                     </div>
@@ -87,37 +113,44 @@ export function ClientDetails() {
 function InfoCard({
     title,
     value,
+    icon: Icon,
     isLink = false,
 }: {
     title: string;
     value: string | null;
+    icon: any;
     isLink?: boolean;
 }) {
+    const content = value ? (
+        isLink ? (
+            <a
+                href={value.startsWith("http") ? value : `https://${value}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary hover:underline"
+            >
+                {value}
+            </a>
+        ) : (
+            <span className="text-foreground">{value}</span>
+        )
+    ) : (
+        <span className="text-muted-foreground italic">Not provided</span>
+    );
+
     return (
         <div className="bg-card rounded-lg border p-5 shadow-sm">
-            <h4 className="text-muted-foreground mb-1 text-sm font-medium">
-                {title}
-            </h4>
-            {value ? (
-                isLink ? (
-                    <a
-                        href={
-                            value.startsWith("http")
-                                ? value
-                                : `https://${value}`
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-primary break-all hover:underline"
-                    >
-                        {value}
-                    </a>
-                ) : (
-                    <p className="text-foreground break-words">{value}</p>
-                )
-            ) : (
-                <p className="text-muted-foreground italic">Not provided</p>
-            )}
+            <div className="flex items-center gap-3">
+                <div className="bg-secondary/20 text-secondary flex h-10 w-10 items-center justify-center rounded-md">
+                    <Icon size={20} />
+                </div>
+                <div>
+                    <h4 className="text-muted-foreground text-sm font-medium">
+                        {title}
+                    </h4>
+                    <p className="mt-1 text-sm">{content}</p>
+                </div>
+            </div>
         </div>
     );
 }
