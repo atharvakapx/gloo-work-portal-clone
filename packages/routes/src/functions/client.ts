@@ -1,12 +1,13 @@
 import { db } from "@gloo-work-portal/db";
 import { clientTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewClient } from "@gloo-work-portal/db/types";
-import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
+import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateClientSchema,
     UpdateClientSchema,
 } from "@gloo-work-portal/validators/client";
-import { count, eq } from "drizzle-orm";
+import { asc, count, desc, eq, like, type AnyColumn } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getClientSelect() {
@@ -52,22 +53,44 @@ export async function createClient(
     return client;
 }
 
-export async function getAllClients(paginationParams: ApiPaginationParams) {
+export async function getAllClients(params: ApiParams) {
+    const { sort, search } = params;
+
     const [{ totalClientsCount }] = await db
         .select({ totalClientsCount: count(clientTable.id) })
         .from(clientTable);
 
-    const clients = await db
+    const query = db
         .select(getClientSelect())
         .from(clientTable)
         .innerJoin(users, eq(clientTable.createdBy, users.id))
-        .limit(paginationParams.limit)
-        .offset(paginationParams.offset);
+        .limit(params.limit)
+        .offset(params.offset);
+
+    if (sort.by && sort.value) {
+        const sortBy = clientTable[
+            sort.by as keyof typeof clientTable
+        ] as AnyColumn;
+
+        query.orderBy(sort.value === "asc" ? asc(sortBy) : desc(sortBy));
+    }
+
+    if (search?.by && search?.value) {
+        type ClientTableColumnName = keyof typeof clientTable._.columns;
+
+        const column = clientTable[
+            search.by as ClientTableColumnName
+        ] as AnyPgColumn;
+
+        query.where(like(column, `%${search.value}%`));
+    }
+
+    const clients = await query;
 
     return {
         clients,
         ...getPaginationMetadata({
-            paginationParams,
+            paginationParams: params,
             totalItemsCount: totalClientsCount,
         }),
     };

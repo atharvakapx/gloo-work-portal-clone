@@ -12,6 +12,20 @@ export type ApiResponseSuccess<T> = {
 
 export type ApiResponse<T> = ApiResponseError | ApiResponseSuccess<T>;
 
+export type ApiParams = {
+    page: number;
+    limit: number;
+    offset: number;
+    search?: {
+        by: string;
+        value: string;
+    };
+    sort: {
+        by: string;
+        value: "asc" | "desc";
+    };
+};
+
 export type ApiPaginationParams = {
     page: number;
     limit: number;
