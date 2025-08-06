@@ -2,13 +2,20 @@ import { db } from "@gloo-work-portal/db";
 import { clientTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewClient } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
+import {
+    buildSortingQuery,
+    buildWhereQuery,
+    getTotalCount,
+} from "@gloo-work-portal/utils/db";
 import type {
     CreateClientSchema,
     UpdateClientSchema,
 } from "@gloo-work-portal/validators/client";
-import { asc, count, desc, eq, like, type AnyColumn } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { eq } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+
+const ALLOWED_SORT_COLUMNS = ["name", "email", "createdAt"];
+const ALLOWED_SEARCH_COLUMNS = ["name", "email"];
 
 function getClientSelect() {
     return {
@@ -56,10 +63,6 @@ export async function createClient(
 export async function getAllClients(params: ApiParams) {
     const { sort, search } = params;
 
-    const [{ totalClientsCount }] = await db
-        .select({ totalClientsCount: count(clientTable.id) })
-        .from(clientTable);
-
     const query = db
         .select(getClientSelect())
         .from(clientTable)
@@ -67,25 +70,28 @@ export async function getAllClients(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    if (sort.by && sort.value) {
-        const sortBy = clientTable[
-            sort.by as keyof typeof clientTable
-        ] as AnyColumn;
+    const where = buildWhereQuery({
+        table: clientTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
 
-        query.orderBy(sort.value === "asc" ? asc(sortBy) : desc(sortBy));
+    const sortingQuery = buildSortingQuery({
+        table: clientTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
     }
 
-    if (search?.by && search?.value) {
-        type ClientTableColumnName = keyof typeof clientTable._.columns;
+    const clients = await query.where(where);
 
-        const column = clientTable[
-            search.by as ClientTableColumnName
-        ] as AnyPgColumn;
-
-        query.where(like(column, `%${search.value}%`));
-    }
-
-    const clients = await query;
+    const totalClientsCount = await getTotalCount({
+        table: clientTable,
+        where,
+    });
 
     return {
         clients,
