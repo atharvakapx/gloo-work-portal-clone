@@ -4,6 +4,7 @@ import {
     IconAddressBook,
     IconBook,
     IconBuilding,
+    IconFolders,
     IconKey,
     IconReceipt,
     IconUserCog,
@@ -136,7 +137,6 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         title: "Team Directory",
         url: "/dashboard/team-directory",
         icon: IconAddressBook,
-        requiredLevel: APP_ACCESS_TYPES.USER,
         appKey: APPS.TEAM_DIRECTORY,
     },
     {
@@ -148,6 +148,24 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             {
                 title: "View Clients",
                 url: "",
+            },
+        ],
+    },
+    {
+        title: "Projects",
+        url: "/dashboard/projects",
+        icon: IconFolders,
+        appKey: APPS.PROJECT_MANAGER,
+        items: [
+            {
+                title: "View Projects",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Create Project",
+                url: "/create",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
         ],
     },

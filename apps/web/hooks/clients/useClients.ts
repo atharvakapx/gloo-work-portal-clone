@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 type Params = {
     limit?: string;
     page?: string;
+    search?: string;
 };
 
 export async function getAllClients(params?: Params) {
@@ -16,6 +17,10 @@ export async function getAllClients(params?: Params) {
 
     if (params?.page) {
         searchParams.append("page", params.page);
+    }
+
+    if (params?.search) {
+        searchParams.append("search", params.search);
     }
 
     const url = `/clients?${searchParams.toString()}`;
@@ -31,9 +36,10 @@ export async function getAllClients(params?: Params) {
     return responseData.result;
 }
 
-export function useClients(params?: Params) {
+export function useClients(params?: Params, enabled = true) {
     return useQuery({
         queryKey: ["clients", { params }],
         queryFn: () => getAllClients(params),
+        enabled,
     });
 }

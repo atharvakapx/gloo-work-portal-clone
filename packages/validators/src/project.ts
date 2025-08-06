@@ -43,6 +43,8 @@ export const createProjectSchema = z.object({
         })
         .transform((val) => val && constructDateFromISOString(val)),
 });
+// .check((ctx) => {
+// });
 
 export const updateProjectSchema = createProjectSchema.partial();
 
