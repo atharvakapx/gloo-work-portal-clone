@@ -5,7 +5,7 @@ import type {
     UpdateProjectApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -25,7 +25,10 @@ import {
     updateProject,
 } from "../../functions/project";
 import type { HonoVariables } from "../../types";
-import { checkAuthOrRejectUnauthorized } from "../../utils/auth";
+import {
+    checkAppAccessOrRejectUnauthorized,
+    checkAuthOrRejectUnauthorized,
+} from "../../utils/auth";
 
 const projectsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
     "/projects"
@@ -33,7 +36,11 @@ const projectsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
 
 projectsRoutes.post(
     "/",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
     async (c) => {
         const user = c.get("user");
 
@@ -74,7 +81,11 @@ projectsRoutes.post(
 
 projectsRoutes.get(
     "/",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
     async (c) => {
         const params = getRequestParams(c.req);
 
@@ -91,7 +102,11 @@ projectsRoutes.get(
 
 projectsRoutes.get(
     "/:id",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+    }),
     async (c) => {
         const { id } = c.req.param();
 
@@ -115,7 +130,11 @@ projectsRoutes.get(
 
 projectsRoutes.patch(
     "/:id",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
     async (c) => {
         const { id } = c.req.param();
 

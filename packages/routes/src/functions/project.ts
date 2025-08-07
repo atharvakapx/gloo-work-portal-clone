@@ -134,6 +134,58 @@ export async function getAllProjectsOfClient(
     };
 }
 
+export async function getAllProjectsOfUser(
+    params: ApiParams,
+    { userId }: { userId: string }
+) {
+    const { sort, search } = params;
+
+    let defaultWhere = eq(projectTable.createdBy, userId);
+
+    const query = db
+        .select(getProjectSelect())
+        .from(projectTable)
+        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .limit(params.limit)
+        .offset(params.offset);
+
+    const where = buildSearchQuery({
+        table: projectTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    const sortingQuery = buildSortQuery({
+        table: projectTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    if (where) {
+        defaultWhere = and(defaultWhere, where) as SQL<unknown>;
+    }
+
+    const projects = await query.where(defaultWhere);
+
+    const totalProjectsCount = await getTotalCount({
+        table: projectTable,
+        where: defaultWhere,
+    });
+
+    return {
+        projects,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount: totalProjectsCount,
+        }),
+    };
+}
+
 export async function getAllProjects(params: ApiParams) {
     const { sort, search } = params;
 

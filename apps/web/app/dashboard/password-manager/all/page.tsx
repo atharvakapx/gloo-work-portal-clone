@@ -3,11 +3,26 @@
 import { CreatePassword } from "@/components/password-manager/create-password";
 import { RenderPasswords } from "@/components/password-manager/render-passwords";
 import { usePasswords } from "@/hooks/passwords/usePasswords";
+import { useUser } from "@/hooks/users/userUser";
+import { useSession } from "@/lib/auth";
+import { hasAppAccess } from "@/lib/mapAppAccesses";
+import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import { useMemo } from "react";
 
 export default function PasswordManagerPage() {
     const { data, isLoading, isError } = usePasswords();
+    const { data: session } = useSession();
+    const { data: user } = useUser(session?.user.id as string);
+
+    const canCreatePassword = useMemo(() => {
+        return hasAppAccess({
+            user,
+            app: APPS.PASSWORD_MANAGER,
+            requiredAccessType: APP_ACCESS_TYPES.ADMIN,
+        });
+    }, [user]);
 
     if (isLoading) {
         return <PageLoading />;
@@ -26,10 +41,13 @@ export default function PasswordManagerPage() {
             <div className="flex w-full justify-between">
                 <h1 className="text-4xl font-semibold">Password Manager</h1>
 
-                <CreatePassword />
+                {canCreatePassword && <CreatePassword />}
             </div>
 
-            <RenderPasswords data={data.passwords} />
+            <RenderPasswords
+                canEdit={canCreatePassword}
+                data={data.passwords}
+            />
         </div>
     );
 }

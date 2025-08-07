@@ -13,6 +13,7 @@ import { uploadsRoutes } from "./uploads/route";
 import { userAccessRoutes } from "./users/access/route";
 import { usersExpensesRoutes } from "./users/expenses/route";
 import { usersPasswordsRoutes } from "./users/passwords/route";
+import { usersProjectsRoutes } from "./users/projects/route";
 import { usersRoutes } from "./users/route";
 
 const v1Routes = new Hono<{ Variables: HonoVariables }>();
@@ -63,5 +64,6 @@ v1Routes.route("/", searchRoutes);
 v1Routes.route("/", clientsRoutes);
 v1Routes.route("/", clientsProjectsRoutes);
 v1Routes.route("/", projectsRoutes);
+v1Routes.route("/", usersProjectsRoutes);
 
 export { v1Routes };

@@ -1,3 +1,5 @@
+import type { User } from "@gloo-work-portal/api-types";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
 
 /**
@@ -20,4 +22,26 @@ export function mapAppAccesses(
         },
         {} as Record<AppValue, AppAccessTypeValue>
     );
+}
+
+export function hasAppAccess({
+    user,
+    app,
+    requiredAccessType,
+}: {
+    user?: User;
+    app: AppValue;
+    requiredAccessType?: AppAccessTypeValue;
+}) {
+    if (!user || !user.appAccesses) return false;
+
+    if (user.type === USER_TYPES.ADMIN) return true;
+
+    const access = user.appAccesses.find((a) => a.app === app);
+
+    if (!access) return false;
+
+    if (!requiredAccessType) return true;
+
+    return access.accessType === requiredAccessType;
 }

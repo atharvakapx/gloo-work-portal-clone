@@ -11,7 +11,13 @@ import {
 import { useState } from "react";
 import { RenderPassword } from "./render-password";
 
-export function RenderPasswords({ data }: { data: Password[] }) {
+export function RenderPasswords({
+    data,
+    canEdit,
+}: {
+    data: Password[];
+    canEdit: boolean;
+}) {
     const [tab, setTab] = useState("all");
 
     const categories = Object.values(PASSWORD_CATEGORIES);
@@ -46,7 +52,11 @@ export function RenderPasswords({ data }: { data: Password[] }) {
                 tab == "all" ? (
                     <div className="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                         {data.map((p) => (
-                            <RenderPassword key={p.id} data={p} />
+                            <RenderPassword
+                                key={p.id}
+                                data={p}
+                                canEdit={canEdit}
+                            />
                         ))}
                     </div>
                 ) : (
@@ -70,6 +80,7 @@ export function RenderPasswords({ data }: { data: Password[] }) {
                                             <RenderPassword
                                                 key={p.id}
                                                 data={p}
+                                                canEdit={canEdit}
                                             />
                                         ))}
                                     </div>
