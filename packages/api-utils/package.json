@@ -4,7 +4,7 @@
     "private": true,
     "type": "module",
     "exports": {
-        ".": "./src/index.ts"
+        "./db": "./src/db.ts"
     },
     "files": [
         "dist"
@@ -15,7 +15,8 @@
         "check-types": "tsc --noEmit"
     },
     "dependencies": {
-        "drizzle-orm": "^0.44.4"
+        "drizzle-orm": "^0.44.4",
+        "@gloo-work-portal/db": "workspace:*"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",

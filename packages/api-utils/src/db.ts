@@ -1,4 +1,4 @@
-import { db } from "@gloo-work-portal/db/index";
+import { db } from "@gloo-work-portal/db";
 import {
     asc,
     count,

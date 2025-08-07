@@ -2,7 +2,7 @@ import {
     buildSortingQuery,
     buildWhereQuery,
     getTotalCount,
-} from "@gloo-work-portal/api-utils";
+} from "@gloo-work-portal/api-utils/db";
 import { db } from "@gloo-work-portal/db";
 import { clientTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewClient } from "@gloo-work-portal/db/types";
