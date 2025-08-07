@@ -1,4 +1,5 @@
 import { FileUploader } from "@/components/upload/file-uploader";
+import { getPhonePrefix } from "@/lib/getPhonePrefix";
 import type { User } from "@gloo-work-portal/api-types";
 import { UPLOAD_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Input } from "@gloo-work-portal/ui/components/input";
@@ -13,14 +14,33 @@ import {
 } from "@gloo-work-portal/ui/components/select";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { Capitalize } from "@gloo-work-portal/utils/string";
+import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { CountrySelector } from "./country-selector";
 
 export function UserForm({ defaultData }: { defaultData?: User }) {
     const {
         register,
         formState: { errors },
         control,
+        watch,
+        setValue,
+        getValues,
     } = useFormContext();
+
+    const countryCode = watch("countryCode");
+    const phonePrefix = getPhonePrefix(countryCode);
+
+    // Whenever the country changes, update the phone field if it's empty or missing prefix
+    useEffect(() => {
+        const currentPhone = getValues("phone") || "";
+        const hasPrefix = currentPhone.startsWith(phonePrefix);
+        if (phonePrefix && !hasPrefix) {
+            setValue("phone", `${phonePrefix} `);
+        }
+    }, [countryCode, phonePrefix]); // eslint-disable-line
+
+    console.log(getValues());
 
     return (
         <div className="flex w-full flex-col gap-6">
@@ -63,7 +83,7 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
             </div>
 
             {/* type | role | country */}
-            <div className="flex w-full gap-8">
+            <div className="grid w-full grid-cols-3 gap-8">
                 {/* type */}
                 <div className="flex w-full flex-col gap-2">
                     <Label htmlFor="type">Type *</Label>
@@ -122,21 +142,9 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                 </div>
 
                 {/* country */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="country">Country</Label>
-                    <Input
-                        id="country"
-                        {...register("country")}
-                        placeholder="eg: Singapore"
-                        defaultValue={defaultData?.country ?? ""}
-                    />
-
-                    {errors.country && (
-                        <p className="text-sm text-red-500">
-                            {errors.country.message as string}
-                        </p>
-                    )}
-                </div>
+                <CountrySelector
+                    defaultValue={defaultData?.country ?? undefined}
+                />
             </div>
 
             {/* phone no | discord user name */}
@@ -144,11 +152,12 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                 {/* phone-no */}
                 <div className="flex w-full flex-col gap-2">
                     <Label htmlFor="phone">Phone</Label>
+
                     <Input
                         {...register("phone")}
                         id="phone"
-                        placeholder="+65 1156 2143"
-                        type="number"
+                        placeholder={`${phonePrefix} 1156 2143`}
+                        type="tel"
                         defaultValue={defaultData?.phone ?? ""}
                     />
 
@@ -165,7 +174,7 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                     <Input
                         {...register("discordUsername")}
                         id="discordUsername"
-                        placeholder="@xyz"
+                        placeholder="xyz"
                         defaultValue={defaultData?.discordUsername ?? ""}
                     />
 
