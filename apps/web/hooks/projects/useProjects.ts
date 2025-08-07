@@ -1,10 +1,13 @@
 import { apiInstance } from "@/lib/api";
 import type { GetAllProjectsApiResponse } from "@gloo-work-portal/api-types";
+import type { Search, Sort } from "@gloo-work-portal/types/api";
 import { useQuery } from "@tanstack/react-query";
 
 type Params = {
     limit?: string;
     page?: string;
+    search?: Search;
+    sort?: Sort;
 };
 
 export async function getAllProjects(params?: Params) {
@@ -16,6 +19,16 @@ export async function getAllProjects(params?: Params) {
 
     if (params?.page) {
         searchParams.append("page", params.page);
+    }
+
+    if (params?.search?.by && params.search?.value) {
+        searchParams.append("search.by", params.search.by);
+        searchParams.append("search.value", params.search.value);
+    }
+
+    if (params?.sort?.by && params.sort?.value) {
+        searchParams.append("sort.by", params.sort.by);
+        searchParams.append("sort.value", params.sort.value);
     }
 
     const url = `/projects?${searchParams.toString()}`;
@@ -31,9 +44,10 @@ export async function getAllProjects(params?: Params) {
     return responseData.result;
 }
 
-export function useProjects(params?: Params) {
+export function useProjects(params?: Params, enabled = true) {
     return useQuery({
         queryKey: ["projects", { params }],
         queryFn: () => getAllProjects(params),
+        enabled,
     });
 }

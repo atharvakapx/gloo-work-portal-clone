@@ -117,7 +117,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             {
                 title: "View All Passwords",
                 url: "/all",
-                requiredLevel: APP_ACCESS_TYPES.USER,
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
         ],
     },
@@ -165,6 +165,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             {
                 title: "Create Project",
                 url: "/create",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+            {
+                title: "View All Projects",
+                url: "/all",
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
         ],

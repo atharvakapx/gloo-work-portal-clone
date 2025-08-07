@@ -74,7 +74,7 @@ clientsRoutes.post(
 
 clientsRoutes.get(
     "/",
-    // checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
     async (c) => {
         const params = getRequestParams(c.req);
 

@@ -8,7 +8,7 @@ import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
-    getPaginationParams,
+    getRequestParams,
     getSuccessApiResponse,
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
@@ -76,9 +76,9 @@ projectsRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
     async (c) => {
-        const paginationParams = getPaginationParams(c.req);
+        const params = getRequestParams(c.req);
 
-        const projects = await getAllProjects(paginationParams);
+        const projects = await getAllProjects(params);
 
         return c.json(
             getSuccessApiResponse(

@@ -1,6 +1,6 @@
 import {
-    buildSortingQuery,
-    buildWhereQuery,
+    buildSearchQuery,
+    buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
 import { db } from "@gloo-work-portal/db";
@@ -70,13 +70,13 @@ export async function getAllClients(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildWhereQuery({
+    const where = buildSearchQuery({
         table: clientTable,
         search,
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
 
-    const sortingQuery = buildSortingQuery({
+    const sortingQuery = buildSortQuery({
         table: clientTable,
         sort,
         sortColumns: ALLOWED_SORT_COLUMNS,

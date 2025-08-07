@@ -3,7 +3,8 @@
     "compilerOptions": {
         "outDir": "dist",
         "paths": {
-            "@gloo-work-portal/db/*": ["../db/src/*"]
+            "@gloo-work-portal/db/*": ["../db/src/*"],
+            "@gloo-work-portal/types/*": ["../types/src/*"]
         }
     },
     "include": ["src"],

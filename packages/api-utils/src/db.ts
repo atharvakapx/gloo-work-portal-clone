@@ -1,4 +1,5 @@
 import { db } from "@gloo-work-portal/db";
+import { type Search, type Sort } from "@gloo-work-portal/types/api";
 import {
     asc,
     count,
@@ -28,20 +29,13 @@ export async function getTotalCount({
     return totalCount;
 }
 
-type Search =
-    | {
-          by: string;
-          value: string;
-      }
-    | undefined;
-
-export function buildWhereQuery({
+export function buildSearchQuery({
     search,
     table,
     searchColumns,
 }: {
     table: PgTable;
-    search: Search;
+    search?: Search;
     searchColumns: string[];
 }) {
     if (
@@ -57,14 +51,7 @@ export function buildWhereQuery({
     }
 }
 
-type Sort =
-    | {
-          by: string;
-          value: "asc" | "desc";
-      }
-    | undefined;
-
-export function buildSortingQuery({
+export function buildSortQuery({
     sort,
     table,
     sortColumns,

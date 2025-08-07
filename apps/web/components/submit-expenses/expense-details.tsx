@@ -161,11 +161,11 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                 }
                             />
 
-                            {data.projectId && (
+                            {data.project?.title && (
                                 <OverviewInfoCard
                                     icon={<Building size={14} />}
-                                    label="Project ID"
-                                    value={data.projectId}
+                                    label="Project Title"
+                                    value={data.project?.title}
                                 />
                             )}
                         </div>

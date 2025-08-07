@@ -1,33 +1,10 @@
 import { EXPENSE_TYPES } from "@gloo-work-portal/constants/db";
-import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { useEffect } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
-
-const projects = [
-    {
-        value: "next.js",
-        label: "Next.js",
-    },
-    {
-        value: "sveltekit",
-        label: "SvelteKit",
-    },
-    {
-        value: "nuxt.js",
-        label: "Nuxt.js",
-    },
-    {
-        value: "remix",
-        label: "Remix",
-    },
-    {
-        value: "astro",
-        label: "Astro",
-    },
-];
+import { SelectProject } from "./select-project";
 
 const expenseTypes = [
     { title: "Staff Claims", subtitle: "Personal expenses", value: "staff" },
@@ -123,27 +100,7 @@ export function ExpenseType() {
             )}
 
             {/* project (only for "project") */}
-            {expenseType === "project" && (
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="projectId">Project *</Label>
-                    <Controller
-                        control={control}
-                        name="projectId"
-                        render={({ field }) => (
-                            <Combobox
-                                options={projects}
-                                value={field.value}
-                                onChange={field.onChange}
-                            />
-                        )}
-                    />
-                    {errors.projectId && (
-                        <p className="text-sm text-red-500">
-                            {errors.projectId?.message as string}
-                        </p>
-                    )}
-                </div>
-            )}
+            {expenseType === "project" && <SelectProject />}
         </>
     );
 }

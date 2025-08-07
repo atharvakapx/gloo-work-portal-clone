@@ -1,7 +1,7 @@
 import { type GetAllProjectsApiResponse } from "@gloo-work-portal/api-types";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
-    getPaginationParams,
+    getRequestParams,
     getSuccessApiResponse,
 } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
@@ -17,9 +17,9 @@ clientsProjectsRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
     async (c) => {
-        const paginationParams = getPaginationParams(c.req);
+        const params = getRequestParams(c.req);
 
-        const projects = await getAllProjectsOfClient(paginationParams, {
+        const projects = await getAllProjectsOfClient(params, {
             clientId: c.req.param("clientId"),
         });
 

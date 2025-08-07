@@ -26,7 +26,10 @@ export function SelectClient({ defaultData }: { defaultData?: Project }) {
 
     const { data: searchResults, isLoading } = useClients(
         {
-            search: debouncedQuery,
+            search: {
+                by: "name",
+                value: query,
+            },
         },
         shouldFetch
     );
