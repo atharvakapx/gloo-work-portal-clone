@@ -1,7 +1,10 @@
 "use client";
 
-import type { Password } from "@gloo-work-portal/api-types";
-import { PASSWORD_CATEGORIES } from "@gloo-work-portal/constants/db";
+import type { Password, User } from "@gloo-work-portal/api-types";
+import {
+    PASSWORD_CATEGORIES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import type { PasswordCategoryValue } from "@gloo-work-portal/types/db";
 import {
     Tabs,
@@ -13,10 +16,10 @@ import { RenderPassword } from "./render-password";
 
 export function RenderPasswords({
     data,
-    canEdit,
+    user,
 }: {
     data: Password[];
-    canEdit: boolean;
+    user: User;
 }) {
     const [tab, setTab] = useState("all");
 
@@ -55,7 +58,10 @@ export function RenderPasswords({
                             <RenderPassword
                                 key={p.id}
                                 data={p}
-                                canEdit={canEdit}
+                                canEdit={
+                                    user.type === USER_TYPES.ADMIN ||
+                                    user.id === p.createdBy.id
+                                }
                             />
                         ))}
                     </div>

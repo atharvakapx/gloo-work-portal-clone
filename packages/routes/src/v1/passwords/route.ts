@@ -76,6 +76,7 @@ passwordsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -121,7 +122,7 @@ passwordsRoutes.patch(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -166,7 +167,7 @@ passwordsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const user = c.get("user");

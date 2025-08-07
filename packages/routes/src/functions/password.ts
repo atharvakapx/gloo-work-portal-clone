@@ -151,6 +151,7 @@ export async function createPassword(
     return newPassword;
 }
 
+// TODO: add authorization check
 export async function updatePassword(
     data: UpdatePasswordSchema & { id: string }
 ) {
