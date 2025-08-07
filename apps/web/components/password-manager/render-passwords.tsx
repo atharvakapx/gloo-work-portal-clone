@@ -86,7 +86,11 @@ export function RenderPasswords({
                                             <RenderPassword
                                                 key={p.id}
                                                 data={p}
-                                                canEdit={canEdit}
+                                                canEdit={
+                                                    user.type ===
+                                                        USER_TYPES.ADMIN ||
+                                                    p.createdBy.id === user.id
+                                                }
                                             />
                                         ))}
                                     </div>
