@@ -14,7 +14,7 @@ import {
 } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
-    getPaginationParams,
+    getRequestParams,
     getSuccessApiResponse,
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
@@ -51,9 +51,9 @@ passwordsRoutes.get(
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
-        const paginationParams = getPaginationParams(c.req);
+        const params = getRequestParams(c.req);
 
-        const passwords = await getAllPasswords(paginationParams);
+        const passwords = await getAllPasswords(params);
 
         if (!passwords) {
             return c.json(
