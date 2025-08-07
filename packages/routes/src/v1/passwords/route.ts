@@ -48,18 +48,16 @@ passwordsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const paginationParams = getPaginationParams(c.req);
 
-        const passwords = await getAllPasswords(paginationParams, {
-            userId: c.get("user").id,
-        });
+        const passwords = await getAllPasswords(paginationParams);
 
         if (!passwords) {
             return c.json(
-                getErrorApiResponse("Password not found!!"),
+                getErrorApiResponse("Passwords not found!!"),
                 API_RESPONSE_STATUS_CODES.NOT_FOUND
             );
         }
@@ -123,6 +121,7 @@ passwordsRoutes.patch(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -167,6 +166,7 @@ passwordsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const user = c.get("user");

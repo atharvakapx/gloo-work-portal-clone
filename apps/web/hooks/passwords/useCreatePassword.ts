@@ -19,6 +19,9 @@ export const useCreatePassword = () => {
         mutationKey: ["passwords", { type: "create" }],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["passwords"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["user-passwords"],
+            });
         },
     });
 };

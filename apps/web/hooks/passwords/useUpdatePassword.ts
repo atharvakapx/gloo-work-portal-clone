@@ -19,6 +19,9 @@ export const useUpdatePassword = () => {
         mutationKey: ["passwords", { type: "update" }],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["passwords"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["user-passwords"],
+            });
         },
     });
 };

@@ -1,5 +1,10 @@
 import type { Password } from "@gloo-work-portal/api-types";
 import {
+    buildSearchQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
+import {
     PASSWORD_ACCESS_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
@@ -13,7 +18,10 @@ import type {
     NewPassword,
     NewPasswordAccess,
 } from "@gloo-work-portal/db/types";
-import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
+import type {
+    ApiPaginationParams,
+    ApiParams,
+} from "@gloo-work-portal/types/api";
 import { decrypt, encrypt } from "@gloo-work-portal/utils/password";
 import type {
     CreatePasswordSchema,
@@ -21,6 +29,9 @@ import type {
 } from "@gloo-work-portal/validators/password";
 import { and, count, eq, inArray, or } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+
+const ALLOWED_SORT_COLUMNS = ["name", "username", "createdAt"];
+const ALLOWED_SEARCH_COLUMNS = ["name", "username"];
 
 async function fetchPasswordUsers(id: string) {
     return await db
@@ -191,7 +202,7 @@ export async function updatePassword(
     }
 
     await db.transaction(async (trx) => {
-        if (passwordData.accessType) {
+        if (accessType) {
             // Clear existing access records
             await trx
                 .delete(passwordAccessTable)
@@ -250,52 +261,10 @@ export async function updatePassword(
     return data.id;
 }
 
-export async function getAllPasswords(
+export async function getAllPasswordsOfUser(
     paginationParams: ApiPaginationParams,
     { userId }: { userId: string }
 ) {
-    const [user] = await db
-        .select({ type: users.type })
-        .from(users)
-        .where(eq(users.id, userId));
-
-    if (!user) {
-        return null;
-    }
-
-    // if user is admin then fetch all the passwords
-    if (user.type === USER_TYPES.ADMIN) {
-        const [{ totalPasswordsCount }] = await db
-            .select({ totalPasswordsCount: count(passwordTable.id) })
-            .from(passwordTable);
-
-        const rawPasswords = await db
-            .select(getPasswordSelect())
-            .from(passwordTable)
-            .innerJoin(users, eq(passwordTable.createdBy, users.id))
-            .limit(paginationParams.limit)
-            .offset(paginationParams.offset);
-
-        const passwords: Password[] = [];
-
-        for (const password of rawPasswords) {
-            if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
-                const users = await fetchPasswordUsers(password.id);
-                passwords.push({ ...password, sharedWithUsers: users });
-            } else {
-                passwords.push(password);
-            }
-        }
-
-        return {
-            passwords,
-            ...getPaginationMetadata({
-                paginationParams,
-                totalItemsCount: totalPasswordsCount,
-            }),
-        };
-    }
-
     const defaultWhere = or(
         eq(passwordTable.createdBy, userId),
         eq(passwordTable.accessType, PASSWORD_ACCESS_TYPES.SHARED_TO_ALL),
@@ -323,8 +292,27 @@ export async function getAllPasswords(
         .limit(paginationParams.limit)
         .offset(paginationParams.offset);
 
+    const result: Password[] = [];
+
+    for (const password of passwords) {
+        if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+            const sharedUsers = await db
+                .select({
+                    id: users.id,
+                    name: users.name,
+                })
+                .from(passwordAccessTable)
+                .innerJoin(users, eq(users.id, passwordAccessTable.userId))
+                .where(eq(passwordAccessTable.passwordId, password.id));
+
+            result.push({ ...password, sharedWithUsers: sharedUsers });
+        } else {
+            result.push(password);
+        }
+    }
+
     return {
-        passwords,
+        passwords: result,
         ...getPaginationMetadata({
             paginationParams,
             totalItemsCount: totalPasswordsCount,
@@ -463,28 +451,63 @@ export async function getDecryptedPassword(id: string, userId: string) {
     return await decrypt(password.encrypted);
 }
 
-export async function getAllPasswordsOfUser(
-    paginationParams: ApiPaginationParams,
-    { userId }: { userId: string }
-) {
-    const [{ totalPasswordsCount }] = await db
-        .select({ totalPasswordsCount: count(passwordTable.id) })
-        .from(passwordTable)
-        .where(eq(passwordTable.createdBy, userId));
+export async function getAllPasswords(params: ApiParams) {
+    const { sort, search } = params;
 
-    const passwords = await db
+    const query = db
         .select(getPasswordSelect())
         .from(passwordTable)
         .innerJoin(users, eq(passwordTable.createdBy, users.id))
-        .where(eq(passwordTable.createdBy, userId))
-        .limit(paginationParams.limit)
-        .offset(paginationParams.offset);
+        .limit(params.limit)
+        .offset(params.offset);
+
+    const where = buildSearchQuery({
+        table: passwordTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    const sortingQuery = buildSortQuery({
+        table: passwordTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const passwords = await query.where(where);
+
+    const totalItemsCount = await getTotalCount({
+        table: passwordTable,
+        where,
+    });
+
+    const result: Password[] = [];
+
+    for (const password of passwords) {
+        if (password.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS) {
+            const sharedUsers = await db
+                .select({
+                    id: users.id,
+                    name: users.name,
+                })
+                .from(passwordAccessTable)
+                .innerJoin(users, eq(users.id, passwordAccessTable.userId))
+                .where(eq(passwordAccessTable.passwordId, password.id));
+
+            result.push({ ...password, sharedWithUsers: sharedUsers });
+        } else {
+            result.push(password);
+        }
+    }
 
     return {
-        passwords,
+        passwords: result,
         ...getPaginationMetadata({
-            paginationParams,
-            totalItemsCount: totalPasswordsCount,
+            paginationParams: params,
+            totalItemsCount,
         }),
     };
 }
