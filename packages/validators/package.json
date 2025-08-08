@@ -12,7 +12,8 @@
         "./app-access": "./src/app-access.ts",
         "./client": "./src/client.ts",
         "./project": "./src/project.ts",
-        "./project-access": "./src/project-access.ts"
+        "./project-access": "./src/project-access.ts",
+        "./project-submission": "./src/project-submission.ts"
     },
     "files": [
         "dist"
