@@ -2,11 +2,11 @@ import { db } from "@gloo-work-portal/db";
 import { appAccessTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewAppAccess } from "@gloo-work-portal/db/types";
 import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
-import type { CreateUserAccessSchema } from "@gloo-work-portal/validators/access";
+import type { CreateAppAccessSchema } from "@gloo-work-portal/validators/app-access";
 import { and, eq, inArray } from "drizzle-orm";
 
 export async function updateUserAccess(
-    data: CreateUserAccessSchema & { userId: string }
+    data: CreateAppAccessSchema & { userId: string }
 ) {
     const { items, userId } = data;
 

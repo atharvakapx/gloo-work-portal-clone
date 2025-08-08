@@ -4,14 +4,21 @@ import {
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
 import { db } from "@gloo-work-portal/db";
-import { clientTable, projectTable, users } from "@gloo-work-portal/db/schemas";
-import type { NewProject } from "@gloo-work-portal/db/types";
+import {
+    clientTable,
+    projectAccessTable,
+    projectTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
+import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
+import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import type {
     CreateProjectSchema,
     UpdateProjectSchema,
 } from "@gloo-work-portal/validators/project";
-import { and, eq, SQL } from "drizzle-orm";
+import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/project-access";
+import { and, eq, inArray, SQL } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
@@ -274,4 +281,122 @@ export async function updateProject(
         .where(eq(projectTable.id, data.id));
 
     return data.id;
+}
+
+export async function updateProjectAccess(
+    data: CreateProjectAccessSchema & { projectId: string }
+) {
+    const { items, projectId } = data;
+
+    // Ensure project exists
+    const [existingProject] = await db
+        .select({ id: projectTable.id })
+        .from(projectTable)
+        .where(eq(projectTable.id, projectId));
+
+    if (!existingProject) {
+        throw new Error("Project not found!");
+    }
+
+    // Fetch current DB access entries
+    const existingAccessList = await db
+        .select({
+            userId: projectAccessTable.userId,
+            accessType: projectAccessTable.accessType,
+            noOfHours: projectAccessTable.noOfHours,
+        })
+        .from(projectAccessTable)
+        .where(eq(projectAccessTable.projectId, projectId));
+
+    // Map of existing: key = userId, value = { accessType, noOfHours }
+    const existingMap = new Map<
+        string,
+        { accessType: string; noOfHours: number }
+    >();
+    for (const entry of existingAccessList) {
+        existingMap.set(entry.userId, {
+            accessType: entry.accessType,
+            noOfHours: parseInt(entry.noOfHours),
+        });
+    }
+
+    // Decide what to do for each item
+    const toUpdate: {
+        userId: string;
+        accessType: ProjectAccessTypeValue;
+        noOfHours: number;
+    }[] = [];
+    const toInsert: NewProjectAccess[] = [];
+    const toRevoke: string[] = [];
+
+    for (const item of items) {
+        const existing = existingMap.get(item.userId);
+
+        // If user should no longer have access
+        if (!item.access) {
+            if (existing) {
+                toRevoke.push(item.userId);
+            }
+            continue; // Skip further processing
+        }
+
+        // If no existing access → insert
+        if (!existing) {
+            toInsert.push({
+                userId: item.userId,
+                projectId,
+                accessType: item.accessType!,
+                noOfHours: item.noOfHours.toFixed(2),
+            });
+            continue;
+        }
+
+        // If changed → update
+        const hasChanged =
+            existing.accessType !== item.accessType ||
+            existing.noOfHours !== item.noOfHours;
+
+        if (hasChanged) {
+            toUpdate.push({
+                userId: item.userId,
+                accessType: item.accessType!,
+                noOfHours: item.noOfHours,
+            });
+        }
+    }
+
+    // Run in a transaction
+    await db.transaction(async (tx) => {
+        // Bulk delete
+        if (toRevoke.length > 0) {
+            await tx
+                .delete(projectAccessTable)
+                .where(
+                    and(
+                        eq(projectAccessTable.projectId, projectId),
+                        inArray(projectAccessTable.userId, toRevoke)
+                    )
+                );
+        }
+
+        // Bulk insert
+        if (toInsert.length > 0) {
+            await tx.insert(projectAccessTable).values(toInsert);
+        }
+
+        // Batch update (still N UPDATEs but fewer)
+        for (const { userId, accessType, noOfHours } of toUpdate) {
+            await tx
+                .update(projectAccessTable)
+                .set({ accessType, noOfHours: noOfHours.toFixed(2) })
+                .where(
+                    and(
+                        eq(projectAccessTable.userId, userId),
+                        eq(projectAccessTable.userId, userId)
+                    )
+                );
+        }
+    });
+
+    return projectId;
 }

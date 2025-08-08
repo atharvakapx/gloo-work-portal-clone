@@ -18,6 +18,9 @@ export const useUpdateProject = () => {
         mutationKey: ["projects", { type: "update" }],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["projects"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["user-projects"],
+            });
         },
     });
 };

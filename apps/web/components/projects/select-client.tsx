@@ -13,7 +13,9 @@ type ClientType = {
 
 export function SelectClient({ defaultData }: { defaultData?: Project }) {
     const [query, setQuery] = useState("");
-    const [selected, setSelected] = useState<ClientType | null>(null);
+    const [selected, setSelected] = useState<ClientType | null>(
+        defaultData?.client ?? null
+    );
 
     const {
         formState: { errors },

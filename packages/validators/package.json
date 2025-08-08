@@ -9,9 +9,10 @@
         "./login": "./src/login.ts",
         "./user": "./src/user.ts",
         "./password": "./src/password.ts",
-        "./access": "./src/access.ts",
+        "./app-access": "./src/app-access.ts",
         "./client": "./src/client.ts",
-        "./project": "./src/project.ts"
+        "./project": "./src/project.ts",
+        "./project-access": "./src/project-access.ts"
     },
     "files": [
         "dist"

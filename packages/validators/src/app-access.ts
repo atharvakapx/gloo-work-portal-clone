@@ -1,7 +1,7 @@
 import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
 import { z } from "zod";
 
-export const createUserAccessSchema = z
+export const createAppAccessSchema = z
     .object({
         items: z
             .array(
@@ -26,4 +26,4 @@ export const createUserAccessSchema = z
         });
     });
 
-export type CreateUserAccessSchema = z.infer<typeof createUserAccessSchema>;
+export type CreateAppAccessSchema = z.infer<typeof createAppAccessSchema>;

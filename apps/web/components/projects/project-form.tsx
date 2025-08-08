@@ -86,7 +86,7 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                 </div>
 
                 {/* client */}
-                <SelectClient />
+                <SelectClient defaultData={defaultData} />
             </div>
 
             {/* start date | end date */}

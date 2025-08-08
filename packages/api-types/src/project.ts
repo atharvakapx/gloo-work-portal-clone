@@ -35,3 +35,7 @@ export type GetAllProjectsApiResponse = ApiResponseSuccess<
     }
 >;
 export type GetProjectByIdApiResponse = ApiResponseSuccess<Project>;
+
+export type UpdateProjectAccessApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
