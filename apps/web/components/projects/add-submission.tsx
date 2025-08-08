@@ -1,6 +1,7 @@
 "use client";
 
-import { useCreateUser } from "@/hooks/users/useCreateUser";
+import { useCreateProjectSubmission } from "@/hooks/projects/useCreateProjectSubmission";
+import type { Project } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Dialog,
@@ -14,32 +15,37 @@ import {
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
-    createUserSchema,
-    type CreateUserSchema,
-} from "@gloo-work-portal/validators/user";
+    createProjectSubmissionSchema,
+    type CreateProjectSubmissionSchema,
+} from "@gloo-work-portal/validators/project-submission";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
+import { SubmissionForm } from "./submission-form";
 
-export function AddSubmission({
-    className,
-    ...props
-}: React.ComponentProps<"div">) {
-    const { mutateAsync } = useCreateUser();
+type Props = {
+    project: Project;
+} & React.ComponentProps<"div">;
+
+export function AddSubmission({ project, className, ...props }: Props) {
+    const { mutateAsync } = useCreateProjectSubmission();
     const closeRef = useRef<HTMLButtonElement | null>(null);
 
-    const methods = useForm<CreateUserSchema>({
-        resolver: zodResolver(createUserSchema),
+    const methods = useForm({
+        resolver: zodResolver(createProjectSubmissionSchema),
     });
 
-    async function onSubmit(data: CreateUserSchema) {
-        const toast = new ToastNotification("create-user");
+    async function onSubmit(data: CreateProjectSubmissionSchema) {
+        const toast = new ToastNotification("create-project-submission");
 
         try {
-            toast.loading("Creating user");
+            toast.loading("Submitting submission");
 
-            const response = await mutateAsync(data);
+            const response = await mutateAsync({
+                ...data,
+                projectId: project.id,
+            });
 
             if (!response.success) {
                 throw new Error(response.message);
@@ -72,7 +78,7 @@ export function AddSubmission({
                                 <DialogTitle>Add Submission</DialogTitle>
                             </DialogHeader>
 
-                            {/* <UserForm /> */}
+                            <SubmissionForm project={project} />
 
                             <DialogFooter className="mt-4">
                                 <DialogClose asChild>
