@@ -43,6 +43,18 @@ function getProjectSelect() {
     };
 }
 
+function getProjectAccessSelect() {
+    return {
+        projectId: projectAccessTable.projectId,
+        noOfHours: projectAccessTable.noOfHours,
+        accessType: projectAccessTable.accessType,
+        user: {
+            id: users.id,
+            name: users.name,
+        },
+    };
+}
+
 export async function createProject(
     data: CreateProjectSchema & { submittedBy: string }
 ) {
@@ -127,13 +139,25 @@ export async function getAllProjectsOfClient(
 
     const projects = await query.where(defaultWhere);
 
+    const result = [];
+
+    for (const project of projects) {
+        const team = await db
+            .select(getProjectAccessSelect())
+            .from(projectAccessTable)
+            .innerJoin(users, eq(users.id, projectAccessTable.userId))
+            .where(eq(projectAccessTable.projectId, project.id));
+
+        result.push({ ...project, team });
+    }
+
     const totalProjectsCount = await getTotalCount({
         table: projectTable,
         where: defaultWhere,
     });
 
     return {
-        projects,
+        projects: result,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount: totalProjectsCount,
@@ -179,13 +203,25 @@ export async function getAllProjectsOfUser(
 
     const projects = await query.where(defaultWhere);
 
+    const result = [];
+
+    for (const project of projects) {
+        const team = await db
+            .select(getProjectAccessSelect())
+            .from(projectAccessTable)
+            .innerJoin(users, eq(users.id, projectAccessTable.userId))
+            .where(eq(projectAccessTable.projectId, project.id));
+
+        result.push({ ...project, team });
+    }
+
     const totalProjectsCount = await getTotalCount({
         table: projectTable,
         where: defaultWhere,
     });
 
     return {
-        projects,
+        projects: result,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount: totalProjectsCount,
@@ -222,13 +258,25 @@ export async function getAllProjects(params: ApiParams) {
 
     const projects = await query.where(where);
 
+    const result = [];
+
+    for (const project of projects) {
+        const team = await db
+            .select(getProjectAccessSelect())
+            .from(projectAccessTable)
+            .innerJoin(users, eq(users.id, projectAccessTable.userId))
+            .where(eq(projectAccessTable.projectId, project.id));
+
+        result.push({ ...project, team });
+    }
+
     const totalProjectsCount = await getTotalCount({
         table: projectTable,
         where,
     });
 
     return {
-        projects,
+        projects: result,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount: totalProjectsCount,
@@ -316,7 +364,7 @@ export async function updateProjectAccess(
     for (const entry of existingAccessList) {
         existingMap.set(entry.userId, {
             accessType: entry.accessType,
-            noOfHours: parseInt(entry.noOfHours),
+            noOfHours: parseFloat(entry.noOfHours),
         });
     }
 

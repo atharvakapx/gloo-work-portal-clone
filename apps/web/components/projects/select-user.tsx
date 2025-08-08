@@ -7,11 +7,14 @@ import { useFormContext } from "react-hook-form";
 
 type SelectUserProps = {
     index: number;
+    defaultUser?: SearchUserResult;
 };
 
-export function SelectUser({ index }: SelectUserProps) {
+export function SelectUser({ index, defaultUser }: SelectUserProps) {
     const [query, setQuery] = useState("");
-    const [selected, setSelected] = useState<SearchUserResult | null>(null);
+    const [selected, setSelected] = useState<SearchUserResult | null>(
+        defaultUser ?? null
+    );
 
     const { setValue } = useFormContext();
 
@@ -25,13 +28,6 @@ export function SelectUser({ index }: SelectUserProps) {
         },
         shouldFetch
     );
-
-    // useEffect(() => {
-    //     if (defaultData?.client) {
-    //         setSelected(defaultData.client);
-    //         setValue("clientId", defaultData.client.id);
-    //     }
-    // }, [defaultData, setValue]);
 
     const handleChange = (selected: SearchUserResult) => {
         setSelected(selected);

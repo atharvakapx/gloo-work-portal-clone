@@ -16,7 +16,7 @@ import {
     type CreateProjectAccessSchema,
 } from "@gloo-work-portal/validators/project-access";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { ProjectAccessForm } from "./project-access-form";
 
@@ -38,27 +38,29 @@ export function ProjectAccess({
 
     const methods = useForm<CreateProjectAccessSchema>({
         resolver: zodResolver(createProjectAccessSchema),
-        // defaultValues: {
-        //     items: defaultData?.appAccesses?.map((access) => ({
-        //         app: access.app,
-        //         role: access.accessType,
-        //         access: true,
-        //     })),
-        // },
+        defaultValues: {
+            items: defaultData?.team?.map((t) => ({
+                accessType: t.accessType,
+                noOfHours: parseFloat(t.noOfHours),
+                userId: t.user.id,
+                access: true,
+            })),
+        },
     });
 
     // inside UserAccess component
-    // useEffect(() => {
-    //     if (defaultData?.appAccesses) {
-    //         methods.reset({
-    //             items: defaultData.appAccesses.map((access) => ({
-    //                 app: access.app,
-    //                 role: access.accessType,
-    //                 access: true,
-    //             })),
-    //         });
-    //     }
-    // }, [defaultData, open]); // eslint-disable-line
+    useEffect(() => {
+        if (defaultData?.team) {
+            methods.reset({
+                items: defaultData.team.map((t) => ({
+                    accessType: t.accessType,
+                    noOfHours: parseFloat(t.noOfHours),
+                    userId: t.user.id,
+                    access: true,
+                })),
+            });
+        }
+    }, [defaultData, open]); // eslint-disable-line
 
     async function onSubmit(data: CreateProjectAccessSchema) {
         const toast = new ToastNotification("update-project-access");

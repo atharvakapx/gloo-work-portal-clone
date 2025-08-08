@@ -28,7 +28,7 @@ export default function AllProjectsPage() {
 
             <div className="flex w-full flex-col gap-6">
                 {data.projects.map((p) => (
-                    <RenderProject key={p.id} project={p} />
+                    <RenderProject canEdit key={p.id} project={p} />
                 ))}
             </div>
         </div>

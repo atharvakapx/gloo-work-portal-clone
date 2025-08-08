@@ -2,7 +2,20 @@ import type {
     ApiPaginationMetadata,
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
-import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
+import type {
+    ProjectAccessTypeValue,
+    ProjectStatusValue,
+} from "@gloo-work-portal/types/db";
+
+export type ProjectAccess = {
+    projectId: string;
+    accessType: ProjectAccessTypeValue;
+    noOfHours: string;
+    user: {
+        id: string;
+        name: string;
+    };
+};
 
 export type Project = {
     id: string;
@@ -19,6 +32,7 @@ export type Project = {
         id: string;
         name: string;
     };
+    team?: ProjectAccess[];
 };
 
 export type CreateProjectApiResponse = ApiResponseSuccess<{

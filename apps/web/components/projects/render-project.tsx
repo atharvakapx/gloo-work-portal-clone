@@ -14,8 +14,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { UpdateProject } from "./update-project";
 import { ProjectAccess } from "./project-access";
+import { UpdateProject } from "./update-project";
 
 export function RenderProject({
     project,
@@ -72,30 +72,32 @@ export function RenderProject({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <Button
-                            variant={"ghost"}
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setOpenUpdate(true);
-                            }}
-                        >
-                            <Pencil className="h-4 w-4" />
-                        </Button>
+                    {canEdit && (
+                        <div className="flex items-center gap-3">
+                            <Button
+                                variant={"ghost"}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setOpenUpdate(true);
+                                }}
+                            >
+                                <Pencil className="h-4 w-4" />
+                            </Button>
 
-                        <Button
-                            variant={"ghost"}
-                            onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setOpenAccess(true);
-                            }}
-                            size={"icon"}
-                        >
-                            <Key className="h-4 w-4" />
-                        </Button>
-                    </div>
+                            <Button
+                                variant={"ghost"}
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    setOpenAccess(true);
+                                }}
+                                size={"icon"}
+                            >
+                                <Key className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 {project.description && (

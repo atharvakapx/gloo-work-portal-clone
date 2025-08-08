@@ -62,7 +62,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
             {/* Display user name */}
             <div className="flex flex-col gap-1">
                 <Label>Project</Label>
-                <span className="font-medium">{defaultData?.title}</span>
+                <span className="font-medium">{defaultData.title}</span>
             </div>
 
             {/* Access Items */}
@@ -79,7 +79,12 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                             <div className="flex w-1/3 flex-col gap-2">
                                 <Label htmlFor="userId">Select User</Label>
 
-                                <SelectUser index={index} />
+                                <SelectUser
+                                    index={index}
+                                    defaultUser={
+                                        defaultData?.team?.[realIndex]?.user
+                                    }
+                                />
 
                                 {getItemError(
                                     errors.items as FieldErrors[] | undefined,
@@ -152,14 +157,16 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                 <Label htmlFor="noOfHours">No. of hours</Label>
                                 <Input
                                     id="noOfHours"
-                                    {...register("noOfHours", {
-                                        valueAsNumber: true,
-                                    })}
+                                    {...register(
+                                        `items.${realIndex}.noOfHours`,
+                                        {
+                                            valueAsNumber: true,
+                                        }
+                                    )}
                                     type="number"
                                     placeholder="eg: 2 hours"
                                     min={0}
                                     step="0.05"
-                                    // defaultValue={defaultData?.noOfHours ?? 0}
                                 />
 
                                 {getItemError(
