@@ -24,6 +24,9 @@ export const useUpdateProjectAccess = () => {
             await queryClient.invalidateQueries({
                 queryKey: ["projects"],
             });
+            await queryClient.invalidateQueries({
+                queryKey: ["user-projects"],
+            });
         },
     });
 };

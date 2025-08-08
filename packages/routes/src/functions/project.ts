@@ -18,7 +18,7 @@ import type {
     UpdateProjectSchema,
 } from "@gloo-work-portal/validators/project";
 import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/project-access";
-import { and, eq, inArray, SQL } from "drizzle-orm";
+import { and, eq, inArray, or, SQL } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
@@ -171,37 +171,50 @@ export async function getAllProjectsOfUser(
 ) {
     const { sort, search } = params;
 
-    let defaultWhere = eq(projectTable.createdBy, userId);
-
-    const query = db
-        .select(getProjectSelect())
-        .from(projectTable)
-        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
-        .innerJoin(users, eq(projectTable.createdBy, users.id))
-        .limit(params.limit)
-        .offset(params.offset);
-
-    const where = buildSearchQuery({
+    const searchWhere = buildSearchQuery({
         table: projectTable,
         search,
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
 
+    // Combine "user is creator" OR "user is team member"
+    let defaultWhere = or(
+        eq(projectTable.createdBy, userId),
+        inArray(
+            projectTable.id,
+            db
+                .select({ id: projectAccessTable.projectId })
+                .from(projectAccessTable)
+                .where(eq(projectAccessTable.userId, userId))
+        )
+    );
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere);
+    }
+
+    //  Sorting
     const sortingQuery = buildSortQuery({
         table: projectTable,
         sort,
         sortColumns: ALLOWED_SORT_COLUMNS,
     });
 
+    const query = db
+        .select(getProjectSelect())
+        .from(projectTable)
+        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .where(defaultWhere)
+        .limit(params.limit)
+        .offset(params.offset);
+
     if (sortingQuery) {
         query.orderBy(sortingQuery);
     }
 
-    if (where) {
-        defaultWhere = and(defaultWhere, where) as SQL<unknown>;
-    }
-
-    const projects = await query.where(defaultWhere);
+    const projects = await query;
 
     const result = [];
 
@@ -292,7 +305,19 @@ export async function getProjectById(id: string) {
         .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
         .where(eq(projectTable.id, id));
 
-    return project;
+    if (!project) {
+        return null;
+    }
+
+    const team = await db
+        .select(getProjectAccessSelect())
+        .from(projectAccessTable)
+        .innerJoin(users, eq(users.id, projectAccessTable.userId))
+        .where(eq(projectAccessTable.projectId, id));
+
+    const result = { ...project, team };
+
+    return result;
 }
 
 export async function updateProject(
