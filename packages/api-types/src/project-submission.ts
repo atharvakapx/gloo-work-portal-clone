@@ -19,9 +19,9 @@ export type submissionAttachment =
 
 export type ProjectSubmission = {
     id: string;
-    description: string;
+    description: string | null;
     projectId: string;
-    responseDeadline: string;
+    responseDeadline: string | null;
     responseBy: {
         id: string;
         name: string;

@@ -45,7 +45,7 @@ export async function getAllProjectSubmissions(params: Params) {
     return responseData.result;
 }
 
-export function useProjects(params: Params) {
+export function useProjectSubmissions(params: Params) {
     return useQuery({
         queryKey: ["project-submissions", { params }],
         queryFn: () => getAllProjectSubmissions(params),
