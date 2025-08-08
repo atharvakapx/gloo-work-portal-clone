@@ -242,7 +242,7 @@ export async function getAllSubmissionsOfUser(
     });
 
     return {
-        submissions,
+        submissions: result,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount,
