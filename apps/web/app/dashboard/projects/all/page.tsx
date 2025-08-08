@@ -21,7 +21,7 @@ export default function AllProjectsPage() {
     }
 
     return (
-        <div className="flex h-full w-full flex-col gap-8 p-8">
+        <div className="h-full w-full space-y-8 overflow-auto p-8">
             <div className="flex w-full justify-between">
                 <h1 className="text-4xl font-semibold">All Projects</h1>
             </div>

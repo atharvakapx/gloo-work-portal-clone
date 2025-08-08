@@ -14,7 +14,7 @@ import {
     Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import React, { useState } from "react";
 import { ProjectAccess } from "./project-access";
 import { UpdateProject } from "./update-project";
 
@@ -31,137 +31,164 @@ export function RenderProject({
     const getStatusClasses = (status: ProjectStatusValue) => {
         switch (status) {
             case "active":
-                return "text-primary border border-primary/20 bg-primary/5";
+                return "bg-primary text-primary-foreground";
             case "completed":
-                return "text-accent-foreground border border-accent/20 bg-accent/5";
+                return "bg-accent text-accent-foreground";
             default:
-                return "text-muted-foreground border border-muted/20 bg-muted/5";
+                return "bg-muted text-muted-foreground";
         }
     };
 
     const getStatusIcon = (status: ProjectStatusValue) => {
         switch (status) {
             case "active":
-                return <PlayCircle size={12} />;
+                return <PlayCircle size={14} />;
             case "completed":
-                return <CheckCircle size={12} />;
+                return <CheckCircle size={14} />;
             default:
-                return <Tag size={12} />;
+                return <Tag size={14} />;
         }
     };
 
     return (
         <>
-            <div className="bg-card border-border hover:border-primary/50 rounded-xl border p-5 shadow-sm transition-all duration-200 ease-in-out hover:shadow-md">
-                {/* Title, Status, and Actions */}
-                <div className="mb-3 flex items-center justify-between">
-                    <div className="flex min-w-0 flex-grow items-center gap-3">
-                        <Link
-                            href={`/dashboard/projects/${project.id}`}
-                            className="text-foreground block min-w-0 flex-grow truncate text-lg font-semibold"
-                        >
+            <div className="bg-card border-border overflow-hidden rounded-xl border shadow-md transition-all duration-200 ease-in-out hover:shadow-lg">
+                {/* Header with Title, Status, and Actions */}
+                <div className="bg-muted flex items-center justify-between p-6">
+                    <Link
+                        href={`/dashboard/projects/${project.id}`}
+                        className="min-w-0 flex-grow"
+                    >
+                        <h3 className="text-foreground truncate text-xl font-bold">
                             {project.title}
-                        </Link>
+                        </h3>
+                    </Link>
+                    <div className="ml-4 flex flex-shrink-0 items-center gap-2">
                         <div
-                            className={`flex flex-shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase ${getStatusClasses(
+                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase ${getStatusClasses(
                                 project.status
                             )}`}
                         >
                             {getStatusIcon(project.status)}
                             <span>{project.status}</span>
                         </div>
-                    </div>
-                    {canEdit && (
-                        <div className="ml-3 flex flex-shrink-0 items-center gap-1">
-                            <button
-                                type="button"
-                                className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-full p-1 transition-colors duration-200"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setOpenUpdate(true);
-                                }}
-                                aria-label="Edit project"
-                            >
-                                <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                                type="button"
-                                className="hover:bg-muted text-muted-foreground hover:text-foreground rounded-full p-1 transition-colors duration-200"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setOpenAccess(true);
-                                }}
-                                aria-label="Manage project access"
-                            >
-                                <Key className="h-3.5 w-3.5" />
-                            </button>
-                        </div>
-                    )}
-                </div>
-
-                {project.description && (
-                    <p className="text-muted-foreground mb-3 line-clamp-2 text-xs">
-                        {project.description}
-                    </p>
-                )}
-
-                {/* Project Details */}
-                <div className="mb-3 grid grid-cols-1 gap-x-3 gap-y-2 text-xs sm:grid-cols-2">
-                    <DetailItemVariant5
-                        icon={Building2}
-                        label="Client"
-                        value={project.client.name}
-                    />
-                    <DetailItemVariant5
-                        icon={User}
-                        label="Created By"
-                        value={project.createdBy.name}
-                    />
-                    <DetailItemVariant5
-                        icon={CalendarDays}
-                        label="Start Date"
-                        value={formatDate(project.startDate)}
-                    />
-                    {project.endDate && (
-                        <DetailItemVariant5
-                            icon={CalendarDays}
-                            label="End Date"
-                            value={formatDate(project.endDate)}
-                        />
-                    )}
-                </div>
-
-                {/* Team Members Section */}
-                {project.team && project.team.length > 0 && (
-                    <div className="border-border mt-3 border-t pt-3">
-                        <h4 className="text-foreground mb-2 flex items-center gap-2 text-sm font-semibold">
-                            <Users size={16} className="text-primary" /> Team (
-                            {project.team.length})
-                        </h4>
-                        <div className="grid grid-cols-1 gap-x-3 gap-y-1.5 sm:grid-cols-2">
-                            {project.team.map((member) => (
-                                <div
-                                    key={member.user.id}
-                                    className="text-muted-foreground flex items-center gap-1.5 text-xs"
+                        {canEdit && (
+                            <>
+                                <button
+                                    type="button"
+                                    className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setOpenUpdate(true);
+                                    }}
+                                    aria-label="Edit project"
                                 >
-                                    <User size={12} className="flex-shrink-0" />
-                                    <span className="text-foreground truncate font-medium">
-                                        {member.user.name}
-                                    </span>
-                                    <span className="ml-auto flex items-center gap-1 text-xs">
-                                        <Clock
-                                            size={10}
-                                            className="text-muted-foreground"
-                                        />
-                                        {member.noOfHours}h
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
+                                    <Pencil className="h-4 w-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setOpenAccess(true);
+                                    }}
+                                    aria-label="Manage project access"
+                                >
+                                    <Key className="h-4 w-4" />
+                                </button>
+                            </>
+                        )}
                     </div>
-                )}
+                </div>
+
+                <div className="p-6">
+                    {project.description && (
+                        <p className="text-muted-foreground mb-4 line-clamp-2 text-sm">
+                            {project.description}
+                        </p>
+                    )}
+
+                    {/* Project Details Grid */}
+                    <div className="grid grid-cols-1 gap-x-4 gap-y-3 text-sm sm:grid-cols-2">
+                        <DetailItem
+                            icon={
+                                <Building2
+                                    size={16}
+                                    className="text-muted-foreground flex-shrink-0"
+                                />
+                            }
+                            label="Client"
+                            value={project.client.name}
+                        />
+                        <DetailItem
+                            icon={
+                                <User
+                                    size={16}
+                                    className="text-muted-foreground flex-shrink-0"
+                                />
+                            }
+                            label="Created By"
+                            value={project.createdBy.name}
+                        />
+                        <DetailItem
+                            icon={
+                                <CalendarDays
+                                    size={16}
+                                    className="text-muted-foreground flex-shrink-0"
+                                />
+                            }
+                            label="Start Date"
+                            value={formatDate(project.startDate)}
+                        />
+                        {project.endDate && (
+                            <DetailItem
+                                icon={
+                                    <CalendarDays
+                                        size={16}
+                                        className="text-muted-foreground flex-shrink-0"
+                                    />
+                                }
+                                label="End Date"
+                                value={formatDate(project.endDate)}
+                            />
+                        )}
+                    </div>
+
+                    {/* Team Members Section */}
+                    {project.team && project.team.length > 0 && (
+                        <div className="border-border mt-6 border-t pt-4">
+                            <h4 className="text-foreground mb-3 flex items-center gap-2 text-base font-semibold">
+                                <Users size={18} className="text-secondary" />{" "}
+                                Team Members ({project.team.length})
+                            </h4>
+                            <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+                                {project.team.map((member) => (
+                                    <div
+                                        key={member.user.id}
+                                        className="text-muted-foreground flex items-center gap-2 text-sm"
+                                    >
+                                        <User
+                                            size={14}
+                                            className="flex-shrink-0"
+                                        />
+                                        <span className="text-foreground truncate font-medium">
+                                            {member.user.name}
+                                        </span>
+                                        <span className="ml-auto flex items-center gap-1 text-xs">
+                                            <Clock
+                                                size={12}
+                                                className="text-muted-foreground"
+                                            />
+                                            {member.noOfHours} hrs
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Wrap modals to prevent overlay clicks from bubbling */}
@@ -182,20 +209,19 @@ export function RenderProject({
     );
 }
 
-// Custom DetailItem for this variant due to smaller text size
-function DetailItemVariant5({
-    icon: Icon,
+function DetailItem({
+    icon,
     label,
     value,
 }: {
-    icon: any;
+    icon: React.ReactNode;
     label: string;
     value: string | null;
 }) {
     return (
-        <div className="flex items-center gap-1.5">
-            <Icon size={14} className="text-muted-foreground flex-shrink-0" />
-            <span className="text-muted-foreground text-xs">
+        <div className="flex items-center gap-2">
+            {icon}
+            <span className="text-muted-foreground">
                 {label}:{" "}
                 <span className="text-foreground break-words font-medium">
                     {value ?? "N/A"}
