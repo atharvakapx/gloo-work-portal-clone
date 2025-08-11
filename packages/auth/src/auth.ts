@@ -28,8 +28,7 @@ export const auth = betterAuth({
                     react: MagicLinkEmail({ url }),
                 });
             },
-            // TODO: make it true when app is ready for deployment
-            disableSignUp: false,
+            disableSignUp: true,
         }),
     ],
     advanced: {
