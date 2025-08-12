@@ -7,7 +7,7 @@ import {
 } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
-    getPaginationParams,
+    getRequestParams,
     getSuccessApiResponse,
 } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
@@ -40,9 +40,9 @@ usersPasswordsRoutes.get(
             );
         }
 
-        const paginationParams = getPaginationParams(c.req);
+        const params = getRequestParams(c.req);
 
-        const passwords = await getAllPasswordsOfUser(paginationParams, {
+        const passwords = await getAllPasswordsOfUser(params, {
             userId,
         });
 

@@ -18,10 +18,7 @@ import type {
     NewPassword,
     NewPasswordAccess,
 } from "@gloo-work-portal/db/types";
-import type {
-    ApiPaginationParams,
-    ApiParams,
-} from "@gloo-work-portal/types/api";
+import type { ApiParams } from "@gloo-work-portal/types/api";
 import { decrypt, encrypt } from "@gloo-work-portal/utils/password";
 import type {
     CreatePasswordSchema,
@@ -263,25 +260,36 @@ export async function updatePassword(
 }
 
 export async function getAllPasswordsOfUser(
-    paginationParams: ApiPaginationParams,
+    params: ApiParams,
     { userId }: { userId: string }
 ) {
-    const defaultWhere = or(
+    const { sort, search } = params;
+
+    const searchWhere = buildSearchQuery({
+        table: passwordTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    let defaultWhere = or(
         eq(passwordTable.createdBy, userId),
         eq(passwordTable.accessType, PASSWORD_ACCESS_TYPES.SHARED_TO_ALL),
         eq(passwordAccessTable.userId, userId)
     );
 
-    const [{ totalPasswordsCount }] = await db
-        .select({ totalPasswordsCount: count(passwordTable.id) })
-        .from(passwordTable)
-        .leftJoin(
-            passwordAccessTable,
-            eq(passwordAccessTable.passwordId, passwordTable.id)
-        )
-        .where(defaultWhere);
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere);
+    }
 
-    const passwords = await db
+    //  Sorting
+    const sortingQuery = buildSortQuery({
+        table: passwordTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    const query = db
         .select(getPasswordSelect())
         .from(passwordTable)
         .innerJoin(users, eq(passwordTable.createdBy, users.id))
@@ -290,8 +298,14 @@ export async function getAllPasswordsOfUser(
             eq(passwordAccessTable.passwordId, passwordTable.id)
         )
         .where(defaultWhere)
-        .limit(paginationParams.limit)
-        .offset(paginationParams.offset);
+        .limit(params.limit)
+        .offset(params.offset);
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const passwords = await query;
 
     const result: Password[] = [];
 
@@ -312,11 +326,20 @@ export async function getAllPasswordsOfUser(
         }
     }
 
+    const [{ totalPasswordsCount }] = await db
+        .select({ totalPasswordsCount: count(passwordTable.id) })
+        .from(passwordTable)
+        .leftJoin(
+            passwordAccessTable,
+            eq(passwordAccessTable.passwordId, passwordTable.id)
+        )
+        .where(defaultWhere);
+
     return {
         passwords: result,
         ...getPaginationMetadata({
-            paginationParams,
             totalItemsCount: totalPasswordsCount,
+            paginationParams: params,
         }),
     };
 }
