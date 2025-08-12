@@ -1,5 +1,5 @@
-import { useProjects } from "@/hooks/projects/useProjects";
-import type { Project } from "@gloo-work-portal/api-types";
+import { useSearchProjects } from "@/hooks/search/useSearchProjects";
+import type { SearchProjectResult } from "@gloo-work-portal/api-types";
 import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
@@ -8,7 +8,7 @@ import { useFormContext } from "react-hook-form";
 
 export function SelectProject() {
     const [query, setQuery] = useState("");
-    const [selected, setSelected] = useState<Project | null>(null);
+    const [selected, setSelected] = useState<SearchProjectResult | null>(null);
 
     const {
         formState: { errors },
@@ -19,17 +19,14 @@ export function SelectProject() {
 
     const shouldFetch = debouncedQuery.length >= 2;
 
-    const { data: searchResults, isLoading } = useProjects(
+    const { data: searchResults, isLoading } = useSearchProjects(
         {
-            search: {
-                by: "title",
-                value: query,
-            },
+            q: query,
         },
         shouldFetch
     );
 
-    const handleChange = (selected: Project) => {
+    const handleChange = (selected: SearchProjectResult) => {
         setSelected(selected);
         setValue("projectId", selected.id);
     };
@@ -44,7 +41,7 @@ export function SelectProject() {
                 onChange={handleChange}
                 onSearchChange={setQuery}
                 searchQuery={query}
-                options={searchResults?.projects}
+                options={searchResults}
                 isLoading={isLoading}
                 placeholder="Type at least 2 characters"
             />

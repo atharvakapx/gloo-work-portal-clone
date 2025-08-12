@@ -7,6 +7,11 @@ import type {
     ProjectStatusValue,
 } from "@gloo-work-portal/types/db";
 
+export type SearchProjectResult = {
+    id: string;
+    title: string;
+};
+
 export type ProjectAccess = {
     projectId: string;
     accessType: ProjectAccessTypeValue;
@@ -53,3 +58,7 @@ export type GetProjectByIdApiResponse = ApiResponseSuccess<Project>;
 export type UpdateProjectAccessApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
+
+export type GetSearchProjectsApiResponse = ApiResponseSuccess<
+    SearchProjectResult[]
+>;

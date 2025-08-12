@@ -10,7 +10,7 @@ import { passwordsRoutes } from "./passwords/route";
 import { projectsAccessRoutes } from "./projects/access/route";
 import { projectsRoutes } from "./projects/route";
 import { projectsSubmissionsRoutes } from "./projects/submissions/route";
-import { searchRoutes } from "./search/users/route";
+import { searchRoutes } from "./search/route";
 import { uploadsRoutes } from "./uploads/route";
 import { userAccessRoutes } from "./users/access/route";
 import { usersExpensesRoutes } from "./users/expenses/route";

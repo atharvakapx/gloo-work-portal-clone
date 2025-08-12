@@ -18,7 +18,7 @@ import type {
     UpdateProjectSchema,
 } from "@gloo-work-portal/validators/project";
 import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/project-access";
-import { and, eq, inArray, or, SQL } from "drizzle-orm";
+import { SQL, and, eq, inArray, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
@@ -472,4 +472,22 @@ export async function updateProjectAccess(
     });
 
     return projectId;
+}
+
+export async function searchProjectsByName(query: string) {
+    const trimmedQuery = query.trim().toLowerCase();
+    if (!trimmedQuery) return [];
+
+    const projects = await db
+        .select({
+            id: projectTable.id,
+            title: projectTable.title,
+        })
+        .from(projectTable)
+        .where(
+            sql`LOWER(${projectTable.title}) LIKE ${"%" + trimmedQuery + "%"}`
+        )
+        .limit(6);
+
+    return projects;
 }
