@@ -54,7 +54,7 @@ export function CountrySelector({ defaultValue }: { defaultValue?: string }) {
         <div className="flex w-full flex-col gap-2">
             <Label htmlFor="country">Country</Label>
 
-            <Popover open={open} onOpenChange={setOpen}>
+            <Popover open={open} onOpenChange={setOpen} modal={true}>
                 <PopoverTrigger asChild>
                     <Button
                         variant="outline"
@@ -69,7 +69,7 @@ export function CountrySelector({ defaultValue }: { defaultValue?: string }) {
                         <ChevronsUpDownIcon className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                 </PopoverTrigger>
-                <PopoverContent className="overflow-y-auto p-0">
+                <PopoverContent className="p-0">
                     <Command>
                         <CommandInput placeholder="Search country..." />
                         <CommandList>

@@ -48,7 +48,7 @@ export function ClientDetails() {
                             <span>
                                 Created By:{" "}
                                 <span className="font-medium">
-                                    {data.createdBy?.name ?? "Unknown"}
+                                    {data.createdBy?.name || "Unknown"}
                                 </span>
                             </span>
                         </div>
@@ -56,7 +56,7 @@ export function ClientDetails() {
                             <Building2 size={16} className="text-secondary" />
                             <span>
                                 Type:{" "}
-                                <span className="border-border rounded-full border px-3 py-1 font-medium">
+                                <span className="border-border rounded-full border px-3 py-1 font-medium capitalize">
                                     {data.type}
                                 </span>
                             </span>
@@ -70,19 +70,18 @@ export function ClientDetails() {
                         title="Email"
                         value={data.email}
                         icon={<Mail size={20} />}
-                        isLink={true}
+                        type={"mail"}
                     />
                     <InfoCard
                         title="Phone"
                         value={data.phone}
                         icon={<Phone size={20} />}
-                        isLink={true}
                     />
                     <InfoCard
                         title="Website"
                         value={data.website}
                         icon={<Globe size={20} />}
-                        isLink={true}
+                        type={"link"}
                     />
                     <InfoCard
                         title="Address"
@@ -115,19 +114,26 @@ function InfoCard({
     title,
     value,
     icon,
-    isLink = false,
+    type = "normal",
 }: {
     title: string;
     value: string | null;
     icon: React.ReactNode;
-    isLink?: boolean;
+    type?: "link" | "mail" | "normal";
 }) {
     const content = value ? (
-        isLink ? (
+        type === "link" ? (
             <a
                 href={value.startsWith("http") ? value : `https://${value}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                className="text-primary hover:underline"
+            >
+                {value}
+            </a>
+        ) : type === "mail" ? (
+            <a
+                href={`mailto:${value}`}
                 className="text-primary hover:underline"
             >
                 {value}

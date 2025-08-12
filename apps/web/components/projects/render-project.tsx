@@ -163,7 +163,7 @@ export function RenderProject({
                                 <Users size={18} className="text-secondary" />{" "}
                                 Team Members ({project.team.length})
                             </h4>
-                            <div className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-x-4 gap-y-3">
                                 {project.team.map((member) => (
                                     <div
                                         key={member.user.id}

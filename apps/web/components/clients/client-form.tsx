@@ -139,7 +139,7 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                         {...register("phone")}
                         id="phone"
                         placeholder="+65 1156 2143"
-                        type="number"
+                        type="tel"
                         defaultValue={defaultData?.phone ?? ""}
                     />
 
