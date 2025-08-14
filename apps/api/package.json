@@ -17,21 +17,20 @@
         "@gloo-work-portal/routes": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
-        "@hono/node-server": "^1.14.4",
+        "@hono/node-server": "^1.18.2",
         "drizzle-orm": "^0.44.4",
-        "hono": "^4.8.1",
-        "pg": "^8.13.1",
-        "resend": "^4.6.0"
+        "hono": "^4.9.1",
+        "pg": "^8.16.3",
+        "resend": "^6.0.1"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
-        "@types/node": "^22.15.3",
-        "esbuild": "^0.25.6",
+        "@types/node": "^24.2.1",
+        "@types/react": "^19.1.10",
+        "esbuild": "^0.25.9",
         "esbuild-node-externals": "^1.18.0",
-        "eslint": "^9.29.0",
-        "tsx": "^4.20.1",
-        "typescript": "5.8.2",
-        "@types/react": "^19.1.0"
+        "eslint": "^9.33.0",
+        "tsx": "^4.20.4"
     }
 }

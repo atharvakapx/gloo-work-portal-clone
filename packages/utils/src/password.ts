@@ -17,7 +17,7 @@ async function getKey(salt: Uint8Array): Promise<CryptoKey> {
     return crypto.subtle.deriveKey(
         {
             name: "PBKDF2",
-            salt,
+            salt: new Uint8Array(salt),
             iterations: 100000,
             hash: "SHA-256",
         },

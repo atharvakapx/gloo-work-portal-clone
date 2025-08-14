@@ -21,8 +21,7 @@
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
-        "@types/node": "^22.15.3",
-        "eslint": "^9.29.0",
-        "typescript": "5.8.2"
+        "@types/node": "^24.2.1",
+        "eslint": "^9.33.0"
     }
 }

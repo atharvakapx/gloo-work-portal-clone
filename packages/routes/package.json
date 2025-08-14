@@ -18,9 +18,8 @@
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
-        "@types/node": "^22.15.3",
-        "eslint": "^9.29.0",
-        "typescript": "5.8.2"
+        "@types/node": "^24.2.1",
+        "eslint": "^9.33.0"
     },
     "dependencies": {
         "@gloo-work-portal/auth": "workspace:*",
@@ -34,6 +33,6 @@
         "@gloo-work-portal/api-types": "workspace:*",
         "@gloo-work-portal/api-utils": "workspace:*",
         "drizzle-orm": "^0.44.4",
-        "hono": "^4.8.1"
+        "hono": "^4.9.1"
     }
 }
