@@ -35,7 +35,13 @@ import { UpdatePassword } from "./update-password";
 
 const AUTO_HIDE_TIMEOUT = 5000; // 5 seconds
 
-export function RenderPassword({ data }: { data: Password }) {
+export function RenderPassword({
+    data,
+    canEdit,
+}: {
+    data: Password;
+    canEdit: boolean;
+}) {
     const [showPass, setShowPass] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
     const [dialogOpen, setDialogOpen] = useState(false);
@@ -221,19 +227,21 @@ export function RenderPassword({ data }: { data: Password }) {
                                     </div>
                                 </div>
 
-                                <Button
-                                    onClick={async () => {
-                                        if (!decryptedPass) {
-                                            await fetchDecryptedPassword();
-                                        }
-                                        setOpenUpdate(true);
-                                    }}
-                                    variant="ghost"
-                                    size="icon"
-                                    className="mr-8"
-                                >
-                                    <PencilLine size={16} />
-                                </Button>
+                                {canEdit && (
+                                    <Button
+                                        onClick={async () => {
+                                            if (!decryptedPass) {
+                                                await fetchDecryptedPassword();
+                                            }
+                                            setOpenUpdate(true);
+                                        }}
+                                        variant="ghost"
+                                        size="icon"
+                                        className="mr-8"
+                                    >
+                                        <PencilLine size={16} />
+                                    </Button>
+                                )}
                             </div>
                         </DialogHeader>
 

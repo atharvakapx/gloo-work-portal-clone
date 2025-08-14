@@ -5,18 +5,18 @@ export const createUserSchema = z.object({
     name: z.string().trim().min(1, "Name is required"),
     email: z.email().trim().min(1, "Email is required"),
     type: z.enum(Object.values(USER_TYPES)),
-    role: z.string().trim().optional(),
-    country: z.string().trim().optional(),
-    phone: z.string().trim().optional(),
-    discordUsername: z.string().trim().optional(),
-    title: z.string().trim().optional(),
+    role: z.string().trim().optional().nullable(),
+    country: z.string().trim().optional().nullable(),
+    phone: z.string().trim().optional().nullable(),
+    discordUsername: z.string().trim().optional().nullable(),
+    title: z.string().trim().optional().nullable(),
     costPerHour: z
         .number()
         .min(0, "Cost per hour cannot be negative")
         .optional()
         .nullable(),
-    description: z.string().trim().optional(),
-    imageId: z.string().optional(),
+    description: z.string().trim().optional().nullable(),
+    imageId: z.string().optional().nullable(),
 });
 
 export const updateUserSchema = createUserSchema.partial();

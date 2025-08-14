@@ -1,10 +1,13 @@
 import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
 import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
 import {
+    IconAddressBook,
     IconBook,
+    IconBuilding,
+    IconFolders,
     IconKey,
     IconReceipt,
-    IconUsers,
+    IconUserCog,
     type Icon,
     type IconProps,
 } from "@tabler/icons-react";
@@ -114,14 +117,14 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             {
                 title: "View All Passwords",
                 url: "/all",
-                requiredLevel: APP_ACCESS_TYPES.USER,
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
         ],
     },
     {
         title: "Manage Users",
         url: "/dashboard/users",
-        icon: IconUsers,
+        icon: IconUserCog,
         requiredLevel: APP_ACCESS_TYPES.ADMIN,
         items: [
             {
@@ -133,8 +136,42 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     {
         title: "Team Directory",
         url: "/dashboard/team-directory",
-        icon: IconUsers,
-        requiredLevel: APP_ACCESS_TYPES.USER,
+        icon: IconAddressBook,
         appKey: APPS.TEAM_DIRECTORY,
+    },
+    {
+        title: "Manage Clients",
+        url: "/dashboard/clients",
+        icon: IconBuilding,
+        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+        items: [
+            {
+                title: "View Clients",
+                url: "",
+            },
+        ],
+    },
+    {
+        title: "Projects",
+        url: "/dashboard/projects",
+        icon: IconFolders,
+        appKey: APPS.PROJECT_MANAGER,
+        items: [
+            {
+                title: "View Projects",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Create Project",
+                url: "/create",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+            {
+                title: "View All Projects",
+                url: "/all",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+        ],
     },
 ];

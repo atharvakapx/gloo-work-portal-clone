@@ -22,6 +22,11 @@ import {
     SidebarMenuSubButton,
     SidebarMenuSubItem,
 } from "@gloo-work-portal/ui/components/sidebar";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@gloo-work-portal/ui/components/tooltip";
 import { useHash } from "@gloo-work-portal/ui/hooks/use-hash";
 import { type Icon } from "@tabler/icons-react";
 import { ChevronRight, Lock } from "lucide-react";
@@ -106,14 +111,7 @@ export function NavMain({
                                     <SidebarMenuItem>
                                         <CollapsibleTrigger asChild>
                                             {!isParentAccessible ? (
-                                                <div
-                                                    className="flex cursor-not-allowed items-center gap-2 opacity-50"
-                                                    title="You don't have access to this app. Please ask admin to provide you access"
-                                                >
-                                                    {item.icon && <item.icon />}
-                                                    <span>{item.title}</span>
-                                                    <Lock className="ml-auto h-4 w-4" />
-                                                </div>
+                                                <LockedItem item={item} />
                                             ) : (
                                                 <Link
                                                     href={
@@ -203,14 +201,7 @@ export function NavMain({
                                         </Link>
                                     </SidebarMenuButton>
                                 ) : (
-                                    <div
-                                        className="flex cursor-not-allowed items-center gap-2 opacity-50"
-                                        title="You don't have access to this app. Please ask admin to provide you access"
-                                    >
-                                        {item.icon && <item.icon />}
-                                        <span>{item.title}</span>
-                                        <Lock className="ml-auto h-4 w-4" />
-                                    </div>
+                                    <LockedItem item={item} />
                                 )}
                             </SidebarMenuItem>
                         );
@@ -218,5 +209,26 @@ export function NavMain({
                 </SidebarMenu>
             </SidebarGroupContent>
         </SidebarGroup>
+    );
+}
+
+function LockedItem({ item }: { item: SidebarItem }) {
+    return (
+        <Tooltip delayDuration={500}>
+            <TooltipTrigger asChild>
+                <div className="flex cursor-not-allowed items-center gap-2 opacity-50">
+                    {item.icon && <item.icon className="h-4 w-4" />}
+
+                    <span>{item.title}</span>
+
+                    <Lock className="ml-auto h-4 w-4" />
+                </div>
+            </TooltipTrigger>
+
+            <TooltipContent>
+                You don&apos;t have access to this app. Please ask admin to
+                provide you access.
+            </TooltipContent>
+        </Tooltip>
     );
 }

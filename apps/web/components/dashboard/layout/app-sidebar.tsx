@@ -16,9 +16,6 @@ import {
 import { RouteGuard } from "./RouteGuard";
 import { SIDEBAR_ITEMS } from "./sidebar-items";
 
-const profileImg =
-    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
-
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { data: session } = useSession();
     const { data } = useUser(session?.user.id as string);
@@ -58,13 +55,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavUser
-                    user={{
-                        avatar: data.image.url ?? profileImg,
-                        email: data.email ?? "hello@example.com",
-                        name: data.name ?? "John Doe",
-                    }}
-                />
+                <NavUser user={data} />
             </SidebarFooter>
         </Sidebar>
     );

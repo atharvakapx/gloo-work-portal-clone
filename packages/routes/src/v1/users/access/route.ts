@@ -7,7 +7,7 @@ import {
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
-import { createUserAccessSchema } from "@gloo-work-portal/validators/access";
+import { createAppAccessSchema } from "@gloo-work-portal/validators/app-access";
 import { Hono } from "hono";
 import { updateUserAccess } from "../../../functions/access";
 import type { HonoVariables } from "../../../types";
@@ -25,7 +25,7 @@ userAccessRoutes.patch(
 
         const { data, error } = await validateReqBody(
             c.req,
-            createUserAccessSchema
+            createAppAccessSchema
         );
 
         if (error) {

@@ -1,10 +1,13 @@
 import { apiInstance } from "@/lib/api";
 import type { GetAllExpensesApiResponse } from "@gloo-work-portal/api-types";
+import type { Search, Sort } from "@gloo-work-portal/types/api";
 import { useQuery } from "@tanstack/react-query";
 
 type Params = {
     limit?: string;
     page?: string;
+    search?: Search;
+    sort?: Sort;
 };
 
 export async function getAllExpenses(params?: Params) {
@@ -16,6 +19,16 @@ export async function getAllExpenses(params?: Params) {
 
     if (params?.page) {
         searchParams.append("page", params.page);
+    }
+
+    if (params?.search?.by && params.search?.value) {
+        searchParams.append("search.by", params.search.by);
+        searchParams.append("search.value", params.search.value);
+    }
+
+    if (params?.sort?.by && params.sort?.value) {
+        searchParams.append("sort.by", params.sort.by);
+        searchParams.append("sort.value", params.sort.value);
     }
 
     const url = `/expenses?${searchParams.toString()}`;

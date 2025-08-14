@@ -1,7 +1,10 @@
 "use client";
 
-import type { Password } from "@gloo-work-portal/api-types";
-import { PASSWORD_CATEGORIES } from "@gloo-work-portal/constants/db";
+import type { Password, User } from "@gloo-work-portal/api-types";
+import {
+    PASSWORD_CATEGORIES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import type { PasswordCategoryValue } from "@gloo-work-portal/types/db";
 import {
     Tabs,
@@ -11,7 +14,13 @@ import {
 import { useState } from "react";
 import { RenderPassword } from "./render-password";
 
-export function RenderPasswords({ data }: { data: Password[] }) {
+export function RenderPasswords({
+    data,
+    user,
+}: {
+    data: Password[];
+    user: User;
+}) {
     const [tab, setTab] = useState("all");
 
     const categories = Object.values(PASSWORD_CATEGORIES);
@@ -46,7 +55,14 @@ export function RenderPasswords({ data }: { data: Password[] }) {
                 tab == "all" ? (
                     <div className="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                         {data.map((p) => (
-                            <RenderPassword key={p.id} data={p} />
+                            <RenderPassword
+                                key={p.id}
+                                data={p}
+                                canEdit={
+                                    user.type === USER_TYPES.ADMIN ||
+                                    user.id === p.createdBy.id
+                                }
+                            />
                         ))}
                     </div>
                 ) : (
@@ -70,6 +86,11 @@ export function RenderPasswords({ data }: { data: Password[] }) {
                                             <RenderPassword
                                                 key={p.id}
                                                 data={p}
+                                                canEdit={
+                                                    user.type ===
+                                                        USER_TYPES.ADMIN ||
+                                                    p.createdBy.id === user.id
+                                                }
                                             />
                                         ))}
                                     </div>

@@ -11,8 +11,8 @@ import {
 } from "@gloo-work-portal/ui/components/dialog";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import type { CreateUserAccessSchema } from "@gloo-work-portal/validators/access";
-import { createUserAccessSchema } from "@gloo-work-portal/validators/access";
+import type { CreateAppAccessSchema } from "@gloo-work-portal/validators/app-access";
+import { createAppAccessSchema } from "@gloo-work-portal/validators/app-access";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
@@ -34,8 +34,8 @@ export function UserAccess({
     const closeRef = useRef<HTMLButtonElement | null>(null);
     const { mutateAsync } = useUpdateUserAccess();
 
-    const methods = useForm<CreateUserAccessSchema>({
-        resolver: zodResolver(createUserAccessSchema),
+    const methods = useForm<CreateAppAccessSchema>({
+        resolver: zodResolver(createAppAccessSchema),
         defaultValues: {
             items: defaultData?.appAccesses?.map((access) => ({
                 app: access.app,
@@ -58,8 +58,8 @@ export function UserAccess({
         }
     }, [defaultData, open]); // eslint-disable-line
 
-    async function onSubmit(data: CreateUserAccessSchema) {
-        const toast = new ToastNotification("update-user-access");
+    async function onSubmit(data: CreateAppAccessSchema) {
+        const toast = new ToastNotification("update-app-access");
 
         try {
             toast.loading("Updating user");

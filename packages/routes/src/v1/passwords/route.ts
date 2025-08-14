@@ -14,7 +14,7 @@ import {
 } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
-    getPaginationParams,
+    getRequestParams,
     getSuccessApiResponse,
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
@@ -48,18 +48,16 @@ passwordsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
-        const paginationParams = getPaginationParams(c.req);
+        const params = getRequestParams(c.req);
 
-        const passwords = await getAllPasswords(paginationParams, {
-            userId: c.get("user").id,
-        });
+        const passwords = await getAllPasswords(params);
 
         if (!passwords) {
             return c.json(
-                getErrorApiResponse("Password not found!!"),
+                getErrorApiResponse("Passwords not found!!"),
                 API_RESPONSE_STATUS_CODES.NOT_FOUND
             );
         }
@@ -78,6 +76,7 @@ passwordsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -123,6 +122,7 @@ passwordsRoutes.patch(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -167,6 +167,7 @@ passwordsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const user = c.get("user");

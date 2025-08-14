@@ -32,6 +32,7 @@ export type ExpenseType = (typeof EXPENSE_TYPES)[keyof typeof EXPENSE_TYPES];
 export const UPLOAD_TYPES = {
     EXPENSE_FILE: "expense-file",
     USER_PROFILE: "user-profile",
+    PROJECT_SUBMISSION_FILE: "project-submission-file",
 } as const;
 
 export type UploadType = (typeof UPLOAD_TYPES)[keyof typeof UPLOAD_TYPES];

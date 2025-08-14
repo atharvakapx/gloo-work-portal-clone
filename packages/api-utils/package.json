@@ -1,0 +1,29 @@
+{
+    "name": "@gloo-work-portal/api-utils",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./db": "./src/db.ts"
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "clean": "rm -rf dist",
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit"
+    },
+    "dependencies": {
+        "drizzle-orm": "^0.44.4",
+        "@gloo-work-portal/db": "workspace:*",
+        "@gloo-work-portal/types": "workspace:*"
+    },
+    "devDependencies": {
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/node": "^22.15.3",
+        "eslint": "^9.29.0",
+        "typescript": "5.8.2"
+    }
+}

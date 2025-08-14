@@ -1,9 +1,9 @@
 import { apiInstance } from "@/lib/api";
 import type { UpdateUserAccessApiResponse } from "@gloo-work-portal/api-types";
-import type { CreateUserAccessSchema } from "@gloo-work-portal/validators/access";
+import type { CreateAppAccessSchema } from "@gloo-work-portal/validators/app-access";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-type Data = CreateUserAccessSchema & { userId: string };
+type Data = CreateAppAccessSchema & { userId: string };
 
 export const updateUserAccess = async (data: Data) => {
     const response = await apiInstance.patch(

@@ -1,0 +1,41 @@
+import type {
+    ApiPaginationMetadata,
+    ApiResponseSuccess,
+} from "@gloo-work-portal/types/api";
+import type { ClientTypeValue } from "@gloo-work-portal/types/db";
+
+export type Client = {
+    id: string;
+    type: ClientTypeValue;
+    phone: string | null;
+    description: string | null;
+    email: string | null;
+    name: string;
+    address: string | null;
+    isActive: boolean;
+    notes: string | null;
+    website: string | null;
+    createdBy: {
+        id: string;
+        name: string | null;
+    };
+};
+
+export type CreateClientApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type UpdateClientApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type DeleteClientApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type GetAllClientsApiResponse = ApiResponseSuccess<
+    ApiPaginationMetadata & {
+        clients: Client[];
+    }
+>;
+export type GetClientByIdApiResponse = ApiResponseSuccess<Client>;

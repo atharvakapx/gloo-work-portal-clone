@@ -1,0 +1,20 @@
+import { CLIENT_TYPES } from "@gloo-work-portal/constants/db";
+import { z } from "zod";
+
+export const createClientSchema = z.object({
+    name: z.string().trim().min(1, "Name is required"),
+    type: z.enum(Object.values(CLIENT_TYPES)),
+    description: z.string().trim().optional(),
+    isActive: z.boolean().default(true),
+    address: z.string().trim().optional(),
+    phone: z.string().trim().optional(),
+    email: z.string().trim().optional(),
+    website: z.string().trim().optional().nullable(),
+    notes: z.string().trim().optional().nullable(),
+});
+
+export const updateClientSchema = createClientSchema.partial();
+
+export type CreateClientSchema = z.infer<typeof createClientSchema>;
+
+export type UpdateClientSchema = z.infer<typeof updateClientSchema>;

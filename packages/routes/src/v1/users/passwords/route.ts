@@ -1,7 +1,13 @@
 import { type GetAllPasswordsApiResponse } from "@gloo-work-portal/api-types";
-import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
-    getPaginationParams,
+    APP_ACCESS_TYPES,
+    APPS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
+import {
+    getErrorApiResponse,
+    getRequestParams,
     getSuccessApiResponse,
 } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
@@ -24,11 +30,28 @@ usersPasswordsRoutes.get(
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
-        const paginationParams = getPaginationParams(c.req);
+        const user = c.get("user");
+        const userId = c.req.param("userId");
 
-        const passwords = await getAllPasswordsOfUser(paginationParams, {
-            userId: c.req.param("userId"),
+        if (user.type === USER_TYPES.USER && user.id !== userId) {
+            return c.json(
+                getErrorApiResponse("You're not authorized!"),
+                API_RESPONSE_STATUS_CODES.UNAUTHORIZED
+            );
+        }
+
+        const params = getRequestParams(c.req);
+
+        const passwords = await getAllPasswordsOfUser(params, {
+            userId,
         });
+
+        if (!passwords) {
+            return c.json(
+                getErrorApiResponse("Passwords not found!!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
 
         return c.json(
             getSuccessApiResponse(

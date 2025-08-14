@@ -1,0 +1,251 @@
+import type { ProjectSubmission } from "@gloo-work-portal/api-types";
+import {
+    buildSearchQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
+import { db } from "@gloo-work-portal/db";
+import {
+    projectAccessTable,
+    projectSubmissionFilesTable,
+    projectSubmissionTable,
+    projectTable,
+    uploadTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
+import type { NewProjectSubmission } from "@gloo-work-portal/db/types";
+import { storage } from "@gloo-work-portal/services/storage";
+import type { ApiParams } from "@gloo-work-portal/types/api";
+import type { CreateProjectSubmissionSchema } from "@gloo-work-portal/validators/project-submission";
+import { and, eq, SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { getPaginationMetadata } from "../utils/pagination";
+
+function getSubmissionSelect() {
+    return {
+        id: projectSubmissionTable.id,
+        description: projectSubmissionTable.description,
+        projectId: projectSubmissionTable.projectId,
+        responseDeadline: projectSubmissionTable.responseDeadline,
+        responseBy: {
+            id: alias(users, "response_by").id,
+            name: alias(users, "response_by").name,
+        },
+        submittedBy: {
+            id: alias(users, "submitted_by").id,
+            name: alias(users, "submitted_by").name,
+        },
+    };
+}
+
+export async function createProjectSubmission(
+    data: CreateProjectSubmissionSchema & {
+        submittedBy: string;
+        projectId: string;
+    }
+) {
+    const {
+        submittedBy,
+        description,
+        projectId,
+        responseBy,
+        responseDeadline,
+        fileId,
+    } = data;
+
+    // Check if the project exists
+    const [existingProject] = await db
+        .select({ id: projectTable.id })
+        .from(projectTable)
+        .where(eq(projectTable.id, projectId));
+
+    if (!existingProject) {
+        throw new Error(`Project with ID "${projectId}" not found.`);
+    }
+
+    // Check if the responder has access to the project
+    const [responderAccess] = await db
+        .select({ userId: projectAccessTable.userId })
+        .from(projectAccessTable)
+        .where(
+            and(
+                eq(projectAccessTable.projectId, projectId),
+                eq(projectAccessTable.userId, responseBy)
+            )
+        );
+
+    if (!responderAccess) {
+        throw new Error(
+            `User "${responseBy}" does not have access to project "${projectId}".`
+        );
+    }
+
+    const submissionData: NewProjectSubmission = {
+        projectId,
+        responseDeadline: new Date(responseDeadline).toISOString(),
+        submittedBy,
+        description,
+        responseBy,
+    };
+
+    const createdSubmission = await db.transaction(async (tx) => {
+        // Insert the project submission
+        const [createdSubmission] = await tx
+            .insert(projectSubmissionTable)
+            .values(submissionData)
+            .returning({
+                id: projectSubmissionTable.id,
+            });
+
+        if (fileId) {
+            const [upload] = await tx
+                .select({
+                    key: uploadTable.key,
+                    isPublic: uploadTable.isPublic,
+                })
+                .from(uploadTable)
+                .where(eq(uploadTable.id, fileId));
+
+            if (!upload) {
+                throw new Error("Upload not found!");
+            }
+
+            const doesFileExist = await storage.doesFileExist({
+                key: upload.key,
+                isPublic: upload.isPublic,
+            });
+
+            if (!doesFileExist) {
+                throw new Error("Upload not found!");
+            }
+
+            await tx.insert(projectSubmissionFilesTable).values({
+                fileId,
+                projectSubmissionId: createdSubmission.id,
+            });
+        }
+
+        return createdSubmission;
+    });
+
+    return createdSubmission;
+}
+
+export async function getAllSubmissionsOfUser(
+    params: ApiParams,
+    { projectId }: { projectId: string }
+) {
+    const { sort, search } = params;
+
+    const searchWhere = buildSearchQuery({
+        table: projectSubmissionTable,
+        search,
+        searchColumns: ["description"],
+    });
+
+    let defaultWhere: SQL<unknown> | undefined = eq(
+        projectSubmissionTable.projectId,
+        projectId
+    );
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere);
+    }
+
+    //  Sorting
+    const sortingQuery = buildSortQuery({
+        table: projectSubmissionTable,
+        sort,
+        sortColumns: ["responseDeadline"],
+    });
+
+    const responseByTable = alias(users, "response_by");
+    const submittedByTable = alias(users, "submitted_by");
+
+    const query = db
+        .select(getSubmissionSelect())
+        .from(projectSubmissionTable)
+        .innerJoin(
+            submittedByTable,
+            eq(projectSubmissionTable.submittedBy, submittedByTable.id)
+        )
+        .innerJoin(
+            responseByTable,
+            eq(projectSubmissionTable.responseBy, responseByTable.id)
+        )
+        .where(defaultWhere)
+        .limit(params.limit)
+        .offset(params.offset);
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const submissions = await query;
+
+    const result: ProjectSubmission[] = [];
+
+    for (const submission of submissions) {
+        const [file] = await db
+            .select({
+                id: uploadTable.id,
+                key: uploadTable.key,
+                isPublic: uploadTable.isPublic,
+            })
+            .from(projectSubmissionFilesTable)
+            .leftJoin(
+                uploadTable,
+                eq(uploadTable.id, projectSubmissionFilesTable.fileId)
+            )
+            .where(
+                eq(
+                    projectSubmissionFilesTable.projectSubmissionId,
+                    submission.id
+                )
+            );
+
+        if (!file || !file.id || !file.key || !file.isPublic) {
+            result.push({
+                ...submission,
+                attachment: {
+                    id: null,
+                    key: null,
+                    isPublic: null,
+                    url: null,
+                },
+            });
+            continue;
+        }
+
+        const { id, key, isPublic } = file;
+
+        const url = await storage.getFileUrl({
+            key,
+            isPublic,
+        });
+
+        result.push({
+            ...submission,
+            attachment: {
+                url,
+                id,
+                key,
+                isPublic,
+            },
+        });
+    }
+
+    const totalItemsCount = await getTotalCount({
+        table: projectSubmissionTable,
+        where: defaultWhere,
+    });
+
+    return {
+        submissions: result,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
+    };
+}

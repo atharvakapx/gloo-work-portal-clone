@@ -1,0 +1,493 @@
+import {
+    buildSearchQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
+import { db } from "@gloo-work-portal/db";
+import {
+    clientTable,
+    projectAccessTable,
+    projectTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
+import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
+import type { ApiParams } from "@gloo-work-portal/types/api";
+import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    CreateProjectSchema,
+    UpdateProjectSchema,
+} from "@gloo-work-portal/validators/project";
+import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/project-access";
+import { SQL, and, eq, inArray, or, sql } from "drizzle-orm";
+import { getPaginationMetadata } from "../utils/pagination";
+
+const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
+const ALLOWED_SEARCH_COLUMNS = ["title"];
+
+function getProjectSelect() {
+    return {
+        id: projectTable.id,
+        description: projectTable.description,
+        startDate: projectTable.startDate,
+        endDate: projectTable.endDate,
+        status: projectTable.status,
+        title: projectTable.title,
+        createdBy: {
+            id: users.id,
+            name: users.name,
+        },
+        client: {
+            id: clientTable.id,
+            name: clientTable.name,
+        },
+    };
+}
+
+function getProjectAccessSelect() {
+    return {
+        projectId: projectAccessTable.projectId,
+        noOfHours: projectAccessTable.noOfHours,
+        accessType: projectAccessTable.accessType,
+        user: {
+            id: users.id,
+            name: users.name,
+        },
+    };
+}
+
+export async function createProject(
+    data: CreateProjectSchema & { submittedBy: string }
+) {
+    const {
+        clientId,
+        endDate,
+        startDate,
+        title,
+        description,
+        status,
+        submittedBy,
+    } = data;
+
+    const [client] = await db
+        .select({ id: clientTable.id })
+        .from(clientTable)
+        .where(eq(clientTable.id, clientId));
+
+    if (!client) {
+        throw new Error("Client doesn't exist!");
+    }
+
+    let formattedEndDate: string | undefined = undefined;
+
+    if (endDate) {
+        formattedEndDate = new Date(endDate).toISOString();
+    }
+
+    const [project] = await db
+        .insert(projectTable)
+        .values({
+            clientId,
+            startDate: new Date(startDate).toISOString(),
+            title,
+            createdBy: submittedBy,
+            endDate: formattedEndDate,
+            description,
+            status,
+        })
+        .returning({
+            id: projectTable.id,
+        });
+
+    return project;
+}
+
+export async function getAllProjectsOfClient(
+    params: ApiParams,
+    { clientId }: { clientId: string }
+) {
+    const { sort, search } = params;
+
+    let defaultWhere = eq(projectTable.clientId, clientId);
+
+    const query = db
+        .select(getProjectSelect())
+        .from(projectTable)
+        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .limit(params.limit)
+        .offset(params.offset);
+
+    const where = buildSearchQuery({
+        table: projectTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    const sortingQuery = buildSortQuery({
+        table: projectTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    if (where) {
+        defaultWhere = and(defaultWhere, where) as SQL<unknown>;
+    }
+
+    const projects = await query.where(defaultWhere);
+
+    const result = [];
+
+    for (const project of projects) {
+        const team = await db
+            .select(getProjectAccessSelect())
+            .from(projectAccessTable)
+            .innerJoin(users, eq(users.id, projectAccessTable.userId))
+            .where(eq(projectAccessTable.projectId, project.id));
+
+        result.push({ ...project, team });
+    }
+
+    const totalProjectsCount = await getTotalCount({
+        table: projectTable,
+        where: defaultWhere,
+    });
+
+    return {
+        projects: result,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount: totalProjectsCount,
+        }),
+    };
+}
+
+export async function getAllProjectsOfUser(
+    params: ApiParams,
+    { userId }: { userId: string }
+) {
+    const { sort, search } = params;
+
+    const searchWhere = buildSearchQuery({
+        table: projectTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    // Combine "user is creator" OR "user is team member"
+    let defaultWhere = or(
+        eq(projectTable.createdBy, userId),
+        inArray(
+            projectTable.id,
+            db
+                .select({ id: projectAccessTable.projectId })
+                .from(projectAccessTable)
+                .where(eq(projectAccessTable.userId, userId))
+        )
+    );
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere);
+    }
+
+    //  Sorting
+    const sortingQuery = buildSortQuery({
+        table: projectTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    const query = db
+        .select(getProjectSelect())
+        .from(projectTable)
+        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .where(defaultWhere)
+        .limit(params.limit)
+        .offset(params.offset);
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const projects = await query;
+
+    const result = [];
+
+    for (const project of projects) {
+        const team = await db
+            .select(getProjectAccessSelect())
+            .from(projectAccessTable)
+            .innerJoin(users, eq(users.id, projectAccessTable.userId))
+            .where(eq(projectAccessTable.projectId, project.id));
+
+        result.push({ ...project, team });
+    }
+
+    const totalProjectsCount = await getTotalCount({
+        table: projectTable,
+        where: defaultWhere,
+    });
+
+    return {
+        projects: result,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount: totalProjectsCount,
+        }),
+    };
+}
+
+export async function getAllProjects(params: ApiParams) {
+    const { sort, search } = params;
+
+    const query = db
+        .select(getProjectSelect())
+        .from(projectTable)
+        .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .limit(params.limit)
+        .offset(params.offset);
+
+    const where = buildSearchQuery({
+        table: projectTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    const sortingQuery = buildSortQuery({
+        table: projectTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const projects = await query.where(where);
+
+    const result = [];
+
+    for (const project of projects) {
+        const team = await db
+            .select(getProjectAccessSelect())
+            .from(projectAccessTable)
+            .innerJoin(users, eq(users.id, projectAccessTable.userId))
+            .where(eq(projectAccessTable.projectId, project.id));
+
+        result.push({ ...project, team });
+    }
+
+    const totalProjectsCount = await getTotalCount({
+        table: projectTable,
+        where,
+    });
+
+    return {
+        projects: result,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount: totalProjectsCount,
+        }),
+    };
+}
+
+export async function getProjectById(id: string) {
+    const [project] = await db
+        .select(getProjectSelect())
+        .from(projectTable)
+        .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .where(eq(projectTable.id, id));
+
+    if (!project) {
+        return null;
+    }
+
+    const team = await db
+        .select(getProjectAccessSelect())
+        .from(projectAccessTable)
+        .innerJoin(users, eq(users.id, projectAccessTable.userId))
+        .where(eq(projectAccessTable.projectId, id));
+
+    const result = { ...project, team };
+
+    return result;
+}
+
+export async function updateProject(
+    data: UpdateProjectSchema & { id: string }
+) {
+    const [existingProject] = await db
+        .select({ id: projectTable.id })
+        .from(projectTable)
+        .where(eq(projectTable.id, data.id));
+
+    if (!existingProject) {
+        throw new Error("Project not found!");
+    }
+
+    const { description, startDate, endDate, status, title } = data;
+
+    const projectData: Partial<NewProject> = {
+        description,
+        title,
+        status,
+    };
+
+    if (startDate) {
+        projectData.startDate = new Date(startDate).toISOString();
+    }
+
+    if (endDate) {
+        projectData.endDate = new Date(endDate).toISOString();
+    }
+
+    await db
+        .update(projectTable)
+        .set(projectData)
+        .where(eq(projectTable.id, data.id));
+
+    return data.id;
+}
+
+export async function updateProjectAccess(
+    data: CreateProjectAccessSchema & { projectId: string }
+) {
+    const { items, projectId } = data;
+
+    // Ensure project exists
+    const [existingProject] = await db
+        .select({ id: projectTable.id })
+        .from(projectTable)
+        .where(eq(projectTable.id, projectId));
+
+    if (!existingProject) {
+        throw new Error("Project not found!");
+    }
+
+    // Fetch current DB access entries
+    const existingAccessList = await db
+        .select({
+            userId: projectAccessTable.userId,
+            accessType: projectAccessTable.accessType,
+            noOfHours: projectAccessTable.noOfHours,
+        })
+        .from(projectAccessTable)
+        .where(eq(projectAccessTable.projectId, projectId));
+
+    // Map of existing: key = userId, value = { accessType, noOfHours }
+    const existingMap = new Map<
+        string,
+        { accessType: string; noOfHours: number }
+    >();
+    for (const entry of existingAccessList) {
+        existingMap.set(entry.userId, {
+            accessType: entry.accessType,
+            noOfHours: parseFloat(entry.noOfHours),
+        });
+    }
+
+    // Decide what to do for each item
+    const toUpdate: {
+        userId: string;
+        accessType: ProjectAccessTypeValue;
+        noOfHours: number;
+    }[] = [];
+    const toInsert: NewProjectAccess[] = [];
+    const toRevoke: string[] = [];
+
+    for (const item of items) {
+        const existing = existingMap.get(item.userId);
+
+        // If user should no longer have access
+        if (!item.access) {
+            if (existing) {
+                toRevoke.push(item.userId);
+            }
+            continue; // Skip further processing
+        }
+
+        // If no existing access → insert
+        if (!existing) {
+            toInsert.push({
+                userId: item.userId,
+                projectId,
+                accessType: item.accessType!,
+                noOfHours: item.noOfHours.toFixed(2),
+            });
+            continue;
+        }
+
+        // If changed → update
+        const hasChanged =
+            existing.accessType !== item.accessType ||
+            existing.noOfHours !== item.noOfHours;
+
+        if (hasChanged) {
+            toUpdate.push({
+                userId: item.userId,
+                accessType: item.accessType!,
+                noOfHours: item.noOfHours,
+            });
+        }
+    }
+
+    // Run in a transaction
+    await db.transaction(async (tx) => {
+        // Bulk delete
+        if (toRevoke.length > 0) {
+            await tx
+                .delete(projectAccessTable)
+                .where(
+                    and(
+                        eq(projectAccessTable.projectId, projectId),
+                        inArray(projectAccessTable.userId, toRevoke)
+                    )
+                );
+        }
+
+        // Bulk insert
+        if (toInsert.length > 0) {
+            await tx.insert(projectAccessTable).values(toInsert);
+        }
+
+        // Batch update (still N UPDATEs but fewer)
+        for (const { userId, accessType, noOfHours } of toUpdate) {
+            await tx
+                .update(projectAccessTable)
+                .set({ accessType, noOfHours: noOfHours.toFixed(2) })
+                .where(
+                    and(
+                        eq(projectAccessTable.userId, userId),
+                        eq(projectAccessTable.userId, userId)
+                    )
+                );
+        }
+    });
+
+    return projectId;
+}
+
+export async function searchProjectsByName(query: string) {
+    const trimmedQuery = query.trim().toLowerCase();
+    if (!trimmedQuery) return [];
+
+    const projects = await db
+        .select({
+            id: projectTable.id,
+            title: projectTable.title,
+        })
+        .from(projectTable)
+        .where(
+            sql`LOWER(${projectTable.title}) LIKE ${"%" + trimmedQuery + "%"}`
+        )
+        .limit(6);
+
+    return projects;
+}

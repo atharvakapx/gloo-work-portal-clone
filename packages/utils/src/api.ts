@@ -1,6 +1,7 @@
 import { DEFAULT_API_PAGINATION_LIMIT } from "@gloo-work-portal/constants/api";
 import type {
     ApiPaginationParams,
+    ApiParams,
     ApiResponseError,
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
@@ -45,6 +46,40 @@ export async function validateReqBody<T>(
     }
 
     return { data: validationResult.data as T, error: null };
+}
+
+export function getRequestParams(req: HonoRequest): ApiParams {
+    const query = req.query();
+
+    const page = query["page"] ? parseInt(query["page"]) : 1;
+    const limit = query["limit"]
+        ? parseInt(query["limit"])
+        : DEFAULT_API_PAGINATION_LIMIT;
+    const offset = (page - 1) * limit;
+
+    // Extract search params
+    const searchBy = query["search.by"];
+    const searchValue = query["search.value"];
+    const search =
+        searchBy && searchValue
+            ? { by: searchBy, value: searchValue }
+            : undefined;
+
+    // Extract sort params (with defaults)
+    const sortBy = query["sort.by"] || "createdAt";
+    const sortValue = query["sort.value"];
+    const sort: ApiParams["sort"] = {
+        by: sortBy,
+        value: sortValue === "asc" || sortValue === "desc" ? sortValue : "desc",
+    };
+
+    return {
+        page,
+        limit,
+        offset,
+        search,
+        sort,
+    };
 }
 
 export function getPaginationParams(req: HonoRequest): ApiPaginationParams {

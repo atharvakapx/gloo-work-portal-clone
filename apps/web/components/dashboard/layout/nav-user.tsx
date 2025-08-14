@@ -1,6 +1,8 @@
 "use client";
 
 import { signOut } from "@/lib/auth";
+import type { User } from "@gloo-work-portal/api-types";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     Avatar,
     AvatarFallback,
@@ -23,16 +25,12 @@ import {
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { IconDotsVertical, IconLogout } from "@tabler/icons-react";
+import { ShieldCheck } from "lucide-react";
 
-export function NavUser({
-    user,
-}: {
-    user: {
-        name: string;
-        email: string;
-        avatar: string;
-    };
-}) {
+const profileImg =
+    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
+
+export function NavUser({ user }: { user: User }) {
     const { isMobile } = useSidebar();
 
     async function logoutHandler() {
@@ -57,25 +55,34 @@ export function NavUser({
                     <DropdownMenuTrigger asChild>
                         <SidebarMenuButton
                             size="lg"
-                            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                            className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground items-end"
                         >
                             <Avatar className="h-8 w-8 rounded-lg">
                                 <AvatarImage
-                                    src={user.avatar}
+                                    src={user.image.url ?? profileImg}
                                     alt={user.name}
                                 />
                                 <AvatarFallback className="rounded-lg">
                                     CN
                                 </AvatarFallback>
                             </Avatar>
+
                             <div className="grid flex-1 text-left text-sm leading-tight">
-                                <span className="truncate font-medium">
+                                {user.type === USER_TYPES.ADMIN && (
+                                    <span className="mb-1 flex items-center gap-1 text-yellow-600">
+                                        <ShieldCheck className="size-4" />
+                                        <span className="text-xs">ADMIN</span>
+                                    </span>
+                                )}
+
+                                <span className="flex items-center gap-2 truncate font-medium">
                                     {user.name}
                                 </span>
                                 <span className="text-muted-foreground truncate text-xs">
                                     {user.email}
                                 </span>
                             </div>
+
                             <IconDotsVertical className="ml-auto size-4" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
@@ -89,7 +96,7 @@ export function NavUser({
                             <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                                 <Avatar className="h-8 w-8 rounded-lg">
                                     <AvatarImage
-                                        src={user.avatar}
+                                        src={user.image.url ?? profileImg}
                                         alt={user.name}
                                     />
                                     <AvatarFallback className="rounded-lg">
