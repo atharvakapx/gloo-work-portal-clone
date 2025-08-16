@@ -16,18 +16,6 @@ services:
         networks:
             - app-net
 
-    redis:
-        image: redis:7.2-alpine
-        container_name: gloo-work-portal-redis
-        restart: always
-        command: redis-server --requirepass redispassword
-        ports:
-            - "6379:6379"
-        volumes:
-            - redis-data:/data
-        networks:
-            - app-net
-
 networks:
     app-net:
         name: gloo-work-portal-net
@@ -35,5 +23,3 @@ networks:
 volumes:
     postgres-data:
         name: gloo-work-portal-postgres-data
-    redis-data:
-        name: gloo-work-portal-redis-data

@@ -4,6 +4,7 @@ export * from "./client";
 export * from "./cost";
 export * from "./expense";
 export * from "./lead";
+export * from "./notification";
 export * from "./password";
 export * from "./poof";
 export * from "./project";

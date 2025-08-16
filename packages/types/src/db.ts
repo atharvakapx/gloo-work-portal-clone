@@ -11,6 +11,8 @@ import {
     type LEAD_PRIORITY,
     type LEAD_STATUS,
     type LEAD_TYPE,
+    type NOTIFICATION_CHANNELS,
+    type NOTIFICATION_TYPES,
     type PASSWORD_ACCESS_TYPES,
     type PASSWORD_CATEGORIES,
     type POOF_PROFIT_TYPES,
@@ -91,3 +93,11 @@ export type CampaignLogTypeValue = (typeof CAMPAIGN_LOG_TYPES)[CampaignLogType];
 
 export type UserType = keyof typeof USER_TYPES;
 export type UserTypeValue = (typeof USER_TYPES)[UserType];
+
+export type NotificationChannel = keyof typeof NOTIFICATION_CHANNELS;
+export type NotificationChannelValue =
+    (typeof NOTIFICATION_CHANNELS)[NotificationChannel];
+
+export type NotificationType = keyof typeof NOTIFICATION_TYPES;
+export type NotificationTypeValue =
+    (typeof NOTIFICATION_TYPES)[NotificationType];
