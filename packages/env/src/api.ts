@@ -14,6 +14,7 @@ const apiEnvSchema = z.object({
     S3_REGION: z.string(),
     S3_PUBLIC_URL: z.string(),
     ENCRYPTION_SECRET: z.string(),
+    DISCORD_WEBHOOK_URL: z.string().optional(),
 });
 
 const parsed = apiEnvSchema.safeParse(process.env);

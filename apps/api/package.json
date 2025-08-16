@@ -5,8 +5,12 @@
     "private": true,
     "scripts": {
         "dev": "dotenvx run -- tsx watch src/index.ts",
+        "dev:worker": "dotenvx run -- tsx watch src/workers/queue-worker.ts",
         "build": "dotenvx run -- node build.mjs",
         "start": "dotenvx run --ignore=MISSING_ENV_FILE -- node dist/index.js",
+        "start:worker": "dotenvx run --ignore=MISSING_ENV_FILE -- node dist/workers/queue-worker.js",
+        "start:unified": "dotenvx run --ignore=MISSING_ENV_FILE -- pm2-runtime start ecosystem.internal.js",
+        "worker": "dotenvx run -- tsx src/workers/queue-worker.ts",
         "lint": "eslint src --max-warnings 0",
         "check-types": "tsc --noEmit"
     },
@@ -17,6 +21,7 @@
         "@gloo-work-portal/routes": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
+        "@gloo-work-portal/services": "workspace:*",
         "@hono/node-server": "^1.18.2",
         "drizzle-orm": "^0.44.4",
         "hono": "^4.9.1",

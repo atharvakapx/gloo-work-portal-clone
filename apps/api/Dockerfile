@@ -1,10 +1,9 @@
-# Use Node.js 22 Alpine image
+# Unified Dockerfile for API + Worker
 FROM node:22-alpine AS base
 
 # Install pnpm and turbo globally
 RUN npm install -g pnpm@10.0.0 turbo@^2.5.0
 
-# Set working directory
 WORKDIR /app
 
 # Pruner stage - creates minimal dependency tree
@@ -16,7 +15,7 @@ RUN turbo prune api --docker
 FROM base AS installer
 WORKDIR /app
 
-# First install the dependencies (as they change less often)
+# First install the dependencies
 COPY --from=pruner /app/out/json/ .
 RUN pnpm install --frozen-lockfile
  
@@ -24,25 +23,35 @@ RUN pnpm install --frozen-lockfile
 COPY --from=pruner /app/out/full/ .
 RUN pnpm build:api
 
+# Remove dev dependencies
 RUN rm -rf node_modules
 RUN rm -rf ./apps/api/node_modules
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
-
-# Runner stage - minimal production image
+# Runner stage - production image with PM2
 FROM node:22-alpine AS runner
 WORKDIR /app
 
-# Install dotenvx for environment variable management
-RUN npm install -g @dotenvx/dotenvx
+# Install PM2 globally and dotenvx
+RUN npm install -g pm2 @dotenvx/dotenvx curl
+
+# Create log directories
+RUN mkdir -p /app/logs
 
 # Copy the built application
 COPY --from=installer /app/apps/api/dist ./apps/api/dist
 COPY --from=installer /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=installer /app/node_modules ./node_modules
 
-# Expose port (default API port from env)
+# Copy PM2 ecosystem config
+COPY --from=installer /app/apps/api/ecosystem.js ./apps/api/
+
+# Health check for API
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:8000/health || exit 1
+
+# Expose API port
 EXPOSE 8000
 
-# Start the application
-CMD ["dotenvx", "run", "--ignore=MISSING_ENV_FILE", "--", "node", "apps/api/dist/index.js"]
+# Start both API and Worker with PM2
+CMD ["dotenvx", "run", "--ignore=MISSING_ENV_FILE", "--", "pm2-runtime", "start", "apps/api/ecosystem.js"]
