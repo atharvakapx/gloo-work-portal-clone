@@ -22,7 +22,11 @@ export class ToastNotification {
     }
 
     private getOptions(options?: ExternalToast): ExternalToast {
-        return { ...options, id: this.toastId };
+        return {
+            id: this.toastId,
+            description: undefined,
+            ...options,
+        };
     }
 
     public message(message: ToastMessage, options?: ExternalToast) {
