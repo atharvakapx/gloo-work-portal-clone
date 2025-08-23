@@ -174,4 +174,17 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             },
         ],
     },
+    {
+        title: "Leads",
+        url: "/dashboard/leads",
+        icon: IconFolders,
+        appKey: APPS.SALES_MANAGER,
+        items: [
+            {
+                title: "View Leads",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+        ],
+    },
 ];

@@ -1,5 +1,6 @@
 import type {
     CreateLeadApiResponse,
+    GetAllLeadsApiResponse,
     GetLeadByIdApiResponse,
     UpdateLeadApiResponse,
 } from "@gloo-work-portal/api-types";
