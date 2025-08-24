@@ -62,9 +62,10 @@ export class PostgreSQLQueueService implements QueueService {
     async initialize(): Promise<void> {
         if (this.boss) return;
 
+        console.log("🔧 Initializing PG Boss with database");
+
         this.boss = new PgBoss({
             connectionString: DB_ENV.DATABASE_URL,
-            schema: "job_queue",
             retryLimit: 3,
             retryDelay: 30,
             retryBackoff: true,
@@ -72,8 +73,16 @@ export class PostgreSQLQueueService implements QueueService {
             max: 10,
         });
 
-        await this.boss.start();
-        console.log("📋 Queue service initialized");
+        try {
+            this.boss = await this.boss.start();
+            console.log("📋 Queue service initialized successfully");
+            console.log(
+                "🗄️ PG Boss using 'public' schema - tables created successfully"
+            );
+        } catch (error) {
+            console.error("❌ Failed to initialize PG Boss:", error);
+            throw error;
+        }
     }
 
     async shutdown(): Promise<void> {
@@ -84,12 +93,38 @@ export class PostgreSQLQueueService implements QueueService {
         }
     }
 
+    private async ensureQueueExists(queueName: string): Promise<void> {
+        if (!this.boss) throw new Error("Queue service not initialized");
+
+        try {
+            // Check if queue exists using getQueue
+            const existingQueue = await this.boss.getQueue(queueName);
+
+            if (!existingQueue) {
+                // Queue doesn't exist, create it
+                await this.boss.createQueue(queueName);
+                console.log(`📋 Queue '${queueName}' created`);
+            } else {
+                console.log(`📋 Queue '${queueName}' already exists`);
+            }
+        } catch (error) {
+            console.error(
+                `❌ Failed to ensure queue '${queueName}' exists:`,
+                error
+            );
+            throw error;
+        }
+    }
+
     async addJob<T>(
         queueName: string,
         data: T,
         options: JobOptions = {}
     ): Promise<string> {
         if (!this.boss) throw new Error("Queue service not initialized");
+
+        // Ensure queue exists before adding job
+        await this.ensureQueueExists(queueName);
 
         const jobOptions = {
             priority: options.priority || 10,
@@ -101,15 +136,17 @@ export class PostgreSQLQueueService implements QueueService {
             retryLimit: options.retries || 3,
             retryDelay: 30,
             retryBackoff: true,
-            ...(options.id && { singletonKey: options.id }), // Use singleton for custom IDs
         };
 
+        // Use proper PG Boss send method
         const jobId = await this.boss.send(
             queueName,
             data as object,
             jobOptions
         );
-        return options.id || jobId || ""; // Return custom ID if provided, otherwise generated ID
+
+        console.log(`📤 Job sent to queue '${queueName}' with ID: ${jobId}`);
+        return jobId || ""; // Return the job ID from PG Boss
     }
 
     async registerWorker<T>(
@@ -119,7 +156,11 @@ export class PostgreSQLQueueService implements QueueService {
     ): Promise<void> {
         if (!this.boss) throw new Error("Queue service not initialized");
 
-        const wrappedProcessor = async (
+        // Ensure queue exists before registering worker
+        await this.ensureQueueExists(queueName);
+
+        // PG Boss v10+ expects array of jobs
+        const pgBossHandler = async (
             jobs: Array<{ id: string; data: unknown }>
         ) => {
             for (const job of jobs) {
@@ -127,7 +168,6 @@ export class PostgreSQLQueueService implements QueueService {
                     id: job.id,
                     data: job.data as T,
                     progress: async (percentage: number) => {
-                        // pg-boss doesn't have built-in progress, but we can extend this
                         console.log(
                             `📊 Job ${job.id} progress: ${percentage}%`
                         );
@@ -138,12 +178,11 @@ export class PostgreSQLQueueService implements QueueService {
             }
         };
 
-        // Use the options if we need concurrency control later
+        // Use batchSize for concurrency control
         const workOptions = options.concurrency
             ? { batchSize: options.concurrency }
             : {};
-
-        await this.boss.work(queueName, workOptions, wrappedProcessor);
+        await this.boss.work(queueName, workOptions, pgBossHandler);
 
         console.log(`✅ Registered worker for queue: ${queueName}`);
     }
