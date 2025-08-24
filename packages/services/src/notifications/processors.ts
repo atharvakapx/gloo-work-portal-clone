@@ -1,5 +1,7 @@
 import { db } from "@gloo-work-portal/db";
 import { notificationRecipientTable } from "@gloo-work-portal/db/schemas";
+import { sendEmail } from "@gloo-work-portal/emails/resend";
+import { NotificationEmail } from "@gloo-work-portal/emails/templates";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { eq } from "drizzle-orm";
 import type { Job } from "../queue";
@@ -53,19 +55,33 @@ export async function processEmailNotification(
             );
         }
 
-        // TODO: Integrate with your email service (Resend, SendGrid, etc.)
-        // const resend = new Resend(API_ENV.RESEND_API_KEY);
-        // await resend.emails.send({
-        //     from: 'notifications@gloo.work',
-        //     to: emailAddress,
-        //     subject: job.data.title,
-        //     html: job.data.description || '',
-        // });
+        // Send real email using the email service
+        await job.progress(25);
 
-        // Simulate processing time for demo
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-        await job.progress(50);
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        const result = await sendEmail({
+            to: emailAddress,
+            subject: job.data.title,
+            react: NotificationEmail({
+                title: job.data.title,
+                description: job.data.description,
+                link: job.data.link,
+                metadata: job.data.metadata,
+            }),
+            from: "Gloo Work Portal <notifications@gloo.work>",
+        });
+
+        await job.progress(75);
+
+        if (result.error) {
+            throw new EmailDeliveryError(
+                `Resend API error: ${result.error.message}`,
+                deliveryId,
+                "transient",
+                undefined,
+                true
+            );
+        }
+
         await job.progress(100);
 
         // Update delivery status
@@ -154,7 +170,7 @@ export async function processDiscordNotification(
                     : isRetryable
                       ? "transient"
                       : "permanent",
-                webhookUrl,
+                undefined, // Don't log webhook URL for security
                 response.status,
                 isRetryable
             );

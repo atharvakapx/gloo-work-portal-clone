@@ -221,19 +221,30 @@ export class NotificationService {
         // Queue jobs AFTER transaction commits to avoid race conditions
         const jobsToQueue = transactionResult.jobsToQueue || [];
         if (jobsToQueue.length > 0) {
-            const queuePromises = jobsToQueue.map((job) =>
-                this.queue.addJob(job.queueName, job.jobData, {
-                    ...job.jobOptions,
-                    id: job.jobId, // Use pre-generated ID
-                })
-            );
+            console.log(`🔄 Attempting to queue ${jobsToQueue.length} jobs...`);
 
-            // Wait for all jobs to be queued
-            await Promise.all(queuePromises);
+            try {
+                const queuePromises = jobsToQueue.map(async (job) => {
+                    console.log(
+                        `🚀 Queuing job: ${job.queueName} with ID: ${job.jobId}`
+                    );
+                    return await this.queue.addJob(job.queueName, job.jobData, {
+                        ...job.jobOptions,
+                        id: job.jobId, // Use pre-generated ID
+                    });
+                });
 
-            console.log(
-                `📤 Queued ${jobsToQueue.length} notification jobs for ${recipients.length} recipients`
-            );
+                // Wait for all jobs to be queued
+                const jobIds = await Promise.all(queuePromises);
+
+                console.log(
+                    `📤 Successfully queued ${jobsToQueue.length} notification jobs for ${recipients.length} recipients`
+                );
+                console.log(`   Job IDs returned: ${jobIds.join(", ")}`);
+            } catch (error) {
+                console.error("❌ Failed to queue notification jobs:", error);
+                throw error;
+            }
         }
 
         // Return the clean result without internal job data

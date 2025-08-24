@@ -100,4 +100,4 @@ export type NotificationChannelValue =
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 export type NotificationTypeValue =
-    (typeof NOTIFICATION_TYPES)[NotificationType];
+    (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES][keyof (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES]];
