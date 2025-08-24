@@ -21,6 +21,8 @@ export const DB_ID_PREFIXES = {
     CAMPAIGN_LOG: "clg",
     NOTIFICATION: "ntf",
     NOTIFICATION_RECIPIENT: "ntr",
+    DEPARTMENT: "dpt",
+    QUOTATION: "qtn",
 } as const;
 
 export const EXPENSE_TYPES = {
