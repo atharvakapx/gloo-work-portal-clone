@@ -26,6 +26,7 @@ function getLeadSelect() {
         companyUrl: leadTable.companyUrl,
         confidence: leadTable.confidence,
         contactEmail: leadTable.contactEmail,
+        contactName: leadTable.contactName,
         estimatedCloseDate: leadTable.estimatedCloseDate,
         estimatedValue: leadTable.estimatedValue,
         priority: leadTable.priority,
@@ -279,7 +280,7 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
         throw new Error("No valid fields to update.");
     }
 
-    await db.update(leadTable).set(leadTable).where(eq(leadTable.id, id));
+    await db.update(leadTable).set(leadData).where(eq(leadTable.id, id));
 
     return data.id;
 }

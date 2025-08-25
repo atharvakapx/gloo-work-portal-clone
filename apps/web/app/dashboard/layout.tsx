@@ -21,7 +21,7 @@ export default function DashLayout({
         >
             <AppSidebar variant="inset" />
             <SidebarInset>
-                <div className="flex h-[calc(100dvh-90px)] flex-col overflow-hidden">
+                <div className="flex h-[calc(100dvh-90px)] min-w-0 flex-col overflow-hidden">
                     {children}
                 </div>
             </SidebarInset>

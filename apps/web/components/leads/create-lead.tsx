@@ -41,8 +41,11 @@ export function CreateLead({
             status: LEAD_STATUS.NEW,
             priority: LEAD_PRIORITY.LOW,
             type: LEAD_TYPE.PITCH,
+            confidence: 50,
         },
     });
+
+    console.log(methods.formState.errors);
 
     async function onSubmit(data: CreateLeadSchema) {
         const toast = new ToastNotification("create-lead");

@@ -1,4 +1,4 @@
-import { useClients } from "@/hooks/clients/useClients";
+import { useSearchUsers } from "@/hooks/search/useSearchUsers";
 import type { Lead } from "@gloo-work-portal/api-types";
 import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
 import { Label } from "@gloo-work-portal/ui/components/label";
@@ -26,12 +26,9 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
 
     const shouldFetch = debouncedQuery.length >= 2;
 
-    const { data: searchResults, isLoading } = useClients(
+    const { data: searchResults, isLoading } = useSearchUsers(
         {
-            search: {
-                by: "name",
-                value: query,
-            },
+            q: query,
         },
         shouldFetch
     );
@@ -50,7 +47,7 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
 
     return (
         <div className="col-span-2 flex w-full flex-col gap-2">
-            <Label htmlFor="ownerId">Select Owner</Label>
+            <Label htmlFor="ownerId">Select Owner *</Label>
             <Dropdown
                 getLabel={(d) => d.name}
                 getSelectedValue={(d) => d.id}
@@ -58,7 +55,7 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
                 onChange={handleChange}
                 onSearchChange={setQuery}
                 searchQuery={query}
-                options={searchResults?.clients.map((c) => ({
+                options={searchResults?.map((c) => ({
                     name: c.name,
                     id: c.id,
                 }))}

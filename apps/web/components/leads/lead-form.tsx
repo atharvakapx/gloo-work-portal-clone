@@ -221,8 +221,8 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                     control={control}
                     render={({ field }) => (
                         <Select
-                            onValueChange={field.onChange}
-                            value={field.value}
+                            onValueChange={(val) => field.onChange(Number(val))}
+                            value={field.value?.toString()}
                         >
                             <SelectTrigger id="confidence" className="w-full">
                                 <SelectValue placeholder="Select confidence" />
@@ -246,23 +246,6 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                 {errors.status && (
                     <p className="text-sm text-red-500">
                         {errors.status.message as string}
-                    </p>
-                )}
-            </div>
-
-            {/* contactName */}
-            <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="contactName">Contact Name *</Label>
-                <Input
-                    id="contactName"
-                    {...register("contactName")}
-                    placeholder="Enter contact name"
-                    defaultValue={defaultData?.contactName}
-                />
-
-                {errors.contactName && (
-                    <p className="text-sm text-red-500">
-                        {errors.contactName.message as string}
                     </p>
                 )}
             </div>
@@ -331,6 +314,7 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                 )}
             </div>
 
+            {/* fileId */}
             <div className="col-span-2 flex flex-col gap-2">
                 <Label>Attachment</Label>
                 <Controller
