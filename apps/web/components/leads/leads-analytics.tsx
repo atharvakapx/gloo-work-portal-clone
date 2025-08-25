@@ -3,6 +3,7 @@
 import { useLeadsAnalytics } from "@/hooks/leads/useLeadsAnalytics";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import { formatNumber } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 
 function QuickCard({
@@ -17,7 +18,9 @@ function QuickCard({
     return (
         <div className="bg-accent/60 flex w-full flex-col gap-3 rounded-lg p-8 shadow-xl">
             <span className="text-sm font-medium">{label}</span>
-            <span className="text-primary text-3xl font-bold">${value}</span>
+            <span className="text-primary text-3xl font-bold">
+                ${formatNumber(value)}
+            </span>
 
             {subTitle && <span className="mt-3 text-sm">{subTitle}</span>}
         </div>
@@ -188,10 +191,7 @@ export function LeadsAnalytics() {
 
                                                 <div className="flex items-center gap-2 font-medium">
                                                     <span className="text-muted-foreground font-semibold">
-                                                        $
-                                                        {Number(amount).toFixed(
-                                                            2
-                                                        )}
+                                                        ${formatNumber(amount)}
                                                     </span>
                                                     <span className="text-muted-foreground">
                                                         ({percent}%)
