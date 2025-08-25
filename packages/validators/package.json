@@ -13,7 +13,8 @@
         "./client": "./src/client.ts",
         "./project": "./src/project.ts",
         "./project-access": "./src/project-access.ts",
-        "./project-submission": "./src/project-submission.ts"
+        "./project-submission": "./src/project-submission.ts",
+        "./lead": "./src/lead.ts"
     },
     "files": [
         "dist"
