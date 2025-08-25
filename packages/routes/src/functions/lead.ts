@@ -3,6 +3,11 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
+import {
+    LEAD_PRIORITY,
+    LEAD_STATUS,
+    LEAD_TYPE,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import { leadTable, uploadTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewLead } from "@gloo-work-portal/db/types";
@@ -283,4 +288,79 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
     await db.update(leadTable).set(leadData).where(eq(leadTable.id, id));
 
     return data.id;
+}
+
+export async function getLeadAnalyitcs() {
+    // 1. Basic aggregates
+    const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
+        .select({
+            totalLeads: sql<number>`COUNT(*)`,
+            avgLeadValue: sql<string>`
+            COALESCE(CAST(AVG(${leadTable.estimatedValue}) AS numeric(10,2)), 0)
+          `,
+            newBusinessValue: sql<string>`
+          COALESCE(CAST(SUM(${leadTable.estimatedValue} * ${leadTable.confidence} / 100) AS numeric(10,2)), 0)
+        `,
+        })
+        .from(leadTable);
+
+    // 2. Grouped counts by status
+    const statusRows = await db
+        .select({
+            status: leadTable.status,
+            count: sql<number>`COUNT(*)`,
+        })
+        .from(leadTable)
+        .groupBy(leadTable.status);
+
+    // 3. Grouped counts by priority
+    const priorityRows = await db
+        .select({
+            priority: leadTable.priority,
+            count: sql<number>`COUNT(*)`,
+        })
+        .from(leadTable)
+        .groupBy(leadTable.priority);
+
+    // 4. Grouped sums by type
+    const typeRows = await db
+        .select({
+            type: leadTable.type,
+            value: sql<string>`COALESCE(SUM(${leadTable.estimatedValue}), 0)`,
+        })
+        .from(leadTable)
+        .groupBy(leadTable.type);
+
+    // --- Map results with fallbacks ---
+    const byStatus: Record<string, { totalCount: number; percent: string }> =
+        {};
+    Object.values(LEAD_STATUS).forEach((status) => {
+        const row = statusRows.find((s) => s.status === status);
+        const count = row?.count ?? 0;
+        const percent = totalLeads
+            ? ((count / totalLeads) * 100).toFixed(2)
+            : "0.00";
+        byStatus[status] = { totalCount: count, percent };
+    });
+
+    const priority: Record<string, number> = {};
+    Object.values(LEAD_PRIORITY).forEach((p) => {
+        const row = priorityRows.find((r) => r.priority === p);
+        priority[p] = row?.count ?? 0;
+    });
+
+    const types: Record<string, string> = {};
+    Object.values(LEAD_TYPE).forEach((t) => {
+        const row = typeRows.find((r) => r.type === t);
+        types[t] = row?.value ?? "0.00";
+    });
+
+    return {
+        totalActiveLeads: totalLeads,
+        avgLeadValue: avgLeadValue ?? "0.00",
+        totalLeadsValue: newBusinessValue ?? "0.00",
+        byStatus,
+        priority,
+        types,
+    };
 }

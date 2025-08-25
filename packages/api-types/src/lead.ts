@@ -1,4 +1,9 @@
 import type {
+    LEAD_PRIORITY,
+    LEAD_STATUS,
+    LEAD_TYPE,
+} from "@gloo-work-portal/constants/db";
+import type {
     ApiPaginationMetadata,
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
@@ -63,3 +68,21 @@ export type GetAllLeadsApiResponse = ApiResponseSuccess<
 >;
 
 export type GetLeadByIdApiResponse = ApiResponseSuccess<Lead>;
+
+export type GetLeadAnalyticsApiResponse = ApiResponseSuccess<{
+    totalActiveLeads: number;
+    avgLeadValue: string; // string with 2 decimals
+    totalLeadsValue: string; // weighted by confidence
+    byStatus: {
+        [K in (typeof LEAD_STATUS)[keyof typeof LEAD_STATUS]]: {
+            totalCount: number;
+            percent: string; // "12.50"
+        };
+    };
+    priority: {
+        [K in (typeof LEAD_PRIORITY)[keyof typeof LEAD_PRIORITY]]: number;
+    };
+    types: {
+        [K in (typeof LEAD_TYPE)[keyof typeof LEAD_TYPE]]: string;
+    };
+}>;
