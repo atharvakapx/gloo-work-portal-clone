@@ -3,6 +3,7 @@ import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
 import {
     IconAddressBook,
     IconBook,
+    IconBriefcase,
     IconBuilding,
     IconFolders,
     IconKey,
@@ -177,7 +178,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     {
         title: "Leads",
         url: "/dashboard/leads",
-        icon: IconFolders,
+        icon: IconBriefcase,
         appKey: APPS.SALES_MANAGER,
         items: [
             {
