@@ -1,3 +1,4 @@
+import type { GetLeadAnalyticsApiResponse } from "@gloo-work-portal/api-types";
 import {
     buildSearchQuery,
     buildSortQuery,
@@ -362,5 +363,5 @@ export async function getLeadAnalyitcs() {
         byStatus,
         priority,
         types,
-    };
+    } as GetLeadAnalyticsApiResponse["result"];
 }

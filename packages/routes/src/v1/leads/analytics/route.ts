@@ -21,8 +21,6 @@ leadAnalyticsRoutes.get(
         allowedAccessTypes: [USER_TYPES.ADMIN],
     }),
     async (c) => {
-        // const params = getRequestParams(c.req);
-
         const analytics = await getLeadAnalyitcs();
 
         return c.json(
