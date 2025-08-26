@@ -46,10 +46,6 @@ COPY --from=installer /app/node_modules ./node_modules
 # Copy PM2 ecosystem config
 COPY --from=installer /app/apps/api/ecosystem.js ./apps/api/
 
-# Health check for API
-HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -f http://localhost:8000/health || exit 1
-
 # Expose API port
 EXPOSE 8000
 
