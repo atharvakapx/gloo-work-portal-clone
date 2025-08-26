@@ -78,8 +78,6 @@ export function RenderPasswords({
                         onKeyDown={handleInputKeyDown}
                     />
                 </div>
-
-                <div className="w-40" />
             </div>
 
             {/* Password cards */}
