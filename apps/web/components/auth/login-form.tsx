@@ -46,7 +46,7 @@ export function LoginForm({
                 email: data.email,
                 callbackURL:
                     process.env.NODE_ENV === "production"
-                        ? "https://app.gloo.work/dashboard"
+                        ? "https://gloo.work/dashboard"
                         : "http://localhost:3000/dashboard",
             });
 
