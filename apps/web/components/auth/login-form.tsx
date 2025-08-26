@@ -42,12 +42,11 @@ export function LoginForm({
 
             toast.loading("Sending magic link...");
 
+            const callbackURL = `${window.location.origin}/dashboard`;
+
             const res = await signIn.magicLink({
                 email: data.email,
-                callbackURL:
-                    process.env.NODE_ENV === "production"
-                        ? "https://gloo.work/dashboard"
-                        : "http://localhost:3000/dashboard",
+                callbackURL,
             });
 
             if (res.error) {

@@ -8,8 +8,12 @@ import { magicLink } from "better-auth/plugins";
 
 const TRUSTED_ORIGINS =
     process.env.NODE_ENV === "production"
-        ? ["https://gloo.work"]
-        : ["http://localhost:3000", "https://gloo.work"];
+        ? ["https://gloo.work", "https://dev.gloo.work"]
+        : [
+              "http://localhost:3000",
+              "https://gloo.work",
+              "https://dev.gloo.work",
+          ];
 
 export const auth = betterAuth({
     basePath: "/v1/auth",

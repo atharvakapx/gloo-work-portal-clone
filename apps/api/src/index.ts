@@ -16,8 +16,12 @@ import { cors } from "hono/cors";
 
 const CORS_ORIGINS =
     process.env.NODE_ENV === "production"
-        ? ["https://gloo.work"]
-        : ["http://localhost:3000", "https://gloo.work"];
+        ? ["https://gloo.work", "https://dev.gloo.work"]
+        : [
+              "http://localhost:3000",
+              "https://gloo.work",
+              "https://dev.gloo.work",
+          ];
 
 const app = new Hono<{ Variables: HonoVariables }>();
 app.use(poweredBy({ serverName: "gloo-work-portal" }));
