@@ -6,20 +6,28 @@ import {
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import type { PasswordCategoryValue } from "@gloo-work-portal/types/db";
+import { Input } from "@gloo-work-portal/ui/components/input";
 import {
     Tabs,
     TabsList,
     TabsTrigger,
 } from "@gloo-work-portal/ui/components/tabs";
+import { Search } from "lucide-react";
 import { useState } from "react";
 import { RenderPassword } from "./render-password";
 
 export function RenderPasswords({
     data,
     user,
+    input,
+    onInputChange,
+    refetch,
 }: {
     data: Password[];
     user: User;
+    onInputChange: (e: string) => void;
+    input: string;
+    refetch: () => void;
 }) {
     const [tab, setTab] = useState("all");
 
@@ -40,15 +48,39 @@ export function RenderPasswords({
         }
     });
 
+    // refetch manually on Enter key (to make sure we cover both debounce and user intent)
+    function handleInputKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+        if (e.key === "Enter") {
+            refetch();
+        }
+    }
+
     return (
         <div className="flex h-full w-full flex-col gap-8">
             {/* Tabs for filters */}
-            <Tabs value={tab} onValueChange={setTab}>
-                <TabsList>
-                    <TabsTrigger value="all">View All</TabsTrigger>
-                    <TabsTrigger value="category">View by Category</TabsTrigger>
-                </TabsList>
-            </Tabs>
+            <div className="flex w-full items-center justify-between">
+                <Tabs value={tab} onValueChange={setTab}>
+                    <TabsList>
+                        <TabsTrigger value="all">View All</TabsTrigger>
+                        <TabsTrigger value="category">
+                            View by Category
+                        </TabsTrigger>
+                    </TabsList>
+                </Tabs>
+
+                <div className="flex w-full max-w-80 items-center gap-2">
+                    <Search size={20} className="translate-x-10" />
+                    <Input
+                        value={input}
+                        onChange={(e) => onInputChange(e.target.value)}
+                        className="w-full pl-10"
+                        placeholder="Search by name"
+                        onKeyDown={handleInputKeyDown}
+                    />
+                </div>
+
+                <div className="w-40" />
+            </div>
 
             {/* Password cards */}
             {data.length > 0 ? (
