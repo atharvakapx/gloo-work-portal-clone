@@ -51,12 +51,6 @@ function getCampaignSelect() {
             id: clientTable.id,
             name: clientTable.name,
         },
-        file: {
-            id: uploadTable.id,
-            key: uploadTable.key,
-            isPublic: uploadTable.isPublic,
-            url: sql`null`,
-        },
     };
 }
 
