@@ -17,7 +17,7 @@ import type { NewProjectSubmission } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { CreateProjectSubmissionSchema } from "@gloo-work-portal/validators/project-submission";
-import { and, eq, SQL } from "drizzle-orm";
+import { SQL, and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 

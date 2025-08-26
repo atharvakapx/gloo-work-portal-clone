@@ -1,8 +1,8 @@
 import type {
-    CreateLeadApiResponse,
-    GetAllLeadsApiResponse,
-    GetLeadByIdApiResponse,
-    UpdateLeadApiResponse,
+    CreateCampaignApiResponse,
+    GetAllCampaignsApiResponse,
+    GetCampaignByIdApiResponse,
+    UpdateCampaignApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
@@ -17,10 +17,17 @@ import {
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
-import { createCampaignSchema } from "@gloo-work-portal/validators/campaign";
+import {
+    createCampaignSchema,
+    updateCampaignSchema,
+} from "@gloo-work-portal/validators/campaign";
 import { Hono } from "hono";
-import { createCampaign } from "../../functions/campaign";
-import { getAllLeads, getLeadById, updateLead } from "../../functions/lead";
+import {
+    createCampaign,
+    getAllCampaigns,
+    getCampaignById,
+    updateCampaign,
+} from "../../functions/campaign";
 import type { HonoVariables } from "../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
@@ -39,8 +46,6 @@ campaignsRoutes.post(
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
-        const user = c.get("user");
-
         const { data, error } = await validateReqBody(
             c.req,
             createCampaignSchema
@@ -53,10 +58,12 @@ campaignsRoutes.post(
             );
         }
 
-        const [lead, createLeadError] = await tryCatch(createCampaign(data));
+        const [campaign, createCampaignError] = await tryCatch(
+            createCampaign(data)
+        );
 
-        if (createLeadError) {
-            const errorMessage = getErrorMessage(createLeadError);
+        if (createCampaignError) {
+            const errorMessage = getErrorMessage(createCampaignError);
 
             if (errorMessage.includes("Upload not found!")) {
                 return c.json(
@@ -73,9 +80,9 @@ campaignsRoutes.post(
 
         return c.json(
             getSuccessApiResponse(
-                lead,
-                "Lead created successfully!"
-            ) satisfies CreateLeadApiResponse,
+                campaign,
+                "Campaign created successfully!"
+            ) satisfies CreateCampaignApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
         );
     }
@@ -85,19 +92,19 @@ campaignsRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SALES_MANAGER,
+        appName: APPS.POOF_TRACKER,
         allowedAccessTypes: [USER_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);
 
-        const leads = await getAllLeads(params);
+        const campaigns = await getAllCampaigns(params);
 
         return c.json(
             getSuccessApiResponse(
-                leads,
+                campaigns,
                 "All leads fetched successfully!"
-            ) satisfies GetAllLeadsApiResponse
+            ) satisfies GetAllCampaignsApiResponse
         );
     }
 );
@@ -106,25 +113,25 @@ campaignsRoutes.get(
     "/:id",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SALES_MANAGER,
+        appName: APPS.POOF_TRACKER,
     }),
     async (c) => {
         const { id } = c.req.param();
 
-        const lead = await getLeadById(id);
+        const campaign = await getCampaignById(id);
 
-        if (!lead) {
+        if (!campaign) {
             return c.json(
-                getErrorApiResponse("Lead not found!"),
+                getErrorApiResponse("Campaign not found!"),
                 API_RESPONSE_STATUS_CODES.NOT_FOUND
             );
         }
 
         return c.json(
             getSuccessApiResponse(
-                lead,
-                "Lead fetched successfully!"
-            ) satisfies GetLeadByIdApiResponse
+                campaign,
+                "Campaign fetched successfully!"
+            ) satisfies GetCampaignByIdApiResponse
         );
     }
 );
@@ -133,13 +140,16 @@ campaignsRoutes.patch(
     "/:id",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SALES_MANAGER,
+        appName: APPS.POOF_TRACKER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
 
-        const { data, error } = await validateReqBody(c.req, updateLeadSchema);
+        const { data, error } = await validateReqBody(
+            c.req,
+            updateCampaignSchema
+        );
 
         if (error) {
             return c.json(
@@ -148,10 +158,12 @@ campaignsRoutes.patch(
             );
         }
 
-        const [, updateLeadError] = await tryCatch(updateLead({ ...data, id }));
+        const [, updateCampaignError] = await tryCatch(
+            updateCampaign({ ...data, id })
+        );
 
-        if (updateLeadError) {
-            const errorMessage = getErrorMessage(updateLeadError);
+        if (updateCampaignError) {
+            const errorMessage = getErrorMessage(updateCampaignError);
 
             if (errorMessage.includes("Upload not found!")) {
                 return c.json(
@@ -169,8 +181,8 @@ campaignsRoutes.patch(
         return c.json(
             getSuccessApiResponse(
                 { id },
-                "Lead updated successfully!"
-            ) satisfies UpdateLeadApiResponse,
+                "Campaign updated successfully!"
+            ) satisfies UpdateCampaignApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

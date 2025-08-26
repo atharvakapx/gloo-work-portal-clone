@@ -1,0 +1,79 @@
+import type {
+    BILLING_STATUS,
+    CAMPAIGN_STATUS,
+} from "@gloo-work-portal/constants/db";
+import type {
+    ApiPaginationMetadata,
+    ApiResponseSuccess,
+} from "@gloo-work-portal/types/api";
+import type {
+    BillingStatusValue,
+    CampaignStatusValue,
+    PoofProfitTypeValue,
+} from "@gloo-work-portal/types/db";
+
+export type campaignFile =
+    | {
+          id: string;
+          key: string;
+          isPublic: boolean;
+          url: string;
+      }
+    | {
+          id: string | null;
+          key: string | null;
+          isPublic: boolean | null;
+          url: null;
+      };
+
+export type Campaign = {
+    id: string;
+    billedAmount: string | null;
+    billingStatus: BillingStatusValue;
+    endDate: string;
+    poofProfitAmount: string;
+    poofProfitType: PoofProfitTypeValue;
+    spentAmount: string;
+    startDate: string;
+    status: CampaignStatusValue;
+    project: {
+        id: string;
+        title: string;
+    };
+    client: {
+        id: string;
+        name: string;
+    };
+    file: campaignFile;
+};
+
+export type CreateCampaignApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type UpdateCampaignApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type GetAllCampaignsApiResponse = ApiResponseSuccess<
+    ApiPaginationMetadata & {
+        campaigns: Campaign[];
+    }
+>;
+
+export type GetCampaignByIdApiResponse = ApiResponseSuccess<Campaign>;
+
+export type GetCampaignStatsApiResponse = ApiResponseSuccess<{
+    totalCampaigns: number;
+    avgCampaignValue: string;
+    totalCampaignsValue: string;
+    byStatus: {
+        [K in (typeof CAMPAIGN_STATUS)[keyof typeof CAMPAIGN_STATUS]]: {
+            totalCount: number;
+            percent: string;
+        };
+    };
+    billingStatus: {
+        [K in (typeof BILLING_STATUS)[keyof typeof BILLING_STATUS]]: number;
+    };
+}>;

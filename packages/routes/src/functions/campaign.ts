@@ -1,3 +1,16 @@
+import type {
+    Campaign,
+    GetCampaignStatsApiResponse,
+} from "@gloo-work-portal/api-types";
+import {
+    buildSearchQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
+import {
+    BILLING_STATUS,
+    CAMPAIGN_STATUS,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     campaignFileTable,
@@ -8,11 +21,16 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import type { NewCampaign } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
-import type { CreateCampaignSchema } from "@gloo-work-portal/validators/campaign";
+import type { ApiParams } from "@gloo-work-portal/types/api";
+import type {
+    CreateCampaignSchema,
+    UpdateCampaignSchema,
+} from "@gloo-work-portal/validators/campaign";
 import { eq, sql } from "drizzle-orm";
+import { getPaginationMetadata } from "../utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["title"];
+const ALLOWED_SORT_COLUMNS = ["status", "startDate", "endDate", "createdAt"];
+const ALLOWED_SEARCH_COLUMNS = ["spentAmount", "billingStatus", "status"];
 
 function getCampaignSelect() {
     return {
@@ -83,7 +101,7 @@ export async function createCampaign(data: CreateCampaignSchema) {
             });
 
         if (data.fileId) {
-            const [upload] = await db
+            const [upload] = await tx
                 .select({
                     key: uploadTable.key,
                     isPublic: uploadTable.isPublic,
@@ -116,255 +134,283 @@ export async function createCampaign(data: CreateCampaignSchema) {
     return campaign;
 }
 
-// export async function getAllLeads(params: ApiParams) {
-//     const { sort, search } = params;
+export async function getAllCampaigns(params: ApiParams) {
+    const { sort, search } = params;
 
-//     const ownerTable = alias(users, "owner");
-//     const createdByTable = alias(users, "created_by");
+    const query = db
+        .select(getCampaignSelect())
+        .from(campaignTable)
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .limit(params.limit)
+        .offset(params.offset);
 
-//     const query = db
-//         .select(getLeadSelect())
-//         .from(leadTable)
-//         .innerJoin(ownerTable, eq(leadTable.ownerId, ownerTable.id))
-//         .innerJoin(createdByTable, eq(leadTable.createdBy, createdByTable.id))
-//         .leftJoin(
-//             uploadTable,
-//             eq(uploadTable.id, leadTable.estimatedCostFileId)
-//         )
-//         .limit(params.limit)
-//         .offset(params.offset);
+    const where = buildSearchQuery({
+        table: campaignTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
 
-//     const where = buildSearchQuery({
-//         table: leadTable,
-//         search,
-//         searchColumns: ALLOWED_SEARCH_COLUMNS,
-//     });
+    const sortingQuery = buildSortQuery({
+        table: campaignTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
 
-//     const sortingQuery = buildSortQuery({
-//         table: leadTable,
-//         sort,
-//         sortColumns: ALLOWED_SORT_COLUMNS,
-//     });
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
 
-//     if (sortingQuery) {
-//         query.orderBy(sortingQuery);
-//     }
+    const campaigns = await query.where(where);
 
-//     const leads = await query.where(where);
+    const totalItemsCount = await getTotalCount({
+        table: campaignTable,
+        where,
+    });
 
-//     const totalItemsCount = await getTotalCount({
-//         table: leadTable,
-//         where,
-//     });
+    const result: Campaign[] = [];
 
-//     const leadsWithUrl = await Promise.all(
-//         leads.map(async (lead) => {
-//             if (!lead.file?.key) {
-//                 return {
-//                     ...lead,
-//                     file: {
-//                         id: null,
-//                         key: null,
-//                         isPublic: null,
-//                         url: null,
-//                     },
-//                 };
-//             }
+    for (const campaign of campaigns) {
+        const [file] = await db
+            .select({
+                id: uploadTable.id,
+                key: uploadTable.key,
+                isPublic: uploadTable.isPublic,
+            })
+            .from(campaignFileTable)
+            .leftJoin(uploadTable, eq(uploadTable.id, campaignFileTable.fileId))
+            .where(eq(campaignFileTable.campaignId, campaign.id));
 
-//             const url = await storage.getFileUrl({
-//                 key: lead.file.key,
-//                 isPublic: lead.file.isPublic,
-//             });
+        if (!file || !file.id || !file.key || !file.isPublic) {
+            result.push({
+                ...campaign,
+                file: {
+                    id: null,
+                    key: null,
+                    isPublic: null,
+                    url: null,
+                },
+            });
+            continue;
+        }
 
-//             return {
-//                 ...lead,
-//                 file: {
-//                     ...lead.file,
-//                     url,
-//                 },
-//             };
-//         })
-//     );
+        const { id, key, isPublic } = file;
 
-//     return {
-//         leads: leadsWithUrl,
-//         ...getPaginationMetadata({
-//             paginationParams: params,
-//             totalItemsCount,
-//         }),
-//     };
-// }
+        const url = await storage.getFileUrl({
+            key,
+            isPublic,
+        });
 
-// export async function getLeadById(id: string) {
-//     const ownerTable = alias(users, "owner");
-//     const createdByTable = alias(users, "created_by");
+        result.push({
+            ...campaign,
+            file: {
+                url,
+                id,
+                key,
+                isPublic,
+            },
+        });
+    }
 
-//     const [lead] = await db
-//         .select(getLeadSelect())
-//         .from(leadTable)
-//         .innerJoin(ownerTable, eq(leadTable.ownerId, ownerTable.id))
-//         .innerJoin(createdByTable, eq(leadTable.createdBy, createdByTable.id))
-//         .leftJoin(
-//             uploadTable,
-//             eq(uploadTable.id, leadTable.estimatedCostFileId)
-//         )
-//         .where(eq(leadTable.id, id));
+    return {
+        campaigns: result,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
+    };
+}
 
-//     if (!lead) {
-//         return null;
-//     }
+export async function getCampaignById(campaignId: string) {
+    const [campaign] = await db
+        .select(getCampaignSelect())
+        .from(campaignTable)
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .where(eq(campaignTable.id, campaignId));
 
-//     if (!lead.file?.key) {
-//         return {
-//             ...lead,
-//             file: {
-//                 id: null,
-//                 key: null,
-//                 isPublic: null,
-//                 url: null,
-//             },
-//         };
-//     }
+    if (!campaign) {
+        return null;
+    }
 
-//     const fileUrl = await storage.getFileUrl({
-//         key: lead.file.key,
-//         isPublic: lead.file.isPublic,
-//     });
+    const [file] = await db
+        .select({
+            id: uploadTable.id,
+            key: uploadTable.key,
+            isPublic: uploadTable.isPublic,
+        })
+        .from(campaignFileTable)
+        .leftJoin(uploadTable, eq(uploadTable.id, campaignFileTable.fileId))
+        .where(eq(campaignFileTable.campaignId, campaign.id));
 
-//     return {
-//         ...lead,
-//         file: {
-//             ...lead.file,
-//             url: fileUrl,
-//         },
-//     };
-// }
+    if (!file || !file.id || !file.key || !file.isPublic) {
+        return {
+            ...campaign,
+            file: {
+                id: null,
+                key: null,
+                isPublic: null,
+                url: null,
+            },
+        };
+    }
 
-// export async function updateLead(data: UpdateLeadSchema & { id: string }) {
-//     // Check if lead exists
-//     const [existingLead] = await db
-//         .select({ id: leadTable.id })
-//         .from(leadTable)
-//         .where(eq(leadTable.id, data.id));
+    const { id, key, isPublic } = file;
 
-//     if (!existingLead) {
-//         throw new Error("Lead not found!");
-//     }
+    const url = await storage.getFileUrl({
+        key,
+        isPublic,
+    });
 
-//     const { id, fileId, ...rest } = data;
-//     const leadData: Partial<NewLead> = {};
+    return {
+        ...campaign,
+        file: {
+            url,
+            id,
+            key,
+            isPublic,
+        },
+    };
+}
 
-//     (Object.entries(rest) as [keyof typeof leadData, unknown][]).forEach(
-//         ([key, value]) => {
-//             if (value !== undefined) {
-//                 leadData[key] = value as never;
-//             }
-//         }
-//     );
+export async function updateCampaign(
+    data: UpdateCampaignSchema & { id: string }
+) {
+    // Check if campaign exists
+    const [existingCampaign] = await db
+        .select({ id: campaignTable.id })
+        .from(campaignTable)
+        .where(eq(campaignTable.id, data.id));
 
-//     if (fileId) {
-//         const [upload] = await db
-//             .select({ key: uploadTable.key, isPublic: uploadTable.isPublic })
-//             .from(uploadTable)
-//             .where(eq(uploadTable.id, fileId));
+    if (!existingCampaign) {
+        throw new Error("Campaign not found!");
+    }
 
-//         if (!upload) {
-//             throw new Error("Upload not found!");
-//         }
+    const campaignData: Partial<NewCampaign> = {};
 
-//         const doesFileExist = await storage.doesFileExist({
-//             key: upload.key,
-//             isPublic: upload.isPublic,
-//         });
+    if (data.billedAmount)
+        campaignData.billedAmount = data.billedAmount.toFixed(2);
 
-//         if (!doesFileExist) {
-//             throw new Error("Upload not found!");
-//         }
+    if (data.billingStatus) campaignData.billingStatus = data.billingStatus;
 
-//         leadData.estimatedCostFileId = fileId;
-//     }
+    if (data.endDate)
+        campaignData.endDate = new Date(data.endDate).toISOString();
 
-//     // If no updatable fields are provided, skip DB write
-//     if (Object.keys(leadData).length === 0) {
-//         throw new Error("No valid fields to update.");
-//     }
+    if (data.startDate)
+        campaignData.startDate = new Date(data.startDate).toISOString();
 
-//     await db.update(leadTable).set(leadData).where(eq(leadTable.id, id));
+    if (data.poofProfitAmount)
+        campaignData.poofProfitAmount = data.poofProfitAmount.toFixed(2);
 
-//     return data.id;
-// }
+    if (data.poofProfitType) campaignData.poofProfitType = data.poofProfitType;
 
-// export async function getLeadAnalyitcs() {
-//     // 1. Basic aggregates
-//     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
-//         .select({
-//             totalLeads: sql<number>`COUNT(*)`,
-//             avgLeadValue: sql<string>`
-//             COALESCE(CAST(AVG(${leadTable.estimatedValue}) AS numeric(10,2)), 0)
-//           `,
-//             newBusinessValue: sql<string>`
-//           COALESCE(CAST(SUM(${leadTable.estimatedValue} * ${leadTable.confidence} / 100) AS numeric(10,2)), 0)
-//         `,
-//         })
-//         .from(leadTable);
+    if (data.spentAmount)
+        campaignData.spentAmount = data.spentAmount.toFixed(2);
 
-//     // 2. Grouped counts by status
-//     const statusRows = await db
-//         .select({
-//             status: leadTable.status,
-//             count: sql<number>`COUNT(*)`,
-//         })
-//         .from(leadTable)
-//         .groupBy(leadTable.status);
+    if (data.status) campaignData.status = data.status;
 
-//     // 3. Grouped counts by priority
-//     const priorityRows = await db
-//         .select({
-//             priority: leadTable.priority,
-//             count: sql<number>`COUNT(*)`,
-//         })
-//         .from(leadTable)
-//         .groupBy(leadTable.priority);
+    // If no updatable fields are provided, skip DB write
+    if (Object.keys(campaignData).length === 0) {
+        throw new Error("No valid fields to update.");
+    }
 
-//     // 4. Grouped sums by type
-//     const typeRows = await db
-//         .select({
-//             type: leadTable.type,
-//             value: sql<string>`COALESCE(SUM(${leadTable.estimatedValue}), 0)`,
-//         })
-//         .from(leadTable)
-//         .groupBy(leadTable.type);
+    await db.transaction(async (tx) => {
+        if (data.fileId) {
+            const [upload] = await tx
+                .select({
+                    key: uploadTable.key,
+                    isPublic: uploadTable.isPublic,
+                })
+                .from(uploadTable)
+                .where(eq(uploadTable.id, data.fileId));
 
-//     // --- Map results with fallbacks ---
-//     const byStatus: Record<string, { totalCount: number; percent: string }> =
-//         {};
-//     Object.values(LEAD_STATUS).forEach((status) => {
-//         const row = statusRows.find((s) => s.status === status);
-//         const count = row?.count ?? 0;
-//         const percent = totalLeads
-//             ? ((count / totalLeads) * 100).toFixed(2)
-//             : "0.00";
-//         byStatus[status] = { totalCount: count, percent };
-//     });
+            if (!upload) {
+                throw new Error("Upload not found!");
+            }
 
-//     const priority: Record<string, number> = {};
-//     Object.values(LEAD_PRIORITY).forEach((p) => {
-//         const row = priorityRows.find((r) => r.priority === p);
-//         priority[p] = row?.count ?? 0;
-//     });
+            const doesFileExist = await storage.doesFileExist({
+                key: upload.key,
+                isPublic: upload.isPublic,
+            });
 
-//     const types: Record<string, string> = {};
-//     Object.values(LEAD_TYPE).forEach((t) => {
-//         const row = typeRows.find((r) => r.type === t);
-//         types[t] = row?.value ?? "0.00";
-//     });
+            if (!doesFileExist) {
+                throw new Error("Upload not found!");
+            }
 
-//     return {
-//         totalActiveLeads: totalLeads,
-//         avgLeadValue: avgLeadValue ?? "0.00",
-//         totalLeadsValue: newBusinessValue ?? "0.00",
-//         byStatus,
-//         priority,
-//         types,
-//     } as GetLeadAnalyticsApiResponse["result"];
-// }
+            // delete prev file
+            await tx
+                .delete(campaignFileTable)
+                .where(eq(campaignFileTable.campaignId, data.id));
+
+            // add new
+            tx.insert(campaignFileTable).values({
+                campaignId: data.id,
+                fileId: data.fileId,
+            });
+        }
+
+        await tx
+            .update(campaignTable)
+            .set(campaignData)
+            .where(eq(campaignTable.id, data.id));
+    });
+
+    return data.id;
+}
+
+export async function getCampaignStats() {
+    // 1. Basic aggregates
+    const [{ totalCampaigns, avgCampaignValue, totalCampaignsValue }] = await db
+        .select({
+            totalCampaigns: sql<number>`COUNT(*)`,
+
+            avgCampaignValue: sql<string>`COALESCE(CAST(AVG(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
+
+            totalCampaignsValue: sql<string>`COALESCE(CAST(SUM(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
+        })
+        .from(campaignTable);
+
+    // 2. Grouped counts by status
+    const statusRows = await db
+        .select({
+            status: campaignTable.status,
+            count: sql<number>`COUNT(*)`,
+        })
+        .from(campaignTable)
+        .groupBy(campaignTable.status);
+
+    // 3. Grouped counts by billing status
+    const billingStatusRows = await db
+        .select({
+            billingStatus: campaignTable.billingStatus,
+            count: sql<number>`COUNT(*)`,
+        })
+        .from(campaignTable)
+        .groupBy(campaignTable.billingStatus);
+
+    // --- Map results with fallbacks ---
+    const byStatus: Record<string, { totalCount: number; percent: string }> =
+        {};
+    Object.values(CAMPAIGN_STATUS).forEach((status) => {
+        const row = statusRows.find((s) => s.status === status);
+        const count = row?.count ?? 0;
+        const percent = totalCampaigns
+            ? ((count / totalCampaigns) * 100).toFixed(2)
+            : "0.00";
+        byStatus[status] = { totalCount: count, percent };
+    });
+
+    const billingStatus: Record<string, number> = {};
+    Object.values(BILLING_STATUS).forEach((t) => {
+        const row = billingStatusRows.find((r) => r.billingStatus === t);
+        billingStatus[t] = row?.count ?? 0;
+    });
+
+    return {
+        totalCampaigns,
+        avgCampaignValue: avgCampaignValue ?? "0.00",
+        totalCampaignsValue: totalCampaignsValue ?? "0.00",
+        byStatus,
+        billingStatus,
+    } as GetCampaignStatsApiResponse["result"];
+}
