@@ -33,7 +33,10 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 
 # Install PM2 globally and dotenvx
-RUN npm install -g pm2 @dotenvx/dotenvx curl
+RUN npm install -g pm2 @dotenvx/dotenvx
+
+# Install curl for healthcheck
+RUN apk add --no-cache curl
 
 # Create log directories
 RUN mkdir -p /app/logs
