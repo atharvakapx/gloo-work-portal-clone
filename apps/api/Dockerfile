@@ -33,7 +33,10 @@ FROM node:22-alpine AS runner
 WORKDIR /app
 
 # Install PM2 globally and dotenvx
-RUN npm install -g pm2 @dotenvx/dotenvx curl
+RUN npm install -g pm2 @dotenvx/dotenvx
+
+# Install curl for healthcheck
+RUN apk add --no-cache curl
 
 # Create log directories
 RUN mkdir -p /app/logs
@@ -44,10 +47,14 @@ COPY --from=installer /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=installer /app/node_modules ./node_modules
 
 # Copy PM2 ecosystem config
-COPY --from=installer /app/apps/api/ecosystem.js ./apps/api/
+COPY --from=installer /app/apps/api/ecosystem.config.js ./apps/api/
 
 # Expose API port
 EXPOSE 8000
 
+# Add healthcheck
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 \
+  CMD curl -f http://localhost:8000/v1/health || exit 1
+
 # Start both API and Worker with PM2
-CMD ["dotenvx", "run", "--ignore=MISSING_ENV_FILE", "--", "pm2-runtime", "start", "apps/api/ecosystem.js"]
+CMD ["dotenvx", "run", "--ignore=MISSING_ENV_FILE", "--", "pm2-runtime", "start", "apps/api/ecosystem.config.js"]

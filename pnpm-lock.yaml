@@ -60,6 +60,9 @@ importers:
       '@hono/node-server':
         specifier: ^1.18.2
         version: 1.18.2(hono@4.9.1)
+      '@react-email/render':
+        specifier: ^1.2.0
+        version: 1.2.0(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
       drizzle-orm:
         specifier: ^0.44.4
         version: 0.44.4(@prisma/client@5.22.0(prisma@5.22.0))(@types/better-sqlite3@7.6.13)(@types/pg@8.15.5)(better-sqlite3@11.10.0)(gel@2.1.1)(kysely@0.28.5)(pg@8.16.3)(prisma@5.22.0)
@@ -69,6 +72,9 @@ importers:
       pg:
         specifier: ^8.16.3
         version: 8.16.3
+      pg-boss:
+        specifier: ^10.1.0
+        version: 10.3.2
       resend:
         specifier: ^6.0.1
         version: 6.0.1(@react-email/render@1.2.0(react-dom@19.1.1(react@19.1.1))(react@19.1.1))
