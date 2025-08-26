@@ -134,7 +134,19 @@ export function UserDetails({ user }: { user: User }) {
                             />
                             <InfoItem
                                 label="Base rate"
-                                value={`S$ ${user.baseCostPerHour}/hr`}
+                                value={
+                                    user.baseCostPerHour
+                                        ? `S$ ${user.baseCostPerHour}/hr`
+                                        : "N/A"
+                                }
+                            />
+                            <InfoItem
+                                label="Agency rate"
+                                value={
+                                    user.agencyCostPerHour
+                                        ? `S$ ${user.agencyCostPerHour}/hr`
+                                        : "N/A"
+                                }
                             />
                         </div>
 
