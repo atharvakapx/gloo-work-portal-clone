@@ -193,4 +193,27 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             },
         ],
     },
+    {
+        title: "Poof Tracker",
+        url: "/dashboard/poof",
+        icon: IconBriefcase,
+        appKey: APPS.POOF_TRACKER,
+        items: [
+            {
+                title: "View",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Analytics",
+                url: "/analytics",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+            {
+                title: "Archive",
+                url: "/archive",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+        ],
+    },
 ];
