@@ -40,8 +40,6 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
         }
     }, [countryCode, phonePrefix]); // eslint-disable-line
 
-    console.log(getValues());
-
     return (
         <div className="flex w-full flex-col gap-6">
             {/* name | email */}
@@ -205,21 +203,44 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                     )}
                 </div>
 
-                {/* cost per hour */}
+                {/* base cost per hour */}
                 <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="costPerHour">Cost per hour</Label>
+                    <Label htmlFor="costPerHour">Base cost per hour</Label>
                     <Input
                         id="costPerHour"
                         {...register("costPerHour", { valueAsNumber: true })}
                         type="number"
                         placeholder="$ 40"
                         min={0}
-                        defaultValue={defaultData?.costPerHour ?? 0}
+                        defaultValue={defaultData?.baseCostPerHour ?? 0}
                     />
 
                     {errors.costPerHour && (
                         <p className="text-sm text-red-500">
                             {errors.costPerHour.message as string}
+                        </p>
+                    )}
+                </div>
+
+                {/* agency  cost per hour */}
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="agencyCostPerHour">
+                        Agency cost per hour
+                    </Label>
+                    <Input
+                        id="agencyCostPerHour"
+                        {...register("agencyCostPerHour", {
+                            valueAsNumber: true,
+                        })}
+                        type="number"
+                        placeholder="$ 40"
+                        min={0}
+                        defaultValue={defaultData?.agencyCostPerHour ?? 0}
+                    />
+
+                    {errors.agencyCostPerHour && (
+                        <p className="text-sm text-red-500">
+                            {errors.agencyCostPerHour.message as string}
                         </p>
                     )}
                 </div>

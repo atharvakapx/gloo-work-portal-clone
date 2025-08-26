@@ -43,6 +43,13 @@
             "when": 1753455503240,
             "tag": "20250725145823_majestic_morlun",
             "breakpoints": true
+        },
+        {
+            "idx": 6,
+            "version": "7",
+            "when": 1756051786186,
+            "tag": "20250824160946_common_cyclops",
+            "breakpoints": true
         }
     ]
 }

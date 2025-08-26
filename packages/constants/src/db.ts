@@ -19,6 +19,10 @@ export const DB_ID_PREFIXES = {
     EXPENSE_ITEM: "etm",
     LEAD_LOG: "llg",
     CAMPAIGN_LOG: "clg",
+    NOTIFICATION: "ntf",
+    NOTIFICATION_RECIPIENT: "ntr",
+    DEPARTMENT: "dpt",
+    QUOTATION: "qtn",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -168,4 +172,17 @@ export const UPLOAD_STATUSES = {
     PENDING: "pending",
     UPLOADED: "uploaded",
     FAILED: "failed",
+} as const;
+
+export const NOTIFICATION_CHANNELS = {
+    IN_APP: "in_app",
+    EMAIL: "email",
+    DISCORD: "discord",
+} as const;
+
+export const NOTIFICATION_TYPES = {
+    EXPENSES: {
+        NEW_EXPENSE_SUBMISSION: "new_expense_submission",
+        EXPENSE_MARKED_AS_PAID: "expense_marked_as_paid",
+    },
 } as const;

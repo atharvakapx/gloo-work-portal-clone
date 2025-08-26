@@ -4,7 +4,9 @@
     "private": true,
     "type": "module",
     "exports": {
-        "./storage": "./src/storage.ts"
+        "./storage": "./src/storage.ts",
+        "./notifications": "./src/notifications/index.ts",
+        "./queue": "./src/queue/index.ts"
     },
     "files": [
         "dist"
@@ -23,6 +25,12 @@
     "dependencies": {
         "@aws-sdk/client-s3": "^3.864.0",
         "@aws-sdk/s3-request-presigner": "^3.864.0",
-        "@gloo-work-portal/env": "workspace:*"
+        "@gloo-work-portal/env": "workspace:*",
+        "@gloo-work-portal/db": "workspace:*",
+        "@gloo-work-portal/types": "workspace:*",
+        "@gloo-work-portal/emails": "workspace:*",
+        "@gloo-work-portal/utils": "workspace:*",
+        "drizzle-orm": "^0.36.0",
+        "pg-boss": "^10.1.0"
     }
 }

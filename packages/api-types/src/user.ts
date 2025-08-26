@@ -26,7 +26,8 @@ export type User = {
     id: string;
     type: UserTypeValue;
     role: string | null;
-    costPerHour: number | null;
+    baseCostPerHour: number | null;
+    agencyCostPerHour: number | null;
     country: string | null;
     description: string | null;
     discordUsername: string | null;

@@ -64,8 +64,13 @@ export const auth = betterAuth({
                 type: "string",
                 required: false,
             },
-            costPerHour: {
-                fieldName: "cost_per_hour",
+            baseCostPerHour: {
+                fieldName: "base_cost_per_hour",
+                type: "number",
+                required: false,
+            },
+            agencyCostPerHour: {
+                fieldName: "agency_cost_per_hour",
                 type: "number",
                 required: false,
             },

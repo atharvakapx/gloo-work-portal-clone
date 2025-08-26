@@ -15,12 +15,37 @@ import type {
 import { and, count, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
+function getUserSelect() {
+    return {
+        id: users.id,
+        type: users.type,
+        role: users.role,
+        baseCostPerHour: users.baseCostPerHour,
+        agencyCostPerHour: users.agencyCostPerHour,
+        country: users.country,
+        description: users.description,
+        discordUsername: users.discordUsername,
+        email: users.email,
+        emailVerified: users.emailVerified,
+        phone: users.phone,
+        name: users.name,
+        title: users.title,
+        image: {
+            id: uploadTable.id,
+            key: uploadTable.key,
+            isPublic: uploadTable.isPublic,
+            url: sql`null`,
+        },
+    };
+}
+
 export async function createUser(data: CreateUserSchema) {
     const {
         name,
         email,
         type,
-        costPerHour,
+        agencyCostPerHour,
+        baseCostPerHour,
         description,
         country,
         imageId,
@@ -34,7 +59,8 @@ export async function createUser(data: CreateUserSchema) {
         name,
         email,
         type,
-        costPerHour,
+        baseCostPerHour,
+        agencyCostPerHour,
         description,
         country,
         discordUsername,
@@ -83,29 +109,6 @@ export async function createUser(data: CreateUserSchema) {
     });
 
     return user;
-}
-
-function getUserSelect() {
-    return {
-        id: users.id,
-        type: users.type,
-        role: users.role,
-        costPerHour: users.costPerHour,
-        country: users.country,
-        description: users.description,
-        discordUsername: users.discordUsername,
-        email: users.email,
-        emailVerified: users.emailVerified,
-        phone: users.phone,
-        name: users.name,
-        title: users.title,
-        image: {
-            id: uploadTable.id,
-            key: uploadTable.key,
-            isPublic: uploadTable.isPublic,
-            url: sql`null`,
-        },
-    };
 }
 
 export async function getAllUsers(paginationParams: ApiPaginationParams) {
@@ -244,7 +247,8 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
 
     const {
         name,
-        costPerHour,
+        baseCostPerHour,
+        agencyCostPerHour,
         description,
         country,
         imageId,
@@ -257,7 +261,8 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
 
     const userData: Partial<NewUser> = {
         name,
-        costPerHour,
+        baseCostPerHour,
+        agencyCostPerHour,
         description,
         country,
         discordUsername,

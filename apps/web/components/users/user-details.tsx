@@ -72,7 +72,7 @@ export function UserDetails({ user }: { user: User }) {
                         <div className="bg-primary/5 flex items-center gap-2 rounded-lg border px-4 py-2">
                             <span className="text-primary font-medium">S$</span>
                             <span className="text-foreground text-2xl font-bold">
-                                S${user.costPerHour}
+                                S${user.baseCostPerHour}
                             </span>
                             <span className="text-muted-foreground text-sm">
                                 /hr
@@ -133,8 +133,20 @@ export function UserDetails({ user }: { user: User }) {
                                 value={user.title || "N/A"}
                             />
                             <InfoItem
-                                label="Rate"
-                                value={`S$ ${user.costPerHour}/hr`}
+                                label="Base rate"
+                                value={
+                                    user.baseCostPerHour
+                                        ? `S$ ${user.baseCostPerHour}/hr`
+                                        : "N/A"
+                                }
+                            />
+                            <InfoItem
+                                label="Agency rate"
+                                value={
+                                    user.agencyCostPerHour
+                                        ? `S$ ${user.agencyCostPerHour}/hr`
+                                        : "N/A"
+                                }
                             />
                         </div>
 

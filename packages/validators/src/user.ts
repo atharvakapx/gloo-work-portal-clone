@@ -10,9 +10,14 @@ export const createUserSchema = z.object({
     phone: z.string().trim().optional().nullable(),
     discordUsername: z.string().trim().optional().nullable(),
     title: z.string().trim().optional().nullable(),
-    costPerHour: z
+    baseCostPerHour: z
         .number()
-        .min(0, "Cost per hour cannot be negative")
+        .min(0, "Base cost per hour cannot be negative")
+        .optional()
+        .nullable(),
+    agencyCostPerHour: z
+        .number()
+        .min(0, "Agency cost per hour cannot be negative")
         .optional()
         .nullable(),
     description: z.string().trim().optional().nullable(),
