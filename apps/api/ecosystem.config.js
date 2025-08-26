@@ -3,7 +3,7 @@ module.exports = {
         // API Process - handles HTTP requests
         {
             name: "gloo-api",
-            script: "./dist/index.js",
+            script: "./apps/api/dist/index.js",
             instances: 1,
             exec_mode: "fork",
             env: {
@@ -30,7 +30,7 @@ module.exports = {
         // Worker Process - handles background jobs
         {
             name: "gloo-worker",
-            script: "./dist/workers/queue-worker.js",
+            script: "./apps/api/dist/workers/queue-worker.js",
             instances: 1,
             exec_mode: "fork",
             env: {
