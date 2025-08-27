@@ -99,20 +99,22 @@ export function RenderLeads() {
     }
 
     return (
-        <DndContext
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-        >
-            <div className="flex h-full w-full gap-8">
-                {statusGroups.map(({ key, label, leads }) => (
-                    <LeadColumn
-                        key={key}
-                        id={LEAD_STATUS[key as keyof typeof LEAD_STATUS]}
-                        title={label}
-                        leads={leads}
-                    />
-                ))}
-            </div>
-        </DndContext>
+        <div className="h-full overflow-x-auto">
+            <DndContext
+                collisionDetection={closestCenter}
+                onDragEnd={handleDragEnd}
+            >
+                <div className="flex h-[70dvh] max-w-[50vw] gap-8">
+                    {statusGroups.map(({ key, label, leads }) => (
+                        <LeadColumn
+                            key={key}
+                            id={LEAD_STATUS[key as keyof typeof LEAD_STATUS]}
+                            title={label}
+                            leads={leads}
+                        />
+                    ))}
+                </div>
+            </DndContext>
+        </div>
     );
 }

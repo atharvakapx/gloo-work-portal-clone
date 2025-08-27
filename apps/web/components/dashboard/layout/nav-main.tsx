@@ -21,12 +21,19 @@ import {
     SidebarMenuSub,
     SidebarMenuSubButton,
     SidebarMenuSubItem,
+    useSidebar,
 } from "@gloo-work-portal/ui/components/sidebar";
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from "@gloo-work-portal/ui/components/tooltip";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@gloo-work-portal/ui/components/dropdown-menu";
 import { useHash } from "@gloo-work-portal/ui/hooks/use-hash";
 import { type Icon } from "@tabler/icons-react";
 import { ChevronRight, Lock } from "lucide-react";
@@ -57,6 +64,7 @@ export function NavMain({
 }) {
     const pathname = usePathname();
     const hash = useHash();
+    const { state } = useSidebar();
 
     const fullUrl = `${pathname}${hash}`;
 
@@ -87,7 +95,7 @@ export function NavMain({
                             return null;
                         }
 
-                        // If item has sub-items, render as Collapsible
+                        // If item has sub-items, render differently based on sidebar state
                         if (hasSubItems) {
                             // ✅ If it has sub-items → filter visible ones
                             const visibleSubItems = getVisibleSubItems(item);
@@ -101,6 +109,76 @@ export function NavMain({
                                     )
                             );
 
+                            // If sidebar is collapsed, show dropdown menu
+                            if (state === "collapsed") {
+                                return (
+                                    <SidebarMenuItem key={item.title}>
+                                        {!isParentAccessible ? (
+                                            <LockedItem item={item} />
+                                        ) : (
+                                            <DropdownMenu>
+                                                <DropdownMenuTrigger asChild>
+                                                    <SidebarMenuButton
+                                                        tooltip={item.title}
+                                                        isActive={
+                                                            isAnySubActive
+                                                        }
+                                                        className="cursor-pointer"
+                                                    >
+                                                        {item.icon && (
+                                                            <item.icon />
+                                                        )}
+                                                        <span>
+                                                            {item.title}
+                                                        </span>
+                                                    </SidebarMenuButton>
+                                                </DropdownMenuTrigger>
+                                                <DropdownMenuContent
+                                                    side="right"
+                                                    sideOffset={8}
+                                                    align="start"
+                                                    className="ml-2 space-y-1"
+                                                >
+                                                    {visibleSubItems.map(
+                                                        (subItem) => {
+                                                            const subFullUrl = `${item.url}${subItem.url}`;
+                                                            const isSubActive =
+                                                                fullUrl ===
+                                                                subFullUrl;
+
+                                                            return (
+                                                                <DropdownMenuItem
+                                                                    key={
+                                                                        subItem.title
+                                                                    }
+                                                                    asChild
+                                                                >
+                                                                    <Link
+                                                                        href={
+                                                                            subFullUrl
+                                                                        }
+                                                                        className={`cursor-pointer ${
+                                                                            isSubActive
+                                                                                ? "bg-accent text-accent-foreground"
+                                                                                : ""
+                                                                        }`}
+                                                                    >
+                                                                        {
+                                                                            subItem.title
+                                                                        }
+                                                                    </Link>
+                                                                </DropdownMenuItem>
+                                                            );
+                                                        }
+                                                    )}
+                                                </DropdownMenuContent>
+                                            </DropdownMenu>
+                                        )}
+                                    </SidebarMenuItem>
+                                );
+                            }
+
+                            // If sidebar is expanded, show normal collapsible
                             return (
                                 <Collapsible
                                     key={item.title}
