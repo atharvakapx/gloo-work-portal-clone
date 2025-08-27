@@ -21,8 +21,8 @@ export default function DashLayout({
         >
             <AppSidebar variant="inset" />
             <SidebarInset>
-                <div className="flex h-[calc(100dvh-90px)] min-w-0 flex-col overflow-hidden">
-                    {children}
+                <div className="flex h-[calc(100dvh-90px)] min-w-0 flex-col overflow-y-auto">
+                    <div className="pb-8">{children}</div>
                 </div>
             </SidebarInset>
         </SidebarProvider>

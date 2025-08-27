@@ -29,18 +29,20 @@ export default function ExpensesPage() {
     }
 
     return (
-        <div className="flex h-full w-full flex-col gap-8 p-8">
-            <div className="flex w-full justify-between">
+        <>
+            <div className="bg-background border-border sticky top-0 z-50 flex w-full shrink-0 justify-between border-b p-8">
                 <h1 className="text-4xl font-semibold">Expenses</h1>
             </div>
 
-            <DataTable
-                columns={columns}
-                data={data.expenses}
-                onRowClick={(data) =>
-                    router.push(`/dashboard/expenses/${data.id}`)
-                }
-            />
-        </div>
+            <div className="flex-1 overflow-auto p-8 pt-4">
+                <DataTable
+                    columns={columns}
+                    data={data.expenses}
+                    onRowClick={(data) =>
+                        router.push(`/dashboard/expenses/${data.id}`)
+                    }
+                />
+            </div>
+        </>
     );
 }
