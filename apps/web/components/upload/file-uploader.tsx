@@ -26,6 +26,30 @@ type Props = {
     defaultValue?: string;
 };
 
+function getFileLabel(url: string): string {
+    try {
+        // Strip query parameters
+        const cleanUrl = url.split("?")[0];
+
+        // Get filename from URL
+        const filename = cleanUrl.split("/").pop() ?? "";
+
+        // Get extension
+        const extension = filename.split(".").pop()?.toLowerCase() ?? "";
+
+        const imageExtensions = ["jpg", "jpeg", "png", "gif", "bmp", "webp"];
+        const videoExtensions = ["mp4", "mov", "avi", "webm", "mkv"];
+        const pdfExtensions = ["pdf"];
+
+        if (imageExtensions.includes(extension)) return "Existing Image";
+        if (videoExtensions.includes(extension)) return "Existing Video";
+        if (pdfExtensions.includes(extension)) return "Existing PDF";
+        return "Existing File";
+    } catch {
+        return "Existing File";
+    }
+}
+
 export function FileUploader({
     maxSizeInMB = 5,
     type,
@@ -159,7 +183,7 @@ export function FileUploader({
                         </div>
 
                         <p className="text-muted-foreground shrink-0 text-xs">
-                            Existing Image
+                            {getFileLabel(previewUrl)}
                         </p>
 
                         <Button
