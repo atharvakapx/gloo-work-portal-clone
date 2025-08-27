@@ -12,6 +12,8 @@ import {
     Sidebar,
     SidebarContent,
     SidebarFooter,
+    SidebarHeader,
+    SidebarTrigger,
 } from "@gloo-work-portal/ui/components/sidebar";
 import { RouteGuard } from "./RouteGuard";
 import { SIDEBAR_ITEMS } from "./sidebar-items";
@@ -40,11 +42,19 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     }
 
     return (
-        <Sidebar collapsible="offcanvas" {...props}>
+        <Sidebar
+            collapsible="icon"
+            className="sidebar-mobile-override !block"
+            {...props}
+        >
             <RouteGuard
                 currentUserRole={data.type}
                 appAccessMap={appAccessMap}
             />
+
+            <SidebarHeader>
+                <SidebarTrigger />
+            </SidebarHeader>
 
             <SidebarContent>
                 <NavMain
