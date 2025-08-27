@@ -194,7 +194,7 @@ export async function getAllSubmissionsOfUser(
                 isPublic: uploadTable.isPublic,
             })
             .from(projectSubmissionFilesTable)
-            .leftJoin(
+            .innerJoin(
                 uploadTable,
                 eq(uploadTable.id, projectSubmissionFilesTable.fileId)
             )
@@ -205,7 +205,7 @@ export async function getAllSubmissionsOfUser(
                 )
             );
 
-        if (!file || !file.id || !file.key || !file.isPublic) {
+        if (!file.key) {
             result.push({
                 ...submission,
                 attachment: {
@@ -218,20 +218,16 @@ export async function getAllSubmissionsOfUser(
             continue;
         }
 
-        const { id, key, isPublic } = file;
-
         const url = await storage.getFileUrl({
-            key,
-            isPublic,
+            key: file.key,
+            isPublic: file.isPublic,
         });
 
         result.push({
             ...submission,
             attachment: {
                 url,
-                id,
-                key,
-                isPublic,
+                ...file,
             },
         });
     }

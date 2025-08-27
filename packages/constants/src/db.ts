@@ -38,6 +38,7 @@ export const UPLOAD_TYPES = {
     USER_PROFILE: "user-profile",
     PROJECT_SUBMISSION_FILE: "project-submission-file",
     LEAD_COST_FILE: "lead-cost-file",
+    CAMPAIGN_FILE: "campaign-file",
 } as const;
 
 export type UploadType = (typeof UPLOAD_TYPES)[keyof typeof UPLOAD_TYPES];

@@ -159,7 +159,7 @@ export function FileUploader({
                         </div>
 
                         <p className="text-muted-foreground shrink-0 text-xs">
-                            Existing Profile Image
+                            Existing Image
                         </p>
 
                         <Button

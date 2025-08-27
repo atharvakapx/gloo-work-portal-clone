@@ -365,9 +365,10 @@ export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
                     render={({ field }) => {
                         return (
                             <FileUploader
-                                type={UPLOAD_TYPES.LEAD_COST_FILE}
+                                type={UPLOAD_TYPES.CAMPAIGN_FILE}
                                 maxSizeInMB={20}
                                 onUploaded={(id) => field.onChange(id)}
+                                defaultValue={defaultData?.file?.url ?? ""}
                             />
                         );
                     }}

@@ -172,10 +172,13 @@ export async function getAllCampaigns(params: ApiParams) {
                 isPublic: uploadTable.isPublic,
             })
             .from(campaignFileTable)
-            .leftJoin(uploadTable, eq(uploadTable.id, campaignFileTable.fileId))
+            .innerJoin(
+                uploadTable,
+                eq(uploadTable.id, campaignFileTable.fileId)
+            )
             .where(eq(campaignFileTable.campaignId, campaign.id));
 
-        if (!file || !file.id || !file.key || !file.isPublic) {
+        if (!file.key) {
             result.push({
                 ...campaign,
                 file: {
@@ -188,20 +191,16 @@ export async function getAllCampaigns(params: ApiParams) {
             continue;
         }
 
-        const { id, key, isPublic } = file;
-
         const url = await storage.getFileUrl({
-            key,
-            isPublic,
+            key: file.key,
+            isPublic: file.isPublic,
         });
 
         result.push({
             ...campaign,
             file: {
                 url,
-                id,
-                key,
-                isPublic,
+                ...file,
             },
         });
     }
@@ -234,10 +233,10 @@ export async function getCampaignById(campaignId: string) {
             isPublic: uploadTable.isPublic,
         })
         .from(campaignFileTable)
-        .leftJoin(uploadTable, eq(uploadTable.id, campaignFileTable.fileId))
+        .innerJoin(uploadTable, eq(uploadTable.id, campaignFileTable.fileId))
         .where(eq(campaignFileTable.campaignId, campaign.id));
 
-    if (!file || !file.id || !file.key || !file.isPublic) {
+    if (!file.key) {
         return {
             ...campaign,
             file: {
@@ -249,20 +248,16 @@ export async function getCampaignById(campaignId: string) {
         };
     }
 
-    const { id, key, isPublic } = file;
-
     const url = await storage.getFileUrl({
-        key,
-        isPublic,
+        key: file.key,
+        isPublic: file.isPublic,
     });
 
     return {
         ...campaign,
         file: {
             url,
-            id,
-            key,
-            isPublic,
+            ...file,
         },
     };
 }
@@ -337,7 +332,7 @@ export async function updateCampaign(
                 .where(eq(campaignFileTable.campaignId, data.id));
 
             // add new
-            tx.insert(campaignFileTable).values({
+            await tx.insert(campaignFileTable).values({
                 campaignId: data.id,
                 fileId: data.fileId,
             });

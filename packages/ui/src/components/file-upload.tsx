@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { Slot } from "@radix-ui/react-slot";
@@ -337,9 +338,9 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
             onFileReject,
             onFileValidate,
             onUpload,
-            accept,
             maxFiles,
             maxSize,
+            accept,
             dir: dirProp,
             label,
             name,
@@ -352,15 +353,6 @@ const FileUploadRoot = React.forwardRef<HTMLDivElement, FileUploadRootProps>(
             className,
             ...rootProps
         } = props;
-
-        console.log({
-            onFileAccept,
-            onFileReject,
-            onFileValidate,
-            onUpload,
-            maxFiles,
-            maxSize,
-        });
 
         const inputId = React.useId();
         const dropzoneId = React.useId();
