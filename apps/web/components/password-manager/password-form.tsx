@@ -14,6 +14,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@gloo-work-portal/ui/components/select";
+import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import {
     Tooltip,
     TooltipContent,
@@ -307,6 +308,22 @@ export function PasswordForm({
                         </p>
                     )}
                 </div>
+            </div>
+
+            <div className="flex flex-col gap-2">
+                <Label htmlFor="additionalNote">Additional Note</Label>
+                <Textarea
+                    id="additionalNote"
+                    placeholder="Add any extra information here..."
+                    {...register("additionalNote")}
+                    defaultValue={defaultData?.additionalNote ?? ""}
+                />
+
+                {errors.additionalNote && (
+                    <p className="text-sm text-red-500">
+                        {errors.additionalNote?.message as string}
+                    </p>
+                )}
             </div>
         </div>
     );

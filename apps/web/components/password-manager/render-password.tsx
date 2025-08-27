@@ -379,6 +379,18 @@ export function RenderPassword({
                             )}
                         </div>
 
+                        {data.additionalNote && (
+                            <div className="space-y-2">
+                                <Label className="text-muted-foreground">
+                                    Additional Note
+                                </Label>
+
+                                <div className="border-border bg-muted rounded-lg border px-3 py-2 text-sm">
+                                    {data.additionalNote}
+                                </div>
+                            </div>
+                        )}
+
                         {/* Shared Info */}
                         <div className="border-border text-muted-foreground mt-4 border-t pt-4 text-sm">
                             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

@@ -14,7 +14,8 @@
         "./project": "./src/project.ts",
         "./project-access": "./src/project-access.ts",
         "./project-submission": "./src/project-submission.ts",
-        "./lead": "./src/lead.ts"
+        "./lead": "./src/lead.ts",
+        "./campaign": "./src/campaign.ts"
     },
     "files": [
         "dist"

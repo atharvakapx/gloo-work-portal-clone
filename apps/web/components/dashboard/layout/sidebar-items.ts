@@ -8,6 +8,7 @@ import {
     IconFolders,
     IconKey,
     IconReceipt,
+    IconSpeakerphone,
     IconUserCog,
     type Icon,
     type IconProps,
@@ -191,6 +192,29 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "/analytics",
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
+        ],
+    },
+    {
+        title: "Poof Tracker",
+        url: "/dashboard/poof",
+        icon: IconSpeakerphone,
+        appKey: APPS.POOF_TRACKER,
+        items: [
+            {
+                title: "View",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Analytics",
+                url: "/analytics",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+            // {
+            //     title: "Archive",
+            //     url: "/archive",
+            //     requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            // },
         ],
     },
 ];

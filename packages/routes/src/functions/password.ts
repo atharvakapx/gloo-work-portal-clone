@@ -57,6 +57,7 @@ function getPasswordSelect() {
         twoFactorDetails: passwordTable.twoFactorDetails,
         url: passwordTable.url,
         username: passwordTable.username,
+        additionalNote: passwordTable.additionalNote,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -78,6 +79,7 @@ export async function createPassword(
         createdBy,
         accessType,
         sharedWithUsers,
+        additionalNote,
     } = data;
 
     const encryptedPassword = await encrypt(password);
@@ -92,6 +94,7 @@ export async function createPassword(
         password: encryptedPassword,
         createdBy,
         accessType,
+        additionalNote,
     };
 
     const passwordAccessData: NewPasswordAccess[] = [];
@@ -175,26 +178,28 @@ export async function updatePassword(
         username,
         accessType,
         sharedWithUsers,
+        additionalNote,
     } = data;
 
     const passwordData: Partial<NewPassword> = {};
 
-    if (name !== undefined) passwordData.name = name;
+    if (name) passwordData.name = name;
 
-    if (category !== undefined) passwordData.category = category;
+    if (category) passwordData.category = category;
 
-    if (twoFactor !== undefined) passwordData.twoFactor = twoFactor;
+    if (twoFactor) passwordData.twoFactor = twoFactor;
 
-    if (twoFactorDetails !== undefined)
-        passwordData.twoFactorDetails = twoFactorDetails;
+    if (twoFactorDetails) passwordData.twoFactorDetails = twoFactorDetails;
 
-    if (username !== undefined) passwordData.username = username;
+    if (additionalNote) passwordData.additionalNote = additionalNote;
 
-    if (url !== undefined) passwordData.url = url;
+    if (username) passwordData.username = username;
 
-    if (accessType !== undefined) passwordData.accessType = accessType;
+    if (url) passwordData.url = url;
 
-    if (password !== undefined) {
+    if (accessType) passwordData.accessType = accessType;
+
+    if (password) {
         const encryptedPassword = await encrypt(password);
         passwordData.password = encryptedPassword;
     }

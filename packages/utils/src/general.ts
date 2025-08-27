@@ -1,5 +1,6 @@
 import mime from "mime";
 import { ulid } from "ulid";
+import { toUTCDateOnlyISOString } from "./date";
 
 export async function tryCatch<T, E = Error>(promise: T | Promise<T>) {
     try {
@@ -65,4 +66,32 @@ export function downloadFile(url: string, filename?: string) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+}
+
+export function normalize(val: unknown): string | number | null {
+    if (val === undefined || val === null || val === "") return null;
+
+    // Handle string numbers like "100.00"
+    if (typeof val === "string") {
+        const num = Number(val.trim());
+        return isNaN(num) ? val.trim() : num;
+    }
+
+    if (typeof val === "number") {
+        // Round to 2 decimals to avoid float precision issues
+        return Number(val.toFixed(2));
+    }
+
+    if (val instanceof Date) {
+        return toUTCDateOnlyISOString(val);
+    }
+
+    return null;
+}
+
+export function isEqual(a: unknown, b: unknown): boolean {
+    const normA = normalize(a);
+    const normB = normalize(b);
+
+    return normA === normB;
 }
