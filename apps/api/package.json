@@ -12,6 +12,7 @@
         "start:unified": "dotenvx run --ignore=MISSING_ENV_FILE -- pm2-runtime start ecosystem.internal.js",
         "worker": "dotenvx run -- tsx src/workers/queue-worker.ts",
         "test:notifications": "dotenvx run -- tsx scripts/test-notifications.ts",
+        "import:data": "dotenvx run -- tsx scripts/import-data.ts",
         "lint": "eslint src --max-warnings 0",
         "check-types": "tsc --noEmit"
     },
@@ -20,16 +21,17 @@
         "@gloo-work-portal/db": "workspace:*",
         "@gloo-work-portal/env": "workspace:*",
         "@gloo-work-portal/routes": "workspace:*",
+        "@gloo-work-portal/services": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
-        "@gloo-work-portal/services": "workspace:*",
         "@hono/node-server": "^1.18.2",
+        "@react-email/render": "^1.2.0",
         "drizzle-orm": "^0.44.4",
         "hono": "^4.9.1",
         "pg": "^8.16.3",
-        "@react-email/render": "^1.2.0",
+        "pg-boss": "^10.1.0",
         "resend": "^6.0.1",
-        "pg-boss": "^10.1.0"
+        "xlsx": "^0.18.5"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
@@ -39,6 +41,7 @@
         "esbuild": "^0.25.9",
         "esbuild-node-externals": "^1.18.0",
         "eslint": "^9.33.0",
-        "tsx": "^4.20.4"
+        "tsx": "^4.20.4",
+        "@inquirer/prompts": "^6.0.1"
     }
 }

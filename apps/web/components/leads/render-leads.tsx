@@ -103,7 +103,7 @@ export function RenderLeads() {
             collisionDetection={closestCenter}
             onDragEnd={handleDragEnd}
         >
-            <div className="flex h-full w-full gap-8 pb-2">
+            <div className="flex h-full w-full gap-8">
                 {statusGroups.map(({ key, label, leads }) => (
                     <LeadColumn
                         key={key}

@@ -37,16 +37,22 @@ export default function ProjectsPage() {
     }
 
     return (
-        <div className="h-full w-full space-y-8 overflow-auto p-8">
-            <div className="flex w-full justify-between">
+        <>
+            <div className="bg-background border-border sticky top-0 z-50 flex w-full shrink-0 justify-between border-b p-8">
                 <h1 className="text-4xl font-semibold">Projects</h1>
             </div>
 
-            <div className="flex w-full flex-col gap-6">
-                {data.projects.map((p) => (
-                    <RenderProject canEdit={hasAccess} key={p.id} project={p} />
-                ))}
+            <div className="flex-1 overflow-auto p-8 pt-4">
+                <div className="flex w-full flex-col gap-6">
+                    {data.projects.map((p) => (
+                        <RenderProject
+                            canEdit={hasAccess}
+                            key={p.id}
+                            project={p}
+                        />
+                    ))}
+                </div>
             </div>
-        </div>
+        </>
     );
 }
