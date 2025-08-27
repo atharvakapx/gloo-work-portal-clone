@@ -27,6 +27,7 @@ export const passwordTable = pgTable("passwords", {
     password: text("password").notNull(),
     twoFactor: text("two_factor"),
     twoFactorDetails: text("two_factor_details"),
+    additionalNote: text("additional_note"),
     category: text("category").notNull().$type<PasswordCategoryValue>(),
 });
 
