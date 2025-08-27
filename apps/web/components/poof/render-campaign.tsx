@@ -1,0 +1,203 @@
+import type { Campaign } from "@gloo-work-portal/api-types";
+import { Button } from "@gloo-work-portal/ui/components/button";
+import { formatDate } from "@gloo-work-portal/utils/date";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import {
+    Building2,
+    CalendarDays,
+    DollarSign,
+    Download,
+    Folder,
+    Pencil,
+} from "lucide-react";
+import React, { useState } from "react";
+import { UpdateCampaign } from "./update-campaign";
+
+export function RenderCampaign({ campaign }: { campaign: Campaign }) {
+    const [openUpdate, setOpenUpdate] = useState(false);
+
+    const getStatusIndicatorColor = (status: Campaign["status"]) => {
+        switch (status) {
+            case "active":
+                return "bg-primary";
+            case "on_hold":
+                return "bg-muted-foreground";
+            case "ended":
+                return "bg-accent";
+            case "pending":
+                return "bg-muted-foreground";
+            default:
+                return "bg-muted-foreground";
+        }
+    };
+
+    const formatPoofProfit = (
+        amount: string,
+        type: Campaign["poofProfitType"]
+    ) => {
+        return type === "percentage" ? `${amount}%` : `$${amount}`;
+    };
+
+    return (
+        <>
+            <div className="bg-card border-border flex rounded-xl border shadow-md transition-all duration-200 ease-in-out hover:shadow-lg">
+                {/* Status Indicator Bar */}
+                <div
+                    className={`w-2 rounded-l-xl ${getStatusIndicatorColor(
+                        campaign.status
+                    )}`}
+                ></div>
+
+                <div className="flex-1 p-6">
+                    {/* Header */}
+                    <div className="mb-4 flex items-start justify-between">
+                        <div className="flex items-center gap-4">
+                            <h3 className="text-foreground truncate text-xl font-bold">
+                                {campaign.project.title}
+                            </h3>
+                            <span
+                                className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold uppercase ${
+                                    campaign.status === "active"
+                                        ? "bg-primary/20 text-primary"
+                                        : campaign.status === "ended"
+                                          ? "bg-accent/20 text-accent-foreground"
+                                          : "bg-muted/20 text-muted-foreground"
+                                }`}
+                            >
+                                {Capitalize(campaign.status)}
+                            </span>
+                        </div>
+                        {/* <button
+                            type="button"
+                            className="text-muted-foreground hover:text-foreground hover:bg-muted flex-shrink-0 rounded-full p-2 transition-colors duration-200"
+                            aria-label="Edit campaign"
+                        >
+                            <Pencil size={16} />
+                        </button> */}
+
+                        {/* Edit Button */}
+                        <Button
+                            onClick={() => setOpenUpdate(true)}
+                            variant="ghost"
+                            type="button"
+                        >
+                            <Pencil size={16} />
+                        </Button>
+                    </div>
+
+                    {/* Content Grid */}
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                        <InfoCard
+                            title="Client & Project"
+                            items={[
+                                {
+                                    label: "Client",
+                                    value: campaign.client.name,
+                                    icon: <Building2 size={16} />,
+                                },
+                                {
+                                    label: "Project",
+                                    value: campaign.project.title,
+                                    icon: <Folder size={16} />,
+                                },
+                            ]}
+                        />
+                        <InfoCard
+                            title="Dates"
+                            items={[
+                                {
+                                    label: "Start Date",
+                                    value: formatDate(campaign.startDate),
+                                    icon: <CalendarDays size={16} />,
+                                },
+                                {
+                                    label: "End Date",
+                                    value: formatDate(campaign.endDate),
+                                    icon: <CalendarDays size={16} />,
+                                },
+                            ]}
+                        />
+                        <InfoCard
+                            title="Financials"
+                            items={[
+                                {
+                                    label: "Spent",
+                                    value: `$${campaign.spentAmount}`,
+                                    icon: <DollarSign size={16} />,
+                                },
+                                {
+                                    label: "Billed",
+                                    value: campaign.billedAmount
+                                        ? `$${campaign.billedAmount}`
+                                        : "N/A",
+                                    icon: <DollarSign size={16} />,
+                                },
+                            ]}
+                        />
+                        <div className="bg-muted flex flex-col items-center justify-center rounded-xl p-4 text-center md:col-span-2 lg:col-span-3">
+                            <p className="text-muted-foreground text-sm uppercase">
+                                Poof Profit
+                            </p>
+                            <div className="text-foreground mt-1 text-3xl font-bold">
+                                {formatPoofProfit(
+                                    campaign.poofProfitAmount,
+                                    campaign.poofProfitType
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    {campaign?.file?.url && (
+                        <div className="mt-4">
+                            <a
+                                href={campaign.file.url}
+                                download
+                                className="bg-accent text-accent-foreground hover:bg-accent/80 flex items-center justify-center gap-2 rounded-lg p-3 font-semibold transition-colors"
+                            >
+                                <Download size={16} />
+                                <span>Download Campaign File</span>
+                            </a>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {openUpdate && (
+                <UpdateCampaign
+                    open={openUpdate}
+                    defaultData={campaign}
+                    setOpen={(v) => setOpenUpdate(v)}
+                />
+            )}
+        </>
+    );
+}
+
+function InfoCard({
+    title,
+    items,
+}: {
+    title: string;
+    items: { label: string; value: string; icon: React.ReactNode }[];
+}) {
+    return (
+        <div className="bg-muted rounded-xl p-4">
+            <h4 className="text-foreground mb-2 text-sm font-semibold">
+                {title}
+            </h4>
+            <div className="space-y-2">
+                {items.map((item, index) => (
+                    <div key={index} className="flex items-center gap-2">
+                        {item.icon}
+                        <span className="text-muted-foreground text-sm font-medium">
+                            {item.label}:{" "}
+                            <span className="text-foreground font-semibold">
+                                {item.value}
+                            </span>
+                        </span>
+                    </div>
+                ))}
+            </div>
+        </div>
+    );
+}
