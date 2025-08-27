@@ -485,6 +485,7 @@ async function importPasswords(
                                 /\s+/g,
                                 "_"
                             ) as typeof passwordTable.$inferInsert.category,
+                        additionalNote: pwd.additional_note,
                         updatedAt: new Date(),
                     })
                     .where(eq(passwordTable.id, existingPassword[0].id))
