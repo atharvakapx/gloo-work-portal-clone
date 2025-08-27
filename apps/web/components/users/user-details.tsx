@@ -27,7 +27,13 @@ import { UserAccess } from "./user-access";
 const defaultImg =
     "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
 
-export function UserDetails({ user }: { user: User }) {
+export function UserDetails({
+    user,
+    canViewRates = false,
+}: {
+    user: User;
+    canViewRates?: boolean;
+}) {
     const [openAccess, setOpenAccess] = useState(false);
 
     return (
@@ -69,15 +75,24 @@ export function UserDetails({ user }: { user: User }) {
                             </div>
                         </div>
 
-                        <div className="bg-primary/5 flex items-center gap-2 rounded-lg border px-4 py-2">
-                            <span className="text-primary font-medium">S$</span>
-                            <span className="text-foreground text-2xl font-bold">
-                                S${user.baseCostPerHour}
-                            </span>
-                            <span className="text-muted-foreground text-sm">
-                                /hr
-                            </span>
-                        </div>
+                        {canViewRates && (
+                            <div className="bg-primary/5 flex items-center gap-3 rounded-lg border px-4 py-2">
+                                <div className="text-muted-foreground text-sm font-medium">
+                                    Base Rate
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-primary font-medium">
+                                        S$
+                                    </span>
+                                    <span className="text-foreground text-2xl font-bold">
+                                        {user.baseCostPerHour}
+                                    </span>
+                                    <span className="text-muted-foreground text-sm">
+                                        /hr
+                                    </span>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
 
@@ -132,22 +147,28 @@ export function UserDetails({ user }: { user: User }) {
                                 label="Title"
                                 value={user.title || "N/A"}
                             />
-                            <InfoItem
-                                label="Base rate"
-                                value={
-                                    user.baseCostPerHour
-                                        ? `S$ ${user.baseCostPerHour}/hr`
-                                        : "N/A"
-                                }
-                            />
-                            <InfoItem
-                                label="Agency rate"
-                                value={
-                                    user.agencyCostPerHour
-                                        ? `S$ ${user.agencyCostPerHour}/hr`
-                                        : "N/A"
-                                }
-                            />
+
+                            {canViewRates && (
+                                <InfoItem
+                                    label="Base rate"
+                                    value={
+                                        user.baseCostPerHour
+                                            ? `S$ ${user.baseCostPerHour}/hr`
+                                            : "N/A"
+                                    }
+                                />
+                            )}
+
+                            {canViewRates && (
+                                <InfoItem
+                                    label="Agency rate"
+                                    value={
+                                        user.agencyCostPerHour
+                                            ? `S$ ${user.agencyCostPerHour}/hr`
+                                            : "N/A"
+                                    }
+                                />
+                            )}
                         </div>
 
                         <Separator className="my-6" />

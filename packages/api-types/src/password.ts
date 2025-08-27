@@ -19,6 +19,7 @@ export type Password = {
     name: string;
     password: string;
     twoFactor?: string | null;
+    additionalNote?: string | null;
     twoFactorDetails?: string | null;
     url: string;
     username: string;

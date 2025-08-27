@@ -15,6 +15,7 @@ export const createPasswordSchema = z
         twoFactor: z.enum(Object.values(AUTHENTICATION_METHODS)),
         accessType: z.enum(Object.values(PASSWORD_ACCESS_TYPES)),
         twoFactorDetails: z.string().trim().optional(),
+        additionalNote: z.string().trim().optional(),
         sharedWithUsers: z
             .array(z.string().trim().min(1))
             .nullable()

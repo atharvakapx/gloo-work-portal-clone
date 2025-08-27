@@ -30,12 +30,14 @@ export default function UsersPage() {
     }
 
     return (
-        <div className="h-full w-full space-y-8 p-8">
-            <div className="flex w-full justify-between">
+        <>
+            <div className="bg-background border-border sticky top-0 z-50 flex w-full shrink-0 justify-between border-b p-8">
                 <h1 className="text-4xl font-semibold">Team Directory</h1>
             </div>
 
-            <RenderTeamDirectory data={filteredUsers} />
-        </div>
+            <div className="flex-1 overflow-auto p-8 pt-4">
+                <RenderTeamDirectory data={filteredUsers} />
+            </div>
+        </>
     );
 }

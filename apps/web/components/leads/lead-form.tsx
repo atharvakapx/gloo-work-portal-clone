@@ -307,9 +307,9 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                     )}
                 />
 
-                {errors.startDate && (
+                {errors.estimatedCloseDate && (
                     <p className="text-sm text-red-500">
-                        {errors.startDate?.message as string}
+                        {errors.estimatedCloseDate?.message as string}
                     </p>
                 )}
             </div>

@@ -23,6 +23,7 @@
         "db:migrate": "cd packages/db && pnpm db:migrate",
         "db:studio": "cd packages/db && pnpm db:studio",
         "db:push": "cd packages/db && pnpm db:push",
+        "db:reset": "cd packages/db && pnpm db:reset",
         "prepare": "husky",
         "docker:up": "docker-compose up -d",
         "docker:down": "docker-compose down"

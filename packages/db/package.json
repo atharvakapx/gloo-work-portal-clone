@@ -19,7 +19,8 @@
         "db:generate": "dotenvx run -- drizzle-kit generate",
         "db:migrate": "dotenvx run -- drizzle-kit migrate",
         "db:studio": "dotenvx run -- drizzle-kit studio",
-        "db:push": "dotenvx run -- drizzle-kit push"
+        "db:push": "dotenvx run -- drizzle-kit push",
+        "db:reset": "dotenvx run -- tsx scripts/reset-database.ts"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",

@@ -1,4 +1,4 @@
-import { addDays, isValid, parseISO } from "date-fns";
+import { addDays, differenceInCalendarDays, isValid, parseISO } from "date-fns";
 
 export function constructDateFromISOString(date: string) {
     return parseISO(date);
@@ -28,4 +28,11 @@ export function toUTCDateOnlyISOString(date: Date): string {
     return new Date(
         Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())
     ).toISOString();
+}
+
+export function getDateDifference(
+    laterDate: string | number | Date,
+    earlierDate: string | number | Date
+) {
+    return differenceInCalendarDays(laterDate, earlierDate);
 }

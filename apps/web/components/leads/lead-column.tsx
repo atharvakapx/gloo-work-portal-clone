@@ -19,7 +19,10 @@ export default function LeadColumn({ id, title, leads }: LeadColumnProps) {
                 {title}
             </h2>
 
-            <div ref={setNodeRef} className="flex flex-col gap-3">
+            <div
+                ref={setNodeRef}
+                className="flex flex-1 flex-col gap-3 overflow-y-auto"
+            >
                 {leads.map((lead) => (
                     <LeadCard key={lead.id} lead={lead} />
                 ))}
