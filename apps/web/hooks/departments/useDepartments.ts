@@ -44,9 +44,10 @@ export async function getAllDepartments(params?: Params) {
     return responseData.result;
 }
 
-export function useDepartments(params?: Params) {
+export function useDepartments(params?: Params, enabled = true) {
     return useQuery({
         queryKey: ["departments", { params }],
         queryFn: () => getAllDepartments(params),
+        enabled,
     });
 }

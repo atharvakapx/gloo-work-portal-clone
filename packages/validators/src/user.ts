@@ -22,6 +22,7 @@ export const createUserSchema = z.object({
         .nullable(),
     description: z.string().trim().optional().nullable(),
     imageId: z.string().optional().nullable(),
+    departmentId: z.string().trim().min(1, "Department is required"),
 });
 
 export const updateUserSchema = createUserSchema.partial();

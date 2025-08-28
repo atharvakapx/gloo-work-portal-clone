@@ -17,6 +17,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { CountrySelector } from "./country-selector";
+import { SelectDepartment } from "./select-department";
 
 export function UserForm({ defaultData }: { defaultData?: User }) {
     const {
@@ -145,7 +146,7 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                 />
             </div>
 
-            {/* phone no | discord user name */}
+            {/* phone no | discord user name  | department */}
             <div className="flex w-full gap-8">
                 {/* phone-no */}
                 <div className="flex w-full flex-col gap-2">
@@ -182,9 +183,11 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                         </p>
                     )}
                 </div>
+
+                <SelectDepartment defaultData={defaultData?.department} />
             </div>
 
-            {/* title | cost per hour */}
+            {/* title | costs per hour */}
             <div className="flex w-full gap-8">
                 {/* title */}
                 <div className="flex w-full flex-col gap-2">
