@@ -205,19 +205,21 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
 
                 {/* base cost per hour */}
                 <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="costPerHour">Base cost per hour</Label>
+                    <Label htmlFor="baseCostPerHour">Base cost per hour</Label>
                     <Input
-                        id="costPerHour"
-                        {...register("costPerHour", { valueAsNumber: true })}
+                        id="baseCostPerHour"
+                        {...register("baseCostPerHour", {
+                            valueAsNumber: true,
+                        })}
                         type="number"
                         placeholder="$ 40"
                         min={0}
                         defaultValue={defaultData?.baseCostPerHour ?? 0}
                     />
 
-                    {errors.costPerHour && (
+                    {errors.baseCostPerHour && (
                         <p className="text-sm text-red-500">
-                            {errors.costPerHour.message as string}
+                            {errors.baseCostPerHour.message as string}
                         </p>
                     )}
                 </div>
