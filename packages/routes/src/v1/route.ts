@@ -7,6 +7,7 @@ import { campaignStatsRoutes } from "./campaign/analytics/route";
 import { campaignsRoutes } from "./campaign/route";
 import { clientsProjectsRoutes } from "./clients/projects/route";
 import { clientsRoutes } from "./clients/route";
+import { departmentsRoutes } from "./departments/route";
 import { expensesRoutes } from "./expenses/route";
 import { leadAnalyticsRoutes } from "./leads/analytics/route";
 import { leadsRoutes } from "./leads/route";
@@ -77,5 +78,6 @@ v1Routes.route("/", leadsRoutes);
 v1Routes.route("/", leadAnalyticsRoutes);
 v1Routes.route("/", campaignsRoutes);
 v1Routes.route("/", campaignStatsRoutes);
+v1Routes.route("/", departmentsRoutes);
 
 export { v1Routes };
