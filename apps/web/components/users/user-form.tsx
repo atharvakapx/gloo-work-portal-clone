@@ -184,7 +184,9 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                     )}
                 </div>
 
-                <SelectDepartment defaultData={defaultData?.department} />
+                <SelectDepartment
+                    defaultData={defaultData?.department ?? undefined}
+                />
             </div>
 
             {/* title | costs per hour */}
