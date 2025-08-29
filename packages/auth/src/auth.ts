@@ -28,7 +28,7 @@ export const auth = betterAuth({
             sendMagicLink: async ({ email, url }) => {
                 await sendEmail({
                     to: email,
-                    subject: "Your magic link for Gloo Work Portal",
+                    subject: "Hey There! Logging in to your Gloo Work Portal?",
                     react: MagicLinkEmail({ url }),
                 });
             },
