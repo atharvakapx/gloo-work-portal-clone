@@ -12,6 +12,7 @@ import {
     departmentUserTable,
     passwordTable,
 } from "@gloo-work-portal/db/schemas";
+import { encrypt } from "@gloo-work-portal/utils/password";
 import { eq } from "drizzle-orm";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -463,6 +464,8 @@ async function importPasswords(
             continue;
 
         try {
+            const encryptedPassword = await encrypt(pwd.password);
+
             const existingPassword = await db
                 .select()
                 .from(passwordTable)
@@ -476,7 +479,7 @@ async function importPasswords(
                     .set({
                         url: pwd.url,
                         username: pwd.username,
-                        password: pwd.password,
+                        password: encryptedPassword,
                         twoFactor: pwd.two_factor,
                         twoFactorDetails: pwd.two_factor_details,
                         category: pwd.category
@@ -504,7 +507,7 @@ async function importPasswords(
                     name: pwd.name,
                     url: pwd.url,
                     username: pwd.username,
-                    password: pwd.password,
+                    password: encryptedPassword,
                     twoFactor: pwd.two_factor,
                     twoFactorDetails: pwd.two_factor_details,
                     category: pwd.category
