@@ -30,6 +30,7 @@ export const auth = betterAuth({
                     to: email,
                     subject: "Hey There! Logging in to your Gloo Work Portal?",
                     react: MagicLinkEmail({ url }),
+                    from: "Gloo Work Portal <auth@gloo.work>",
                 });
             },
             disableSignUp: true,
