@@ -1,12 +1,13 @@
-import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { Label } from "@gloo-work-portal/ui/components/label";
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
-import { Controller } from "react-hook-form";
+import { Label } from "@gloo-work-portal/ui/components/label";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
 import type { Control } from "react-hook-form";
+import { Controller } from "react-hook-form";
 
 interface GlassDateFieldProps {
     label: string;
     name: string;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     control: Control<any>;
     required?: boolean;
     error?: string;

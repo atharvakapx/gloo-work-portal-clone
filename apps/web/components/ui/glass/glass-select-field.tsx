@@ -1,4 +1,3 @@
-import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import {
     Select,
@@ -7,6 +6,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@gloo-work-portal/ui/components/select";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
 
 interface SelectOption {
     value: string;
@@ -27,6 +27,7 @@ interface GlassSelectFieldProps {
     onValueChange?: (value: string) => void;
     disabled?: boolean;
     className?: string;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     control?: any;
 }
 

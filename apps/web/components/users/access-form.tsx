@@ -105,8 +105,8 @@ export function AccessForm({ defaultData }: { defaultData?: User }) {
 
                                                 <SelectContent className="bg-card/90 border-border/50 backdrop-blur-lg">
                                                     {Object.entries(APPS)
-                                                        // eslint-disable-next-line @typescript-eslint/no-unused-vars
                                                         .filter(
+                                                            // eslint-disable-next-line @typescript-eslint/no-unused-vars
                                                             ([_, value]) => {
                                                                 // Filter out apps that are already selected in other items
                                                                 const selectedApps =

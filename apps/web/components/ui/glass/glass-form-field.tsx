@@ -1,7 +1,7 @@
-import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { Label } from "@gloo-work-portal/ui/components/label";
 import { Input } from "@gloo-work-portal/ui/components/input";
+import { Label } from "@gloo-work-portal/ui/components/label";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
 import type { ReactNode } from "react";
 
 interface BaseFormFieldProps {
@@ -24,6 +24,7 @@ interface GlassInputFieldProps extends BaseFormFieldProps {
     min?: number;
     max?: number;
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     register?: any; // react-hook-form register
 }
 
@@ -34,6 +35,7 @@ interface GlassTextareaFieldProps extends BaseFormFieldProps {
     rows?: number;
     maxHeight?: string;
     onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     register?: any; // react-hook-form register
 }
 
