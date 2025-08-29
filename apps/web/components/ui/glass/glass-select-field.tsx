@@ -1,0 +1,89 @@
+import { Label } from "@gloo-work-portal/ui/components/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@gloo-work-portal/ui/components/select";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
+
+interface SelectOption {
+    value: string;
+    label: string;
+    disabled?: boolean;
+}
+
+interface GlassSelectFieldProps {
+    name?: string;
+    label: string;
+    required?: boolean;
+    error?: string;
+    description?: string;
+    placeholder?: string;
+    value?: string;
+    defaultValue?: string;
+    options: SelectOption[];
+    onValueChange?: (value: string) => void;
+    disabled?: boolean;
+    className?: string;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    control?: any;
+}
+
+const glassMorphSelectClasses = {
+    trigger: "bg-card/30 border-border/40 hover:bg-card/50 transition-colors",
+    content: "bg-card/90 backdrop-blur-lg border-border/50",
+    item: "hover:bg-primary/10",
+};
+
+export function GlassSelectField({
+    label,
+    required = false,
+    error,
+    description,
+    placeholder = "Select an option",
+    value,
+    defaultValue,
+    options,
+    onValueChange,
+    disabled = false,
+    className,
+}: GlassSelectFieldProps) {
+    return (
+        <div className={cn("flex flex-col gap-3", className)}>
+            <Label className="text-card-foreground font-semibold">
+                {label}
+                {required && <span className="ml-1 text-red-500">*</span>}
+            </Label>
+            {description && (
+                <p className="text-muted-foreground -mt-2 text-sm">
+                    {description}
+                </p>
+            )}
+            <Select
+                value={value}
+                defaultValue={defaultValue}
+                onValueChange={onValueChange}
+                disabled={disabled}
+            >
+                <SelectTrigger className={glassMorphSelectClasses.trigger}>
+                    <SelectValue placeholder={placeholder} />
+                </SelectTrigger>
+                <SelectContent className={glassMorphSelectClasses.content}>
+                    {options.map((option) => (
+                        <SelectItem
+                            key={option.value}
+                            value={option.value}
+                            disabled={option.disabled}
+                            className={glassMorphSelectClasses.item}
+                        >
+                            {option.label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+            {error && <p className="text-sm text-red-500">{error}</p>}
+        </div>
+    );
+}

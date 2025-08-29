@@ -8,7 +8,6 @@ import {
 } from "@gloo-work-portal/ui/components/avatar";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Separator } from "@radix-ui/react-dropdown-menu";
 import { IconBrandDiscord } from "@tabler/icons-react";
 import {
     FileText,
@@ -40,74 +39,81 @@ export function UserDetails({
         <div className="w-full">
             <div className="mx-auto w-full max-w-4xl space-y-6 p-8">
                 {/* Header Section */}
-                <div className="bg-card relative w-full rounded-xl border p-8 shadow-sm">
-                    <div className="flex flex-col items-center space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
-                        <Avatar className="border-border size-24 border-2">
-                            <AvatarImage
-                                src={user.image?.url ?? defaultImg}
-                                className="object-cover"
-                            />
-                            <AvatarFallback className="bg-primary/10 text-primary text-xl font-semibold">
-                                {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                            </AvatarFallback>
-                        </Avatar>
+                <div className="bg-card/50 border-border/50 relative w-full rounded-2xl border p-8 shadow-lg backdrop-blur-sm">
+                    <div className="from-primary/10 to-primary/5 border-border/30 -m-8 mb-6 rounded-t-2xl border-b bg-gradient-to-br p-8">
+                        <div className="flex flex-col items-center space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
+                            <Avatar className="border-background size-24 border-4 shadow-lg">
+                                <AvatarImage
+                                    src={user.image?.url ?? defaultImg}
+                                    className="object-cover"
+                                />
+                                <AvatarFallback className="from-primary/20 to-primary/10 text-primary bg-gradient-to-br text-xl font-semibold">
+                                    {user?.name?.charAt(0)?.toUpperCase() ||
+                                        "U"}
+                                </AvatarFallback>
+                            </Avatar>
 
-                        <div className="flex-1 text-center sm:text-left">
-                            <h1 className="text-foreground mb-2 text-2xl font-bold">
-                                {user.name}
-                            </h1>
+                            <div className="flex-1 text-center sm:text-left">
+                                <h1 className="text-card-foreground mb-2 text-3xl font-bold">
+                                    {user.name}
+                                </h1>
 
-                            <p className="text-muted-foreground mb-3 text-lg">
-                                {user.title}
-                            </p>
+                                <p className="text-muted-foreground mb-4 text-lg">
+                                    {user.title}
+                                </p>
 
-                            <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                                <span className="bg-primary/10 text-primary inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
-                                    <Shield size={12} />
-                                    {user.type.charAt(0).toUpperCase() +
-                                        user.type.slice(1)}
-                                </span>
+                                <div className="flex flex-col items-center gap-2 sm:items-start">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span className="bg-primary/10 text-primary border-primary/20 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold">
+                                            <Shield size={12} />
+                                            {user.type.charAt(0).toUpperCase() +
+                                                user.type.slice(1)}
+                                        </span>
 
-                                <span className="bg-secondary text-secondary-foreground inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium">
-                                    <UserIcon size={12} />
-                                    {user.role}
-                                </span>
+                                        <span className="bg-muted/50 text-muted-foreground border-muted inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium">
+                                            <UserIcon size={12} />
+                                            {user.role}
+                                        </span>
+                                    </div>
+                                </div>
                             </div>
+
+                            {canViewRates && (
+                                <div className="bg-card/80 border-border/50 flex items-center gap-3 rounded-xl border px-6 py-4 shadow-sm backdrop-blur-sm">
+                                    <div className="text-muted-foreground text-sm font-medium">
+                                        Base Rate
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-primary font-medium">
+                                            S$
+                                        </span>
+                                        <span className="text-foreground text-2xl font-bold">
+                                            {user.baseCostPerHour}
+                                        </span>
+                                        <span className="text-muted-foreground text-sm">
+                                            /hr
+                                        </span>
+                                    </div>
+                                </div>
+                            )}
                         </div>
-
-                        {canViewRates && (
-                            <div className="bg-primary/5 flex items-center gap-3 rounded-lg border px-4 py-2">
-                                <div className="text-muted-foreground text-sm font-medium">
-                                    Base Rate
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <span className="text-primary font-medium">
-                                        S$
-                                    </span>
-                                    <span className="text-foreground text-2xl font-bold">
-                                        {user.baseCostPerHour}
-                                    </span>
-                                    <span className="text-muted-foreground text-sm">
-                                        /hr
-                                    </span>
-                                </div>
-                            </div>
-                        )}
                     </div>
                 </div>
 
                 {/* Content Grid */}
                 <div className="flex w-full flex-col gap-6 lg:flex-row">
                     {/* Contact Information */}
-                    <div className="bg-card w-full rounded-xl border p-6 shadow-sm">
-                        <div className="mb-4 flex items-center gap-2">
-                            <Mail className="text-primary size-5" />
-                            <h2 className="text-foreground text-lg font-semibold">
+                    <div className="bg-card/50 border-border/50 w-full rounded-2xl border p-6 shadow-lg backdrop-blur-sm">
+                        <div className="mb-6 flex items-center gap-2">
+                            <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                                <Mail className="size-4" />
+                            </div>
+                            <h2 className="text-card-foreground text-xl font-bold">
                                 Contact Information
                             </h2>
                         </div>
 
-                        <div className="space-y-4">
+                        <div className="space-y-3">
                             <ContactItem
                                 icon={<Mail size={16} />}
                                 label="Email"
@@ -132,51 +138,66 @@ export function UserDetails({
                     </div>
 
                     {/* Professional Details */}
-                    <div className="bg-card w-full rounded-xl border p-6 shadow-sm">
-                        <div className="mb-4 flex items-center gap-2">
-                            <UserIcon className="text-primary size-5" />
-                            <h2 className="text-foreground text-lg font-semibold">
+                    <div className="bg-card/50 border-border/50 w-full rounded-2xl border p-6 shadow-lg backdrop-blur-sm">
+                        <div className="mb-6 flex items-center gap-2">
+                            <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                                <UserIcon className="size-4" />
+                            </div>
+                            <h2 className="text-card-foreground text-xl font-bold">
                                 Professional Details
                             </h2>
                         </div>
 
-                        <div className="mb-6 grid gap-4 sm:grid-cols-2">
-                            <InfoItem label="Role" value={user.role || "N/A"} />
-                            <InfoItem label="Type" value={user.type} />
-                            <InfoItem
-                                label="Title"
-                                value={user.title || "N/A"}
-                            />
+                        <div className="space-y-6">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="bg-card/30 border-border/30 rounded-xl border p-4 backdrop-blur-sm">
+                                    <InfoItem
+                                        label="Role"
+                                        value={user.role || "N/A"}
+                                    />
+                                </div>
+                                <div className="bg-card/30 border-border/30 rounded-xl border p-4 backdrop-blur-sm">
+                                    <InfoItem
+                                        label="Title"
+                                        value={user.title || "N/A"}
+                                    />
+                                </div>
+                            </div>
 
                             {canViewRates && (
-                                <InfoItem
-                                    label="Base rate"
-                                    value={
-                                        user.baseCostPerHour
-                                            ? `S$ ${user.baseCostPerHour}/hr`
-                                            : "N/A"
-                                    }
-                                />
-                            )}
-
-                            {canViewRates && (
-                                <InfoItem
-                                    label="Agency rate"
-                                    value={
-                                        user.agencyCostPerHour
-                                            ? `S$ ${user.agencyCostPerHour}/hr`
-                                            : "N/A"
-                                    }
-                                />
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <div className="bg-primary/5 border-primary/20 rounded-xl border p-4">
+                                        <InfoItem
+                                            label="Base rate"
+                                            value={
+                                                user.baseCostPerHour
+                                                    ? `S$ ${user.baseCostPerHour}/hr`
+                                                    : "N/A"
+                                            }
+                                        />
+                                    </div>
+                                    <div className="bg-primary/5 border-primary/20 rounded-xl border p-4">
+                                        <InfoItem
+                                            label="Agency rate"
+                                            value={
+                                                user.agencyCostPerHour
+                                                    ? `S$ ${user.agencyCostPerHour}/hr`
+                                                    : "N/A"
+                                            }
+                                        />
+                                    </div>
+                                </div>
                             )}
                         </div>
 
-                        <Separator className="my-6" />
+                        <div className="border-border/30 mb-6 border-t" />
 
-                        <div>
-                            <div className="mb-3 flex items-center gap-2">
-                                <FileText className="text-primary size-4" />
-                                <h3 className="text-foreground text-sm font-medium">
+                        <div className="bg-card/30 border-border/30 rounded-xl border p-4 backdrop-blur-sm">
+                            <div className="mb-4 flex items-center gap-2">
+                                <div className="bg-primary/10 text-primary flex size-6 items-center justify-center rounded-lg">
+                                    <FileText className="size-3" />
+                                </div>
+                                <h3 className="text-card-foreground text-sm font-semibold">
                                     Description
                                 </h3>
                             </div>
@@ -188,11 +209,13 @@ export function UserDetails({
                 </div>
 
                 {/* app access */}
-                <div className="bg-card flex w-full flex-col rounded-xl border p-6 shadow-sm">
-                    <div className="mb-4 flex w-full items-center justify-between">
+                <div className="bg-card/50 border-border/50 flex w-full flex-col rounded-2xl border p-6 shadow-lg backdrop-blur-sm">
+                    <div className="mb-6 flex w-full items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <Key className="text-primary size-5" />
-                            <h2 className="text-foreground text-lg font-semibold">
+                            <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                                <Key className="size-4" />
+                            </div>
+                            <h2 className="text-card-foreground text-xl font-bold">
                                 Access Details
                             </h2>
                         </div>
@@ -201,30 +224,32 @@ export function UserDetails({
                             onClick={() => {
                                 setOpenAccess(true);
                             }}
-                            className="text-primary/80 flex cursor-pointer items-center gap-2 hover:text-white"
+                            className="text-primary hover:bg-primary/10 flex cursor-pointer items-center gap-2 transition-colors hover:text-white"
                             variant={"ghost"}
                         >
-                            <LuPencilLine className="text-xl" />
+                            <LuPencilLine className="size-4" />
                             Edit Access
                         </Button>
                     </div>
 
-                    {user.appAccesses?.map((appAccess, idx) => (
-                        <div
-                            key={idx}
-                            className="bg-card flex justify-between rounded-lg p-3"
-                        >
-                            <InfoItem
-                                label="App"
-                                value={Capitalize(appAccess.app)}
-                            />
+                    <div className="space-y-3">
+                        {user.appAccesses?.map((appAccess, idx) => (
+                            <div
+                                key={idx}
+                                className="bg-card/30 border-border/30 hover:bg-card/50 flex justify-between rounded-xl border p-4 backdrop-blur-sm transition-colors"
+                            >
+                                <InfoItem
+                                    label="App"
+                                    value={Capitalize(appAccess.app)}
+                                />
 
-                            <InfoItem
-                                label="Access Type"
-                                value={Capitalize(appAccess.accessType)}
-                            />
-                        </div>
-                    ))}
+                                <InfoItem
+                                    label="Access Type"
+                                    value={Capitalize(appAccess.accessType)}
+                                />
+                            </div>
+                        ))}
+                    </div>
                 </div>
             </div>
 
@@ -248,15 +273,17 @@ function ContactItem({
     value: string;
 }) {
     return (
-        <div className="hover:bg-accent/50 flex items-center gap-3 rounded-md p-2 transition-colors">
-            <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-md">
+        <div className="hover:bg-card/30 border-border/20 hover:border-border/40 flex items-center gap-3 rounded-xl border p-3 backdrop-blur-sm transition-all duration-200">
+            <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg shadow-sm">
                 {icon}
             </div>
-            <div className="flex-1">
-                <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+            <div className="min-w-0 flex-1">
+                <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">
                     {label}
                 </p>
-                <p className="text-foreground text-sm font-medium">{value}</p>
+                <p className="text-foreground truncate text-sm font-medium">
+                    {value}
+                </p>
             </div>
         </div>
     );
@@ -264,8 +291,8 @@ function ContactItem({
 
 function InfoItem({ label, value }: { label: string; value: string }) {
     return (
-        <div className="space-y-1">
-            <p className="text-muted-foreground text-xs font-medium uppercase tracking-wide">
+        <div className="space-y-2">
+            <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">
                 {label}
             </p>
             <p className="text-foreground text-sm font-medium">{value}</p>

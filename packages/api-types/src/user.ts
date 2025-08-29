@@ -41,6 +41,10 @@ export type User = {
         accessType: AppAccessTypeValue;
         app: AppValue;
     }[];
+    department: {
+        id: string;
+        name: string;
+    } | null;
 };
 
 export type CreateUserApiResponse = ApiResponseSuccess<{

@@ -1,7 +1,7 @@
 import { apiInstance } from "@/lib/api";
 import type { GetAllPasswordsApiResponse } from "@gloo-work-portal/api-types";
 import type { Search, Sort } from "@gloo-work-portal/types/api";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
 type Params = {
     limit?: string;
@@ -45,8 +45,12 @@ export async function getAllPasswords(params?: Params) {
 }
 
 export function usePasswords(params?: Params) {
-    return useQuery({
+    return useInfiniteQuery({
         queryKey: ["passwords", { params }],
-        queryFn: () => getAllPasswords(params),
+        queryFn: ({ pageParam }) =>
+            getAllPasswords({ ...params, page: pageParam.toString() }),
+        getNextPageParam: (lastPage) =>
+            lastPage.hasNextPage ? lastPage.nextPage : undefined,
+        initialPageParam: 1,
     });
 }

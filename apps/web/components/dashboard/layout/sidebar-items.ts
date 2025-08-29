@@ -6,6 +6,7 @@ import {
     IconBriefcase,
     IconBuilding,
     IconFolders,
+    IconHierarchy,
     IconKey,
     IconReceipt,
     IconSpeakerphone,
@@ -81,6 +82,12 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "#hardware-policy",
             },
         ],
+    },
+    {
+        title: "Departments",
+        url: "/dashboard/departments",
+        icon: IconHierarchy,
+        requiredLevel: APP_ACCESS_TYPES.ADMIN,
     },
     {
         title: "Expenses",

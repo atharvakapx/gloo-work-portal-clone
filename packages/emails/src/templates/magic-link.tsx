@@ -1,16 +1,12 @@
 import {
     Body,
-    Button,
-    Column,
     Container,
     Font,
     Head,
-    Heading,
     Hr,
     Html,
     Link,
     Preview,
-    Row,
     Section,
     Text,
 } from "@react-email/components";
@@ -36,56 +32,32 @@ export function MagicLinkEmail({ url }: MagicLinkEmailProps): React.ReactNode {
                     fontStyle="normal"
                 />
             </Head>
+
             <Preview>Log in with this magic link.</Preview>
             <Body style={s.main}>
                 <Container style={s.container}>
-                    {/* <Section>
-                        <Row>
-                            <Column align="center">
-                                <Img
-                                    src={`https://cdn.prod.website-files.com/64352408d3bb944a684bcf3a/647da998d26307fdae983f11_gloo-agency.svg`}
-                                    width="100"
-                                    alt="Gloo"
-                                />
-                            </Column>
-                        </Row>
-                    </Section> */}
-
-                    <Heading style={s.heading}>
-                        Your magic link for{" "}
-                        <Link href={"https://gloo.work"} style={s.link}>
-                            Gloo Work Portal
-                        </Link>
-                    </Heading>
-
-                    <Section style={{ padding: "20px 40px" }}>
+                    <Section style={{ padding: "20px 40px 0px 40px" }}>
                         <Text style={s.text}>
-                            Welcome! Use the button below to sign in and you'll
-                            be on your way.
+                            Click on this{" "}
+                            <Link style={s.link} href={url}>
+                                Link
+                            </Link>{" "}
+                            to access your Gloo Work Portal account
                         </Text>
                         <Text style={s.text}>
-                            If you didn't request this, you can safely ignore
-                            this email.
+                            Have a rockin’ work day ahead. Let’s Gloo!
                         </Text>
                     </Section>
-
-                    <Row>
-                        <Column align="center">
-                            <Button style={s.button} href={url}>
-                                Sign In
-                            </Button>
-                        </Column>
-                    </Row>
-
-                    <Section style={{ padding: "20px 40px" }}>
+                    <br />
+                    <Section style={{ padding: "10px  40px 20px 40px" }}>
                         <Text style={s.text}>
-                            If the button above doesn't work, you can also copy
-                            and paste this link into your browser:
+                            In case you’re having trouble clicking the link
+                            above, copy and paste this into your browser:
                         </Text>
                         <Text
                             style={{
                                 ...s.link,
-                                textAlign: "center",
+                                textAlign: "left",
                                 wordBreak: "break-all",
                             }}
                         >
@@ -94,7 +66,6 @@ export function MagicLinkEmail({ url }: MagicLinkEmailProps): React.ReactNode {
                     </Section>
 
                     <Hr style={s.hr} />
-
                     <Section style={{ padding: "0 40px" }}>
                         <Text style={s.footer}>
                             This invitation was intended for you. If you were

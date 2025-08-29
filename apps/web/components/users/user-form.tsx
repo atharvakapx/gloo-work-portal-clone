@@ -17,6 +17,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { CountrySelector } from "./country-selector";
+import { SelectDepartment } from "./select-department";
 
 export function UserForm({ defaultData }: { defaultData?: User }) {
     const {
@@ -145,7 +146,7 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                 />
             </div>
 
-            {/* phone no | discord user name */}
+            {/* phone no | discord user name  | department */}
             <div className="flex w-full gap-8">
                 {/* phone-no */}
                 <div className="flex w-full flex-col gap-2">
@@ -182,9 +183,13 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                         </p>
                     )}
                 </div>
+
+                <SelectDepartment
+                    defaultData={defaultData?.department ?? undefined}
+                />
             </div>
 
-            {/* title | cost per hour */}
+            {/* title | costs per hour */}
             <div className="flex w-full gap-8">
                 {/* title */}
                 <div className="flex w-full flex-col gap-2">
@@ -205,19 +210,21 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
 
                 {/* base cost per hour */}
                 <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="costPerHour">Base cost per hour</Label>
+                    <Label htmlFor="baseCostPerHour">Base cost per hour</Label>
                     <Input
-                        id="costPerHour"
-                        {...register("costPerHour", { valueAsNumber: true })}
+                        id="baseCostPerHour"
+                        {...register("baseCostPerHour", {
+                            valueAsNumber: true,
+                        })}
                         type="number"
                         placeholder="$ 40"
                         min={0}
                         defaultValue={defaultData?.baseCostPerHour ?? 0}
                     />
 
-                    {errors.costPerHour && (
+                    {errors.baseCostPerHour && (
                         <p className="text-sm text-red-500">
-                            {errors.costPerHour.message as string}
+                            {errors.baseCostPerHour.message as string}
                         </p>
                     )}
                 </div>

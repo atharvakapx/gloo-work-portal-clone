@@ -2,6 +2,8 @@ import { UPLOAD_STATUSES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     appAccessTable,
+    departmentTable,
+    departmentUserTable,
     uploadTable,
     users,
 } from "@gloo-work-portal/db/schemas";
@@ -36,6 +38,10 @@ function getUserSelect() {
             isPublic: uploadTable.isPublic,
             url: sql`null`,
         },
+        department: {
+            id: departmentTable.id,
+            name: departmentTable.name,
+        },
     };
 }
 
@@ -53,7 +59,17 @@ export async function createUser(data: CreateUserSchema) {
         phone,
         role,
         title,
+        departmentId,
     } = data;
+
+    const [department] = await db
+        .select({ id: departmentTable.id })
+        .from(departmentTable)
+        .where(eq(departmentTable.id, departmentId));
+
+    if (!department) {
+        throw new Error("Department not found!");
+    }
 
     const userData: NewUser = {
         name,
@@ -105,6 +121,11 @@ export async function createUser(data: CreateUserSchema) {
                 .where(eq(uploadTable.id, userData.imageId));
         }
 
+        await tx.insert(departmentUserTable).values({
+            departmentId,
+            userId: user.id,
+        });
+
         return user;
     });
 
@@ -121,6 +142,11 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
         .select(getUserSelect())
         .from(users)
         .leftJoin(uploadTable, eq(uploadTable.id, users.imageId))
+        .leftJoin(departmentUserTable, eq(departmentUserTable.userId, users.id))
+        .leftJoin(
+            departmentTable,
+            eq(departmentTable.id, departmentUserTable.departmentId)
+        )
         .where(eq(users.isDeleted, false))
         .limit(paginationParams.limit)
         .offset(paginationParams.offset);
@@ -178,6 +204,11 @@ export async function getUserById(id: string) {
         .select(getUserSelect())
         .from(users)
         .leftJoin(uploadTable, eq(uploadTable.id, users.imageId))
+        .leftJoin(departmentUserTable, eq(departmentUserTable.userId, users.id))
+        .leftJoin(
+            departmentTable,
+            eq(departmentTable.id, departmentUserTable.departmentId)
+        )
         .where(and(eq(users.id, id), eq(users.isDeleted, false)));
 
     if (!user) {
@@ -257,19 +288,20 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         role,
         title,
         type,
+        departmentId,
     } = data;
 
-    const userData: Partial<NewUser> = {
-        name,
-        baseCostPerHour,
-        agencyCostPerHour,
-        description,
-        country,
-        discordUsername,
-        phone,
-        role,
-        title,
-    };
+    const userData: Partial<NewUser> = {};
+
+    if (name) userData.name = name;
+    if (baseCostPerHour) userData.baseCostPerHour = baseCostPerHour;
+    if (agencyCostPerHour) userData.agencyCostPerHour = agencyCostPerHour;
+    if (description) userData.description = description;
+    if (country) userData.country = country;
+    if (discordUsername) userData.discordUsername = discordUsername;
+    if (phone) userData.phone = phone;
+    if (role) userData.role = role;
+    if (title) userData.title = title;
 
     if (type) {
         userData.type = type;
@@ -297,8 +329,36 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         userData.imageId = imageId;
     }
 
+    console.log({ departmentId });
+    console.log({ userData });
+
     await db.transaction(async (tx) => {
-        await tx.update(users).set(userData).where(eq(users.id, data.id));
+        if (departmentId) {
+            const [department] = await tx
+                .select({ id: departmentTable.id })
+                .from(departmentTable)
+                .where(eq(departmentTable.id, departmentId));
+
+            console.log({ department });
+
+            if (!department) {
+                throw new Error("Department not found!");
+            }
+
+            await tx
+                .delete(departmentUserTable)
+                .where(eq(departmentUserTable.userId, data.id));
+
+            await tx
+                .insert(departmentUserTable)
+                .values({ departmentId, userId: data.id });
+
+            console.log("DONE--");
+        }
+
+        if (Object.entries(userData).length > 0) {
+            await tx.update(users).set(userData).where(eq(users.id, data.id));
+        }
 
         if (userData.imageId) {
             await tx
