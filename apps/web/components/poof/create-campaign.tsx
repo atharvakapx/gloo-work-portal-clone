@@ -7,15 +7,7 @@ import {
     POOF_PROFIT_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-} from "@gloo-work-portal/ui/components/dialog";
+import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
@@ -23,9 +15,10 @@ import {
     type CreateCampaignSchema,
 } from "@gloo-work-portal/validators/campaign";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus } from "lucide-react";
-import { useRef } from "react";
+import { Plus, Megaphone } from "lucide-react";
+import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
+import { GlassDialogContent } from "@/components/ui/glass";
 import { CampaignForm } from "./campaign-form";
 
 export function CreateCampaign({
@@ -33,7 +26,8 @@ export function CreateCampaign({
     ...props
 }: React.ComponentProps<"div">) {
     const { mutateAsync } = useCreateCampaign();
-    const closeRef = useRef<HTMLButtonElement | null>(null);
+    const [open, setOpen] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const methods = useForm({
         resolver: zodResolver(createCampaignSchema),
@@ -48,6 +42,7 @@ export function CreateCampaign({
         const toast = new ToastNotification("create-campaign");
 
         try {
+            setIsSubmitting(true);
             toast.loading("Creating campaign");
 
             const response = await mutateAsync(data);
@@ -57,45 +52,38 @@ export function CreateCampaign({
             }
 
             toast.success("Campaign saved successfully!");
-
             methods.reset();
-            closeRef.current?.click();
+            setOpen(false);
         } catch (error) {
             toast.error("Failed to create campaign", {
                 description: getErrorMessage(error),
             });
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
     return (
         <div className={cn("flex", className)} {...props}>
             <FormProvider {...methods}>
-                <Dialog>
+                <Dialog open={open} onOpenChange={setOpen}>
                     <DialogTrigger asChild>
                         <Button variant="outline" type="button">
-                            <Plus /> Add Campaign
+                            <Plus className="mr-2 size-4" /> Add Campaign
                         </Button>
                     </DialogTrigger>
 
-                    <DialogContent className="p-8 sm:max-w-3xl">
-                        <form onSubmit={methods.handleSubmit(onSubmit)}>
-                            <DialogHeader className="mb-8">
-                                <DialogTitle>Add New Campaign</DialogTitle>
-                            </DialogHeader>
-
-                            <CampaignForm />
-
-                            <DialogFooter className="mt-4">
-                                <DialogClose asChild>
-                                    <Button ref={closeRef} variant="outline">
-                                        Cancel
-                                    </Button>
-                                </DialogClose>
-
-                                <Button type="submit">Save changes</Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
+                    <GlassDialogContent
+                        title="Add New Campaign"
+                        icon={<Megaphone className="size-5" />}
+                        maxWidth="4xl"
+                        onCancel={() => setOpen(false)}
+                        onSubmit={methods.handleSubmit(onSubmit)}
+                        submitText="Create Campaign"
+                        isSubmitting={isSubmitting}
+                    >
+                        <CampaignForm />
+                    </GlassDialogContent>
                 </Dialog>
             </FormProvider>
         </div>

@@ -2,15 +2,7 @@
 
 import { useUpdateLead } from "@/hooks/leads/useUpdateLead";
 import type { Lead } from "@gloo-work-portal/api-types";
-import { Button } from "@gloo-work-portal/ui/components/button";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@gloo-work-portal/ui/components/dialog";
+import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
@@ -18,8 +10,10 @@ import {
     type UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
+import { GlassDialogContent } from "@/components/ui/glass";
+import { Target } from "lucide-react";
 import { LeadForm } from "./lead-form";
 
 type Props = {
@@ -36,7 +30,7 @@ export function UpdateLead({
     ...props
 }: Props) {
     const { mutateAsync } = useUpdateLead();
-    const closeRef = useRef<HTMLButtonElement | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const methods = useForm({
         resolver: zodResolver(updateLeadSchema),
@@ -93,6 +87,7 @@ export function UpdateLead({
         }
 
         try {
+            setIsSubmitting(true);
             const payload: Partial<UpdateLeadSchema> & { id: string } = {
                 ...updatedFields,
                 id: defaultData.id,
@@ -107,13 +102,14 @@ export function UpdateLead({
             }
 
             toast.success("Lead updated successfully!");
-
             methods.reset();
-            closeRef.current?.click();
+            setOpen(false);
         } catch (error) {
             toast.error("Failed to update lead", {
                 description: getErrorMessage(error),
             });
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
@@ -121,25 +117,17 @@ export function UpdateLead({
         <div className={cn("flex w-full justify-end", className)} {...props}>
             <FormProvider {...methods}>
                 <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogContent className="p-8 sm:max-w-3xl">
-                        <form onSubmit={methods.handleSubmit(onSubmit)}>
-                            <DialogHeader className="mb-8">
-                                <DialogTitle>Update Lead</DialogTitle>
-                            </DialogHeader>
-
-                            <LeadForm defaultData={defaultData} />
-
-                            <DialogFooter className="mt-4">
-                                <DialogClose asChild>
-                                    <Button ref={closeRef} variant="outline">
-                                        Cancel
-                                    </Button>
-                                </DialogClose>
-
-                                <Button type="submit">Save changes</Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
+                    <GlassDialogContent
+                        title="Update Lead"
+                        icon={<Target className="size-5" />}
+                        maxWidth="4xl"
+                        onCancel={() => setOpen(false)}
+                        onSubmit={methods.handleSubmit(onSubmit)}
+                        submitText="Save Changes"
+                        isSubmitting={isSubmitting}
+                    >
+                        <LeadForm defaultData={defaultData} />
+                    </GlassDialogContent>
                 </Dialog>
             </FormProvider>
         </div>

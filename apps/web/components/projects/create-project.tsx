@@ -11,6 +11,8 @@ import {
 } from "@gloo-work-portal/validators/project";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { FormProvider, useForm } from "react-hook-form";
+import { GlassCard } from "@/components/ui/glass";
+import { FolderPlus } from "lucide-react";
 import { ProjectForm } from "./project-form";
 
 export function CreateProject({
@@ -56,24 +58,45 @@ export function CreateProject({
             )}
             {...props}
         >
-            <FormProvider {...methods}>
-                <form
-                    onSubmit={methods.handleSubmit(onSubmit)}
-                    className="mx-auto flex h-full w-full max-w-2xl flex-col gap-6 rounded-2xl p-8 shadow-2xl"
-                >
-                    <ProjectForm />
+            <div className="mx-auto w-full max-w-4xl">
+                <FormProvider {...methods}>
+                    <form onSubmit={methods.handleSubmit(onSubmit)}>
+                        {/* Header */}
+                        <GlassCard className="mb-6">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-primary/10 text-primary flex size-12 items-center justify-center rounded-xl">
+                                    <FolderPlus className="size-6" />
+                                </div>
+                                <div>
+                                    <h1 className="text-card-foreground text-3xl font-bold">
+                                        Create New Project
+                                    </h1>
+                                    <p className="text-muted-foreground">
+                                        Set up a new project with timeline and
+                                        client assignment
+                                    </p>
+                                </div>
+                            </div>
+                        </GlassCard>
 
-                    {/* button */}
-                    <Button
-                        type="submit"
-                        className="mt-4 w-full"
-                        size="lg"
-                        isLoading={isPending}
-                    >
-                        Create Project
-                    </Button>
-                </form>
-            </FormProvider>
+                        <ProjectForm />
+
+                        {/* Submit Button */}
+                        <GlassCard className="mt-6">
+                            <Button
+                                type="submit"
+                                className="bg-primary hover:bg-primary/90 w-full shadow-lg"
+                                size="lg"
+                                isLoading={isPending}
+                            >
+                                {isPending
+                                    ? "Creating Project..."
+                                    : "Create Project"}
+                            </Button>
+                        </GlassCard>
+                    </form>
+                </FormProvider>
+            </div>
         </div>
     );
 }

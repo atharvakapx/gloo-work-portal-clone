@@ -1,0 +1,138 @@
+import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { Label } from "@gloo-work-portal/ui/components/label";
+import { Input } from "@gloo-work-portal/ui/components/input";
+import { Textarea } from "@gloo-work-portal/ui/components/textarea";
+import type { ReactNode } from "react";
+
+interface BaseFormFieldProps {
+    name?: string;
+    label: string;
+    required?: boolean;
+    error?: string;
+    description?: string;
+    className?: string;
+    children?: ReactNode;
+}
+
+interface GlassInputFieldProps extends BaseFormFieldProps {
+    type?: "text" | "email" | "password" | "number" | "tel" | "url";
+    placeholder?: string;
+    value?: string | number;
+    defaultValue?: string | number;
+    prefix?: string;
+    step?: string;
+    min?: number;
+    max?: number;
+    onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    register?: any; // react-hook-form register
+}
+
+interface GlassTextareaFieldProps extends BaseFormFieldProps {
+    placeholder?: string;
+    value?: string;
+    defaultValue?: string;
+    rows?: number;
+    maxHeight?: string;
+    onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+    register?: any; // react-hook-form register
+}
+
+const glassMorphInputClasses =
+    "bg-card/30 border-border/40 hover:bg-card/50 focus:bg-card/60 transition-colors";
+
+export function GlassInputField({
+    name,
+    label,
+    required = false,
+    error,
+    description,
+    className,
+    type = "text",
+    placeholder,
+    value,
+    defaultValue,
+    prefix,
+    step,
+    min,
+    max,
+    onChange,
+    register,
+    ...props
+}: GlassInputFieldProps) {
+    return (
+        <div className={cn("flex flex-col gap-3", className)}>
+            <Label className="text-card-foreground font-semibold">
+                {label}
+                {required && <span className="ml-1 text-red-500">*</span>}
+            </Label>
+            {description && (
+                <p className="text-muted-foreground -mt-2 text-sm">
+                    {description}
+                </p>
+            )}
+            <div className="relative">
+                {prefix && (
+                    <span className="text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 transform text-sm">
+                        {prefix}
+                    </span>
+                )}
+                <Input
+                    type={type}
+                    placeholder={placeholder}
+                    value={value}
+                    defaultValue={defaultValue}
+                    step={step}
+                    min={min}
+                    max={max}
+                    onChange={onChange}
+                    className={cn(glassMorphInputClasses, prefix && "pl-8")}
+                    {...(register && name ? register(name) : {})}
+                    {...props}
+                />
+            </div>
+            {error && <p className="text-sm text-red-500">{error}</p>}
+        </div>
+    );
+}
+
+export function GlassTextareaField({
+    name,
+    label,
+    required = false,
+    error,
+    description,
+    className,
+    placeholder,
+    value,
+    defaultValue,
+    rows = 4,
+    maxHeight = "max-h-40",
+    onChange,
+    register,
+    ...props
+}: GlassTextareaFieldProps) {
+    return (
+        <div className={cn("flex flex-col gap-3", className)}>
+            <Label className="text-card-foreground font-semibold">
+                {label}
+                {required && <span className="ml-1 text-red-500">*</span>}
+            </Label>
+            {description && (
+                <p className="text-muted-foreground -mt-2 text-sm">
+                    {description}
+                </p>
+            )}
+            <Textarea
+                placeholder={placeholder}
+                value={value}
+                defaultValue={defaultValue}
+                rows={rows}
+                onChange={onChange}
+                className={cn(glassMorphInputClasses, maxHeight)}
+                {...(register && name ? register(name) : {})}
+                {...props}
+            />
+            {error && <p className="text-sm text-red-500">{error}</p>}
+        </div>
+    );
+}

@@ -1,20 +1,16 @@
 import type { Project } from "@gloo-work-portal/api-types";
 import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
-import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
-import { Input } from "@gloo-work-portal/ui/components/input";
-import { Label } from "@gloo-work-portal/ui/components/label";
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@gloo-work-portal/ui/components/select";
-import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Controller, useFormContext } from "react-hook-form";
+import { useFormContext } from "react-hook-form";
+import {
+    GlassFormSection,
+    GlassInputField,
+    GlassSelectField,
+    GlassTextareaField,
+    GlassDateField,
+} from "@/components/ui/glass";
+import { FileText, Calendar, Settings } from "lucide-react";
 import { SelectClient } from "./select-client";
 
 export function ProjectForm({ defaultData }: { defaultData?: Project }) {
@@ -22,153 +18,107 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
         register,
         formState: { errors },
         control,
+        setValue,
     } = useFormContext();
 
     return (
         <div className="flex w-full flex-col gap-6">
-            {/* title */}
-            <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="title">Title *</Label>
-                <Input
-                    id="title"
-                    {...register("title")}
+            <GlassFormSection
+                title="Project Title"
+                icon={<FileText className="size-5" />}
+            >
+                <GlassInputField
+                    name="title"
+                    label="Project Title"
+                    required
                     placeholder="Enter project title"
                     defaultValue={defaultData?.title}
+                    register={register}
+                    error={errors.title?.message as string}
                 />
+            </GlassFormSection>
 
-                {errors.title && (
-                    <p className="text-sm text-red-500">
-                        {errors.title.message as string}
-                    </p>
-                )}
-            </div>
-
-            {/* status | client */}
-            <div className="grid grid-cols-2 gap-8">
-                {/* status */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="status">Status *</Label>
-                    <Controller
+            <GlassFormSection
+                title="Project Details"
+                description="Set the status and assign a client"
+                icon={<Settings className="size-5" />}
+            >
+                <div className="grid grid-cols-2 gap-6">
+                    <GlassSelectField
                         name="status"
+                        label="Status"
+                        required
+                        placeholder="Select a status"
                         control={control}
-                        render={({ field }) => (
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger id="status" className="w-full">
-                                    <SelectValue placeholder="Select a status" />
-                                </SelectTrigger>
-
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {Object.values(PROJECT_STATUS).map(
-                                            (val, idx) => (
-                                                <SelectItem
-                                                    key={idx}
-                                                    value={val}
-                                                >
-                                                    {Capitalize(val)}
-                                                </SelectItem>
-                                            )
-                                        )}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
+                        error={errors.status?.message as string}
+                        options={Object.values(PROJECT_STATUS).map(
+                            (status) => ({
+                                value: status,
+                                label: Capitalize(status),
+                            })
                         )}
                     />
 
-                    {errors.status && (
-                        <p className="text-sm text-red-500">
-                            {errors.status.message as string}
-                        </p>
-                    )}
+                    <SelectClient defaultData={defaultData} />
                 </div>
+            </GlassFormSection>
 
-                {/* client */}
-                <SelectClient defaultData={defaultData} />
-            </div>
-
-            {/* start date | end date */}
-            <div className="flex w-full gap-8">
-                {/* start date */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="startDate">Start Date *</Label>
-                    <Controller
-                        control={control}
+            <GlassFormSection
+                title="Project Timeline"
+                description="Set the project duration"
+                icon={<Calendar className="size-5" />}
+            >
+                <div className="grid grid-cols-2 gap-6">
+                    <GlassDateField
                         name="startDate"
-                        render={({ field }) => (
-                            <DatePicker
-                                selected={
-                                    field.value
-                                        ? new Date(field.value)
-                                        : undefined
-                                }
-                                onSelect={(date) => {
-                                    const iso = date
-                                        ? toUTCDateOnlyISOString(date)
-                                        : "";
-                                    field.onChange(iso);
-                                }}
-                            />
-                        )}
-                    />
-
-                    {errors.startDate && (
-                        <p className="text-sm text-red-500">
-                            {errors.startDate?.message as string}
-                        </p>
-                    )}
-                </div>
-
-                {/* start date */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="endDate">End Date</Label>
-                    <Controller
+                        label="Start Date"
+                        required
                         control={control}
-                        name="endDate"
-                        render={({ field }) => (
-                            <DatePicker
-                                selected={
-                                    field.value
-                                        ? new Date(field.value)
-                                        : undefined
-                                }
-                                onSelect={(date) => {
-                                    const iso = date
-                                        ? toUTCDateOnlyISOString(date)
-                                        : "";
-                                    field.onChange(iso);
-                                }}
-                            />
-                        )}
+                        error={errors.startDate?.message as string}
+                        onDateSelect={(date: Date | undefined) => {
+                            const iso = date
+                                ? toUTCDateOnlyISOString(date)
+                                : "";
+                            setValue("startDate", iso);
+                        }}
+                        defaultValue={
+                            defaultData?.startDate
+                                ? new Date(defaultData.startDate)
+                                : undefined
+                        }
                     />
 
-                    {errors.endDate && (
-                        <p className="text-sm text-red-500">
-                            {errors.endDate?.message as string}
-                        </p>
-                    )}
+                    <GlassDateField
+                        name="endDate"
+                        label="End Date"
+                        control={control}
+                        error={errors.endDate?.message as string}
+                        onDateSelect={(date: Date | undefined) => {
+                            const iso = date
+                                ? toUTCDateOnlyISOString(date)
+                                : "";
+                            setValue("endDate", iso);
+                        }}
+                        defaultValue={
+                            defaultData?.endDate
+                                ? new Date(defaultData.endDate)
+                                : undefined
+                        }
+                    />
                 </div>
-            </div>
+            </GlassFormSection>
 
-            {/* description */}
-            <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                    id="description"
-                    {...register("description")}
+            <GlassFormSection title="Description">
+                <GlassTextareaField
+                    name="description"
+                    label="Description"
+                    placeholder="Add a detailed description of the project"
                     className="max-h-40"
-                    placeholder="Add description"
                     defaultValue={defaultData?.description ?? ""}
+                    register={register}
+                    error={errors.description?.message as string}
                 />
-
-                {errors.description && (
-                    <p className="text-sm text-red-500">
-                        {errors.description.message as string}
-                    </p>
-                )}
-            </div>
+            </GlassFormSection>
         </div>
     );
 }

@@ -5,6 +5,8 @@ import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
+import { GlassFormSection } from "@/components/ui/glass";
+import { FolderOpen } from "lucide-react";
 
 export function SelectProject() {
     const [query, setQuery] = useState("");
@@ -32,25 +34,36 @@ export function SelectProject() {
     };
 
     return (
-        <div className="flex w-full flex-col gap-2">
-            <Label htmlFor="projectId">Select Project</Label>
-            <Dropdown
-                getLabel={(p) => p.title}
-                getSelectedValue={(p) => p.id}
-                selectedOption={selected ?? undefined}
-                onChange={handleChange}
-                onSearchChange={setQuery}
-                searchQuery={query}
-                options={searchResults}
-                isLoading={isLoading}
-                placeholder="Type at least 2 characters"
-            />
+        <GlassFormSection
+            title="Select Project"
+            description="Choose the project this expense is associated with"
+            icon={<FolderOpen className="size-5" />}
+        >
+            <div className="flex w-full flex-col gap-3">
+                <Label
+                    htmlFor="projectId"
+                    className="text-card-foreground font-semibold"
+                >
+                    Project
+                </Label>
+                <Dropdown
+                    getLabel={(p) => p.title}
+                    getSelectedValue={(p) => p.id}
+                    selectedOption={selected ?? undefined}
+                    onChange={handleChange}
+                    onSearchChange={setQuery}
+                    searchQuery={query}
+                    options={searchResults}
+                    isLoading={isLoading}
+                    placeholder="Type at least 2 characters to search projects"
+                />
 
-            {errors.projectId && (
-                <p className="text-sm text-red-500">
-                    {errors.projectId.message as string}
-                </p>
-            )}
-        </div>
+                {errors.projectId && (
+                    <p className="text-sm text-red-500">
+                        {errors.projectId.message as string}
+                    </p>
+                )}
+            </div>
+        </GlassFormSection>
     );
 }
