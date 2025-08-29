@@ -1,18 +1,19 @@
 #!/usr/bin/env tsx
 
-import XLSX from "xlsx";
-import path from "path";
-import fs from "fs";
-import { fileURLToPath } from "url";
-import { confirm, checkbox } from "@inquirer/prompts";
 import { db } from "@gloo-work-portal/db";
 import {
-    users,
     departmentTable,
     departmentUserTable,
     passwordTable,
+    users,
 } from "@gloo-work-portal/db/schemas";
+import { encrypt } from "@gloo-work-portal/utils/password";
+import { checkbox, confirm } from "@inquirer/prompts";
 import { eq } from "drizzle-orm";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+import XLSX from "xlsx";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -463,6 +464,8 @@ async function importPasswords(
             continue;
 
         try {
+            const encryptedPassword = await encrypt(pwd.password);
+
             const existingPassword = await db
                 .select()
                 .from(passwordTable)
@@ -476,7 +479,7 @@ async function importPasswords(
                     .set({
                         url: pwd.url,
                         username: pwd.username,
-                        password: pwd.password,
+                        password: encryptedPassword,
                         twoFactor: pwd.two_factor,
                         twoFactorDetails: pwd.two_factor_details,
                         category: pwd.category
@@ -504,7 +507,7 @@ async function importPasswords(
                     name: pwd.name,
                     url: pwd.url,
                     username: pwd.username,
-                    password: pwd.password,
+                    password: encryptedPassword,
                     twoFactor: pwd.two_factor,
                     twoFactorDetails: pwd.two_factor_details,
                     category: pwd.category
