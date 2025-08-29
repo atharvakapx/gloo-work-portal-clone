@@ -25,7 +25,8 @@ import {
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { IconDotsVertical, IconLogout } from "@tabler/icons-react";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, User as UserIcon } from "lucide-react";
+import Link from "next/link";
 
 const profileImg =
     "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
@@ -114,6 +115,15 @@ export function NavUser({ user }: { user: User }) {
                             </div>
                         </DropdownMenuLabel>
                         <DropdownMenuSeparator />
+                        <DropdownMenuItem asChild>
+                            <Link
+                                href={`/dashboard/users/${user.id}`}
+                                className="cursor-pointer"
+                            >
+                                <UserIcon />
+                                My Profile
+                            </Link>
+                        </DropdownMenuItem>
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                             onClick={logoutHandler}

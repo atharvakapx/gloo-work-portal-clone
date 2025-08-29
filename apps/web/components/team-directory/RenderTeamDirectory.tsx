@@ -1,7 +1,6 @@
 import type { User } from "@gloo-work-portal/api-types";
 import { Avatar, AvatarImage } from "@gloo-work-portal/ui/components/avatar";
 import { AvatarFallback } from "@radix-ui/react-avatar";
-import { BadgeInfo, Briefcase } from "lucide-react";
 import Link from "next/link";
 import { FaDiscord, FaPhoneAlt } from "react-icons/fa";
 import { FaLocationDot } from "react-icons/fa6";
@@ -16,65 +15,79 @@ export function RenderTeamDirectory({ data }: { data: User[] }) {
                     key={user.id}
                     className="h-full w-full"
                 >
-                    <div className="bg-card border-border flex h-full flex-col overflow-hidden rounded-xl border shadow-md transition-shadow duration-300 hover:shadow-lg">
-                        {/* Header image section */}
-                        <div className="bg-muted flex justify-center p-6">
-                            <Avatar className="size-24">
+                    <div className="bg-card/50 border-border/50 hover:border-primary/40 hover:bg-card/80 group relative flex h-full min-h-[320px] cursor-pointer flex-col rounded-2xl border shadow-sm backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg">
+                        {/* Header Section */}
+                        <div className="from-primary/10 to-primary/5 border-border/30 flex w-full items-center justify-center border-b bg-gradient-to-br p-6">
+                            <Avatar className="border-background size-20 border-4 shadow-lg">
                                 <AvatarImage
                                     src={user.image?.url ?? undefined}
                                     alt="profile"
                                 />
-
-                                <AvatarFallback>
+                                <AvatarFallback className="from-primary/20 to-primary/10 text-primary bg-gradient-to-br text-xl font-bold">
                                     {user.name?.charAt(0)?.toUpperCase() || "U"}
                                 </AvatarFallback>
                             </Avatar>
                         </div>
 
                         {/* Info Section */}
-                        <div className="space-y-2 p-6 text-left">
-                            <h2 className="text-card-foreground text-xl font-semibold">
-                                {user.name || "Unknown User"}
-                            </h2>
+                        <div className="flex flex-1 flex-col space-y-4 p-6">
+                            <div className="space-y-2 text-center">
+                                <h2 className="text-card-foreground group-hover:text-primary text-xl font-bold transition-colors duration-200">
+                                    {user.name || "Unknown User"}
+                                </h2>
 
-                            {user.title && (
-                                <div className="text-muted-foreground flex items-center gap-3 text-sm">
-                                    <BadgeInfo className="h-4 w-4" />
-                                    <span>{user.title}</span>
+                                <div className="flex flex-col items-center gap-2">
+                                    {user.title && (
+                                        <span className="bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1 text-xs font-semibold">
+                                            {user.title}
+                                        </span>
+                                    )}
+                                    {user.role && (
+                                        <span className="bg-muted/50 text-muted-foreground border-muted rounded-full border px-3 py-1 text-xs font-medium">
+                                            {user.role}
+                                        </span>
+                                    )}
                                 </div>
-                            )}
-                            {user.role && (
-                                <div className="text-muted-foreground flex items-center gap-3 text-sm">
-                                    <Briefcase className="h-4 w-4" />
-                                    <span>{user.role}</span>
-                                </div>
-                            )}
+                            </div>
 
                             {/* Divider */}
-                            <div className="border-border my-4 border-t" />
+                            <div className="border-border/30 border-t" />
 
-                            {/* Contact and other info */}
-                            <div className="text-foreground space-y-3 text-sm">
+                            {/* Contact info */}
+                            <div className="flex-1 space-y-3 text-sm">
                                 <InfoRow
-                                    icon={<IoMail className="text-lg" />}
+                                    icon={
+                                        <IoMail className="text-primary/70" />
+                                    }
                                     value={user.email}
                                 />
 
                                 <InfoRow
-                                    icon={<FaPhoneAlt className="text-lg" />}
+                                    icon={
+                                        <FaPhoneAlt className="text-primary/70" />
+                                    }
                                     value={user.phone}
                                 />
 
                                 <InfoRow
-                                    icon={<FaDiscord className="text-lg" />}
+                                    icon={
+                                        <FaDiscord className="text-primary/70" />
+                                    }
                                     value={user.discordUsername}
                                 />
 
                                 <InfoRow
-                                    icon={<FaLocationDot className="text-lg" />}
+                                    icon={
+                                        <FaLocationDot className="text-primary/70" />
+                                    }
                                     value={user.country}
                                 />
                             </div>
+                        </div>
+
+                        {/* Hover indicator */}
+                        <div className="absolute right-4 top-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                            <div className="bg-primary h-2 w-2 animate-pulse rounded-full"></div>
                         </div>
                     </div>
                 </Link>
@@ -94,8 +107,10 @@ function InfoRow({
 
     return (
         <div className="flex items-center gap-3">
-            <span className="text-muted-foreground">{icon}</span>
-            <span className="truncate">{value || "N/A"}</span>
+            <span className="shrink-0">{icon}</span>
+            <span className="text-foreground truncate font-medium">
+                {value || "N/A"}
+            </span>
         </div>
     );
 }
