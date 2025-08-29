@@ -1,9 +1,9 @@
 import { EXPENSE_TYPES } from "@gloo-work-portal/constants/db";
-import { Label } from "@gloo-work-portal/ui/components/label";
-import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { useEffect } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { GlassFormSection, GlassTextareaField } from "@/components/ui/glass";
+import { Tag, FileText } from "lucide-react";
 import { SelectProject } from "./select-project";
 
 const expenseTypes = [
@@ -40,15 +40,17 @@ export function ExpenseType() {
 
     return (
         <>
-            {/* expense type */}
-            <div className="flex flex-col gap-2">
-                <Label>Expense Type *</Label>
+            <GlassFormSection
+                title="Expense Type"
+                description="Select the category that best describes your expenses"
+                icon={<Tag className="size-5" />}
+            >
                 <Controller
                     control={control}
                     name="type"
                     render={({ field }) => {
                         return (
-                            <div className="flex w-full gap-4">
+                            <div className="grid grid-cols-3 gap-4">
                                 {expenseTypes.map((type) => {
                                     const isSelected =
                                         field.value === type.value;
@@ -60,16 +62,23 @@ export function ExpenseType() {
                                                 field.onChange(type.value)
                                             }
                                             className={cn(
-                                                "flex w-full cursor-pointer flex-col items-center justify-center rounded-lg border p-3 transition-colors",
+                                                "flex w-full cursor-pointer flex-col items-center justify-center rounded-xl border p-4 transition-all duration-200 hover:scale-[1.02] hover:shadow-md",
                                                 isSelected
-                                                    ? "bg-primary text-white"
-                                                    : "border-border hover:bg-accent"
+                                                    ? "bg-primary/90 border-primary text-white shadow-lg backdrop-blur-sm"
+                                                    : "bg-card/30 border-border/40 hover:bg-card/50 hover:border-border/60 backdrop-blur-sm"
                                             )}
                                         >
-                                            <span className="text-sm font-medium">
+                                            <span className="mb-1 text-sm font-semibold">
                                                 {type.title}
                                             </span>
-                                            <span className="text-center text-xs">
+                                            <span
+                                                className={cn(
+                                                    "text-center text-xs",
+                                                    isSelected
+                                                        ? "text-white/80"
+                                                        : "text-muted-foreground"
+                                                )}
+                                            >
                                                 {type.subtitle}
                                             </span>
                                         </div>
@@ -79,24 +88,29 @@ export function ExpenseType() {
                         );
                     }}
                 />
-            </div>
+
+                {errors.type && (
+                    <p className="mt-2 text-sm text-red-500">
+                        {errors.type?.message as string}
+                    </p>
+                )}
+            </GlassFormSection>
 
             {/* description (only for "misc") */}
             {expenseType === "misc" && (
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="description">Description *</Label>
-                    <Textarea
-                        id="description"
-                        placeholder="Explain the expense..."
-                        {...register("description")}
+                <GlassFormSection
+                    title="Description"
+                    icon={<FileText className="size-5" />}
+                >
+                    <GlassTextareaField
+                        name="description"
+                        label="Description"
+                        required
+                        placeholder="Explain the expense in detail..."
+                        register={register}
+                        error={errors.description?.message as string}
                     />
-
-                    {errors.description && (
-                        <p className="text-sm text-red-500">
-                            {errors.description?.message as string}
-                        </p>
-                    )}
-                </div>
+                </GlassFormSection>
             )}
 
             {/* project (only for "project") */}

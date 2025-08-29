@@ -3,15 +3,7 @@
 import { useUpdatePassword } from "@/hooks/passwords/useUpdatePassword";
 import type { Password } from "@gloo-work-portal/api-types";
 import { AUTHENTICATION_METHODS } from "@gloo-work-portal/constants/db";
-import { Button } from "@gloo-work-portal/ui/components/button";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@gloo-work-portal/ui/components/dialog";
+import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
@@ -19,8 +11,10 @@ import {
     type UpdatePasswordSchema,
 } from "@gloo-work-portal/validators/password";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
+import { GlassDialogContent } from "@/components/ui/glass";
+import { Shield } from "lucide-react";
 import { PasswordForm } from "./password-form";
 
 type Props = {
@@ -39,7 +33,7 @@ export function UpdatePassword({
     ...props
 }: Props) {
     const { mutateAsync } = useUpdatePassword();
-    const closeRef = useRef<HTMLButtonElement | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const methods = useForm<UpdatePasswordSchema>({
         resolver: zodResolver(updatePasswordSchema),
@@ -105,12 +99,13 @@ export function UpdatePassword({
         // If nothing changed, notify and exit
         if (Object.keys(updatedFields).length === 0) {
             toast.info("No changes detected.");
-            closeRef.current?.click();
+            setOpen(false);
             onUpdate?.();
             return;
         }
 
         try {
+            setIsSubmitting(true);
             const payload: Partial<UpdatePasswordSchema> & { id: string } = {
                 ...updatedFields,
                 id: defaultData.id,
@@ -125,14 +120,15 @@ export function UpdatePassword({
             }
 
             toast.success("Password updated successfully!");
-
             methods.reset();
-            closeRef.current?.click();
+            setOpen(false);
             onUpdate?.();
         } catch (error) {
             toast.error("Failed to update password", {
                 description: getErrorMessage(error),
             });
+        } finally {
+            setIsSubmitting(false);
         }
     }
 
@@ -140,25 +136,17 @@ export function UpdatePassword({
         <div className={cn("absolute flex", className)} {...props}>
             <FormProvider {...methods}>
                 <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogContent className="p-8 sm:max-w-3xl">
-                        <form onSubmit={methods.handleSubmit(onSubmit)}>
-                            <DialogHeader className="mb-8">
-                                <DialogTitle>Edit Password</DialogTitle>
-                            </DialogHeader>
-
-                            <PasswordForm defaultData={defaultData} />
-
-                            <DialogFooter className="mt-4">
-                                <DialogClose asChild>
-                                    <Button ref={closeRef} variant="outline">
-                                        Cancel
-                                    </Button>
-                                </DialogClose>
-
-                                <Button type="submit">Save changes</Button>
-                            </DialogFooter>
-                        </form>
-                    </DialogContent>
+                    <GlassDialogContent
+                        title="Edit Password"
+                        icon={<Shield className="size-5" />}
+                        maxWidth="4xl"
+                        onCancel={() => setOpen(false)}
+                        onSubmit={methods.handleSubmit(onSubmit)}
+                        submitText="Save Changes"
+                        isSubmitting={isSubmitting}
+                    >
+                        <PasswordForm defaultData={defaultData} />
+                    </GlassDialogContent>
                 </Dialog>
             </FormProvider>
         </div>

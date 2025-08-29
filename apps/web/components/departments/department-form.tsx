@@ -1,8 +1,10 @@
 import type { Department } from "@gloo-work-portal/api-types";
-import { Input } from "@gloo-work-portal/ui/components/input";
-import { Label } from "@gloo-work-portal/ui/components/label";
-import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { useFormContext } from "react-hook-form";
+import {
+    GlassFormSection,
+    GlassInputField,
+    GlassTextareaField,
+} from "@/components/ui/glass";
 
 export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
     const {
@@ -12,87 +14,61 @@ export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
 
     return (
         <div className="flex w-full flex-col gap-6">
-            {/* name */}
-            <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="name">Name *</Label>
-                <Input
-                    id="name"
-                    {...register("name")}
+            <GlassFormSection>
+                <GlassInputField
+                    label="Department Name"
+                    required
                     placeholder="Enter department name"
                     defaultValue={defaultData?.name}
+                    register={register("name")}
+                    error={errors.name?.message as string}
                 />
+            </GlassFormSection>
 
-                {errors.name && (
-                    <p className="text-sm text-red-500">
-                        {errors.name.message as string}
-                    </p>
-                )}
-            </div>
-
-            {/*  rate per hour */}
-            <div className="flex w-full gap-8">
-                {/* base rate per hour */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="baseRatePerHour">Base rate per hour</Label>
-                    <Input
-                        id="baseRatePerHour"
-                        {...register("baseRatePerHour", {
-                            valueAsNumber: true,
-                        })}
+            <GlassFormSection
+                title="Hourly Rates"
+                description="Set the billing rates for this department"
+            >
+                <div className="grid grid-cols-2 gap-6">
+                    <GlassInputField
+                        label="Base Rate per Hour"
                         type="number"
-                        placeholder="Please enter base rate per hour"
+                        placeholder="0.00"
+                        prefix="S$"
                         min={0}
+                        step="0.01"
                         defaultValue={defaultData?.baseRatePerHour ?? 0}
-                    />
-
-                    {errors.baseRatePerHour && (
-                        <p className="text-sm text-red-500">
-                            {errors.baseRatePerHour.message as string}
-                        </p>
-                    )}
-                </div>
-
-                {/* agency  cost per hour */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="agencyRatePerHour">
-                        Agency rate per hour
-                    </Label>
-                    <Input
-                        id="agencyRatePerHour"
-                        {...register("agencyRatePerHour", {
+                        register={register("baseRatePerHour", {
                             valueAsNumber: true,
                         })}
-                        type="number"
-                        placeholder="Please enter agency rate per hour"
-                        min={0}
-                        defaultValue={defaultData?.agencyRatePerHour ?? 0}
+                        error={errors.baseRatePerHour?.message as string}
                     />
 
-                    {errors.agencyRatePerHour && (
-                        <p className="text-sm text-red-500">
-                            {errors.agencyRatePerHour.message as string}
-                        </p>
-                    )}
+                    <GlassInputField
+                        label="Agency Rate per Hour"
+                        type="number"
+                        placeholder="0.00"
+                        prefix="S$"
+                        min={0}
+                        step="0.01"
+                        defaultValue={defaultData?.agencyRatePerHour ?? 0}
+                        register={register("agencyRatePerHour", {
+                            valueAsNumber: true,
+                        })}
+                        error={errors.agencyRatePerHour?.message as string}
+                    />
                 </div>
-            </div>
+            </GlassFormSection>
 
-            {/* description */}
-            <div className="flex flex-col gap-2">
-                <Label htmlFor="description">Description</Label>
-                <Textarea
-                    id="description"
-                    {...register("description")}
-                    className="max-h-40"
-                    placeholder="Add a short description"
+            <GlassFormSection>
+                <GlassTextareaField
+                    label="Description"
+                    placeholder="Add a short description about this department"
                     defaultValue={defaultData?.description ?? ""}
+                    register={register("description")}
+                    error={errors.description?.message as string}
                 />
-
-                {errors.description && (
-                    <p className="text-sm text-red-500">
-                        {errors.description.message as string}
-                    </p>
-                )}
-            </div>
+            </GlassFormSection>
         </div>
     );
 }

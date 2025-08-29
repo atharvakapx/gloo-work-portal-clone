@@ -49,8 +49,13 @@ export function SelectClient({ defaultData }: { defaultData?: Project }) {
     };
 
     return (
-        <div className="flex w-full flex-col gap-2">
-            <Label htmlFor="clientId">Select Client</Label>
+        <div className="flex w-full flex-col gap-3">
+            <Label
+                htmlFor="clientId"
+                className="text-card-foreground font-semibold"
+            >
+                Select Client
+            </Label>
             <Dropdown
                 getLabel={(d) => d.name}
                 getSelectedValue={(d) => d.id}
@@ -63,7 +68,7 @@ export function SelectClient({ defaultData }: { defaultData?: Project }) {
                     id: c.id,
                 }))}
                 isLoading={isLoading}
-                placeholder="Type at least 2 characters"
+                placeholder="Type at least 2 characters to search clients"
             />
 
             {errors.clientId && (

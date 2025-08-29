@@ -15,6 +15,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { useBoolean } from "usehooks-ts";
+import { GlassCard } from "@/components/ui/glass";
 
 export function LoginForm({
     className,
@@ -65,43 +66,58 @@ export function LoginForm({
 
     return (
         <div className={cn("flex flex-col gap-6", className)} {...props}>
-            <form onSubmit={handleSubmit(onSubmit)}>
-                <div className="flex flex-col gap-6">
-                    <div className="flex flex-col items-center gap-2">
-                        <div className="flex w-20 items-center justify-center rounded-md">
-                            <Image src={logoImg} alt="Gloo Work Portal" />
-                        </div>
-                        <span className="sr-only">Gloo Work Portal</span>
+            <GlassCard variant="elevated" className="p-8">
+                <form onSubmit={handleSubmit(onSubmit)}>
+                    <div className="flex flex-col gap-8">
+                        <div className="flex flex-col items-center gap-4">
+                            <div className="bg-primary/10 flex w-20 items-center justify-center rounded-2xl p-4 shadow-sm">
+                                <Image src={logoImg} alt="Gloo Work Portal" />
+                            </div>
+                            <span className="sr-only">Gloo Work Portal</span>
 
-                        <h1 className="text-xl font-bold">
-                            Welcome to Gloo Work Portal
-                        </h1>
-                    </div>
-                    <div className="flex flex-col gap-6">
-                        <div className="grid gap-3">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                placeholder="Please enter your email"
-                                {...register("email")}
-                            />
-                            {errors.email && (
-                                <p className="text-sm text-red-500">
-                                    {errors.email.message}
+                            <div className="text-center">
+                                <h1 className="text-card-foreground mb-2 text-2xl font-bold">
+                                    Welcome to Gloo Work Portal
+                                </h1>
+                                <p className="text-muted-foreground text-sm">
+                                    Enter your email to receive a magic link
                                 </p>
-                            )}
+                            </div>
                         </div>
-                        <Button
-                            type="submit"
-                            className="w-full"
-                            isLoading={isLoading}
-                        >
-                            Login
-                        </Button>
+                        <div className="flex flex-col gap-6">
+                            <div className="space-y-3">
+                                <Label
+                                    htmlFor="email"
+                                    className="text-card-foreground font-semibold"
+                                >
+                                    Email
+                                </Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    placeholder="Please enter your email"
+                                    className="bg-card/30 border-border/40 hover:bg-card/50 focus:bg-card/60 transition-colors"
+                                    {...register("email")}
+                                />
+                                {errors.email && (
+                                    <p className="text-sm text-red-500">
+                                        {errors.email.message}
+                                    </p>
+                                )}
+                            </div>
+                            <Button
+                                type="submit"
+                                className="bg-primary hover:bg-primary/90 w-full shadow-lg"
+                                isLoading={isLoading}
+                            >
+                                {isLoading
+                                    ? "Sending Magic Link..."
+                                    : "Send Magic Link"}
+                            </Button>
+                        </div>
                     </div>
-                </div>
-            </form>
+                </form>
+            </GlassCard>
         </div>
     );
 }
