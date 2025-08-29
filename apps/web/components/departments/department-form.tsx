@@ -40,7 +40,7 @@ export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
                             valueAsNumber: true,
                         })}
                         type="number"
-                        placeholder="$ 40"
+                        placeholder="Please enter base rate per hour"
                         min={0}
                         defaultValue={defaultData?.baseRatePerHour ?? 0}
                     />
@@ -63,7 +63,7 @@ export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
                             valueAsNumber: true,
                         })}
                         type="number"
-                        placeholder="$ 40"
+                        placeholder="Please enter agency rate per hour"
                         min={0}
                         defaultValue={defaultData?.agencyRatePerHour ?? 0}
                     />

@@ -47,7 +47,8 @@ export async function getAllPasswords(params?: Params) {
 export function usePasswords(params?: Params) {
     return useInfiniteQuery({
         queryKey: ["passwords", { params }],
-        queryFn: () => getAllPasswords(params),
+        queryFn: ({ pageParam }) =>
+            getAllPasswords({ ...params, page: pageParam.toString() }),
         getNextPageParam: (lastPage) =>
             lastPage.hasNextPage ? lastPage.nextPage : undefined,
         initialPageParam: 1,

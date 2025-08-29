@@ -163,42 +163,54 @@ export function RenderPassword({
         <>
             <Dialog open={dialogOpen} onOpenChange={handleDialogOpenChange}>
                 <DialogTrigger>
-                    <div className="border-border bg-card hover:border-primary/30 group relative flex h-full cursor-pointer flex-col justify-between rounded-xl border shadow-sm transition-all duration-200 hover:shadow-md">
-                        {/* Card Header */}
-                        <div className="flex w-full items-center justify-between gap-2 p-5">
-                            <div className="flex w-full items-center gap-3">
-                                <div className="bg-primary/10 flex h-10 w-10 items-center justify-center rounded-lg">
+                    <div className="bg-card/50 border-border/50 hover:border-primary/40 hover:bg-card/80 group relative flex h-[220px] cursor-pointer flex-col rounded-2xl border shadow-sm backdrop-blur-sm transition-all duration-300 ease-out hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg">
+                        {/* Card Header - Fixed height */}
+                        <div className="flex w-full items-start justify-between gap-3 p-5 sm:p-6">
+                            <div className="flex min-w-0 flex-1 items-center gap-4">
+                                <div className="from-primary/20 to-primary/10 border-primary/20 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border bg-gradient-to-br transition-transform duration-200 group-hover:scale-110 sm:h-12 sm:w-12">
                                     <LockKeyhole
-                                        className="text-primary"
-                                        size={20}
+                                        className="text-primary group-hover:text-primary"
+                                        size={18}
                                     />
                                 </div>
-                                <h3 className="text-card-foreground text-start text-base font-semibold">
+                                <h3 className="text-card-foreground group-hover:text-primary line-clamp-2 min-w-0 text-base font-bold transition-colors duration-200 sm:text-lg">
                                     {data.name}
                                 </h3>
                             </div>
                             {/* Category Badge */}
-                            <span className="bg-secondary/20 text-foreground rounded-full px-3 py-1 text-xs font-medium">
+                            <span className="bg-primary/10 text-primary border-primary/20 shrink-0 rounded-full border px-3 py-1 text-xs font-semibold">
                                 {Capitalize(data.category)}
                             </span>
                         </div>
-                        {/* Card Body */}
-                        <div className="flex w-full flex-col items-start px-5 pb-5">
+                        {/* Card Body - Fixed height */}
+                        <div className="flex w-full min-w-0 flex-1 flex-col items-start space-y-3 px-5 pb-5 sm:px-6 sm:pb-6">
                             {/* URL */}
-                            <div className="text-muted-foreground group-hover:text-primary flex items-center gap-2 truncate text-sm transition-colors duration-150">
-                                <ExternalLink size={14} className="shrink-0" />
-                                <span className="truncate">{data.url}</span>
+                            <div className="text-muted-foreground group-hover:text-card-foreground bg-muted/30 flex w-full min-w-0 items-center gap-3 rounded-lg p-3 text-sm transition-colors duration-200">
+                                <ExternalLink
+                                    size={14}
+                                    className="text-primary/70 shrink-0"
+                                />
+                                <span className="min-w-0 truncate font-medium">
+                                    {data.url}
+                                </span>
                             </div>
-                            {/* Username small hint */}
-                            <div className="text-muted-foreground mt-2 text-xs">
-                                {data.username}
+                            {/* Username */}
+                            <div className="text-muted-foreground group-hover:text-card-foreground flex w-full min-w-0 items-center gap-3 text-sm transition-colors duration-200">
+                                <div className="bg-primary/20 h-3 w-3 shrink-0 rounded-full"></div>
+                                <span className="min-w-0 truncate">
+                                    {data.username}
+                                </span>
                             </div>
+                        </div>
+                        {/* Hover indicator */}
+                        <div className="absolute right-4 top-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                            <div className="bg-primary h-2 w-2 animate-pulse rounded-full"></div>
                         </div>
                     </div>
                 </DialogTrigger>
 
                 <TooltipProvider>
-                    <DialogContent className="bg-card max-w-xl rounded-xl px-6 py-5 shadow-xl">
+                    <DialogContent className="bg-card/95 border-border/50 max-w-2xl rounded-2xl border px-8 py-6 shadow-2xl backdrop-blur-sm">
                         <button
                             style={{
                                 opacity: 0,
@@ -211,19 +223,27 @@ export function RenderPassword({
                         />
 
                         {/* Header */}
-                        <DialogHeader className="border-border border-b pb-4">
+                        <DialogHeader className="border-border/30 border-b pb-6">
                             <div className="flex items-start justify-between">
-                                <div>
-                                    <DialogTitle className="text-card-foreground text-2xl font-semibold">
-                                        {data.name}
-                                    </DialogTitle>
-                                    <div className="mt-2 flex flex-wrap gap-2">
-                                        <span className="bg-secondary/40 text-secondary rounded-full px-3 py-1 text-xs font-medium">
-                                            {Capitalize(data.category)}
-                                        </span>
-                                        <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-xs font-medium capitalize">
-                                            {Capitalize(data.accessType)}
-                                        </span>
+                                <div className="flex items-start gap-4">
+                                    <div className="from-primary/20 to-primary/10 border-primary/20 flex h-14 w-14 shrink-0 items-center justify-center rounded-xl border bg-gradient-to-br">
+                                        <LockKeyhole
+                                            className="text-primary"
+                                            size={24}
+                                        />
+                                    </div>
+                                    <div>
+                                        <DialogTitle className="text-card-foreground mb-3 text-2xl font-bold">
+                                            {data.name}
+                                        </DialogTitle>
+                                        <div className="flex flex-wrap gap-2">
+                                            <span className="bg-primary/10 text-primary border-primary/20 rounded-full border px-4 py-1.5 text-sm font-semibold">
+                                                {Capitalize(data.category)}
+                                            </span>
+                                            <span className="bg-muted/50 text-muted-foreground border-muted rounded-full border px-4 py-1.5 text-sm font-medium capitalize">
+                                                {Capitalize(data.accessType)}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
 
@@ -237,33 +257,66 @@ export function RenderPassword({
                                         }}
                                         variant="ghost"
                                         size="icon"
-                                        className="mr-8"
+                                        className="hover:bg-primary/10 hover:border-primary/20 h-10 w-10 rounded-xl border border-transparent transition-all duration-200"
                                     >
-                                        <PencilLine size={16} />
+                                        <PencilLine size={18} />
                                     </Button>
                                 )}
                             </div>
                         </DialogHeader>
 
                         {/* Main Grid */}
-                        <div className="text-card-foreground grid grid-cols-1 gap-6 py-6 text-sm md:grid-cols-2">
+                        <div className="text-card-foreground grid grid-cols-1 gap-6 py-8 text-sm md:grid-cols-2">
                             {/* URL */}
-                            <div className="space-y-1 md:col-span-2">
-                                <Label className="text-muted-foreground">
+                            <div className="space-y-3 md:col-span-2">
+                                <Label className="text-muted-foreground flex items-center gap-2 text-sm font-medium">
+                                    <ExternalLink
+                                        size={14}
+                                        className="text-primary/70"
+                                    />
                                     Website
                                 </Label>
-                                <div className="border-border bg-muted rounded-lg border px-3 py-2 text-sm">
-                                    {data.url}
+                                <div className="bg-muted/30 border-border/50 flex items-center justify-between rounded-xl border px-4 py-3">
+                                    <span className="mr-3 truncate text-sm font-medium">
+                                        {data.url}
+                                    </span>
+                                    <TooltipProvider>
+                                        <Tooltip>
+                                            <TooltipTrigger asChild>
+                                                <button
+                                                    onClick={() =>
+                                                        window.open(
+                                                            data.url,
+                                                            "_blank",
+                                                            "noopener,noreferrer"
+                                                        )
+                                                    }
+                                                    className="hover:bg-primary/10 shrink-0 rounded-lg p-1 transition-colors duration-200"
+                                                    aria-label="Open website in new tab"
+                                                >
+                                                    <ExternalLink
+                                                        size={16}
+                                                        className="text-primary/70"
+                                                    />
+                                                </button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                                Open in new tab
+                                            </TooltipContent>
+                                        </Tooltip>
+                                    </TooltipProvider>
                                 </div>
                             </div>
 
                             {/* Username */}
-                            <div className="space-y-1">
-                                <Label className="text-muted-foreground">
+                            <div className="space-y-3">
+                                <Label className="text-muted-foreground text-sm font-medium">
                                     Username
                                 </Label>
-                                <div className="border-border bg-muted flex items-center justify-between rounded-lg border px-3 py-2">
-                                    <span>{data.username}</span>
+                                <div className="bg-muted/30 border-border/50 flex items-center justify-between rounded-xl border px-4 py-3">
+                                    <span className="font-medium">
+                                        {data.username}
+                                    </span>
                                     <TooltipProvider>
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -271,11 +324,12 @@ export function RenderPassword({
                                                     onClick={() =>
                                                         copyText(data.username)
                                                     }
+                                                    className="hover:bg-primary/10 rounded-lg p-1 transition-colors duration-200"
                                                     aria-label="Copy username"
                                                 >
                                                     <Copy
-                                                        size={18}
-                                                        className="text-muted-foreground"
+                                                        size={16}
+                                                        className="text-primary/70"
                                                     />
                                                 </button>
                                             </TooltipTrigger>
@@ -288,12 +342,12 @@ export function RenderPassword({
                             </div>
 
                             {/* Password */}
-                            <div className="col-span-1 space-y-1">
-                                <Label className="text-muted-foreground">
+                            <div className="col-span-1 space-y-3">
+                                <Label className="text-muted-foreground text-sm font-medium">
                                     Password
                                 </Label>
-                                <div className="border-border bg-muted flex items-center justify-between rounded-lg border px-3 py-2">
-                                    <span>
+                                <div className="bg-muted/30 border-border/50 flex items-center justify-between rounded-xl border px-4 py-3">
+                                    <span className="font-medium">
                                         {isLoading ? (
                                             <Spinner size="xs" />
                                         ) : showPass && decryptedPass ? (
@@ -302,7 +356,7 @@ export function RenderPassword({
                                             "*************"
                                         )}
                                     </span>
-                                    <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-2">
                                         <TooltipProvider>
                                             <Tooltip>
                                                 <TooltipTrigger asChild>
@@ -311,6 +365,7 @@ export function RenderPassword({
                                                             showPasswordHandler
                                                         }
                                                         disabled={isLoading}
+                                                        className="hover:bg-primary/10 rounded-lg p-1 transition-colors duration-200"
                                                         aria-label={
                                                             showPass
                                                                 ? "Hide password"
@@ -318,9 +373,9 @@ export function RenderPassword({
                                                         }
                                                     >
                                                         {showPass ? (
-                                                            <Eye className="text-muted-foreground size-5" />
+                                                            <Eye className="text-primary/70 size-4" />
                                                         ) : (
-                                                            <EyeOff className="text-muted-foreground size-5" />
+                                                            <EyeOff className="text-primary/70 size-4" />
                                                         )}
                                                     </button>
                                                 </TooltipTrigger>
@@ -338,12 +393,13 @@ export function RenderPassword({
                                                     <button
                                                         onClick={copyHandler}
                                                         disabled={isLoading}
+                                                        className="hover:bg-primary/10 rounded-lg p-1 transition-colors duration-200"
                                                         aria-label="Copy password"
                                                     >
                                                         {isCopying ? (
                                                             <Spinner size="xs" />
                                                         ) : (
-                                                            <Copy className="text-muted-foreground size-5" />
+                                                            <Copy className="text-primary/70 size-4" />
                                                         )}
                                                     </button>
                                                 </TooltipTrigger>
@@ -357,22 +413,22 @@ export function RenderPassword({
                             </div>
 
                             {/* 2FA */}
-                            <div className="space-y-1">
-                                <Label className="text-muted-foreground">
+                            <div className="space-y-3">
+                                <Label className="text-muted-foreground text-sm font-medium">
                                     2FA
                                 </Label>
-                                <div className="border-border bg-muted rounded-lg border px-3 py-2 capitalize">
+                                <div className="bg-muted/30 border-border/50 rounded-xl border px-4 py-3 font-medium capitalize">
                                     {data.twoFactor || "None"}
                                 </div>
                             </div>
 
                             {/* 2FA Details */}
                             {data.twoFactorDetails && (
-                                <div className="space-y-1">
-                                    <Label className="text-muted-foreground">
+                                <div className="space-y-3">
+                                    <Label className="text-muted-foreground text-sm font-medium">
                                         2FA Details
                                     </Label>
-                                    <div className="border-border bg-muted rounded-lg border px-3 py-2">
+                                    <div className="bg-muted/30 border-border/50 rounded-xl border px-4 py-3 font-medium">
                                         {data.twoFactorDetails}
                                     </div>
                                 </div>
@@ -380,49 +436,48 @@ export function RenderPassword({
                         </div>
 
                         {data.additionalNote && (
-                            <div className="space-y-2">
-                                <Label className="text-muted-foreground">
+                            <div className="mt-6 space-y-3">
+                                <Label className="text-muted-foreground text-sm font-medium">
                                     Additional Note
                                 </Label>
-
-                                <div className="border-border bg-muted rounded-lg border px-3 py-2 text-sm">
+                                <div className="bg-muted/30 border-border/50 rounded-xl border px-4 py-3 text-sm font-medium">
                                     {data.additionalNote}
                                 </div>
                             </div>
                         )}
 
                         {/* Shared Info */}
-                        <div className="border-border text-muted-foreground mt-4 border-t pt-4 text-sm">
-                            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                                <div>
-                                    <Label className="text-muted-foreground">
+                        <div className="border-border/30 text-muted-foreground mt-8 border-t pt-6 text-sm">
+                            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                                <div className="space-y-3">
+                                    <Label className="text-muted-foreground text-sm font-medium">
                                         Created By
                                     </Label>
-                                    <div className="border-border bg-muted mt-1 rounded-lg border px-3 py-2">
+                                    <div className="bg-muted/30 border-border/50 rounded-xl border px-4 py-3 font-medium">
                                         {data.createdBy.name}
                                     </div>
                                 </div>
 
                                 {data.accessType ===
                                     PASSWORD_ACCESS_TYPES.SHARED_TO_USERS && (
-                                    <div>
-                                        <Label className="text-muted-foreground">
+                                    <div className="space-y-3">
+                                        <Label className="text-muted-foreground text-sm font-medium">
                                             Shared With
                                         </Label>
-                                        <div className="mt-1 flex flex-wrap gap-2">
+                                        <div className="flex flex-wrap gap-2">
                                             {data.sharedWithUsers?.length ? (
                                                 data.sharedWithUsers.map(
                                                     (user) => (
                                                         <span
                                                             key={user.id}
-                                                            className="bg-card-background/80 text-card-foreground rounded-full px-3 py-1 text-xs shadow-sm"
+                                                            className="bg-primary/10 text-primary border-primary/20 rounded-full border px-3 py-1.5 text-xs font-semibold"
                                                         >
                                                             {user.name}
                                                         </span>
                                                     )
                                                 )
                                             ) : (
-                                                <div className="border-border bg-muted rounded-lg border px-3 py-2">
+                                                <div className="bg-muted/30 border-border/50 text-muted-foreground rounded-xl border px-4 py-3 font-medium">
                                                     Not shared
                                                 </div>
                                             )}

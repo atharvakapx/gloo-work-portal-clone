@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteScroll } from "@/hooks/general/useInfiniteScroll";
+import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
 import { usePasswords } from "@/hooks/passwords/usePasswords";
 import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
@@ -14,7 +14,7 @@ import {
 } from "@gloo-work-portal/ui/components/tabs";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { Search } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { RenderPasswords } from "./render-passwords";
 
 export function AllPasswordsPage() {
@@ -22,7 +22,6 @@ export function AllPasswordsPage() {
     const [tab, setTab] = useState("all");
 
     const debouncedInput = useDebounce(input, 250);
-    const containerRef = useRef<HTMLDivElement | null>(null);
 
     const { data: session } = useSession();
     const { data: user } = useUser(session?.user.id as string);
@@ -42,11 +41,8 @@ export function AllPasswordsPage() {
         },
     });
 
-    useInfiniteScroll({
-        containerRef,
+    const { ref } = useInfiniteScrollTrigger({
         fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
     });
 
     if (isError) {
@@ -64,11 +60,21 @@ export function AllPasswordsPage() {
         }
     }
 
-    // flatten the pages
-    const allPasswords = data?.pages.flatMap((page) => page.passwords);
+    // flatten the pages and deduplicate by password id
+    const allPasswords = data?.pages
+        .flatMap((page) => page.passwords)
+        .reduce(
+            (unique, password) => {
+                if (!unique.find((p) => p.id === password.id)) {
+                    unique.push(password);
+                }
+                return unique;
+            },
+            [] as (typeof data.pages)[0]["passwords"]
+        );
 
     return (
-        <div ref={containerRef} className="flex-1 overflow-auto p-8 pt-4">
+        <div className="flex-1 overflow-auto p-8 pt-4">
             {/* filters | searchbar */}
             <div className="mb-8 flex w-full items-center justify-between">
                 <Tabs value={tab} onValueChange={setTab}>
@@ -102,9 +108,16 @@ export function AllPasswordsPage() {
                 />
             )}
 
-            {isFetchingNextPage && (
-                <div className="flex justify-center py-4 text-sm">
-                    <span>Loading more...</span>
+            {hasNextPage && (
+                <div className="flex justify-center py-4">
+                    <button
+                        ref={ref}
+                        onClick={() => fetchNextPage()}
+                        disabled={!hasNextPage || isFetchingNextPage}
+                        className="px-4 py-2 text-sm text-gray-400 disabled:opacity-50"
+                    >
+                        {isFetchingNextPage ? "Loading more..." : "Load More"}
+                    </button>
                 </div>
             )}
         </div>
