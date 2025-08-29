@@ -72,7 +72,7 @@ export const text = {
     fontSize: "16px",
     lineHeight: "1.4",
     color: colors.foreground,
-    textAlign: "center" as const,
+    textAlign: "left" as const,
 };
 
 export const button = {
