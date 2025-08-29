@@ -47,6 +47,11 @@ export const columns: ColumnDef<User>[] = [
         ),
     },
     {
+        accessorKey: "department",
+        header: "Department",
+        cell: ({ row: { original } }) => original.department?.name || "N/A",
+    },
+    {
         accessorKey: "role",
         header: "Role",
         cell: ({ row: { original } }) => original.role || "N/A",

@@ -1,5 +1,6 @@
 // INFO: If no allowed roles, all users get access.
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
+import type { departmentTable } from "./schemas";
 import { appAccessTable } from "./schemas/access";
 import { accounts, sessions, users, verifications } from "./schemas/auth";
 import { clientTable } from "./schemas/client";
@@ -97,3 +98,6 @@ export type NewTimeEntry = InferInsertModel<typeof timeEntryTable>;
 
 export type Upload = InferSelectModel<typeof uploadTable>;
 export type NewUpload = InferInsertModel<typeof uploadTable>;
+
+export type Department = InferSelectModel<typeof departmentTable>;
+export type NewDepartment = InferInsertModel<typeof departmentTable>;

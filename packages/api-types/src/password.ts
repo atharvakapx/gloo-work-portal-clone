@@ -2,10 +2,7 @@ import type {
     ApiPaginationMetadata,
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
-import type {
-    PasswordAccessTypeValue,
-    PasswordCategoryValue,
-} from "@gloo-work-portal/types/db";
+import type { PasswordAccessTypeValue } from "@gloo-work-portal/types/db";
 
 type user = {
     id: string;
@@ -14,7 +11,7 @@ type user = {
 
 export type Password = {
     id: string;
-    category: PasswordCategoryValue;
+    category: string;
     accessType: PasswordAccessTypeValue;
     name: string;
     password: string;

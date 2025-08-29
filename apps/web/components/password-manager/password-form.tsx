@@ -2,7 +2,6 @@ import type { Password } from "@gloo-work-portal/api-types";
 import {
     AUTHENTICATION_METHODS,
     PASSWORD_ACCESS_TYPES,
-    PASSWORD_CATEGORIES,
 } from "@gloo-work-portal/constants/db";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
@@ -73,35 +72,11 @@ export function PasswordForm({
                 {/* category */}
                 <div className="flex w-full flex-col gap-2">
                     <Label htmlFor="category">Category</Label>
-                    <Controller
-                        name="category"
-                        control={control}
+                    <Input
+                        id="category"
+                        placeholder="eg: Growth"
+                        {...register("category")}
                         defaultValue={defaultData?.category}
-                        render={({ field }) => (
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger id="category" className="w-full">
-                                    <SelectValue placeholder="Select a category" />
-                                </SelectTrigger>
-
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {Object.values(PASSWORD_CATEGORIES).map(
-                                            (val, idx) => (
-                                                <SelectItem
-                                                    key={idx}
-                                                    value={val}
-                                                >
-                                                    {Capitalize(val)}
-                                                </SelectItem>
-                                            )
-                                        )}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        )}
                     />
 
                     {errors.category && (
