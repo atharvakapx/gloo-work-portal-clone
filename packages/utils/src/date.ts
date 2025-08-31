@@ -1,4 +1,10 @@
-import { addDays, differenceInCalendarDays, isValid, parseISO } from "date-fns";
+import {
+    addDays,
+    differenceInCalendarDays,
+    differenceInMilliseconds,
+    isValid,
+    parseISO,
+} from "date-fns";
 
 export function constructDateFromISOString(date: string) {
     return parseISO(date);
@@ -35,4 +41,17 @@ export function getDateDifference(
     earlierDate: string | number | Date
 ) {
     return differenceInCalendarDays(laterDate, earlierDate);
+}
+
+export function getDateDifferenceInHours(
+    laterTime: string | number | Date,
+    earlierTime: string | number | Date
+): number {
+    const ms = differenceInMilliseconds(
+        new Date(laterTime),
+        new Date(earlierTime)
+    );
+
+    const hours = ms / (1000 * 60 * 60);
+    return Math.round(hours * 100) / 100; // Round to 2 decimal places
 }

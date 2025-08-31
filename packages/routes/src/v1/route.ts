@@ -16,12 +16,14 @@ import { projectsAccessRoutes } from "./projects/access/route";
 import { projectsRoutes } from "./projects/route";
 import { projectsSubmissionsRoutes } from "./projects/submissions/route";
 import { searchRoutes } from "./search/route";
+import { timeEnteriesRoutes } from "./time-enteries/route";
 import { uploadsRoutes } from "./uploads/route";
 import { userAccessRoutes } from "./users/access/route";
 import { usersExpensesRoutes } from "./users/expenses/route";
 import { usersPasswordsRoutes } from "./users/passwords/route";
 import { usersProjectsRoutes } from "./users/projects/route";
 import { usersRoutes } from "./users/route";
+import { usersTimeEnteriesRoutes } from "./users/time-enteries/route";
 
 const v1Routes = new Hono<{ Variables: HonoVariables }>();
 
@@ -79,5 +81,7 @@ v1Routes.route("/", leadAnalyticsRoutes);
 v1Routes.route("/", campaignsRoutes);
 v1Routes.route("/", campaignStatsRoutes);
 v1Routes.route("/", departmentsRoutes);
+v1Routes.route("/", timeEnteriesRoutes);
+v1Routes.route("/", usersTimeEnteriesRoutes);
 
 export { v1Routes };

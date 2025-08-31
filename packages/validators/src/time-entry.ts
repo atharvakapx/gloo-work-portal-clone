@@ -54,6 +54,12 @@ export const createTimeEntrySchema = z
         timezone: z.string(),
         allDay: z.boolean().default(false),
 
+        // Duration
+        durationInHours: z
+            .number()
+            .min(0.01, "Duration must be greater than 0")
+            .max(24, "Duration must not exceed 24 hours"),
+
         // Classification
         category: z.enum(Object.values(TIME_ENTRY_CATEGORIES)),
         isBillable: z.boolean().default(true),
@@ -90,7 +96,27 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 3. Billable check: hourlyRate is required and > 0 if isBillable is true
+        // 2. clientId check
+        if (ctx.value.category === "pitch" && !ctx.value.clientId) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["clientId"],
+                input: ctx.value,
+                message: "Client is required.",
+            });
+        }
+
+        // 3. projectId check
+        if (ctx.value.category === "projects" && !ctx.value.projectId) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["projectId"],
+                input: ctx.value,
+                message: "Project is required.",
+            });
+        }
+
+        // 4. Billable check: hourlyRate is required and > 0 if isBillable is true
         if (
             ctx.value.isBillable &&
             (!ctx.value.hourlyRate || ctx.value.hourlyRate <= 0)
@@ -105,7 +131,7 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 4. Recurrence exception check
+        // 5. Recurrence exception check
         if (ctx.value.isRecurrenceException && !ctx.value.originalDate) {
             ctx.issues.push({
                 code: "custom",
@@ -116,10 +142,20 @@ export const createTimeEntrySchema = z
                     "Original date is required if this is a recurrence exception.",
             });
         }
+
+        // duration check
+        if (ctx.value.durationInHours > 24) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["endTime", "startTime"],
+                message: "Duration cannot exceed 24 hours.",
+                input: ctx.value,
+            });
+        }
     });
 
 export const updateTimeEntrySchema = createTimeEntrySchema.partial();
 
-export type CreateEntrySchema = z.infer<typeof createTimeEntrySchema>;
+export type CreateTimeEntrySchema = z.infer<typeof createTimeEntrySchema>;
 
 export type UpdateTimeEntrySchema = z.infer<typeof updateTimeEntrySchema>;
