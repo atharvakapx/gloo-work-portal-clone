@@ -5,6 +5,7 @@ import {
     IconBook,
     IconBriefcase,
     IconBuilding,
+    IconClock,
     IconFolders,
     IconHierarchy,
     IconKey,
@@ -222,6 +223,24 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             //     url: "/archive",
             //     requiredLevel: APP_ACCESS_TYPES.ADMIN,
             // },
+        ],
+    },
+    {
+        title: "Time Manager",
+        url: "/dashboard/time-manager",
+        icon: IconClock,
+        appKey: APPS.TIME_MANAGER,
+        items: [
+            {
+                title: "View",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "View All",
+                url: "/all",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
         ],
     },
 ];
