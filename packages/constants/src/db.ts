@@ -149,6 +149,27 @@ export const TIME_ENTRY_CATEGORIES = {
     ADMINISTRATIVE: "administrative",
 } as const;
 
+export const TIME_ENTRY_TYPES = {
+    TIME_BLOCK: "time_block",
+    MEETING: "meeting",
+    TASK: "task",
+    BREAK: "break",
+    LEAVE: "leave",
+} as const;
+
+export const TIME_RECURRENCE_FREQUENCIES = {
+    DAILY: "daily",
+    WEEKLY: "weekly",
+    MONTHLY: "monthly",
+    YEARLY: "yearly",
+} as const;
+
+export const TIME_ENTRY_STATUS = {
+    DRAFT: "draft",
+    CONFIRMED: "confirmed",
+    CANCELLED: "cancelled",
+} as const;
+
 export const PASSWORD_ACCESS_TYPES = {
     SHARED_TO_ALL: "shared_to_all",
     SHARED_TO_USERS: "shared_to_users",
