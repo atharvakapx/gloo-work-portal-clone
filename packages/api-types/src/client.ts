@@ -4,6 +4,11 @@ import type {
 } from "@gloo-work-portal/types/api";
 import type { ClientTypeValue } from "@gloo-work-portal/types/db";
 
+export type SearchClientResult = {
+    id: string;
+    name: string;
+};
+
 export type Client = {
     id: string;
     type: ClientTypeValue;
@@ -39,3 +44,7 @@ export type GetAllClientsApiResponse = ApiResponseSuccess<
     }
 >;
 export type GetClientByIdApiResponse = ApiResponseSuccess<Client>;
+
+export type GetSearchClientsApiResponse = ApiResponseSuccess<
+    SearchClientResult[]
+>;

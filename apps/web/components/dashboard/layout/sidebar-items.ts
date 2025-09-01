@@ -161,7 +161,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         ],
     },
     {
-        title: "Projects",
+        title: "Project Manager",
         url: "/dashboard/projects",
         icon: IconFolders,
         appKey: APPS.PROJECT_MANAGER,
@@ -184,7 +184,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         ],
     },
     {
-        title: "Leads",
+        title: "Sales Manager",
         url: "/dashboard/leads",
         icon: IconBriefcase,
         appKey: APPS.SALES_MANAGER,

@@ -11,7 +11,7 @@ import {
     GlassDateField,
 } from "@/components/ui/glass";
 import { FileText, Calendar, Settings } from "lucide-react";
-import { SelectClient } from "./select-client";
+import { SelectClient } from "../shared/select-client";
 
 export function ProjectForm({ defaultData }: { defaultData?: Project }) {
     const {

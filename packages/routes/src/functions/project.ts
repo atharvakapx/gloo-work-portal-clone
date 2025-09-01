@@ -475,8 +475,21 @@ export async function updateProjectAccess(
 }
 
 export async function searchProjectsByName(query: string) {
-    const trimmedQuery = query.trim().toLowerCase();
-    if (!trimmedQuery) return [];
+    const trimmedQuery = query.trim();
+
+    // If query is empty, return any 6 projects
+    if (!trimmedQuery) {
+        return await db
+            .select({
+                id: projectTable.id,
+                title: projectTable.title,
+            })
+            .from(projectTable)
+            .orderBy(projectTable.createdAt)
+            .limit(6);
+    }
+
+    const tsQuery = trimmedQuery.toLowerCase() + ":*";
 
     const projects = await db
         .select({
@@ -485,7 +498,11 @@ export async function searchProjectsByName(query: string) {
         })
         .from(projectTable)
         .where(
-            sql`LOWER(${projectTable.title}) LIKE ${"%" + trimmedQuery + "%"}`
+            sql`
+              to_tsvector('english', ${projectTable.title}) 
+              @@ to_tsquery('english', ${tsQuery})
+              OR ${projectTable.title} ILIKE ${"%" + trimmedQuery + "%"}
+            `
         )
         .limit(6);
 

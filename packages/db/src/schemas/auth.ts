@@ -1,7 +1,9 @@
 import type { UserTypeValue } from "@gloo-work-portal/types/db";
+import { sql } from "drizzle-orm";
 import {
     boolean,
     date,
+    index,
     pgTable,
     smallint,
     text,
@@ -9,36 +11,45 @@ import {
 } from "drizzle-orm/pg-core";
 import { generateDbId } from "../utils";
 
-export const users = pgTable("users", {
-    id: text("id")
-        .primaryKey()
-        .$defaultFn(() => generateDbId("USER")),
-    name: text("name").notNull(),
-    email: text("email").notNull().unique(),
-    emailVerified: boolean("email_verified")
-        .$defaultFn(() => false)
-        .notNull(),
-    isDeleted: boolean("is_deleted").notNull().default(false),
-    imageId: text("image_id"),
-    createdAt: timestamp("created_at")
-        .$defaultFn(() => /* @__PURE__ */ new Date())
-        .notNull(),
-    updatedAt: timestamp("updated_at")
-        .$defaultFn(() => /* @__PURE__ */ new Date())
-        .notNull(),
-    type: text("type").notNull().default("user").$type<UserTypeValue>(),
-    description: text("description"),
-    role: text("role"),
-    title: text("title"),
-    phone: text("phone"),
-    discordUsername: text("discord_username"),
-    country: text("country"),
-    baseCostPerHour: smallint("base_cost_per_hour"),
-    agencyCostPerHour: smallint("agency_cost_per_hour"),
-    startProbationDate: date("start_probation_date"),
-    endProbationDate: date("end_probation_date"),
-    noOfMonths: smallint("no_of_months"),
-});
+export const users = pgTable(
+    "users",
+    {
+        id: text("id")
+            .primaryKey()
+            .$defaultFn(() => generateDbId("USER")),
+        name: text("name").notNull(),
+        email: text("email").notNull().unique(),
+        emailVerified: boolean("email_verified")
+            .$defaultFn(() => false)
+            .notNull(),
+        isDeleted: boolean("is_deleted").notNull().default(false),
+        imageId: text("image_id"),
+        createdAt: timestamp("created_at")
+            .$defaultFn(() => /* @__PURE__ */ new Date())
+            .notNull(),
+        updatedAt: timestamp("updated_at")
+            .$defaultFn(() => /* @__PURE__ */ new Date())
+            .notNull(),
+        type: text("type").notNull().default("user").$type<UserTypeValue>(),
+        description: text("description"),
+        role: text("role"),
+        title: text("title"),
+        phone: text("phone"),
+        discordUsername: text("discord_username"),
+        country: text("country"),
+        baseCostPerHour: smallint("base_cost_per_hour"),
+        agencyCostPerHour: smallint("agency_cost_per_hour"),
+        startProbationDate: date("start_probation_date"),
+        endProbationDate: date("end_probation_date"),
+        noOfMonths: smallint("no_of_months"),
+    },
+    (table) => [
+        index("name_search_idx").using(
+            "gin",
+            sql`to_tsvector('english', ${table.name})`
+        ),
+    ]
+);
 
 export const sessions = pgTable("sessions", {
     id: text("id")

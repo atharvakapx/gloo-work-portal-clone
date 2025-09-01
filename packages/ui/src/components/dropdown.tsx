@@ -55,7 +55,7 @@ export function Dropdown<T>(props: Props<T>) {
                     className="flex h-auto min-h-10 w-full items-center justify-between rounded-md border bg-inherit p-1 hover:bg-inherit"
                 >
                     {selectedOption ? (
-                        <span className="mx-3 line-clamp-1 text-sm">
+                        <span className="text-foreground mx-3 line-clamp-1 text-sm">
                             {getLabel(selectedOption)}
                         </span>
                     ) : (

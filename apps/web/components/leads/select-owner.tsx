@@ -24,14 +24,9 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
 
     const debouncedQuery = useDebounce(query, 500); // Debounce search
 
-    const shouldFetch = debouncedQuery.length >= 2;
-
-    const { data: searchResults, isLoading } = useSearchUsers(
-        {
-            q: query,
-        },
-        shouldFetch
-    );
+    const { data: searchResults, isLoading } = useSearchUsers({
+        q: debouncedQuery,
+    });
 
     useEffect(() => {
         if (defaultData?.owner) {
@@ -60,7 +55,7 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
                     id: c.id,
                 }))}
                 isLoading={isLoading}
-                placeholder="Type at least 2 characters"
+                placeholder="Select owner"
             />
 
             {errors.ownerId && (
