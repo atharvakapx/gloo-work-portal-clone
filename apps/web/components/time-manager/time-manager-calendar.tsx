@@ -1,57 +1,71 @@
 "use client";
 
+import { useUserTimeEntries } from "@/hooks/expenses/useUserTimeEntries";
+import { transformToFullCalendarEvents } from "@/lib/calendar";
+import type { DateSelectArg } from "@fullcalendar/core/index.js";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
+import { PageError } from "@gloo-work-portal/ui/components/page-error";
+import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { useState } from "react";
 import { CreateTimeEntry } from "./create-time-entry";
 
-let eventGuid = 0;
-const todayStr = new Date().toISOString().replace(/T.*$/, "");
+export function TimeManagerCalendar({ userId }: { userId: string }) {
+    const { data, isLoading, isError } = useUserTimeEntries({ userId });
 
-export const INITIAL_EVENTS = [
-    {
-        id: createEventId(),
-        title: "All-day event",
-        start: todayStr,
-    },
-    {
-        id: createEventId(),
-        title: "Timed event",
-        start: todayStr + "T12:00:00",
-    },
-];
-
-export function createEventId() {
-    return String(eventGuid++);
-}
-
-export function TimeManagerCalendar() {
     const [open, setOpen] = useState(false);
+    const [selectedInfo, setSelectedInfo] = useState<DateSelectArg | null>(
+        null
+    );
 
-    function handleDateSelect(selectInfo) {
-        setOpen(true);
-
-        // let title = prompt("Please enter a new title for yourevent");
-        // let calendarApi = selectInfo.view.calendar;
-
-        // calendarApi.unselect(); // clear date selection
-
-        // if (title) {
-        //     calendarApi.addEvent({
-        //         id: createEventId(),
-        //         title,
-        //         start: selectInfo.startStr,
-        //         end: selectInfo.endStr,
-        //         allDay: selectInfo.allDay,
-        //     });
-        // }
+    if (isLoading) {
+        return <PageLoading />;
     }
+    if (isError) {
+        return <PageError />;
+    }
+    if (!data) {
+        return null;
+    }
+
+    function handleDateSelect(selectInfo: DateSelectArg) {
+        setSelectedInfo(selectInfo);
+        setOpen(true);
+    }
+
+    function onCreateHandler(id: string, title: string) {
+        if (!selectedInfo) return;
+
+        const calendarApi = selectedInfo.view.calendar;
+
+        calendarApi.unselect(); // optional: clear selection
+
+        calendarApi.addEvent({
+            id,
+            title,
+            start: selectedInfo.startStr,
+            end: selectedInfo.endStr,
+            allDay: selectedInfo.allDay,
+        });
+
+        setSelectedInfo(null);
+    }
+
+    const calendarEvents = transformToFullCalendarEvents(data.entries);
 
     return (
         <>
-            <CreateTimeEntry open={open} setOpen={setOpen} />
+            {selectedInfo && (
+                <CreateTimeEntry
+                    onCreate={onCreateHandler}
+                    open={open}
+                    setOpen={setOpen}
+                    selectInfo={selectedInfo}
+                    userId={userId}
+                />
+            )}
 
             <div className="p-8">
                 <FullCalendar
@@ -68,7 +82,8 @@ export function TimeManagerCalendar() {
                     selectMirror={true}
                     dayMaxEvents={true}
                     weekends={true}
-                    initialEvents={INITIAL_EVENTS}
+                    eventDragStop={(d) => console.log({ d })}
+                    initialEvents={calendarEvents}
                     // eventClick={} // to remove entry
                     select={handleDateSelect}
                 />

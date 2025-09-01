@@ -2,9 +2,43 @@ import type {
     ApiPaginationMetadata,
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
+import type {
+    TimeEntryCategoryValue,
+    TimeEntryStatusValue,
+    TimeEntryTypeValue,
+} from "@gloo-work-portal/types/db";
 
 export type TimeEntry = {
     id: string;
+    title: string;
+    allDay: boolean;
+    category: TimeEntryCategoryValue;
+    date: string;
+    startTime: string;
+    endTime: string;
+    durationInHours: string;
+    description: string | null;
+    notes: string[];
+    isHighPriority: boolean;
+    status: TimeEntryStatusValue;
+    timezone: string;
+    type: TimeEntryTypeValue;
+    createdBy: {
+        id: string;
+        name: string;
+    };
+    user: {
+        id: string;
+        name: string;
+    };
+    project: {
+        id: string;
+        title: string;
+    } | null;
+    client: {
+        id: string;
+        name: string;
+    } | null;
 };
 
 export type CreateTimeEntryApiResponse = ApiResponseSuccess<{
@@ -21,6 +55,6 @@ export type DeleteTimeEntryApiResponse = ApiResponseSuccess<{
 
 export type GetAllTimeEntriesApiResponse = ApiResponseSuccess<
     ApiPaginationMetadata & {
-        enteries: TimeEntry[];
+        entries: TimeEntry[];
     }
 >;

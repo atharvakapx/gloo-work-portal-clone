@@ -1,22 +1,22 @@
-import { type GetAllProjectsApiResponse } from "@gloo-work-portal/api-types";
-import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
+import { type GetAllTimeEntriesApiResponse } from "@gloo-work-portal/api-types";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getRequestParams,
     getSuccessApiResponse,
 } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
-import { getAllTimeEnteriesOfUser } from "../../../functions/time-entry";
+import { getAllTimeEntriesOfUser } from "../../../functions/time-entry";
 import type { HonoVariables } from "../../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
     checkAuthOrRejectUnauthorized,
 } from "../../../utils/auth";
 
-const usersTimeEnteriesRoutes = new Hono<{
+const usersTimeEntriesRoutes = new Hono<{
     Variables: HonoVariables;
-}>().basePath("/users/:userId/time-enteries");
+}>().basePath("/users/:userId/time-entries");
 
-usersTimeEnteriesRoutes.get(
+usersTimeEntriesRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
@@ -26,17 +26,17 @@ usersTimeEnteriesRoutes.get(
     async (c) => {
         const params = getRequestParams(c.req);
 
-        const enteries = await getAllTimeEnteriesOfUser(params, {
+        const entries = await getAllTimeEntriesOfUser(params, {
             userId: c.req.param("userId"),
         });
 
         return c.json(
             getSuccessApiResponse(
-                enteries,
-                "Time enteries fetched successfully!"
-            ) satisfies GetAllProjectsApiResponse
+                entries,
+                "Time entries fetched successfully!"
+            ) satisfies GetAllTimeEntriesApiResponse
         );
     }
 );
 
-export { usersTimeEnteriesRoutes };
+export { usersTimeEntriesRoutes };

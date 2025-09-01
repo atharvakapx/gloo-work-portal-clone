@@ -12,7 +12,7 @@ import { z } from "zod";
 // Helper to validate ISO date strings
 const isoDateString = z
     .string()
-    .min(1, "Start date is required")
+    .min(1, "Date is required")
     .check((val) => {
         if (val.value) {
             const date = constructDateFromISOString(val.value);
@@ -62,7 +62,7 @@ export const createTimeEntrySchema = z
 
         // Classification
         category: z.enum(Object.values(TIME_ENTRY_CATEGORIES)),
-        isBillable: z.boolean().default(true),
+        isBillable: z.boolean().default(false),
         hourlyRate: z
             .number()
             .positive("Hourly rate must be positive")
@@ -75,7 +75,7 @@ export const createTimeEntrySchema = z
 
         // Location
         location: z.string().optional(),
-        meetingUrl: z.string().url("Invalid meeting URL").optional(),
+        meetingUrl: z.url("Invalid meeting URL").optional(),
 
         // Recurrence
         recurrencePatternId: z.string().optional(),

@@ -16,11 +16,11 @@ import {
     checkAuthOrRejectUnauthorized,
 } from "../../utils/auth";
 
-const timeEnteriesRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
-    "/time-enteries"
+const timeEntriesRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
+    "/time-entries"
 );
 
-timeEnteriesRoutes.post(
+timeEntriesRoutes.post(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
@@ -65,4 +65,4 @@ timeEnteriesRoutes.post(
     }
 );
 
-export { timeEnteriesRoutes };
+export { timeEntriesRoutes };

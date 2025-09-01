@@ -18,6 +18,41 @@ import { SQL, and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
+function getTimeEntrySelect() {
+    return {
+        id: timeEntryTable.id,
+        title: timeEntryTable.title,
+        allDay: timeEntryTable.allDay,
+        category: timeEntryTable.category,
+        date: timeEntryTable.date,
+        startTime: timeEntryTable.startTime,
+        endTime: timeEntryTable.endTime,
+        durationInHours: timeEntryTable.durationInHours,
+        description: timeEntryTable.description,
+        notes: timeEntryTable.notes,
+        isHighPriority: timeEntryTable.isHighPriority,
+        status: timeEntryTable.status,
+        timezone: timeEntryTable.timezone,
+        type: timeEntryTable.type,
+        createdBy: {
+            id: alias(users, "created_by").id,
+            name: alias(users, "created_by").name,
+        },
+        user: {
+            id: alias(users, "user").id,
+            name: alias(users, "user").name,
+        },
+        project: {
+            id: projectTable.id,
+            title: projectTable.title,
+        },
+        name: {
+            id: clientTable.id,
+            name: clientTable.name,
+        },
+    };
+}
+
 export async function createTimeEntry(
     data: CreateTimeEntrySchema & { submittedBy: string }
 ) {
@@ -56,8 +91,8 @@ export async function createTimeEntry(
         category: data.category,
         createdBy: data.submittedBy,
         durationInHours: data.durationInHours.toString(),
-        endTime: new Date(data.endTime).toISOString(),
-        startTime: new Date(data.startTime).toISOString(),
+        endTime: data.endTime,
+        startTime: data.startTime,
         date: new Date(data.date).toISOString(),
         title: data.title,
         userId: data.userId,
@@ -91,7 +126,7 @@ export async function createTimeEntry(
     return timeEntry;
 }
 
-export async function getAllTimeEnteriesOfUser(
+export async function getAllTimeEntriesOfUser(
     params: ApiParams,
     { userId }: { userId: string }
 ) {
@@ -121,7 +156,7 @@ export async function getAllTimeEnteriesOfUser(
     const createdByTable = alias(users, "created_by");
 
     const query = db
-        .select()
+        .select(getTimeEntrySelect())
         .from(timeEntryTable)
         .innerJoin(userTable, eq(timeEntryTable.userId, userTable.id))
         .innerJoin(
@@ -142,7 +177,7 @@ export async function getAllTimeEnteriesOfUser(
         query.orderBy(sortingQuery);
     }
 
-    const enteries = await query;
+    const entries = await query;
 
     const totalProjectsCount = await getTotalCount({
         table: timeEntryTable,
@@ -150,7 +185,7 @@ export async function getAllTimeEnteriesOfUser(
     });
 
     return {
-        enteries,
+        entries,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount: totalProjectsCount,

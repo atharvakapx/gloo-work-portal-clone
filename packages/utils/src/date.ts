@@ -55,3 +55,27 @@ export function getDateDifferenceInHours(
     const hours = ms / (1000 * 60 * 60);
     return Math.round(hours * 100) / 100; // Round to 2 decimal places
 }
+
+export function formatTime(date: Date): string {
+    return date.toTimeString().split(" ")[0]; // "HH:MM:SS"
+}
+
+export function formatDateOnly(date: Date): string {
+    return date.toISOString().split("T")[0]; // "YYYY-MM-DD"
+}
+
+export function formatDateWithTZ(
+    rawDate: Date | string | number,
+    timeZone: string = "UTC",
+    options?: Intl.DateTimeFormatOptions
+) {
+    const date = new Date(rawDate);
+
+    return new Intl.DateTimeFormat("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone, // Use provided timezone
+        ...options,
+    }).format(date);
+}
