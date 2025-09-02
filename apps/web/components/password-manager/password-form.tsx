@@ -31,7 +31,7 @@ import { SelectUsers } from "./select-users";
 export function PasswordForm({
     defaultData,
 }: {
-    defaultData?: Password & { decryptedPassword: string };
+    defaultData?: Password & { decryptedPassword?: string | null };
 }) {
     const [showPassword, setShowPassword] = useState(false);
     const {
@@ -198,7 +198,7 @@ export function PasswordForm({
                         id="password"
                         type={showPassword ? "text" : "password"}
                         className="w-full pr-20"
-                        defaultValue={defaultData?.decryptedPassword}
+                        defaultValue={defaultData?.decryptedPassword ?? ""}
                     />
 
                     <Tooltip>

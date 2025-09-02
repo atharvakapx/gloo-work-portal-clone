@@ -1,16 +1,16 @@
-import type { Project } from "@gloo-work-portal/api-types";
-import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
-import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
-import { Capitalize } from "@gloo-work-portal/utils/string";
-import { useFormContext } from "react-hook-form";
 import {
+    GlassDateField,
     GlassFormSection,
     GlassInputField,
     GlassSelectField,
     GlassTextareaField,
-    GlassDateField,
 } from "@/components/ui/glass";
-import { FileText, Calendar, Settings } from "lucide-react";
+import type { Project } from "@gloo-work-portal/api-types";
+import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
+import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import { Calendar, FileText, Settings } from "lucide-react";
+import { useFormContext } from "react-hook-form";
 import { SelectClient } from "../shared/select-client";
 
 export function ProjectForm({ defaultData }: { defaultData?: Project }) {
@@ -59,7 +59,7 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                         )}
                     />
 
-                    <SelectClient defaultData={defaultData} />
+                    <SelectClient defaultData={defaultData?.client} />
                 </div>
             </GlassFormSection>
 
