@@ -45,7 +45,7 @@ export function SelectUsers({ defaultData }: { defaultData?: Password }) {
     };
 
     return (
-        <div className="flex w-full flex-col gap-2">
+        <div className="col-span-2 flex w-full flex-col gap-2">
             <Label htmlFor="sharedWithUsers">Select Users</Label>
             <MultiSelectDropdown
                 getLabel={(d) => d.name}

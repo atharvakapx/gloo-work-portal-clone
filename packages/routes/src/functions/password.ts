@@ -30,22 +30,6 @@ import { getPaginationMetadata } from "../utils/pagination";
 const ALLOWED_SORT_COLUMNS = ["name", "username", "createdAt"];
 const ALLOWED_SEARCH_COLUMNS = ["name", "username"];
 
-async function fetchPasswordUsers(id: string) {
-    return await db
-        .select({
-            id: users.id,
-            name: users.name,
-        })
-        .from(passwordAccessTable)
-        .innerJoin(users, eq(users.id, passwordAccessTable.userId))
-        .where(
-            and(
-                eq(passwordAccessTable.passwordId, id),
-                eq(users.isDeleted, false)
-            )
-        );
-}
-
 function getPasswordSelect() {
     return {
         id: passwordTable.id,
@@ -56,6 +40,7 @@ function getPasswordSelect() {
         twoFactor: passwordTable.twoFactor,
         twoFactorDetails: passwordTable.twoFactorDetails,
         url: passwordTable.url,
+        isPasswordRequired: passwordTable.isPasswordRequired,
         username: passwordTable.username,
         additionalNote: passwordTable.additionalNote,
         createdBy: {
@@ -80,9 +65,14 @@ export async function createPassword(
         accessType,
         sharedWithUsers,
         additionalNote,
+        isPasswordRequired,
     } = data;
 
-    const encryptedPassword = await encrypt(password);
+    let encryptedPassword = undefined;
+
+    if (password) {
+        encryptedPassword = await encrypt(password);
+    }
 
     const passwordData: NewPassword = {
         name,
@@ -95,6 +85,7 @@ export async function createPassword(
         createdBy,
         accessType,
         additionalNote,
+        isPasswordRequired,
     };
 
     const passwordAccessData: NewPasswordAccess[] = [];
@@ -151,7 +142,6 @@ export async function createPassword(
     return newPassword;
 }
 
-// TODO: add authorization check
 export async function updatePassword(
     data: UpdatePasswordSchema & { id: string }
 ) {
@@ -179,6 +169,7 @@ export async function updatePassword(
         accessType,
         sharedWithUsers,
         additionalNote,
+        isPasswordRequired,
     } = data;
 
     const passwordData: Partial<NewPassword> = {};
@@ -198,6 +189,9 @@ export async function updatePassword(
     if (url) passwordData.url = url;
 
     if (accessType) passwordData.accessType = accessType;
+
+    if (isPasswordRequired !== undefined)
+        passwordData.isPasswordRequired = isPasswordRequired;
 
     if (password) {
         const encryptedPassword = await encrypt(password);
@@ -262,6 +256,22 @@ export async function updatePassword(
     });
 
     return data.id;
+}
+
+async function fetchPasswordUsers(id: string) {
+    return await db
+        .select({
+            id: users.id,
+            name: users.name,
+        })
+        .from(passwordAccessTable)
+        .innerJoin(users, eq(users.id, passwordAccessTable.userId))
+        .where(
+            and(
+                eq(passwordAccessTable.passwordId, id),
+                eq(users.isDeleted, false)
+            )
+        );
 }
 
 export async function getAllPasswordsOfUser(
@@ -428,6 +438,7 @@ export async function getDecryptedPassword(id: string, userId: string) {
     const [password] = await db
         .select({
             encrypted: passwordTable.password,
+            isPasswordRequired: passwordTable.isPasswordRequired,
             accessType: passwordTable.accessType,
             createdBy: passwordTable.createdBy,
         })
@@ -436,6 +447,12 @@ export async function getDecryptedPassword(id: string, userId: string) {
 
     if (!password) {
         return null;
+    }
+
+    if (!password.isPasswordRequired || !password.encrypted) {
+        throw new Error(
+            "This record does not require a password or it hasn't been set."
+        );
     }
 
     // SHARED_TO_ALL – no auth check needed

@@ -10,28 +10,38 @@ export const createPasswordSchema = z
         category: z.string().trim().min(1, "Category is required"),
         url: z.string().trim().min(1, "URL is required"),
         username: z.string().trim().min(1, "Username is required"),
-        password: z.string().trim().min(1, "Password is required"),
+        password: z.string().trim().optional(),
         twoFactor: z.enum(Object.values(AUTHENTICATION_METHODS)),
         accessType: z.enum(Object.values(PASSWORD_ACCESS_TYPES)),
         twoFactorDetails: z.string().trim().optional(),
         additionalNote: z.string().trim().optional(),
+        isPasswordRequired: z.boolean(),
         sharedWithUsers: z
             .array(z.string().trim().min(1))
             .nullable()
             .optional(),
     })
     .check((ctx) => {
-        const { sharedWithUsers, accessType } = ctx.value;
         if (
-            accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS &&
-            (!sharedWithUsers || sharedWithUsers.length === 0)
+            ctx.value.accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS &&
+            (!ctx.value.sharedWithUsers ||
+                ctx.value.sharedWithUsers.length === 0)
         ) {
             ctx.issues.push({
                 code: "custom",
-                input: sharedWithUsers,
+                input: ctx.value,
                 message:
                     "Please add at least one user to share this password with.",
                 path: ["sharedWithUsers"],
+            });
+        }
+
+        if (ctx.value.isPasswordRequired && !ctx.value.password) {
+            ctx.issues.push({
+                code: "custom",
+                input: ctx.value,
+                message: "Password is required.",
+                path: ["password"],
             });
         }
     });

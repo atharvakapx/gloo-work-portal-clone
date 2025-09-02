@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreatePassword } from "@/hooks/passwords/useCreatePassword";
 import {
     AUTHENTICATION_METHODS,
@@ -7,7 +8,7 @@ import {
 } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
-import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     createPasswordSchema,
@@ -17,7 +18,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Shield } from "lucide-react";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
 import { PasswordForm } from "./password-form";
 
 export function CreatePassword({
@@ -33,6 +33,7 @@ export function CreatePassword({
         defaultValues: {
             twoFactor: AUTHENTICATION_METHODS.NONE,
             accessType: PASSWORD_ACCESS_TYPES.SHARED_TO_ALL,
+            isPasswordRequired: true,
         },
     });
 
