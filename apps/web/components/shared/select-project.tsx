@@ -1,4 +1,4 @@
-import { useSearchProjects } from "@/hooks/search/useSearchProjects";
+import { useSearchProjects } from "@/hooks/projects/useSearchProjects";
 import type { SearchProjectResult } from "@gloo-work-portal/api-types";
 import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
 import { Label } from "@gloo-work-portal/ui/components/label";

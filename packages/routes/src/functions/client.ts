@@ -160,7 +160,7 @@ export async function updateClient(data: UpdateClientSchema & { id: string }) {
 export async function searchClientsByName(query: string) {
     const trimmedQuery = query.trim();
 
-    // If query is empty, return any 6 clients
+    // If query is empty, return any 20 clients
     if (!trimmedQuery) {
         return await db
             .select({
@@ -169,7 +169,7 @@ export async function searchClientsByName(query: string) {
             })
             .from(clientTable)
             .orderBy(clientTable.createdAt)
-            .limit(6);
+            .limit(20);
     }
 
     const tsQuery = trimmedQuery.toLowerCase() + ":*";

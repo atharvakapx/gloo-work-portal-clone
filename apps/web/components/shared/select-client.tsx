@@ -1,4 +1,4 @@
-import { useSearchClients } from "@/hooks/search/useSearchClients";
+import { useSearchClients } from "@/hooks/clients/useSearchClients";
 import type { SearchClientResult } from "@gloo-work-portal/api-types";
 import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
 import { Label } from "@gloo-work-portal/ui/components/label";

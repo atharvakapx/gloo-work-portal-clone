@@ -14,7 +14,7 @@ import type {
     CreateUserSchema,
     UpdateUserSchema,
 } from "@gloo-work-portal/validators/user";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, ne, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getUserSelect() {
@@ -371,4 +371,44 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
     });
 
     return data.id;
+}
+
+export async function searchUsersByName(query: string, userId: string) {
+    const trimmedQuery = query.trim();
+
+    // If query is empty, return any 20 users
+    if (!trimmedQuery) {
+        return await db
+            .select({
+                id: users.id,
+                name: users.name,
+            })
+            .from(users)
+            .where(eq(users.isDeleted, false))
+            .orderBy(users.createdAt)
+            .limit(20);
+    }
+
+    const tsQuery = trimmedQuery.toLowerCase() + ":*";
+
+    const userRecords = await db
+        .select({
+            id: users.id,
+            name: users.name,
+        })
+        .from(users)
+        .where(
+            and(
+                sql`
+                to_tsvector('english', ${users.name}) 
+                @@ to_tsquery('english', ${tsQuery})
+                OR ${users.name} ILIKE ${"%" + trimmedQuery + "%"}
+              `,
+                eq(users.isDeleted, false),
+                ne(users.id, userId)
+            )
+        )
+        .limit(6);
+
+    return userRecords;
 }

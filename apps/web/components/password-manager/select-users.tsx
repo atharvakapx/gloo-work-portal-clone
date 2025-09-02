@@ -1,4 +1,4 @@
-import { useSearchUsers } from "@/hooks/search/useSearchUsers";
+import { useSearchUsers } from "@/hooks/users/useSearchUsers";
 import type { Password, SearchUserResult } from "@gloo-work-portal/api-types";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { MultiSelectDropdown } from "@gloo-work-portal/ui/components/multi-select-dropdown";

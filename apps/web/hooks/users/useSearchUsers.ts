@@ -13,7 +13,7 @@ export async function getSearchUsers(params: Params) {
         searchParams.append("q", params.q);
     }
 
-    const url = `/search/users?${searchParams.toString()}`;
+    const url = `/users/search?${searchParams.toString()}`;
 
     const response = await apiInstance.get(url);
 

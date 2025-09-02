@@ -3,6 +3,7 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
+import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
@@ -477,7 +478,7 @@ export async function updateProjectAccess(
 export async function searchProjectsByName(query: string) {
     const trimmedQuery = query.trim();
 
-    // If query is empty, return any 6 projects
+    // If query is empty, return any 20 projects
     if (!trimmedQuery) {
         return await db
             .select({
@@ -485,8 +486,9 @@ export async function searchProjectsByName(query: string) {
                 title: projectTable.title,
             })
             .from(projectTable)
+            .where(eq(projectTable.status, PROJECT_STATUS.ACTIVE))
             .orderBy(projectTable.createdAt)
-            .limit(6);
+            .limit(20);
     }
 
     const tsQuery = trimmedQuery.toLowerCase() + ":*";
