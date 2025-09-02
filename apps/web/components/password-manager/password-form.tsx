@@ -24,6 +24,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Eye, EyeOff, RefreshCcw } from "lucide-react";
 import { useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { SelectCategory } from "./select-category";
 import { SelectUsers } from "./select-users";
 
 export function PasswordForm({
@@ -70,21 +71,7 @@ export function PasswordForm({
             {/* category | access type */}
             <div className="flex gap-8">
                 {/* category */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="category">Category</Label>
-                    <Input
-                        id="category"
-                        placeholder="eg: Growth"
-                        {...register("category")}
-                        defaultValue={defaultData?.category}
-                    />
-
-                    {errors.category && (
-                        <p className="text-sm text-red-500">
-                            {errors.category.message as string}
-                        </p>
-                    )}
-                </div>
+                <SelectCategory defaultData={defaultData?.category} />
 
                 {/* access type */}
                 <div className="flex w-full flex-col gap-2">

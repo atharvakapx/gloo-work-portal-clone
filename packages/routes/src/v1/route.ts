@@ -11,6 +11,7 @@ import { departmentsRoutes } from "./departments/route";
 import { expensesRoutes } from "./expenses/route";
 import { leadAnalyticsRoutes } from "./leads/analytics/route";
 import { leadsRoutes } from "./leads/route";
+import { passwordCategoriesRoutes } from "./password-categories/route";
 import { passwordsRoutes } from "./passwords/route";
 import { projectsAccessRoutes } from "./projects/access/route";
 import { projectsRoutes } from "./projects/route";
@@ -79,5 +80,6 @@ v1Routes.route("/", leadAnalyticsRoutes);
 v1Routes.route("/", campaignsRoutes);
 v1Routes.route("/", campaignStatsRoutes);
 v1Routes.route("/", departmentsRoutes);
+v1Routes.route("/", passwordCategoriesRoutes);
 
 export { v1Routes };

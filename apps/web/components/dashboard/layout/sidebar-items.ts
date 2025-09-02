@@ -128,6 +128,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "/all",
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
+            {
+                title: "Manage Categories",
+                url: "/categories",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
         ],
     },
     {

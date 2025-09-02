@@ -23,7 +23,7 @@ export const clientTable = pgTable(
         notes: text("notes"),
     },
     (table) => [
-        index("name_search_idx").using(
+        index("client_name_idx").using(
             "gin",
             sql`to_tsvector('english', ${table.name})`
         ),

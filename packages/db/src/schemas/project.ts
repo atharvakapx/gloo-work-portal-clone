@@ -37,7 +37,7 @@ export const projectTable = pgTable(
             .default("active"),
     },
     (table) => [
-        index("title_search_idx").using(
+        index("project_title_idx").using(
             "gin",
             sql`to_tsvector('english', ${table.title})`
         ),

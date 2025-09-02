@@ -44,7 +44,7 @@ export const users = pgTable(
         noOfMonths: smallint("no_of_months"),
     },
     (table) => [
-        index("name_search_idx").using(
+        index("user_name_idx").using(
             "gin",
             sql`to_tsvector('english', ${table.name})`
         ),
