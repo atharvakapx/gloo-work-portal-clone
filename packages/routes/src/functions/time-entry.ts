@@ -281,7 +281,7 @@ export async function updateTimeEntry(
         entryData.isRecurrenceException = data.isRecurrenceException;
 
     // Notes
-    if (data.notes !== undefined) entryData.notes = data.notes;
+    if (data.notes) entryData.notes = data.notes;
 
     await db
         .update(timeEntryTable)

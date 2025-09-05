@@ -83,7 +83,7 @@ export const createTimeEntrySchema = z
         isRecurrenceException: z.boolean().default(false),
 
         // Notes
-        notes: z.array(z.string()).default([]),
+        notes: z.array(z.string()).optional(),
     })
     .check((ctx) => {
         // 1. Time range check: endTime must be after startTime unless allDay = true
