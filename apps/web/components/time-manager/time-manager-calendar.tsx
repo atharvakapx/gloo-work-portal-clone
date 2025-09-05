@@ -1,31 +1,65 @@
 "use client";
 
-import { useUserTimeEntries } from "@/hooks/expenses/useUserTimeEntries";
+import { useUpdateTimeEntry } from "@/hooks/time-entry/useUpdateTimeEntry";
+import { useUserTimeEntries } from "@/hooks/users/useUserTimeEntries";
 import { transformToFullCalendarEvents } from "@/lib/calendar";
-import type { DateSelectArg } from "@fullcalendar/core/index.js";
+import type {
+    DateSelectArg,
+    EventClickArg,
+    EventDropArg,
+    EventSourceInput,
+} from "@fullcalendar/core/index.js";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
+import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
-import { useState } from "react";
+import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import {
+    formatTime,
+    formatToLocalDateString,
+    getDateDifferenceInHours,
+} from "@gloo-work-portal/utils/date";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import type { UpdateTimeEntrySchema } from "@gloo-work-portal/validators/time-entry";
+import { useEffect, useRef, useState } from "react";
 import { CreateTimeEntry } from "./create-time-entry";
+import { UpdateTimeEntry } from "./update-time-entry";
 
 export function TimeManagerCalendar({ userId }: { userId: string }) {
     const { data, isLoading, isError } = useUserTimeEntries({ userId });
+    const { mutateAsync } = useUpdateTimeEntry();
+    const calendarRef = useRef<FullCalendar | null>(null);
 
     const [open, setOpen] = useState(false);
+    const [clickedEvent, setClickedEvent] = useState<null | TimeEntry>(null);
+    const [viewModalOpen, setViewModalOpen] = useState(false);
+
     const [selectedInfo, setSelectedInfo] = useState<DateSelectArg | null>(
         null
     );
 
+    const calendarEvents = transformToFullCalendarEvents(data?.entries ?? []);
+
+    useEffect(() => {
+        if (!calendarRef.current) return;
+
+        const calendarApi = calendarRef.current.getApi();
+
+        calendarApi.removeAllEvents(); // clear old events
+        calendarApi.addEventSource(calendarEvents as EventSourceInput); // add new ones
+    }, [calendarEvents]);
+
     if (isLoading) {
         return <PageLoading />;
     }
+
     if (isError) {
         return <PageError />;
     }
+
     if (!data) {
         return null;
     }
@@ -53,7 +87,53 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         setSelectedInfo(null);
     }
 
-    const calendarEvents = transformToFullCalendarEvents(data.entries);
+    async function eventDropHandler(info: EventDropArg) {
+        const toast = new ToastNotification("update-time-entry");
+
+        const { event } = info;
+        const timeEntry = event.extendedProps.timeEntry as TimeEntry;
+
+        console.log({ event: event.start });
+
+        let timeDiffInHours = undefined;
+
+        if (event.end && event.start) {
+            timeDiffInHours = getDateDifferenceInHours(event.end, event.start);
+        }
+
+        try {
+            const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
+                id: timeEntry.id,
+                ...(event.start && {
+                    startTime: formatTime(event.start),
+                    date: new Date(formatToLocalDateString(event.start)),
+                }),
+                ...(event.end && { endTime: formatTime(event.end) }),
+                allDay: event?.allDay,
+                durationInHours: timeDiffInHours,
+            };
+
+            toast.loading("Updating time entry");
+
+            const response = await mutateAsync(payload);
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Time Entry updated successfully!");
+        } catch (error) {
+            toast.error("Failed to update time entry", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
+
+    function eventClickHandler(info: EventClickArg) {
+        const timeEntry = info.event.extendedProps.timeEntry as TimeEntry;
+        setClickedEvent(timeEntry);
+        setViewModalOpen(true);
+    }
 
     return (
         <>
@@ -67,13 +147,21 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                 />
             )}
 
+            {clickedEvent && (
+                <UpdateTimeEntry
+                    defaultData={clickedEvent}
+                    closeHandler={() => setViewModalOpen(false)}
+                    open={viewModalOpen}
+                />
+            )}
+
             <div className="p-8">
                 <FullCalendar
+                    ref={calendarRef}
                     plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
                     headerToolbar={{
                         left: "prev,next today",
                         center: "title",
-                        // right: "dayGridMonth,timeGridWeek,timeGridDay",
                         right: "",
                     }}
                     initialView="timeGridWeek"
@@ -82,10 +170,10 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                     selectMirror={true}
                     dayMaxEvents={true}
                     weekends={true}
-                    eventDragStop={(d) => console.log({ d })}
                     initialEvents={calendarEvents}
-                    // eventClick={} // to remove entry
+                    eventClick={eventClickHandler}
                     select={handleDateSelect}
+                    eventDrop={eventDropHandler}
                 />
             </div>
         </>

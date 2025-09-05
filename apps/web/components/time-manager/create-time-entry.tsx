@@ -68,9 +68,6 @@ export function CreateTimeEntry({
         },
     });
 
-    console.log({ userId });
-    console.log(methods.formState.errors);
-
     useEffect(() => {
         if (open && selectInfo) {
             methods.reset({

@@ -13,7 +13,10 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import type { NewTimeEntry } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
-import type { CreateTimeEntrySchema } from "@gloo-work-portal/validators/time-entry";
+import type {
+    CreateTimeEntrySchema,
+    UpdateTimeEntrySchema,
+} from "@gloo-work-portal/validators/time-entry";
 import { SQL, and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
@@ -191,4 +194,99 @@ export async function getAllTimeEntriesOfUser(
             totalItemsCount: totalProjectsCount,
         }),
     };
+}
+
+export async function updateTimeEntry(
+    data: UpdateTimeEntrySchema & { id: string }
+) {
+    const [existingEntry] = await db
+        .select({
+            id: timeEntryTable.id,
+        })
+        .from(timeEntryTable)
+        .where(eq(timeEntryTable.id, data.id));
+
+    if (!existingEntry) {
+        throw new Error("Time entry not found!");
+    }
+
+    const entryData: Partial<NewTimeEntry> = {};
+
+    // Core
+    if (data.title) entryData.title = data.title;
+    if (data.description) entryData.description = data.description;
+    if (data.type) entryData.type = data.type;
+    if (data.status) entryData.status = data.status;
+
+    // Project/Client
+    if (data.clientId) {
+        const [client] = await db
+            .select({ id: clientTable.id })
+            .from(clientTable)
+            .where(eq(clientTable.id, data.clientId));
+
+        if (!client) {
+            throw new Error("Client not found.");
+        }
+
+        entryData.clientId = data.clientId;
+    }
+
+    if (data.projectId) {
+        const [project] = await db
+            .select({ id: projectTable.id })
+            .from(projectTable)
+            .where(eq(projectTable.id, data.projectId));
+
+        if (!project) {
+            throw new Error("Project not found.");
+        }
+
+        entryData.projectId = data.projectId;
+    }
+
+    // Time
+    if (data.date) entryData.date = new Date(data.date).toISOString();
+    if (data.startTime) entryData.startTime = data.startTime;
+    if (data.endTime) entryData.endTime = data.endTime;
+    if (data.timezone) entryData.timezone = data.timezone;
+    if (data.allDay !== undefined) entryData.allDay = data.allDay;
+
+    // Duration
+    if (data.durationInHours)
+        entryData.durationInHours = data.durationInHours.toString();
+
+    // Classification
+    if (data.category) entryData.category = data.category;
+    if (data.isBillable !== undefined) entryData.isBillable = data.isBillable;
+    if (data.hourlyRate) entryData.hourlyRate = data.hourlyRate.toFixed(2);
+
+    // Visual
+    if (data.color) entryData.color = data.color;
+    if (data.isHighPriority !== undefined)
+        entryData.isHighPriority = data.isHighPriority;
+
+    // Location
+    if (data.location) entryData.location = data.location;
+    if (data.meetingUrl) entryData.meetingUrl = data.meetingUrl;
+
+    // Recurrence
+    if (data.recurrencePatternId)
+        entryData.recurrencePatternId = data.recurrencePatternId;
+
+    if (data.originalDate)
+        entryData.originalDate = new Date(data.originalDate).toISOString();
+
+    if (data.isRecurrenceException !== undefined)
+        entryData.isRecurrenceException = data.isRecurrenceException;
+
+    // Notes
+    if (data.notes !== undefined) entryData.notes = data.notes;
+
+    await db
+        .update(timeEntryTable)
+        .set(entryData)
+        .where(eq(timeEntryTable.id, data.id));
+
+    return { id: data.id };
 }

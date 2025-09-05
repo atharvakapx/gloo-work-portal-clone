@@ -1,3 +1,4 @@
+import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { TIME_ENTRY_CATEGORIES } from "@gloo-work-portal/constants/db";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import {
@@ -13,7 +14,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { SelectClient } from "./select-client";
 import { SelectProject } from "./select-project";
 
-export function SelectCategory() {
+export function SelectCategory({ defaultData }: { defaultData?: TimeEntry }) {
     const {
         formState: { errors },
         control,
@@ -59,9 +60,15 @@ export function SelectCategory() {
                 )}
             </div>
 
-            {category === TIME_ENTRY_CATEGORIES.PROJECTS && <SelectProject />}
+            {category === TIME_ENTRY_CATEGORIES.PROJECTS && (
+                <SelectProject
+                    defaultData={defaultData?.project ?? undefined}
+                />
+            )}
 
-            {category === TIME_ENTRY_CATEGORIES.PITCH && <SelectClient />}
+            {category === TIME_ENTRY_CATEGORIES.PITCH && (
+                <SelectClient defaultData={defaultData?.client ?? undefined} />
+            )}
         </>
     );
 }

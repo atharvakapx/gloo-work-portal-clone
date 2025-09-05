@@ -79,3 +79,14 @@ export function formatDateWithTZ(
         ...options,
     }).format(date);
 }
+
+export function formatToLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = `${date.getMonth() + 1}`.padStart(2, "0");
+    const day = `${date.getDate()}`.padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+export function normalizeToLocalDateInputString(dateStr: string): string {
+    return dateStr.split("T")[0]; // Avoids constructing a Date object
+}

@@ -47,7 +47,7 @@ export async function getUserTimeEntries(params: Params) {
 
 export function useUserTimeEntries(params: Params) {
     return useQuery({
-        queryKey: ["user-time-entries", { params }],
+        queryKey: ["time-entries", { params }],
         queryFn: () => getUserTimeEntries(params),
         enabled: !!params.userId,
     });

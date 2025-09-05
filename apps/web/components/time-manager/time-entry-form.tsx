@@ -49,7 +49,7 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
                             id="title"
                             {...register("title")}
                             placeholder="Enter title"
-                            // defaultValue={defaultData?.title}
+                            defaultValue={defaultData?.title}
                         />
 
                         {errors.title && (
@@ -60,7 +60,7 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
                     </div>
 
                     {/* category | select project | select client */}
-                    <SelectCategory />
+                    <SelectCategory defaultData={defaultData} />
 
                     {/* type */}
                     <div className="flex w-full flex-col gap-2">
@@ -193,7 +193,7 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
                         {...register("description")}
                         className="max-h-40"
                         placeholder="Add description"
-                        // defaultValue={defaultData?.description ?? ""}
+                        defaultValue={defaultData?.description ?? ""}
                     />
 
                     {errors.description && (
