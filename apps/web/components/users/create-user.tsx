@@ -55,27 +55,29 @@ export function CreateUser({
 
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>
-            <FormProvider {...methods}>
-                <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" type="button">
-                            <Plus className="mr-2 size-4" /> Add User
-                        </Button>
-                    </DialogTrigger>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline" type="button">
+                        <Plus className="mr-2 size-4" /> Add User
+                    </Button>
+                </DialogTrigger>
 
-                    <GlassDialogContent
-                        title="Add New User"
-                        icon={<Plus className="size-5" />}
-                        maxWidth="4xl"
-                        onCancel={() => setOpen(false)}
-                        onSubmit={methods.handleSubmit(onSubmit)}
-                        submitText="Create User"
-                        isSubmitting={isSubmitting}
-                    >
-                        <UserForm />
-                    </GlassDialogContent>
-                </Dialog>
-            </FormProvider>
+                {open && (
+                    <FormProvider {...methods}>
+                        <GlassDialogContent
+                            title="Add New User"
+                            icon={<Plus className="size-5" />}
+                            maxWidth="4xl"
+                            onCancel={() => setOpen(false)}
+                            onSubmit={methods.handleSubmit(onSubmit)}
+                            submitText="Create User"
+                            isSubmitting={isSubmitting}
+                        >
+                            <UserForm />
+                        </GlassDialogContent>
+                    </FormProvider>
+                )}
+            </Dialog>
         </div>
     );
 }

@@ -13,7 +13,7 @@ export async function getSearchProjects(params: Params) {
         searchParams.append("q", params.q);
     }
 
-    const url = `/search/projects?${searchParams.toString()}`;
+    const url = `/projects/search?${searchParams.toString()}`;
 
     const response = await apiInstance.get(url);
 

@@ -13,12 +13,16 @@ import {
     CommandList,
 } from "./command";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { Spinner } from "./spinner";
 
 type Props = {
     options: { value: string; label: string }[];
     placeholder?: string;
     value?: string;
     onChange?: (value: string) => void;
+    onSearchChange?: (search: string) => void;
+    searchValue?: string;
+    loading?: boolean;
 };
 
 export function Combobox({
@@ -26,12 +30,25 @@ export function Combobox({
     placeholder = "Select Option...",
     onChange,
     value,
+    onSearchChange,
+    searchValue = "",
+    loading = false,
 }: Props) {
     const [open, setOpen] = React.useState(false);
 
     const selectedLabel = value
         ? options.find((option) => option.value === value)?.label
         : placeholder;
+
+    // Sort options to show selected one at the top
+    const sortedOptions = React.useMemo(() => {
+        if (!options || !value) return options || [];
+
+        const selectedOption = options.find((opt) => opt.value === value);
+        const otherOptions = options.filter((opt) => opt.value !== value);
+
+        return selectedOption ? [selectedOption, ...otherOptions] : options;
+    }, [options, value]);
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -47,37 +64,53 @@ export function Combobox({
                 </Button>
             </PopoverTrigger>
 
-            <PopoverContent className="w-full p-0">
+            <PopoverContent
+                className="w-auto p-0"
+                align="start"
+                style={{ width: "var(--radix-popover-trigger-width)" }}
+            >
                 <Command className="w-full">
-                    <CommandInput placeholder={placeholder} />
+                    <CommandInput
+                        placeholder={placeholder}
+                        value={searchValue}
+                        onValueChange={onSearchChange}
+                    />
                     <CommandList>
-                        <CommandEmpty>No option found.</CommandEmpty>
-                        <CommandGroup>
-                            {options.map((option) => (
-                                <CommandItem
-                                    key={option.value}
-                                    value={option.value}
-                                    onSelect={(currentValue) => {
-                                        const selected =
-                                            currentValue === value
-                                                ? ""
-                                                : currentValue;
-                                        onChange?.(selected);
-                                        setOpen(false);
-                                    }}
-                                >
-                                    <CheckIcon
-                                        className={cn(
-                                            "mr-2 h-4 w-4",
-                                            value === option.value
-                                                ? "opacity-100"
-                                                : "opacity-0"
-                                        )}
-                                    />
-                                    {option.label}
-                                </CommandItem>
-                            ))}
-                        </CommandGroup>
+                        {loading ? (
+                            <div className="flex items-center justify-center p-4">
+                                <Spinner size="sm" />
+                            </div>
+                        ) : (
+                            <>
+                                <CommandEmpty>No option found.</CommandEmpty>
+                                <CommandGroup>
+                                    {sortedOptions.map((option) => (
+                                        <CommandItem
+                                            key={option.value}
+                                            value={option.value}
+                                            onSelect={(currentValue) => {
+                                                const selected =
+                                                    currentValue === value
+                                                        ? ""
+                                                        : currentValue;
+                                                onChange?.(selected);
+                                                setOpen(false);
+                                            }}
+                                        >
+                                            <CheckIcon
+                                                className={cn(
+                                                    "mr-2 h-4 w-4",
+                                                    value === option.value
+                                                        ? "opacity-100"
+                                                        : "opacity-0"
+                                                )}
+                                            />
+                                            {option.label}
+                                        </CommandItem>
+                                    ))}
+                                </CommandGroup>
+                            </>
+                        )}
                     </CommandList>
                 </Command>
             </PopoverContent>

@@ -2,6 +2,7 @@ import type {
     CreateUserApiResponse,
     DeleteUserApiResponse,
     GetAllUsersApiResponse,
+    GetSearchUsersApiResponse,
     GetUserByIdApiResponse,
     UpdateUserApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -24,6 +25,7 @@ import {
     deleteUser,
     getAllUsers,
     getUserById,
+    searchUsersByName,
     updateUser,
 } from "../../functions/user";
 import type { HonoVariables } from "../../types";
@@ -54,6 +56,20 @@ usersRoutes.get(
         );
     }
 );
+
+usersRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
+    const q = c.req.query("q") ?? "";
+    const user = c.get("user");
+
+    const users = await searchUsersByName(q, user.id);
+
+    return c.json(
+        getSuccessApiResponse(
+            users,
+            "Users fetched successfully"
+        ) satisfies GetSearchUsersApiResponse
+    );
+});
 
 usersRoutes.get("/:id", checkAuthOrRejectUnauthorized(), async (c) => {
     const { id } = c.req.param();

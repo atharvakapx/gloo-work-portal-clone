@@ -2,30 +2,47 @@ import type {
     ProjectAccessTypeValue,
     ProjectStatusValue,
 } from "@gloo-work-portal/types/db";
-import { date, numeric, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+    date,
+    index,
+    numeric,
+    pgTable,
+    primaryKey,
+    text,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
 import { uploadTable } from "./upload";
 
-export const projectTable = pgTable("projects", {
-    id: getTableIdColumnType("PROJECT"),
-    ...getTableTrackingColumns(),
-    createdBy: text("created_by")
-        .notNull()
-        .references(() => users.id),
-    clientId: text("client_id")
-        .notNull()
-        .references(() => clientTable.id),
-    title: text("title").notNull(),
-    description: text("description"),
-    startDate: date("start_date").notNull(),
-    endDate: date("end_date"),
-    status: text("status")
-        .notNull()
-        .$type<ProjectStatusValue>()
-        .default("active"),
-});
+export const projectTable = pgTable(
+    "projects",
+    {
+        id: getTableIdColumnType("PROJECT"),
+        ...getTableTrackingColumns(),
+        createdBy: text("created_by")
+            .notNull()
+            .references(() => users.id),
+        clientId: text("client_id")
+            .notNull()
+            .references(() => clientTable.id),
+        title: text("title").notNull(),
+        description: text("description"),
+        startDate: date("start_date").notNull(),
+        endDate: date("end_date"),
+        status: text("status")
+            .notNull()
+            .$type<ProjectStatusValue>()
+            .default("active"),
+    },
+    (table) => [
+        index("project_title_idx").using(
+            "gin",
+            sql`to_tsvector('english', ${table.title})`
+        ),
+    ]
+);
 
 export const projectAccessTable = pgTable(
     "project_access",

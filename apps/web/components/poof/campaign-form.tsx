@@ -24,9 +24,9 @@ import {
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { useMemo } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
+import { SelectClient } from "../shared/select-client";
+import { SelectProject } from "../shared/select-project";
 import { FileUploader } from "../upload/file-uploader";
-import { SelectClient } from "./select-client";
-import { SelectProject } from "./select-project";
 
 export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
     const {

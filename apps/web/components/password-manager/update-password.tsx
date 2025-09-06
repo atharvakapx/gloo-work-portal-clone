@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useUpdatePassword } from "@/hooks/passwords/useUpdatePassword";
 import type { Password } from "@gloo-work-portal/api-types";
 import { AUTHENTICATION_METHODS } from "@gloo-work-portal/constants/db";
@@ -11,15 +12,14 @@ import {
     type UpdatePasswordSchema,
 } from "@gloo-work-portal/validators/password";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Shield } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
-import { Shield } from "lucide-react";
 import { PasswordForm } from "./password-form";
 
 type Props = {
     open: boolean;
-    defaultData: Password & { decryptedPassword: string };
+    defaultData: Password & { decryptedPassword?: string | null };
     setOpen: (open: boolean) => void;
     onUpdate?: () => void;
 } & React.ComponentProps<"div">;
@@ -40,7 +40,7 @@ export function UpdatePassword({
     });
 
     useEffect(() => {
-        if (defaultData) {
+        if (defaultData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { id, decryptedPassword, twoFactor, ...rest } = defaultData;
 
@@ -54,11 +54,12 @@ export function UpdatePassword({
                         ? AUTHENTICATION_METHODS.NONE
                         : twoFactor,
                 twoFactorDetails: cleanedRest.twoFactorDetails || "",
+                additionalNote: cleanedRest.additionalNote || "",
             };
 
             methods.reset(formValues);
         }
-    }, [defaultData, open]); // eslint-disable-line
+    }, [defaultData, open, methods]);
 
     async function onSubmit(data: UpdatePasswordSchema) {
         const toast = new ToastNotification("update-password");

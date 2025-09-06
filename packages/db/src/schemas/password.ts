@@ -1,5 +1,11 @@
 import type { PasswordAccessTypeValue } from "@gloo-work-portal/types/db";
-import { pgTable, primaryKey, text, varchar } from "drizzle-orm/pg-core";
+import {
+    boolean,
+    pgTable,
+    primaryKey,
+    text,
+    varchar,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 
@@ -21,7 +27,8 @@ export const passwordTable = pgTable("passwords", {
         .default("shared_to_all"),
     url: text("url").notNull(),
     username: text("username").notNull(),
-    password: text("password").notNull(),
+    password: text("password"),
+    isPasswordRequired: boolean("is_password_required").default(true).notNull(),
     twoFactor: text("two_factor"),
     twoFactorDetails: text("two_factor_details"),
     additionalNote: text("additional_note"),

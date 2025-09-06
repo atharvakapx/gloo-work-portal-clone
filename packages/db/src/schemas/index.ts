@@ -7,6 +7,7 @@ export * from "./expense";
 export * from "./lead";
 export * from "./notification";
 export * from "./password";
+export * from "./password-category";
 export * from "./poof";
 export * from "./project";
 export * from "./quotation";

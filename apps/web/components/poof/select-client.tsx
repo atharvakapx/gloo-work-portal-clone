@@ -1,5 +1,5 @@
 import { useClients } from "@/hooks/clients/useClients";
-import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
+import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useEffect, useState } from "react";
@@ -21,19 +21,14 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         setValue,
     } = useFormContext();
 
-    const debouncedQuery = useDebounce(query, 500); // Debounce search
+    const debouncedQuery = useDebounce(query, 500);
 
-    const shouldFetch = debouncedQuery.length >= 2;
-
-    const { data: searchResults, isLoading } = useClients(
-        {
-            search: {
-                by: "name",
-                value: query,
-            },
+    const { data: searchResults, isLoading } = useClients({
+        search: {
+            by: "name",
+            value: debouncedQuery,
         },
-        shouldFetch
-    );
+    });
 
     useEffect(() => {
         if (defaultData) {
@@ -42,27 +37,34 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         }
     }, [defaultData, setValue]);
 
-    const handleChange = (selected: ClientType) => {
-        setSelected(selected);
-        setValue("clientId", selected.id);
+    const handleChange = (selectedId: string) => {
+        const selectedClient = searchResults?.clients.find(
+            (client) => client.id === selectedId
+        );
+        setSelected(
+            selectedClient
+                ? { id: selectedClient.id, name: selectedClient.name }
+                : null
+        );
+        setValue("clientId", selectedId);
     };
+
+    const options = (searchResults?.clients || []).map((client) => ({
+        label: client.name,
+        value: client.id,
+    }));
 
     return (
         <div className="flex w-full flex-col gap-2">
             <Label htmlFor="clientId">Client</Label>
-            <Dropdown
-                getLabel={(d) => d.name}
-                getSelectedValue={(d) => d.id}
-                selectedOption={selected ?? undefined}
+            <Combobox
+                options={options}
+                value={selected?.id || ""}
                 onChange={handleChange}
                 onSearchChange={setQuery}
-                searchQuery={query}
-                options={searchResults?.clients.map((c) => ({
-                    name: c.name,
-                    id: c.id,
-                }))}
-                isLoading={isLoading}
-                placeholder="Type at least 2 characters"
+                searchValue={query}
+                loading={isLoading}
+                placeholder="Search clients..."
             />
 
             {errors.clientId && (

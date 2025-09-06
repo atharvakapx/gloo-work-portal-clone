@@ -3,6 +3,7 @@ export * from "./client.ts";
 export * from "./department.ts";
 export * from "./expense.ts";
 export * from "./lead.ts";
+export * from "./password-category.ts";
 export * from "./password.ts";
 export * from "./project-submission.ts";
 export * from "./project.ts";

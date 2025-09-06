@@ -2,6 +2,7 @@ import type {
     CreateClientApiResponse,
     GetAllClientsApiResponse,
     GetClientByIdApiResponse,
+    GetSearchClientsApiResponse,
     UpdateClientApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -22,6 +23,7 @@ import {
     createClient,
     getAllClients,
     getClientById,
+    searchClientsByName,
     updateClient,
 } from "../../functions/client";
 import type { HonoVariables } from "../../types";
@@ -88,6 +90,19 @@ clientsRoutes.get(
         );
     }
 );
+
+clientsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
+    const q = c.req.query("q") ?? "";
+
+    const clients = await searchClientsByName(q);
+
+    return c.json(
+        getSuccessApiResponse(
+            clients,
+            "Clients fetched successfully!"
+        ) satisfies GetSearchClientsApiResponse
+    );
+});
 
 clientsRoutes.get(
     "/:id",

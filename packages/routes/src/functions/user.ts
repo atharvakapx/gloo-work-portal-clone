@@ -14,7 +14,7 @@ import type {
     CreateUserSchema,
     UpdateUserSchema,
 } from "@gloo-work-portal/validators/user";
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, ne, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getUserSelect() {
@@ -329,17 +329,12 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         userData.imageId = imageId;
     }
 
-    console.log({ departmentId });
-    console.log({ userData });
-
     await db.transaction(async (tx) => {
         if (departmentId) {
             const [department] = await tx
                 .select({ id: departmentTable.id })
                 .from(departmentTable)
                 .where(eq(departmentTable.id, departmentId));
-
-            console.log({ department });
 
             if (!department) {
                 throw new Error("Department not found!");
@@ -352,8 +347,6 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
             await tx
                 .insert(departmentUserTable)
                 .values({ departmentId, userId: data.id });
-
-            console.log("DONE--");
         }
 
         if (Object.entries(userData).length > 0) {
@@ -371,4 +364,44 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
     });
 
     return data.id;
+}
+
+export async function searchUsersByName(query: string, userId: string) {
+    const trimmedQuery = query.trim();
+
+    // If query is empty, return any 20 users
+    if (!trimmedQuery) {
+        return await db
+            .select({
+                id: users.id,
+                name: users.name,
+            })
+            .from(users)
+            .where(eq(users.isDeleted, false))
+            .orderBy(users.createdAt)
+            .limit(20);
+    }
+
+    const tsQuery = trimmedQuery.toLowerCase() + ":*";
+
+    const userRecords = await db
+        .select({
+            id: users.id,
+            name: users.name,
+        })
+        .from(users)
+        .where(
+            and(
+                sql`
+                to_tsvector('english', ${users.name}) 
+                @@ to_tsquery('english', ${tsQuery})
+                OR ${users.name} ILIKE ${"%" + trimmedQuery + "%"}
+              `,
+                eq(users.isDeleted, false),
+                ne(users.id, userId)
+            )
+        )
+        .limit(6);
+
+    return userRecords;
 }

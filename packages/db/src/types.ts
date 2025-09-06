@@ -8,6 +8,7 @@ import { costTable } from "./schemas/cost";
 import { expenseItemsTable, expenseTable } from "./schemas/expense";
 import { leadLogsTable, leadTable } from "./schemas/lead";
 import { passwordAccessTable, passwordTable } from "./schemas/password";
+import type { passwordCategoryTable } from "./schemas/password-category";
 import {
     campaignFileTable,
     campaignLogsTable,
@@ -101,3 +102,8 @@ export type NewUpload = InferInsertModel<typeof uploadTable>;
 
 export type Department = InferSelectModel<typeof departmentTable>;
 export type NewDepartment = InferInsertModel<typeof departmentTable>;
+
+export type PasswordCategory = InferSelectModel<typeof passwordCategoryTable>;
+export type NewPasswordCategory = InferInsertModel<
+    typeof passwordCategoryTable
+>;

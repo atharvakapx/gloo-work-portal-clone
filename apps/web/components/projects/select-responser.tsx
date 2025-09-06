@@ -1,6 +1,6 @@
 "use client";
 import type { ProjectAccess } from "@gloo-work-portal/api-types";
-import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
+import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useCallback, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
@@ -20,11 +20,18 @@ export function SelectResponser({ team }: { team: ProjectAccess[] }) {
     } = useFormContext();
 
     const handleChange = useCallback(
-        (selected: UserType) => {
-            setSelected(selected);
-            setValue("responseBy", selected.id);
+        (selectedId: string) => {
+            const selectedUser = team.find(
+                (t) => t.user.id === selectedId
+            )?.user;
+            setSelected(
+                selectedUser
+                    ? { id: selectedUser.id, name: selectedUser.name }
+                    : null
+            );
+            setValue("responseBy", selectedId);
         },
-        [setValue]
+        [setValue, team]
     );
 
     const handleSearchChange = useCallback((q: string) => {
@@ -34,25 +41,28 @@ export function SelectResponser({ team }: { team: ProjectAccess[] }) {
     const filteredUsers = useMemo(() => {
         const allUsers = team.map((t) => t.user);
         const lowerQuery = query.toLowerCase();
-        return lowerQuery.length < 2
+        return lowerQuery.length < 1
             ? allUsers
             : allUsers.filter((user) =>
                   user.name.toLowerCase().includes(lowerQuery)
               );
     }, [team, query]);
 
+    const options = filteredUsers.map((user) => ({
+        label: user.name,
+        value: user.id,
+    }));
+
     return (
         <div className="flex w-full flex-col gap-2">
             <Label htmlFor="responseBy">Response by *</Label>
-            <Dropdown
-                getLabel={(d) => d.name}
-                getSelectedValue={(d) => d.id}
-                selectedOption={selected ?? undefined}
+            <Combobox
+                options={options}
+                value={selected?.id || ""}
                 onChange={handleChange}
                 onSearchChange={handleSearchChange}
-                searchQuery={query}
-                options={filteredUsers}
-                placeholder="Type at least 2 characters"
+                searchValue={query}
+                placeholder="Search team members..."
             />
 
             {errors.responseBy && (

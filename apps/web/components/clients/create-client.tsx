@@ -60,27 +60,29 @@ export function CreateClient({
 
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>
-            <FormProvider {...methods}>
-                <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" type="button">
-                            <Plus className="mr-2 size-4" /> Add Client
-                        </Button>
-                    </DialogTrigger>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline" type="button">
+                        <Plus className="mr-2 size-4" /> Add Client
+                    </Button>
+                </DialogTrigger>
 
-                    <GlassDialogContent
-                        title="Add New Client"
-                        icon={<Plus className="size-5" />}
-                        maxWidth="4xl"
-                        onCancel={() => setOpen(false)}
-                        onSubmit={methods.handleSubmit(onSubmit)}
-                        submitText="Create Client"
-                        isSubmitting={isSubmitting}
-                    >
-                        <ClientForm />
-                    </GlassDialogContent>
-                </Dialog>
-            </FormProvider>
+                {open && (
+                    <FormProvider {...methods}>
+                        <GlassDialogContent
+                            title="Add New Client"
+                            icon={<Plus className="size-5" />}
+                            maxWidth="4xl"
+                            onCancel={() => setOpen(false)}
+                            onSubmit={methods.handleSubmit(onSubmit)}
+                            submitText="Create Client"
+                            isSubmitting={isSubmitting}
+                        >
+                            <ClientForm />
+                        </GlassDialogContent>
+                    </FormProvider>
+                )}
+            </Dialog>
         </div>
     );
 }

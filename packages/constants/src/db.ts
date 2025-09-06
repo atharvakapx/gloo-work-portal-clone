@@ -112,6 +112,7 @@ export const LEAD_TYPE = {
     QUOTATION: "quotation",
     PITCH: "pitch",
     TENDER: "tender",
+    SALES_DECK: "sales_deck",
 } as const;
 
 export const COST_TYPES = {
