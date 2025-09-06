@@ -190,12 +190,23 @@ export async function updatePassword(
 
     if (accessType) passwordData.accessType = accessType;
 
-    if (isPasswordRequired !== undefined)
+    if (isPasswordRequired !== undefined) {
         passwordData.isPasswordRequired = isPasswordRequired;
 
-    if (password) {
-        const encryptedPassword = await encrypt(password);
-        passwordData.password = encryptedPassword;
+        // If password is not required, clear the password field
+        if (!isPasswordRequired) {
+            passwordData.password = null;
+        }
+    }
+
+    if (password !== undefined) {
+        if (password && isPasswordRequired !== false) {
+            const encryptedPassword = await encrypt(password);
+            passwordData.password = encryptedPassword;
+        } else if (!password && isPasswordRequired === false) {
+            // Explicitly set to null when password is cleared and not required
+            passwordData.password = null;
+        }
     }
 
     await db.transaction(async (trx) => {
@@ -449,10 +460,12 @@ export async function getDecryptedPassword(id: string, userId: string) {
         return null;
     }
 
-    if (!password.isPasswordRequired || !password.encrypted) {
-        throw new Error(
-            "This record does not require a password or it hasn't been set."
-        );
+    if (!password.isPasswordRequired) {
+        return null; // Return null for records that don't require passwords
+    }
+
+    if (!password.encrypted) {
+        throw new Error("Password is required but hasn't been set.");
     }
 
     // SHARED_TO_ALL – no auth check needed

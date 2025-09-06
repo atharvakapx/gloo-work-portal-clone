@@ -21,7 +21,7 @@ function Command({
         <CommandPrimitive
             data-slot="command"
             className={cn(
-                "bg-popover text-popover-foreground flex h-full w-full flex-col overflow-hidden rounded-md",
+                "bg-popover text-popover-foreground flex h-full w-full flex-col rounded-md",
                 className
             )}
             {...props}
@@ -86,15 +86,47 @@ function CommandList({
     className,
     ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
+    const listRef = React.useRef<HTMLDivElement>(null);
+
+    React.useEffect(() => {
+        const listElement = listRef.current;
+        if (!listElement) return;
+
+        const handleWheel = (e: WheelEvent) => {
+            const { scrollTop, scrollHeight, clientHeight } = listElement;
+            const isAtTop = scrollTop === 0;
+            const isAtBottom =
+                Math.abs(scrollHeight - clientHeight - scrollTop) < 1;
+
+            // Only prevent default if we're not at the boundaries
+            if ((!isAtTop && e.deltaY < 0) || (!isAtBottom && e.deltaY > 0)) {
+                e.stopPropagation();
+            }
+        };
+
+        listElement.addEventListener("wheel", handleWheel, { passive: false });
+        return () => listElement.removeEventListener("wheel", handleWheel);
+    }, []);
+
     return (
-        <CommandPrimitive.List
-            data-slot="command-list"
-            className={cn(
-                "max-h-[300px] scroll-py-1 overflow-y-auto overflow-x-hidden",
-                className
-            )}
-            {...props}
-        />
+        <div
+            ref={listRef}
+            className="max-h-[300px] overflow-y-auto overflow-x-hidden"
+            style={{
+                scrollbarWidth: "thin",
+                scrollBehavior: "smooth",
+                WebkitOverflowScrolling: "touch",
+            }}
+        >
+            <CommandPrimitive.List
+                data-slot="command-list"
+                className={cn(
+                    "[&_[cmdk-group-heading]]:text-muted-foreground p-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group]]:px-2 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-1.5 [&_[cmdk-item]_svg]:size-4",
+                    className
+                )}
+                {...props}
+            />
+        </div>
     );
 }
 

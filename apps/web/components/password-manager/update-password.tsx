@@ -40,7 +40,7 @@ export function UpdatePassword({
     });
 
     useEffect(() => {
-        if (defaultData) {
+        if (defaultData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { id, decryptedPassword, twoFactor, ...rest } = defaultData;
 
@@ -54,11 +54,12 @@ export function UpdatePassword({
                         ? AUTHENTICATION_METHODS.NONE
                         : twoFactor,
                 twoFactorDetails: cleanedRest.twoFactorDetails || "",
+                additionalNote: cleanedRest.additionalNote || "",
             };
 
             methods.reset(formValues);
         }
-    }, [defaultData, open]); // eslint-disable-line
+    }, [defaultData, open, methods]);
 
     async function onSubmit(data: UpdatePasswordSchema) {
         const toast = new ToastNotification("update-password");

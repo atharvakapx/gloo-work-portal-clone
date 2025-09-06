@@ -55,28 +55,29 @@ export function CreatePasswordCategory({
 
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>
-            <FormProvider {...methods}>
-                <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" type="button">
-                            <Plus className="mr-2 size-4" /> Add Password
-                            Category
-                        </Button>
-                    </DialogTrigger>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline" type="button">
+                        <Plus className="mr-2 size-4" /> Add Password Category
+                    </Button>
+                </DialogTrigger>
 
-                    <GlassDialogContent
-                        title="Add New Pasword Category"
-                        icon={<Plus className="size-5" />}
-                        maxWidth="xl"
-                        onCancel={() => setOpen(false)}
-                        onSubmit={methods.handleSubmit(onSubmit)}
-                        submitText="Create Category"
-                        isSubmitting={isSubmitting}
-                    >
-                        <PasswordCategoryForm />
-                    </GlassDialogContent>
-                </Dialog>
-            </FormProvider>
+                {open && (
+                    <FormProvider {...methods}>
+                        <GlassDialogContent
+                            title="Add New Password Category"
+                            icon={<Plus className="size-5" />}
+                            maxWidth="xl"
+                            onCancel={() => setOpen(false)}
+                            onSubmit={methods.handleSubmit(onSubmit)}
+                            submitText="Create Category"
+                            isSubmitting={isSubmitting}
+                        >
+                            <PasswordCategoryForm />
+                        </GlassDialogContent>
+                    </FormProvider>
+                )}
+            </Dialog>
         </div>
     );
 }

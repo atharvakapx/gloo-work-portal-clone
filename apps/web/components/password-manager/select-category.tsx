@@ -1,5 +1,5 @@
 import { usePasswordCategories } from "@/hooks/password-categories/usePaswordCategories";
-import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
+import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useEffect, useState } from "react";
@@ -16,7 +16,7 @@ export function SelectCategory({ defaultData }: { defaultData?: string }) {
         setValue,
     } = useFormContext();
 
-    const debouncedQuery = useDebounce(query, 500); // Debounce search
+    const debouncedQuery = useDebounce(query, 500);
 
     const { data: categories, isLoading } = usePasswordCategories({
         search: {
@@ -37,6 +37,21 @@ export function SelectCategory({ defaultData }: { defaultData?: string }) {
         setValue("category", selected);
     };
 
+    // Create options and ensure selected category is always included
+    const allCategories = categories?.passwordCategories || [];
+    const options = allCategories.map((c) => ({
+        label: c.name,
+        value: c.name,
+    }));
+
+    // If selected category is not in filtered results, add it
+    if (selected && !options.find((opt) => opt.value === selected)) {
+        options.unshift({
+            label: selected,
+            value: selected,
+        });
+    }
+
     return (
         <div className="flex w-full flex-col gap-3">
             <Label
@@ -45,15 +60,13 @@ export function SelectCategory({ defaultData }: { defaultData?: string }) {
             >
                 Select Category
             </Label>
-            <Dropdown
-                getLabel={(d) => d}
-                getSelectedValue={(d) => d}
-                selectedOption={selected ?? undefined}
+            <Combobox
+                options={options}
+                value={selected || ""}
                 onChange={handleChange}
                 onSearchChange={setQuery}
-                searchQuery={query}
-                options={categories?.passwordCategories.map((c) => c.name)}
-                isLoading={isLoading}
+                searchValue={query}
+                loading={isLoading}
                 placeholder="Select a category"
             />
 

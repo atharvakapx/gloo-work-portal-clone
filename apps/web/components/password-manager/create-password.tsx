@@ -64,27 +64,29 @@ export function CreatePassword({
 
     return (
         <div className={cn("flex", className)} {...props}>
-            <FormProvider {...methods}>
-                <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogTrigger asChild>
-                        <Button variant="outline" type="button">
-                            <Plus className="mr-2 size-4" /> Add Password
-                        </Button>
-                    </DialogTrigger>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline" type="button">
+                        <Plus className="mr-2 size-4" /> Add Password
+                    </Button>
+                </DialogTrigger>
 
-                    <GlassDialogContent
-                        title="Add New Password"
-                        icon={<Shield className="size-5" />}
-                        maxWidth="4xl"
-                        onCancel={() => setOpen(false)}
-                        onSubmit={methods.handleSubmit(onSubmit)}
-                        submitText="Save Password"
-                        isSubmitting={isSubmitting}
-                    >
-                        <PasswordForm />
-                    </GlassDialogContent>
-                </Dialog>
-            </FormProvider>
+                {open && (
+                    <FormProvider {...methods}>
+                        <GlassDialogContent
+                            title="Add New Password"
+                            icon={<Shield className="size-5" />}
+                            maxWidth="4xl"
+                            onCancel={() => setOpen(false)}
+                            onSubmit={methods.handleSubmit(onSubmit)}
+                            submitText="Save Password"
+                            isSubmitting={isSubmitting}
+                        >
+                            <PasswordForm />
+                        </GlassDialogContent>
+                    </FormProvider>
+                )}
+            </Dialog>
         </div>
     );
 }

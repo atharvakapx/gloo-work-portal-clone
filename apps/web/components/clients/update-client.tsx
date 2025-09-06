@@ -35,12 +35,20 @@ export function UpdateClient({
     const methods = useForm<UpdateClientSchema>({
         resolver: zodResolver(updateClientSchema),
         defaultValues: {
+            name: defaultData?.name ?? "",
+            email: defaultData?.email ?? "",
+            phone: defaultData?.phone ?? "",
+            website: defaultData?.website ?? "",
+            address: defaultData?.address ?? "",
+            description: defaultData?.description ?? "",
+            notes: defaultData?.notes ?? "",
             type: defaultData?.type,
+            isActive: defaultData?.isActive ?? true,
         },
     });
 
     useEffect(() => {
-        if (defaultData) {
+        if (defaultData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { id, ...rest } = defaultData;
 
@@ -48,7 +56,7 @@ export function UpdateClient({
 
             methods.reset(cleaned);
         }
-    }, [defaultData, open]); // eslint-disable-line
+    }, [defaultData, open, methods]);
 
     async function onSubmit(data: UpdateClientSchema) {
         const toast = new ToastNotification("update-client");

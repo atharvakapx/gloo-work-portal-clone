@@ -80,7 +80,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                 <Label htmlFor="userId">Select User</Label>
 
                                 <SelectUser
-                                    index={index}
+                                    index={realIndex}
                                     defaultUser={
                                         defaultData?.team?.[realIndex]?.user
                                     }

@@ -1,6 +1,6 @@
 import { useSearchClients } from "@/hooks/clients/useSearchClients";
 import type { SearchClientResult } from "@gloo-work-portal/api-types";
-import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
+import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useEffect, useState } from "react";
@@ -21,7 +21,7 @@ export function SelectClient({
         setValue,
     } = useFormContext();
 
-    const debouncedQuery = useDebounce(query, 500); // Debounce search
+    const debouncedQuery = useDebounce(query, 500);
 
     const { data: searchResults, isLoading } = useSearchClients({
         q: debouncedQuery,
@@ -34,10 +34,18 @@ export function SelectClient({
         }
     }, [defaultData, setValue]);
 
-    const handleChange = (selected: SearchClientResult) => {
-        setSelected(selected);
-        setValue("clientId", selected.id);
+    const handleChange = (selectedId: string) => {
+        const selectedClient = searchResults?.find(
+            (client) => client.id === selectedId
+        );
+        setSelected(selectedClient || null);
+        setValue("clientId", selectedId);
     };
+
+    const options = (searchResults || []).map((client) => ({
+        label: client.name,
+        value: client.id,
+    }));
 
     return (
         <div className="flex w-full flex-col gap-3">
@@ -47,18 +55,13 @@ export function SelectClient({
             >
                 Select Client
             </Label>
-            <Dropdown
-                getLabel={(d) => d.name}
-                getSelectedValue={(d) => d.id}
-                selectedOption={selected ?? undefined}
+            <Combobox
+                options={options}
+                value={selected?.id || ""}
                 onChange={handleChange}
                 onSearchChange={setQuery}
-                searchQuery={query}
-                options={searchResults?.map((c) => ({
-                    name: c.name,
-                    id: c.id,
-                }))}
-                isLoading={isLoading}
+                searchValue={query}
+                loading={isLoading}
                 placeholder="Select a client"
             />
 

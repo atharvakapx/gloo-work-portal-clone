@@ -1,6 +1,6 @@
 import { useSearchUsers } from "@/hooks/users/useSearchUsers";
 import type { SearchUserResult } from "@gloo-work-portal/api-types";
-import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
+import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
@@ -18,33 +18,34 @@ export function SelectUser({ index, defaultUser }: SelectUserProps) {
 
     const { setValue } = useFormContext();
 
-    const debouncedQuery = useDebounce(query, 500); // Debounce search
+    const debouncedQuery = useDebounce(query, 500);
 
-    const shouldFetch = debouncedQuery.length >= 2;
+    const { data: searchResults, isLoading } = useSearchUsers({
+        q: debouncedQuery,
+    });
 
-    const { data: searchResults, isLoading } = useSearchUsers(
-        {
-            q: query,
-        },
-        shouldFetch
-    );
-
-    const handleChange = (selected: SearchUserResult) => {
-        setSelected(selected);
-        setValue(`items.${index}.userId`, selected.id);
+    const handleChange = (selectedId: string) => {
+        const selectedUser = searchResults?.find(
+            (user) => user.id === selectedId
+        );
+        setSelected(selectedUser || null);
+        setValue(`items.${index}.userId`, selectedId);
     };
 
+    const options = (searchResults || []).map((user) => ({
+        label: user.name,
+        value: user.id,
+    }));
+
     return (
-        <Dropdown
-            getLabel={(d) => d.name}
-            getSelectedValue={(d) => d.id}
-            selectedOption={selected ?? undefined}
+        <Combobox
+            options={options}
+            value={selected?.id || ""}
             onChange={handleChange}
             onSearchChange={setQuery}
-            searchQuery={query}
-            options={searchResults}
-            isLoading={isLoading}
-            placeholder="Type at least 2 characters"
+            searchValue={query}
+            loading={isLoading}
+            placeholder="Select user or search..."
         />
     );
 }

@@ -329,17 +329,12 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         userData.imageId = imageId;
     }
 
-    console.log({ departmentId });
-    console.log({ userData });
-
     await db.transaction(async (tx) => {
         if (departmentId) {
             const [department] = await tx
                 .select({ id: departmentTable.id })
                 .from(departmentTable)
                 .where(eq(departmentTable.id, departmentId));
-
-            console.log({ department });
 
             if (!department) {
                 throw new Error("Department not found!");
@@ -352,8 +347,6 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
             await tx
                 .insert(departmentUserTable)
                 .values({ departmentId, userId: data.id });
-
-            console.log("DONE--");
         }
 
         if (Object.entries(userData).length > 0) {
