@@ -178,7 +178,7 @@ export async function getAllCampaigns(params: ApiParams) {
             )
             .where(eq(campaignFileTable.campaignId, campaign.id));
 
-        if (!file.key) {
+        if (!file || !file.key) {
             result.push({
                 ...campaign,
                 file: {
