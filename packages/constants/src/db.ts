@@ -72,6 +72,7 @@ export const PROJECT_ACCESS_TYPES = {
 
 export const APPS = {
     TIME_MANAGER: "time_manager",
+    CLIENT_MANAGER: "client_manager",
     PROJECT_MANAGER: "project_manager",
     SALES_MANAGER: "sales_manager",
     CASHFLOW_MANAGER: "cashflow_manager",

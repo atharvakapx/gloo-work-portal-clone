@@ -6,7 +6,11 @@ import type {
     UpdateClientApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -27,7 +31,10 @@ import {
     updateClient,
 } from "../../functions/client";
 import type { HonoVariables } from "../../types";
-import { checkAuthOrRejectUnauthorized } from "../../utils/auth";
+import {
+    checkAppAccessOrRejectUnauthorized,
+    checkAuthOrRejectUnauthorized,
+} from "../../utils/auth";
 
 const clientsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
     "/clients"
@@ -35,7 +42,13 @@ const clientsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
 
 clientsRoutes.post(
     "/",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
     async (c) => {
         const user = c.get("user");
 
@@ -76,7 +89,10 @@ clientsRoutes.post(
 
 clientsRoutes.get(
     "/",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+    }),
     async (c) => {
         const params = getRequestParams(c.req);
 
@@ -106,7 +122,10 @@ clientsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
 
 clientsRoutes.get(
     "/:id",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+    }),
     async (c) => {
         const { id } = c.req.param();
 
@@ -130,7 +149,13 @@ clientsRoutes.get(
 
 clientsRoutes.patch(
     "/:id",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
     async (c) => {
         const { id } = c.req.param();
 
