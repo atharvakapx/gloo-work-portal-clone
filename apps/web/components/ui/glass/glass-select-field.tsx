@@ -7,6 +7,7 @@ import {
     SelectValue,
 } from "@gloo-work-portal/ui/components/select";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { Controller } from "react-hook-form";
 
 interface SelectOption {
     value: string;
@@ -38,6 +39,7 @@ const glassMorphSelectClasses = {
 };
 
 export function GlassSelectField({
+    name,
     label,
     required = false,
     error,
@@ -49,7 +51,58 @@ export function GlassSelectField({
     onValueChange,
     disabled = false,
     className,
+    control,
 }: GlassSelectFieldProps) {
+    // If control is provided, use Controller for React Hook Form integration
+    if (control && name) {
+        return (
+            <div className={cn("flex flex-col gap-3", className)}>
+                <Label className="text-card-foreground font-semibold">
+                    {label}
+                    {required && <span className="ml-1 text-red-500">*</span>}
+                </Label>
+                {description && (
+                    <p className="text-muted-foreground -mt-2 text-sm">
+                        {description}
+                    </p>
+                )}
+                <Controller
+                    name={name}
+                    control={control}
+                    render={({ field }) => (
+                        <Select
+                            value={field.value}
+                            onValueChange={field.onChange}
+                            disabled={disabled}
+                        >
+                            <SelectTrigger
+                                className={glassMorphSelectClasses.trigger}
+                            >
+                                <SelectValue placeholder={placeholder} />
+                            </SelectTrigger>
+                            <SelectContent
+                                className={glassMorphSelectClasses.content}
+                            >
+                                {options.map((option) => (
+                                    <SelectItem
+                                        key={option.value}
+                                        value={option.value}
+                                        disabled={option.disabled}
+                                        className={glassMorphSelectClasses.item}
+                                    >
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
+                />
+                {error && <p className="text-sm text-red-500">{error}</p>}
+            </div>
+        );
+    }
+
+    // Fallback to basic Select when no control is provided
     return (
         <div className={cn("flex flex-col gap-3", className)}>
             <Label className="text-card-foreground font-semibold">

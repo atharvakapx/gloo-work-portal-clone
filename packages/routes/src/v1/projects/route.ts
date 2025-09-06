@@ -2,6 +2,7 @@ import type {
     CreateProjectApiResponse,
     GetAllProjectsApiResponse,
     GetProjectByIdApiResponse,
+    GetSearchProjectsApiResponse,
     UpdateProjectApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -22,6 +23,7 @@ import {
     createProject,
     getAllProjects,
     getProjectById,
+    searchProjectsByName,
     updateProject,
 } from "../../functions/project";
 import type { HonoVariables } from "../../types";
@@ -99,6 +101,19 @@ projectsRoutes.get(
         );
     }
 );
+
+projectsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
+    const q = c.req.query("q") ?? "";
+
+    const projects = await searchProjectsByName(q);
+
+    return c.json(
+        getSuccessApiResponse(
+            projects,
+            "Projects fetched successfully!"
+        ) satisfies GetSearchProjectsApiResponse
+    );
+});
 
 projectsRoutes.get(
     "/:id",

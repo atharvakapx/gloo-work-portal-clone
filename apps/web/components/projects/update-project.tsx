@@ -37,7 +37,7 @@ export function UpdateProject({
     });
 
     useEffect(() => {
-        if (defaultData) {
+        if (defaultData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { id, ...rest } = defaultData;
 
@@ -45,7 +45,7 @@ export function UpdateProject({
 
             methods.reset(cleaned);
         }
-    }, [defaultData, open]); // eslint-disable-line
+    }, [defaultData, open, methods]);
 
     async function onSubmit(data: UpdateProjectSchema) {
         const toast = new ToastNotification("update-project");

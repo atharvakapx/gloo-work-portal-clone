@@ -1,0 +1,1 @@
+ALTER TABLE "passwords" ALTER COLUMN "is_password_required" SET DEFAULT true;

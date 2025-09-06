@@ -1,6 +1,6 @@
-import { useSearchUsers } from "@/hooks/search/useSearchUsers";
+import { useSearchUsers } from "@/hooks/users/useSearchUsers";
 import type { Lead } from "@gloo-work-portal/api-types";
-import { Dropdown } from "@gloo-work-portal/ui/components/dropdown";
+import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useEffect, useState } from "react";
@@ -22,16 +22,11 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
         setValue,
     } = useFormContext();
 
-    const debouncedQuery = useDebounce(query, 500); // Debounce search
+    const debouncedQuery = useDebounce(query, 500);
 
-    const shouldFetch = debouncedQuery.length >= 2;
-
-    const { data: searchResults, isLoading } = useSearchUsers(
-        {
-            q: query,
-        },
-        shouldFetch
-    );
+    const { data: searchResults, isLoading } = useSearchUsers({
+        q: debouncedQuery,
+    });
 
     useEffect(() => {
         if (defaultData?.owner) {
@@ -40,27 +35,34 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
         }
     }, [defaultData, setValue]);
 
-    const handleChange = (selected: OwnerType) => {
-        setSelected(selected);
-        setValue("ownerId", selected.id);
+    const handleChange = (selectedId: string) => {
+        const selectedOwner = searchResults?.find(
+            (user) => user.id === selectedId
+        );
+        setSelected(
+            selectedOwner
+                ? { id: selectedOwner.id, name: selectedOwner.name }
+                : null
+        );
+        setValue("ownerId", selectedId);
     };
+
+    const options = (searchResults || []).map((user) => ({
+        label: user.name,
+        value: user.id,
+    }));
 
     return (
         <div className="col-span-2 flex w-full flex-col gap-2">
             <Label htmlFor="ownerId">Select Owner *</Label>
-            <Dropdown
-                getLabel={(d) => d.name}
-                getSelectedValue={(d) => d.id}
-                selectedOption={selected ?? undefined}
+            <Combobox
+                options={options}
+                value={selected?.id || ""}
                 onChange={handleChange}
                 onSearchChange={setQuery}
-                searchQuery={query}
-                options={searchResults?.map((c) => ({
-                    name: c.name,
-                    id: c.id,
-                }))}
-                isLoading={isLoading}
-                placeholder="Type at least 2 characters"
+                searchValue={query}
+                loading={isLoading}
+                placeholder="Select owner"
             />
 
             {errors.ownerId && (

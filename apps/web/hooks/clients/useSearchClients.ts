@@ -1,23 +1,23 @@
 import { apiInstance } from "@/lib/api";
-import type { GetSearchUsersApiResponse } from "@gloo-work-portal/api-types";
+import type { GetSearchClientsApiResponse } from "@gloo-work-portal/api-types";
 import { useQuery } from "@tanstack/react-query";
 
 type Params = {
     q: string;
 };
 
-export async function getSearchUsers(params: Params) {
+export async function getSearchClients(params: Params) {
     const searchParams = new URLSearchParams();
 
     if (params?.q) {
         searchParams.append("q", params.q);
     }
 
-    const url = `/search/users?${searchParams.toString()}`;
+    const url = `/clients/search?${searchParams.toString()}`;
 
     const response = await apiInstance.get(url);
 
-    const responseData = response.data as GetSearchUsersApiResponse;
+    const responseData = response.data as GetSearchClientsApiResponse;
 
     if (!responseData.success) {
         throw new Error(responseData.message);
@@ -26,10 +26,10 @@ export async function getSearchUsers(params: Params) {
     return responseData.result;
 }
 
-export function useSearchUsers(params: Params, enabled = true) {
+export function useSearchClients(params: Params, enabled = true) {
     return useQuery({
-        queryKey: ["search-users", { params }],
-        queryFn: () => getSearchUsers(params),
+        queryKey: ["search-clients", { params }],
+        queryFn: () => getSearchClients(params),
         enabled,
     });
 }

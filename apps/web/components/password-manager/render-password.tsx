@@ -56,7 +56,10 @@ export function RenderPassword({
         data: decryptedPassword,
         isLoading,
         refetch,
-    } = useDecryptPassword(data.id, queryEnabled && dialogOpen);
+    } = useDecryptPassword(
+        data.id,
+        data.isPasswordRequired && queryEnabled && dialogOpen
+    );
 
     // Cleanup decrypted password on dialog close
     const handleDialogOpenChange = useCallback((open: boolean) => {
@@ -97,6 +100,10 @@ export function RenderPassword({
     const fetchDecryptedPassword = useCallback(async (): Promise<
         string | null
     > => {
+        if (!data.isPasswordRequired) {
+            return null;
+        }
+
         // If we already have the decrypted password, return it
         if (decryptedPass) {
             return decryptedPass;
@@ -123,7 +130,14 @@ export function RenderPassword({
             toast.error("Failed to decrypt password");
             return null;
         }
-    }, [decryptedPass, decryptedPassword, queryEnabled, toast, data.id]);
+    }, [
+        decryptedPass,
+        decryptedPassword,
+        queryEnabled,
+        toast,
+        data.id,
+        data.isPasswordRequired,
+    ]);
 
     // Show password handler (fetches password if not already fetched)
     const showPasswordHandler = useCallback(() => {
@@ -341,76 +355,90 @@ export function RenderPassword({
                                 </div>
                             </div>
 
-                            {/* Password */}
-                            <div className="col-span-1 space-y-3">
+                            {/* isPasswordRequired */}
+                            <div className="space-y-3">
                                 <Label className="text-muted-foreground text-sm font-medium">
-                                    Password
+                                    Requires Password
                                 </Label>
-                                <div className="bg-muted/30 border-border/50 flex items-center justify-between rounded-xl border px-4 py-3">
-                                    <span className="font-medium">
-                                        {isLoading ? (
-                                            <Spinner size="xs" />
-                                        ) : showPass && decryptedPass ? (
-                                            decryptedPass
-                                        ) : (
-                                            "*************"
-                                        )}
-                                    </span>
-                                    <div className="flex items-center gap-2">
-                                        <TooltipProvider>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <button
-                                                        onClick={
-                                                            showPasswordHandler
-                                                        }
-                                                        disabled={isLoading}
-                                                        className="hover:bg-primary/10 rounded-lg p-1 transition-colors duration-200"
-                                                        aria-label={
-                                                            showPass
-                                                                ? "Hide password"
-                                                                : "Show password"
-                                                        }
-                                                    >
-                                                        {showPass ? (
-                                                            <Eye className="text-primary/70 size-4" />
-                                                        ) : (
-                                                            <EyeOff className="text-primary/70 size-4" />
-                                                        )}
-                                                    </button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    {showPass
-                                                        ? "Hide password"
-                                                        : "Show password"}
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-
-                                        <TooltipProvider>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <button
-                                                        onClick={copyHandler}
-                                                        disabled={isLoading}
-                                                        className="hover:bg-primary/10 rounded-lg p-1 transition-colors duration-200"
-                                                        aria-label="Copy password"
-                                                    >
-                                                        {isCopying ? (
-                                                            <Spinner size="xs" />
-                                                        ) : (
-                                                            <Copy className="text-primary/70 size-4" />
-                                                        )}
-                                                    </button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    Copy password
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    </div>
+                                <div className="bg-muted/30 border-border/50 rounded-xl border px-4 py-3 font-medium capitalize">
+                                    {data.isPasswordRequired ? "Yes" : "No"}
                                 </div>
                             </div>
+
+                            {/* Password */}
+                            {data.password && (
+                                <div className="col-span-1 space-y-3">
+                                    <Label className="text-muted-foreground text-sm font-medium">
+                                        Password
+                                    </Label>
+                                    <div className="bg-muted/30 border-border/50 flex items-center justify-between rounded-xl border px-4 py-3">
+                                        <span className="font-medium">
+                                            {isLoading ? (
+                                                <Spinner size="xs" />
+                                            ) : showPass && decryptedPass ? (
+                                                decryptedPass
+                                            ) : (
+                                                "*************"
+                                            )}
+                                        </span>
+                                        <div className="flex items-center gap-2">
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <button
+                                                            onClick={
+                                                                showPasswordHandler
+                                                            }
+                                                            disabled={isLoading}
+                                                            className="hover:bg-primary/10 rounded-lg p-1 transition-colors duration-200"
+                                                            aria-label={
+                                                                showPass
+                                                                    ? "Hide password"
+                                                                    : "Show password"
+                                                            }
+                                                        >
+                                                            {showPass ? (
+                                                                <Eye className="text-primary/70 size-4" />
+                                                            ) : (
+                                                                <EyeOff className="text-primary/70 size-4" />
+                                                            )}
+                                                        </button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        {showPass
+                                                            ? "Hide password"
+                                                            : "Show password"}
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+
+                                            <TooltipProvider>
+                                                <Tooltip>
+                                                    <TooltipTrigger asChild>
+                                                        <button
+                                                            onClick={
+                                                                copyHandler
+                                                            }
+                                                            disabled={isLoading}
+                                                            className="hover:bg-primary/10 rounded-lg p-1 transition-colors duration-200"
+                                                            aria-label="Copy password"
+                                                        >
+                                                            {isCopying ? (
+                                                                <Spinner size="xs" />
+                                                            ) : (
+                                                                <Copy className="text-primary/70 size-4" />
+                                                            )}
+                                                        </button>
+                                                    </TooltipTrigger>
+                                                    <TooltipContent>
+                                                        Copy password
+                                                    </TooltipContent>
+                                                </Tooltip>
+                                            </TooltipProvider>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
 
                             {/* 2FA */}
                             <div className="space-y-3">
@@ -490,31 +518,18 @@ export function RenderPassword({
                 </TooltipProvider>
             </Dialog>
 
-            {decryptedPass && (
-                <UpdatePassword
-                    setOpen={setOpenUpdate}
-                    open={openUpdate}
-                    defaultData={{
-                        ...data,
-                        decryptedPassword: decryptedPass,
-                    }}
-                    onUpdate={() => {
-                        setDialogOpen(false);
-                        refetch();
-                    }}
-                />
-            )}
+            <UpdatePassword
+                setOpen={setOpenUpdate}
+                open={openUpdate}
+                defaultData={{
+                    ...data,
+                    decryptedPassword: decryptedPass,
+                }}
+                onUpdate={() => {
+                    setDialogOpen(false);
+                    refetch();
+                }}
+            />
         </>
     );
 }
-
-// useEffect(() => {
-//     if (defaultData) {
-//         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-//         const { id, decryptedPassword, ...rest } = defaultData;
-
-//         const cleaned = JSON.parse(JSON.stringify(rest));
-
-//         methods.reset(cleaned);
-//     }
-// }, [defaultData, open]); // eslint-disable-line

@@ -1,4 +1,5 @@
 import { useClient } from "@/hooks/clients/useClient";
+import { GlassCard } from "@/components/ui/glass";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { Building2, Globe, Mail, Phone, User } from "lucide-react";
@@ -18,54 +19,65 @@ export function ClientDetails() {
     if (!data) return null;
 
     return (
-        <div className="w-full">
-            <div className="mx-auto w-full max-w-4xl space-y-8 p-8">
-                {/* Client Hero Header */}
-                <div className="bg-card rounded-2xl p-10 shadow-xl">
-                    <div className="flex items-center space-x-4">
-                        <h1 className="text-4xl font-bold leading-tight">
-                            {data.name}
-                        </h1>
-                        <span
-                            className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${
+        <div className="mx-auto w-full max-w-6xl space-y-8 px-8 py-10">
+            {/* Client Header Card */}
+            <GlassCard className="overflow-hidden">
+                {/* Client Header with better styling */}
+                <div className="from-primary/5 to-secondary/5 border-border/30 border-b bg-gradient-to-r p-8">
+                    <div className="flex items-start justify-between">
+                        <div>
+                            <h1 className="text-foreground mb-2 text-3xl font-bold">
+                                {data.name}
+                            </h1>
+                            {data.description && (
+                                <p className="text-muted-foreground max-w-2xl text-base">
+                                    {data.description}
+                                </p>
+                            )}
+                        </div>
+                        <div
+                            className={`flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium uppercase ${
                                 data.isActive
-                                    ? "bg-green-500 text-white"
-                                    : "bg-red-500 text-white"
+                                    ? "border border-green-200 bg-green-100 text-green-700"
+                                    : "border border-red-200 bg-red-100 text-red-700"
                             }`}
                         >
-                            {data.isActive ? "Active" : "Inactive"}
-                        </span>
+                            <span>{data.isActive ? "Active" : "Inactive"}</span>
+                        </div>
                     </div>
-                    {data.description && (
-                        <p className="text-muted-foreground mt-2 max-w-2xl text-lg">
-                            {data.description}
-                        </p>
-                    )}
 
-                    <div className="text-muted-foreground mt-6 flex flex-wrap items-center gap-6 text-sm">
-                        <div className="flex items-center gap-2">
-                            <User size={16} className="text-secondary" />
-                            <span>
-                                Created By:{" "}
-                                <span className="font-medium">
-                                    {data.createdBy?.name || "Unknown"}
-                                </span>
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                            <Building2 size={16} className="text-secondary" />
-                            <span>
-                                Type:{" "}
-                                <span className="border-border rounded-full border px-3 py-1 font-medium capitalize">
-                                    {data.type}
-                                </span>
-                            </span>
-                        </div>
+                    {/* Client Core Details Grid */}
+                    <div className="mt-6 grid grid-cols-1 gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+                        <DetailItem
+                            icon={
+                                <User
+                                    size={16}
+                                    className="text-primary flex-shrink-0"
+                                />
+                            }
+                            label="Created By"
+                            value={data.createdBy?.name || "Unknown"}
+                        />
+                        <DetailItem
+                            icon={
+                                <Building2
+                                    size={16}
+                                    className="text-primary flex-shrink-0"
+                                />
+                            }
+                            label="Type"
+                            value={data.type}
+                        />
                     </div>
                 </div>
+            </GlassCard>
 
-                {/* Detailed Information Grid */}
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {/* Contact Information Section */}
+            <div className="space-y-6">
+                <h2 className="text-foreground text-2xl font-bold">
+                    Contact Information
+                </h2>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2">
                     <InfoCard
                         title="Email"
                         value={data.email}
@@ -88,23 +100,44 @@ export function ClientDetails() {
                         value={data.address}
                         icon={<Building2 size={20} />}
                     />
-                    <InfoCard
-                        title="Created By"
-                        value={data.createdBy.name}
-                        icon={<User size={20} />}
-                    />
                 </div>
+            </div>
 
-                {/* Notes Section */}
-                {data.notes && (
-                    <div className="bg-card-background border-border rounded-lg border p-6 shadow-md">
-                        <h3 className="text-xl font-semibold">Notes</h3>
-                        <p className="text-muted-foreground mt-2 whitespace-pre-line">
+            {/* Notes Section */}
+            {data.notes && (
+                <div className="space-y-6">
+                    <h2 className="text-foreground text-2xl font-bold">
+                        Notes
+                    </h2>
+                    <GlassCard className="p-6">
+                        <p className="text-muted-foreground whitespace-pre-line text-base leading-relaxed">
                             {data.notes}
                         </p>
-                    </div>
-                )}
-            </div>
+                    </GlassCard>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function DetailItem({
+    icon,
+    label,
+    value,
+}: {
+    icon: React.ReactNode;
+    label: string;
+    value: string | null;
+}) {
+    return (
+        <div className="flex items-center gap-3">
+            {icon}
+            <span className="text-muted-foreground text-base">
+                {label}:{" "}
+                <span className="text-foreground break-words font-semibold capitalize">
+                    {value ?? "N/A"}
+                </span>
+            </span>
         </div>
     );
 }
@@ -146,18 +179,18 @@ function InfoCard({
     );
 
     return (
-        <div className="bg-card rounded-lg border p-5 shadow-sm">
-            <div className="flex items-center gap-3">
-                <div className="bg-secondary/20 text-secondary flex h-10 w-10 items-center justify-center rounded-md">
+        <GlassCard className="p-6">
+            <div className="flex items-start gap-4">
+                <div className="bg-primary/10 text-primary flex h-12 w-12 items-center justify-center rounded-lg">
                     {icon}
                 </div>
-                <div>
-                    <h4 className="text-muted-foreground text-sm font-medium">
+                <div className="flex-1">
+                    <h4 className="text-foreground mb-1 text-sm font-semibold">
                         {title}
                     </h4>
-                    <p className="mt-1 text-sm">{content}</p>
+                    <div className="text-base">{content}</div>
                 </div>
             </div>
-        </div>
+        </GlassCard>
     );
 }
