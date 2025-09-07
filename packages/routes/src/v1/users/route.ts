@@ -10,7 +10,6 @@ import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
-    getPaginationParams,
     getRequestParams,
     getSuccessApiResponse,
     validateReqBody,

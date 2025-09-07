@@ -5,13 +5,12 @@ import {
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
-    APP_ACCESS_TYPES,
     APPS,
+    APP_ACCESS_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
-    getPaginationParams,
     getRequestParams,
     getSuccessApiResponse,
     validateReqBody,

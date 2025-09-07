@@ -49,7 +49,7 @@ function getTimeEntrySelect() {
             id: projectTable.id,
             title: projectTable.title,
         },
-        name: {
+        client: {
             id: clientTable.id,
             name: clientTable.name,
         },

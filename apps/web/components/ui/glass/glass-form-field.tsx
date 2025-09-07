@@ -24,7 +24,7 @@ interface GlassInputFieldProps extends BaseFormFieldProps {
     step?: string;
     min?: number;
     max?: number;
-    onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    // onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
     register?: UseFormRegister<FieldValues>; // react-hook-form register
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     registerOptions?: any; // react-hook-form register
@@ -36,9 +36,8 @@ interface GlassTextareaFieldProps extends BaseFormFieldProps {
     defaultValue?: string;
     rows?: number;
     maxHeight?: string;
-    onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    register?: any; // react-hook-form register
+    // onChange?: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+    register?: UseFormRegister<FieldValues>; // react-hook-form register
 }
 
 const glassMorphInputClasses =
@@ -59,7 +58,6 @@ export function GlassInputField({
     step,
     min,
     max,
-    onChange,
     register,
     registerOptions,
     ...props
@@ -89,7 +87,6 @@ export function GlassInputField({
                     step={step}
                     min={min}
                     max={max}
-                    onChange={onChange}
                     className={cn(glassMorphInputClasses, prefix && "pl-8")}
                     {...(register && name
                         ? register(name, registerOptions)
@@ -114,9 +111,7 @@ export function GlassTextareaField({
     defaultValue,
     rows = 4,
     maxHeight = "max-h-40",
-    onChange,
     register,
-    registerOptions,
     ...props
 }: GlassTextareaFieldProps) {
     return (
@@ -135,9 +130,8 @@ export function GlassTextareaField({
                 value={value}
                 defaultValue={defaultValue}
                 rows={rows}
-                onChange={onChange}
                 className={cn(glassMorphInputClasses, maxHeight)}
-                {...(register && name ? register(name, registerOptions) : {})}
+                {...(register && name ? register(name) : {})}
                 {...props}
             />
             {error && <p className="text-sm text-red-500">{error}</p>}
