@@ -11,6 +11,7 @@ import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getPaginationParams,
+    getRequestParams,
     getSuccessApiResponse,
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
@@ -44,9 +45,9 @@ usersRoutes.get(
         appName: APPS.TEAM_DIRECTORY,
     }),
     async (c) => {
-        const paginationParams = getPaginationParams(c.req);
+        const params = getRequestParams(c.req);
 
-        const users = await getAllUsers(paginationParams);
+        const users = await getAllUsers(params);
 
         return c.json(
             getSuccessApiResponse(

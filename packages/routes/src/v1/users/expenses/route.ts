@@ -1,7 +1,7 @@
 import { type GetAllExpensesApiResponse } from "@gloo-work-portal/api-types";
 import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
 import {
-    getPaginationParams,
+    getRequestParams,
     getSuccessApiResponse,
 } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
@@ -24,9 +24,9 @@ usersExpensesRoutes.get(
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
-        const paginationParams = getPaginationParams(c.req);
+        const params = getRequestParams(c.req);
 
-        const expenses = await getAllExpensesOfUser(paginationParams, {
+        const expenses = await getAllExpensesOfUser(params, {
             userId: c.req.param("userId"),
         });
 
