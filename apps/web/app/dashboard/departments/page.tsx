@@ -1,14 +1,23 @@
 "use client";
 
 import { CreateDepartment } from "@/components/departments/create-department";
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import { useDepartments } from "@/hooks/departments/useDepartments";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import { useSearchParams } from "next/navigation";
 import { columns } from "./columns";
 
 export default function DepartmentsPage() {
-    const { data, isLoading, isError } = useDepartments();
+    const searchParams = useSearchParams();
+    const page = searchParams.get("page") as string;
+    const limit = (searchParams.get("limit") as string) ?? undefined;
+
+    const { data, isLoading, isError } = useDepartments({
+        page,
+        limit,
+    });
 
     if (isLoading) {
         return <PageLoading />;
@@ -29,8 +38,10 @@ export default function DepartmentsPage() {
                 <CreateDepartment />
             </div>
 
-            <div className="flex-1 overflow-auto p-8 pt-4">
+            <div className="flex h-full w-full flex-1 flex-col justify-between overflow-auto p-8 pt-4">
                 <DataTable columns={columns} data={data.departments} />
+
+                <PaginationControls data={data} limit={limit} />
             </div>
         </>
     );

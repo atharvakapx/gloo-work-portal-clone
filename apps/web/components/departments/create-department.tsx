@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreateDepartment } from "@/hooks/departments/useCreateDepartment";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
@@ -13,7 +14,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
 import { DepartmentForm } from "./department-form";
 
 export function CreateDepartment({

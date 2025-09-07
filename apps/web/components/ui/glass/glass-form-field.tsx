@@ -3,6 +3,7 @@ import { Label } from "@gloo-work-portal/ui/components/label";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import type { ReactNode } from "react";
+import type { FieldValues, UseFormRegister } from "react-hook-form";
 
 interface BaseFormFieldProps {
     name?: string;
@@ -24,8 +25,9 @@ interface GlassInputFieldProps extends BaseFormFieldProps {
     min?: number;
     max?: number;
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    register?: UseFormRegister<FieldValues>; // react-hook-form register
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    register?: any; // react-hook-form register
+    registerOptions?: any; // react-hook-form register
 }
 
 interface GlassTextareaFieldProps extends BaseFormFieldProps {
@@ -59,6 +61,7 @@ export function GlassInputField({
     max,
     onChange,
     register,
+    registerOptions,
     ...props
 }: GlassInputFieldProps) {
     return (
@@ -88,7 +91,9 @@ export function GlassInputField({
                     max={max}
                     onChange={onChange}
                     className={cn(glassMorphInputClasses, prefix && "pl-8")}
-                    {...(register && name ? register(name) : {})}
+                    {...(register && name
+                        ? register(name, registerOptions)
+                        : {})}
                     {...props}
                 />
             </div>
@@ -111,6 +116,7 @@ export function GlassTextareaField({
     maxHeight = "max-h-40",
     onChange,
     register,
+    registerOptions,
     ...props
 }: GlassTextareaFieldProps) {
     return (
@@ -131,7 +137,7 @@ export function GlassTextareaField({
                 rows={rows}
                 onChange={onChange}
                 className={cn(glassMorphInputClasses, maxHeight)}
-                {...(register && name ? register(name) : {})}
+                {...(register && name ? register(name, registerOptions) : {})}
                 {...props}
             />
             {error && <p className="text-sm text-red-500">{error}</p>}
