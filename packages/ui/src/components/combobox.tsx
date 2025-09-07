@@ -69,7 +69,7 @@ export function Combobox({
                 align="start"
                 style={{ width: "var(--radix-popover-trigger-width)" }}
             >
-                <Command className="w-full">
+                <Command className="w-full" shouldFilter={false}>
                     <CommandInput
                         placeholder={placeholder}
                         value={searchValue}

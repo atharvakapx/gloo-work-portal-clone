@@ -1,5 +1,5 @@
 import { type GetAllProjectsApiResponse } from "@gloo-work-portal/api-types";
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import { APPS } from "@gloo-work-portal/constants/db";
 import {
     getRequestParams,
     getSuccessApiResponse,
@@ -7,7 +7,10 @@ import {
 import { Hono } from "hono";
 import { getAllProjectsOfClient } from "../../../functions/project";
 import type { HonoVariables } from "../../../types";
-import { checkAuthOrRejectUnauthorized } from "../../../utils/auth";
+import {
+    checkAppAccessOrRejectUnauthorized,
+    checkAuthOrRejectUnauthorized,
+} from "../../../utils/auth";
 
 const clientsProjectsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
     "/clients/:clientId/projects"
@@ -15,7 +18,10 @@ const clientsProjectsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
 
 clientsProjectsRoutes.get(
     "/",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+    }),
     async (c) => {
         const params = getRequestParams(c.req);
 

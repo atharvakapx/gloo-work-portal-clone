@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassCard, GlassFormSection } from "@/components/ui/glass";
 import { useSession } from "@/lib/auth";
 import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -11,12 +12,11 @@ import {
     getNextMonday,
     toUTCDateOnlyISOString,
 } from "@gloo-work-portal/utils/date";
-import { X, User, Calendar, Receipt } from "lucide-react";
+import { Calendar, Receipt, User, X } from "lucide-react";
 import type { FieldErrors } from "react-hook-form";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { FileUploader } from "../upload/file-uploader";
 import { ExpenseType } from "./expense-type";
-import { GlassCard, GlassFormSection } from "@/components/ui/glass";
 
 function getItemError(
     errors: FieldErrors[] | undefined,

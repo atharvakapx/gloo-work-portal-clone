@@ -93,7 +93,7 @@ campaignsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [USER_TYPES.ADMIN],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);

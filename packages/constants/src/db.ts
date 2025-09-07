@@ -72,6 +72,7 @@ export const PROJECT_ACCESS_TYPES = {
 
 export const APPS = {
     TIME_MANAGER: "time_manager",
+    CLIENT_MANAGER: "client_manager",
     PROJECT_MANAGER: "project_manager",
     SALES_MANAGER: "sales_manager",
     CASHFLOW_MANAGER: "cashflow_manager",
@@ -148,6 +149,27 @@ export const TIME_ENTRY_CATEGORIES = {
     PROJECTS: "projects",
     PITCH: "pitch",
     ADMINISTRATIVE: "administrative",
+} as const;
+
+export const TIME_ENTRY_TYPES = {
+    TIME_BLOCK: "time_block",
+    MEETING: "meeting",
+    TASK: "task",
+    BREAK: "break",
+    LEAVE: "leave",
+} as const;
+
+export const TIME_RECURRENCE_FREQUENCIES = {
+    DAILY: "daily",
+    WEEKLY: "weekly",
+    MONTHLY: "monthly",
+    YEARLY: "yearly",
+} as const;
+
+export const TIME_ENTRY_STATUS = {
+    DRAFT: "draft",
+    CONFIRMED: "confirmed",
+    CANCELLED: "cancelled",
 } as const;
 
 export const PASSWORD_ACCESS_TYPES = {

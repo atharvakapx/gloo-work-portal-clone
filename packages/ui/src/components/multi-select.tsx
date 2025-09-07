@@ -192,7 +192,7 @@ export function MultiSelect({
                 align="start"
                 style={{ width: "var(--radix-popover-trigger-width)" }}
             >
-                <Command onKeyDown={handleKeyDown}>
+                <Command onKeyDown={handleKeyDown} shouldFilter={false}>
                     <CommandInput
                         placeholder={searchPlaceholder}
                         value={searchValue}

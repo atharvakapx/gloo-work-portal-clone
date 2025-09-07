@@ -74,7 +74,7 @@ export const checkAppAccessOrRejectUnauthorized = ({
             );
         }
 
-        if (user.type === "admin") {
+        if (user.type === USER_TYPES.ADMIN) {
             return next();
         }
 
