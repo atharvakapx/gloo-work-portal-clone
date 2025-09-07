@@ -4,9 +4,13 @@ import { CreateDepartment } from "@/components/departments/create-department";
 import { PaginationControls } from "@/components/ui/PaginationControls";
 import { useDepartments } from "@/hooks/departments/useDepartments";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
+import { Input } from "@gloo-work-portal/ui/components/input";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
+import { Search } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { columns } from "./columns";
 
 export default function DepartmentsPage() {
@@ -14,35 +18,55 @@ export default function DepartmentsPage() {
     const page = searchParams.get("page") as string;
     const limit = (searchParams.get("limit") as string) ?? undefined;
 
+    const [input, setInput] = useState("");
+    const debouncedInput = useDebounce(input, 250);
+
     const { data, isLoading, isError } = useDepartments({
         page,
         limit,
+        search: {
+            by: "name",
+            value: debouncedInput,
+        },
     });
-
-    if (isLoading) {
-        return <PageLoading />;
-    }
 
     if (isError) {
         return <PageError />;
     }
 
-    if (!data) {
-        return null;
-    }
-
     return (
         <>
-            <div className="bg-background border-border sticky top-0 z-50 flex w-full shrink-0 justify-between border-b p-8">
-                <h1 className="text-4xl font-semibold">Departments</h1>
-                <CreateDepartment />
+            <div className="bg-background border-border sticky top-0 z-50 w-full shrink-0 justify-between border-b">
+                <div className="flex w-full justify-between p-8 pb-4">
+                    <h1 className="text-4xl font-semibold">Departments</h1>
+                    <CreateDepartment />
+                </div>
+
+                <div className="flex justify-end px-8 pb-6">
+                    <div className="flex w-full max-w-80 items-center gap-2">
+                        <Search size={20} className="translate-x-10" />
+                        <Input
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            className="w-full pl-10"
+                            placeholder="Search by name"
+                        />
+                    </div>
+                </div>
             </div>
 
-            <div className="flex h-full w-full flex-1 flex-col justify-between overflow-auto p-8 pt-4">
-                <DataTable columns={columns} data={data.departments} />
+            {isLoading ? (
+                <PageLoading />
+            ) : (
+                <div className="flex h-full w-full flex-1 flex-col justify-between overflow-auto p-8 pt-4">
+                    <DataTable
+                        columns={columns}
+                        data={data?.departments ?? []}
+                    />
 
-                <PaginationControls data={data} limit={limit} />
-            </div>
+                    {data && <PaginationControls data={data} limit={limit} />}
+                </div>
+            )}
         </>
     );
 }
