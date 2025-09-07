@@ -241,11 +241,6 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "",
                 requiredLevel: APP_ACCESS_TYPES.USER,
             },
-            {
-                title: "View All",
-                url: "/all",
-                requiredLevel: APP_ACCESS_TYPES.ADMIN,
-            },
         ],
     },
 ];
