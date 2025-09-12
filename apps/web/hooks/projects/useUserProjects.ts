@@ -1,7 +1,7 @@
 import { apiInstance } from "@/lib/api";
 import type { GetAllProjectsApiResponse } from "@gloo-work-portal/api-types";
 import type { Search, Sort } from "@gloo-work-portal/types/api";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
 type Params = {
     limit?: string;
@@ -46,9 +46,13 @@ export async function getUserProjects(params: Params) {
 }
 
 export function useUserProjects(params: Params) {
-    return useQuery({
+    return useInfiniteQuery({
         queryKey: ["user-projects", { params }],
-        queryFn: () => getUserProjects(params),
+        queryFn: ({ pageParam }) =>
+            getUserProjects({ ...params, page: pageParam.toString() }),
+        getNextPageParam: (lastPage) =>
+            lastPage.hasNextPage ? lastPage.nextPage : undefined,
         enabled: !!params.userId,
+        initialPageParam: 1,
     });
 }
