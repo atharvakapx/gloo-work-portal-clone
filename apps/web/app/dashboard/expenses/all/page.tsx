@@ -1,15 +1,23 @@
 "use client";
 
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import { useExpenses } from "@/hooks/expenses/useExpenses";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { columns } from "./columns";
 
 export default function AllExpensesPage() {
-    const { data, isLoading, isError } = useExpenses();
     const router = useRouter();
+    const searchParams = useSearchParams();
+    const page = searchParams.get("page") as string;
+    const limit = (searchParams.get("limit") as string) ?? undefined;
+
+    const { data, isLoading, isError } = useExpenses({
+        limit,
+        page,
+    });
 
     if (isLoading) {
         return <PageLoading />;
@@ -29,7 +37,7 @@ export default function AllExpensesPage() {
                 <h1 className="text-4xl font-semibold">Expenses</h1>
             </div>
 
-            <div className="flex-1 overflow-auto p-8 pt-4">
+            <div className="flex h-full w-full flex-1 flex-col justify-between overflow-auto p-8 pt-4">
                 <DataTable
                     columns={columns}
                     data={data?.expenses}
@@ -37,6 +45,8 @@ export default function AllExpensesPage() {
                         router.push(`/dashboard/expenses/${data.id}`)
                     }
                 />
+
+                <PaginationControls data={data} limit={limit} />
             </div>
         </>
     );

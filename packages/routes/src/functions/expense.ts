@@ -1,3 +1,8 @@
+import {
+    buildSearchQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
 import { UPLOAD_STATUSES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -9,10 +14,10 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import type { NewExpenseItem } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
-import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
+import type { ApiParams } from "@gloo-work-portal/types/api";
 import { getNextMonday } from "@gloo-work-portal/utils/date";
 import type { CreateExpenseSchema } from "@gloo-work-portal/validators/expense";
-import { count, eq, inArray, sql } from "drizzle-orm";
+import { SQL, and, eq, inArray, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getExpenseSelect() {
@@ -51,51 +56,100 @@ function getExpenseItemSelect() {
     };
 }
 
-export async function getAllExpenses(paginationParams: ApiPaginationParams) {
-    const [{ totalExpensesCount }] = await db
-        .select({ totalExpensesCount: count(expenseTable.id) })
-        .from(expenseTable);
+export async function getAllExpenses(params: ApiParams) {
+    const { sort, search } = params;
 
-    const expenses = await db
+    const query = db
         .select(getExpenseSelect())
         .from(expenseTable)
         .leftJoin(projectTable, eq(expenseTable.projectId, projectTable.id))
         .innerJoin(users, eq(expenseTable.submittedBy, users.id))
-        .limit(paginationParams.limit)
-        .offset(paginationParams.offset);
+        .limit(params.limit)
+        .offset(params.offset);
+
+    const where = buildSearchQuery({
+        table: expenseTable,
+        search,
+        searchColumns: ["type"],
+    });
+
+    const sortingQuery = buildSortQuery({
+        table: expenseTable,
+        sort,
+        sortColumns: ["type"],
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const expenses = await query.where(where);
+
+    const totalItemsCount = await getTotalCount({
+        table: expenseTable,
+        where,
+    });
 
     return {
         expenses,
         ...getPaginationMetadata({
-            paginationParams,
-            totalItemsCount: totalExpensesCount,
+            paginationParams: params,
+            totalItemsCount,
         }),
     };
 }
 
 export async function getAllExpensesOfUser(
-    paginationParams: ApiPaginationParams,
+    params: ApiParams,
     { userId }: { userId: string }
 ) {
-    const [{ totalExpensesCount }] = await db
-        .select({ totalExpensesCount: count(expenseTable.id) })
-        .from(expenseTable)
-        .where(eq(expenseTable.submittedBy, userId));
+    const { sort, search } = params;
 
-    const expenses = await db
+    const searchWhere = buildSearchQuery({
+        table: expenseTable,
+        search,
+        searchColumns: ["type"],
+    });
+
+    let defaultWhere = eq(expenseTable.submittedBy, userId);
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    //  Sorting
+    const sortingQuery = buildSortQuery({
+        table: expenseTable,
+        sort,
+        sortColumns: ["type"],
+    });
+
+    const query = db
         .select(getExpenseSelect())
         .from(expenseTable)
         .leftJoin(projectTable, eq(expenseTable.projectId, projectTable.id))
         .innerJoin(users, eq(expenseTable.submittedBy, users.id))
-        .where(eq(expenseTable.submittedBy, userId))
-        .limit(paginationParams.limit)
-        .offset(paginationParams.offset);
+        .where(defaultWhere)
+        .limit(params.limit)
+        .offset(params.offset);
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const expenses = await query;
+
+    const totalItemsCount = await getTotalCount({
+        table: expenseTable,
+        where: defaultWhere,
+    });
 
     return {
         expenses,
         ...getPaginationMetadata({
-            paginationParams,
-            totalItemsCount: totalExpensesCount,
+            paginationParams: params,
+            totalItemsCount,
         }),
     };
 }
