@@ -5,6 +5,7 @@ import {
     IconBook,
     IconBriefcase,
     IconBuilding,
+    IconClock,
     IconFolders,
     IconHierarchy,
     IconKey,
@@ -128,6 +129,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "/all",
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
+            {
+                title: "Manage Categories",
+                url: "/categories",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
         ],
     },
     {
@@ -161,7 +167,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         ],
     },
     {
-        title: "Projects",
+        title: "Project Manager",
         url: "/dashboard/projects",
         icon: IconFolders,
         appKey: APPS.PROJECT_MANAGER,
@@ -184,7 +190,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         ],
     },
     {
-        title: "Leads",
+        title: "Sales Manager",
         url: "/dashboard/leads",
         icon: IconBriefcase,
         appKey: APPS.SALES_MANAGER,
@@ -222,6 +228,19 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             //     url: "/archive",
             //     requiredLevel: APP_ACCESS_TYPES.ADMIN,
             // },
+        ],
+    },
+    {
+        title: "Time Manager",
+        url: "/dashboard/time-manager",
+        icon: IconClock,
+        appKey: APPS.TIME_MANAGER,
+        items: [
+            {
+                title: "View",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
         ],
     },
 ];

@@ -14,7 +14,8 @@ export type Password = {
     category: string;
     accessType: PasswordAccessTypeValue;
     name: string;
-    password: string;
+    password?: string | null;
+    isPasswordRequired: boolean;
     twoFactor?: string | null;
     additionalNote?: string | null;
     twoFactorDetails?: string | null;

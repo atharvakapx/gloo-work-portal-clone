@@ -40,7 +40,7 @@ export function UpdateUser({
     });
 
     useEffect(() => {
-        if (defaultData) {
+        if (defaultData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { id, image, ...rest } = defaultData;
 
@@ -48,7 +48,7 @@ export function UpdateUser({
 
             methods.reset(cleaned);
         }
-    }, [defaultData, open]); // eslint-disable-line
+    }, [defaultData, open, methods]);
 
     async function onSubmit(data: UpdateUserSchema) {
         const toast = new ToastNotification("update-user");

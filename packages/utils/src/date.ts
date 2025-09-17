@@ -1,4 +1,10 @@
-import { addDays, differenceInCalendarDays, isValid, parseISO } from "date-fns";
+import {
+    addDays,
+    differenceInCalendarDays,
+    differenceInMilliseconds,
+    isValid,
+    parseISO,
+} from "date-fns";
 
 export function constructDateFromISOString(date: string) {
     return parseISO(date);
@@ -35,4 +41,52 @@ export function getDateDifference(
     earlierDate: string | number | Date
 ) {
     return differenceInCalendarDays(laterDate, earlierDate);
+}
+
+export function getDateDifferenceInHours(
+    laterTime: string | number | Date,
+    earlierTime: string | number | Date
+): number {
+    const ms = differenceInMilliseconds(
+        new Date(laterTime),
+        new Date(earlierTime)
+    );
+
+    const hours = ms / (1000 * 60 * 60);
+    return Math.round(hours * 100) / 100; // Round to 2 decimal places
+}
+
+export function formatTime(date: Date): string {
+    return date.toTimeString().split(" ")[0]; // "HH:MM:SS"
+}
+
+export function formatDateOnly(date: Date): string {
+    return date.toISOString().split("T")[0]; // "YYYY-MM-DD"
+}
+
+export function formatDateWithTZ(
+    rawDate: Date | string | number,
+    timeZone: string = "UTC",
+    options?: Intl.DateTimeFormatOptions
+) {
+    const date = new Date(rawDate);
+
+    return new Intl.DateTimeFormat("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone, // Use provided timezone
+        ...options,
+    }).format(date);
+}
+
+export function formatToLocalDateString(date: Date): string {
+    const year = date.getFullYear();
+    const month = `${date.getMonth() + 1}`.padStart(2, "0");
+    const day = `${date.getDate()}`.padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+export function normalizeToLocalDateInputString(dateStr: string): string {
+    return dateStr.split("T")[0]; // Avoids constructing a Date object
 }

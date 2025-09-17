@@ -1,0 +1,75 @@
+import { useSearchClients } from "@/hooks/clients/useSearchClients";
+import type { SearchClientResult } from "@gloo-work-portal/api-types";
+import { Combobox } from "@gloo-work-portal/ui/components/combobox";
+import { Label } from "@gloo-work-portal/ui/components/label";
+import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
+import { useEffect, useState } from "react";
+import { useFormContext } from "react-hook-form";
+
+export function SelectClient({
+    defaultData,
+}: {
+    defaultData?: SearchClientResult;
+}) {
+    const [query, setQuery] = useState("");
+    const [selected, setSelected] = useState<SearchClientResult | null>(
+        defaultData ?? null
+    );
+
+    const {
+        formState: { errors },
+        setValue,
+    } = useFormContext();
+
+    const debouncedQuery = useDebounce(query, 500);
+
+    const { data: searchResults, isLoading } = useSearchClients({
+        q: debouncedQuery,
+    });
+
+    useEffect(() => {
+        if (defaultData) {
+            setSelected(defaultData);
+            setValue("clientId", defaultData.id);
+        }
+    }, [defaultData, setValue]);
+
+    const handleChange = (selectedId: string) => {
+        const selectedClient = searchResults?.find(
+            (client) => client.id === selectedId
+        );
+        setSelected(selectedClient || null);
+        setValue("clientId", selectedId);
+    };
+
+    const options = (searchResults || []).map((client) => ({
+        label: client.name,
+        value: client.id,
+    }));
+
+    return (
+        <div className="flex w-full flex-col gap-3">
+            <Label
+                htmlFor="clientId"
+                className="text-card-foreground font-semibold"
+            >
+                Select Client
+            </Label>
+            <Combobox
+                options={options}
+                value={selected?.id || ""}
+                onChange={handleChange}
+                onSearchChange={setQuery}
+                searchValue={query}
+                loading={isLoading}
+                placeholder="Select a client"
+            />
+
+            {errors.clientId && (
+                <p className="text-sm text-red-500">
+                    {errors.clientId.message as string}
+                </p>
+            )}
+        </div>
+    );
+}

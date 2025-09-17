@@ -1,3 +1,8 @@
+import {
+    buildSearchQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
 import { UPLOAD_STATUSES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -9,12 +14,12 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import type { NewUser } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
-import type { ApiPaginationParams } from "@gloo-work-portal/types/api";
+import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateUserSchema,
     UpdateUserSchema,
 } from "@gloo-work-portal/validators/user";
-import { and, count, eq, sql } from "drizzle-orm";
+import { SQL, and, eq, ne, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getUserSelect() {
@@ -132,13 +137,30 @@ export async function createUser(data: CreateUserSchema) {
     return user;
 }
 
-export async function getAllUsers(paginationParams: ApiPaginationParams) {
-    const [{ totalUsersCount }] = await db
-        .select({ totalUsersCount: count(users.id) })
-        .from(users)
-        .where(eq(users.isDeleted, false));
+export async function getAllUsers(params: ApiParams) {
+    const { sort, search } = params;
 
-    const userRecords = await db
+    let defaultWhere = eq(users.isDeleted, false);
+
+    const searchWhere = buildSearchQuery({
+        table: users,
+        search,
+        searchColumns: ["name"],
+    });
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    //  Sorting
+    const sortingQuery = buildSortQuery({
+        table: users,
+        sort,
+        sortColumns: ["name"],
+    });
+
+    const query = db
         .select(getUserSelect())
         .from(users)
         .leftJoin(uploadTable, eq(uploadTable.id, users.imageId))
@@ -147,9 +169,15 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
             departmentTable,
             eq(departmentTable.id, departmentUserTable.departmentId)
         )
-        .where(eq(users.isDeleted, false))
-        .limit(paginationParams.limit)
-        .offset(paginationParams.offset);
+        .where(defaultWhere)
+        .limit(params.limit)
+        .offset(params.offset);
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const userRecords = await query;
 
     const usersWithUrl = await Promise.all(
         userRecords.map(async (user) => {
@@ -190,11 +218,16 @@ export async function getAllUsers(paginationParams: ApiPaginationParams) {
         })
     );
 
+    const totalItemsCount = await getTotalCount({
+        table: users,
+        where: defaultWhere,
+    });
+
     return {
         users: usersWithUrl,
         ...getPaginationMetadata({
-            paginationParams,
-            totalItemsCount: totalUsersCount,
+            paginationParams: params,
+            totalItemsCount,
         }),
     };
 }
@@ -329,17 +362,12 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         userData.imageId = imageId;
     }
 
-    console.log({ departmentId });
-    console.log({ userData });
-
     await db.transaction(async (tx) => {
         if (departmentId) {
             const [department] = await tx
                 .select({ id: departmentTable.id })
                 .from(departmentTable)
                 .where(eq(departmentTable.id, departmentId));
-
-            console.log({ department });
 
             if (!department) {
                 throw new Error("Department not found!");
@@ -352,8 +380,6 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
             await tx
                 .insert(departmentUserTable)
                 .values({ departmentId, userId: data.id });
-
-            console.log("DONE--");
         }
 
         if (Object.entries(userData).length > 0) {
@@ -371,4 +397,44 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
     });
 
     return data.id;
+}
+
+export async function searchUsersByName(query: string, userId: string) {
+    const trimmedQuery = query.trim();
+
+    // If query is empty, return any 20 users
+    if (!trimmedQuery) {
+        return await db
+            .select({
+                id: users.id,
+                name: users.name,
+            })
+            .from(users)
+            .where(eq(users.isDeleted, false))
+            .orderBy(users.createdAt)
+            .limit(20);
+    }
+
+    const tsQuery = trimmedQuery.toLowerCase() + ":*";
+
+    const userRecords = await db
+        .select({
+            id: users.id,
+            name: users.name,
+        })
+        .from(users)
+        .where(
+            and(
+                sql`
+                to_tsvector('english', ${users.name}) 
+                @@ to_tsquery('english', ${tsQuery})
+                OR ${users.name} ILIKE ${"%" + trimmedQuery + "%"}
+              `,
+                eq(users.isDeleted, false),
+                ne(users.id, userId)
+            )
+        )
+        .limit(6);
+
+    return userRecords;
 }

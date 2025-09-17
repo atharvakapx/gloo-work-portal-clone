@@ -11,17 +11,19 @@ import { departmentsRoutes } from "./departments/route";
 import { expensesRoutes } from "./expenses/route";
 import { leadAnalyticsRoutes } from "./leads/analytics/route";
 import { leadsRoutes } from "./leads/route";
+import { passwordCategoriesRoutes } from "./password-categories/route";
 import { passwordsRoutes } from "./passwords/route";
 import { projectsAccessRoutes } from "./projects/access/route";
 import { projectsRoutes } from "./projects/route";
 import { projectsSubmissionsRoutes } from "./projects/submissions/route";
-import { searchRoutes } from "./search/route";
+import { timeEntriesRoutes } from "./time-entries/route";
 import { uploadsRoutes } from "./uploads/route";
 import { userAccessRoutes } from "./users/access/route";
 import { usersExpensesRoutes } from "./users/expenses/route";
 import { usersPasswordsRoutes } from "./users/passwords/route";
 import { usersProjectsRoutes } from "./users/projects/route";
 import { usersRoutes } from "./users/route";
+import { usersTimeEntriesRoutes } from "./users/time-entries/route";
 
 const v1Routes = new Hono<{ Variables: HonoVariables }>();
 
@@ -67,7 +69,6 @@ v1Routes.route("/", usersRoutes);
 v1Routes.route("/", userAccessRoutes);
 v1Routes.route("/", passwordsRoutes);
 v1Routes.route("/", usersPasswordsRoutes);
-v1Routes.route("/", searchRoutes);
 v1Routes.route("/", clientsRoutes);
 v1Routes.route("/", clientsProjectsRoutes);
 v1Routes.route("/", projectsRoutes);
@@ -79,5 +80,8 @@ v1Routes.route("/", leadAnalyticsRoutes);
 v1Routes.route("/", campaignsRoutes);
 v1Routes.route("/", campaignStatsRoutes);
 v1Routes.route("/", departmentsRoutes);
+v1Routes.route("/", timeEntriesRoutes);
+v1Routes.route("/", usersTimeEntriesRoutes);
+v1Routes.route("/", passwordCategoriesRoutes);
 
 export { v1Routes };

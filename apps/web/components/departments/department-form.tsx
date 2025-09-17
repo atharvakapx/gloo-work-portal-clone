@@ -1,10 +1,10 @@
-import type { Department } from "@gloo-work-portal/api-types";
-import { useFormContext } from "react-hook-form";
 import {
     GlassFormSection,
     GlassInputField,
     GlassTextareaField,
 } from "@/components/ui/glass";
+import type { Department } from "@gloo-work-portal/api-types";
+import { useFormContext } from "react-hook-form";
 
 export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
     const {
@@ -20,8 +20,9 @@ export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
                     required
                     placeholder="Enter department name"
                     defaultValue={defaultData?.name}
-                    register={register("name")}
+                    register={register}
                     error={errors.name?.message as string}
+                    name="name"
                 />
             </GlassFormSection>
 
@@ -38,10 +39,12 @@ export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
                         min={0}
                         step="0.01"
                         defaultValue={defaultData?.baseRatePerHour ?? 0}
-                        register={register("baseRatePerHour", {
-                            valueAsNumber: true,
-                        })}
+                        register={register}
                         error={errors.baseRatePerHour?.message as string}
+                        name="baseRatePerHour"
+                        registerOptions={{
+                            valueAsNumber: true,
+                        }}
                     />
 
                     <GlassInputField
@@ -52,10 +55,12 @@ export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
                         min={0}
                         step="0.01"
                         defaultValue={defaultData?.agencyRatePerHour ?? 0}
-                        register={register("agencyRatePerHour", {
-                            valueAsNumber: true,
-                        })}
+                        register={register}
                         error={errors.agencyRatePerHour?.message as string}
+                        name="agencyRatePerHour"
+                        registerOptions={{
+                            valueAsNumber: true,
+                        }}
                     />
                 </div>
             </GlassFormSection>
@@ -65,8 +70,9 @@ export function DepartmentForm({ defaultData }: { defaultData?: Department }) {
                     label="Description"
                     placeholder="Add a short description about this department"
                     defaultValue={defaultData?.description ?? ""}
-                    register={register("description")}
+                    register={register}
                     error={errors.description?.message as string}
+                    name="description"
                 />
             </GlassFormSection>
         </div>

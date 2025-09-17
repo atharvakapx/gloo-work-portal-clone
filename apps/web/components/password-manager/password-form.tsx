@@ -13,6 +13,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@gloo-work-portal/ui/components/select";
+import { Switch } from "@gloo-work-portal/ui/components/switch";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import {
     Tooltip,
@@ -22,14 +23,15 @@ import {
 import { generatePassword } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Eye, EyeOff, RefreshCcw } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { SelectCategory } from "./select-category";
 import { SelectUsers } from "./select-users";
 
 export function PasswordForm({
     defaultData,
 }: {
-    defaultData?: Password & { decryptedPassword: string };
+    defaultData?: Password & { decryptedPassword?: string | null };
 }) {
     const [showPassword, setShowPassword] = useState(false);
     const {
@@ -41,6 +43,10 @@ export function PasswordForm({
     } = useFormContext();
 
     const accessType = watch("accessType", defaultData?.accessType);
+    const isPasswordRequired = watch(
+        "isPasswordRequired",
+        defaultData?.isPasswordRequired ?? true
+    );
 
     const handleGeneratePassword = () => {
         const newPassword = generatePassword();
@@ -48,10 +54,17 @@ export function PasswordForm({
         setShowPassword(true);
     };
 
+    // Clear password when isPasswordRequired is toggled off
+    useEffect(() => {
+        if (!isPasswordRequired) {
+            setValue("password", "");
+        }
+    }, [isPasswordRequired, setValue]);
+
     return (
-        <div className="flex w-full flex-col gap-6">
+        <div className="grid w-full grid-cols-2 gap-x-8 gap-y-6">
             {/* name */}
-            <div className="flex w-full flex-col gap-2">
+            <div className="col-span-2 flex w-full flex-col gap-2">
                 <Label htmlFor="name">Name</Label>
                 <Input
                     id="name"
@@ -67,65 +80,45 @@ export function PasswordForm({
                 )}
             </div>
 
-            {/* category | access type */}
-            <div className="flex gap-8">
-                {/* category */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="category">Category</Label>
-                    <Input
-                        id="category"
-                        placeholder="eg: Growth"
-                        {...register("category")}
-                        defaultValue={defaultData?.category}
-                    />
+            {/* category */}
+            <SelectCategory defaultData={defaultData?.category} />
 
-                    {errors.category && (
-                        <p className="text-sm text-red-500">
-                            {errors.category.message as string}
-                        </p>
-                    )}
-                </div>
+            {/* access type */}
+            <div className="flex w-full flex-col gap-2">
+                <Label htmlFor="accessType">Access Type</Label>
+                <Controller
+                    name="accessType"
+                    control={control}
+                    defaultValue={defaultData?.accessType}
+                    render={({ field }) => (
+                        <Select
+                            onValueChange={field.onChange}
+                            value={field.value}
+                        >
+                            <SelectTrigger id="accessType" className="w-full">
+                                <SelectValue placeholder="Select access type" />
+                            </SelectTrigger>
 
-                {/* access type */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="accessType">Access Type</Label>
-                    <Controller
-                        name="accessType"
-                        control={control}
-                        defaultValue={defaultData?.accessType}
-                        render={({ field }) => (
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    id="accessType"
-                                    className="w-full"
-                                >
-                                    <SelectValue placeholder="Select access type" />
-                                </SelectTrigger>
-
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {Object.values(
-                                            PASSWORD_ACCESS_TYPES
-                                        ).map((val, idx) => (
+                            <SelectContent>
+                                <SelectGroup>
+                                    {Object.values(PASSWORD_ACCESS_TYPES).map(
+                                        (val, idx) => (
                                             <SelectItem key={idx} value={val}>
                                                 {Capitalize(val)}
                                             </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        )}
-                    />
-
-                    {errors.accessType && (
-                        <p className="text-sm text-red-500">
-                            {errors.accessType.message as string}
-                        </p>
+                                        )
+                                    )}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     )}
-                </div>
+                />
+
+                {errors.accessType && (
+                    <p className="text-sm text-red-500">
+                        {errors.accessType.message as string}
+                    </p>
+                )}
             </div>
 
             {accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS && (
@@ -149,26 +142,55 @@ export function PasswordForm({
                 )}
             </div>
 
-            {/* username | password */}
-            <div className="flex gap-8">
-                {/* username */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="username">Username</Label>
-                    <Input
-                        {...register("username")}
-                        id="username"
-                        placeholder="admin@xyz"
-                        defaultValue={defaultData?.username}
-                    />
+            {/* username */}
+            <div className="flex w-full flex-col gap-2">
+                <Label htmlFor="username">Username</Label>
+                <Input
+                    {...register("username")}
+                    id="username"
+                    placeholder="admin@xyz"
+                    defaultValue={defaultData?.username}
+                />
 
-                    {errors.username && (
-                        <p className="text-sm text-red-500">
-                            {errors.username.message as string}
-                        </p>
-                    )}
+                {errors.username && (
+                    <p className="text-sm text-red-500">
+                        {errors.username.message as string}
+                    </p>
+                )}
+            </div>
+
+            {/* isPasswordRequired flag  */}
+            <div className="flex w-full flex-col gap-2">
+                <Label className="text-card-foreground">
+                    Password Required
+                </Label>
+
+                <div className="bg-card/30 border-border/40 hover:bg-card/50 flex items-center justify-between rounded-lg border px-4 py-2 transition-colors">
+                    <Label htmlFor="isPasswordRequired" className="text-sm">
+                        Use a password to sign in
+                    </Label>
+                    <Controller
+                        control={control}
+                        name="isPasswordRequired"
+                        render={({ field }) => (
+                            <Switch
+                                id="isPasswordRequired"
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                            />
+                        )}
+                    />
                 </div>
 
-                {/* password */}
+                {errors.isPasswordRequired && (
+                    <p className="text-sm text-red-500">
+                        {errors.isPasswordRequired.message as string}
+                    </p>
+                )}
+            </div>
+
+            {/* password */}
+            {isPasswordRequired && (
                 <div className="relative flex w-full flex-col gap-2">
                     <Label htmlFor="password">Password</Label>
                     <Input
@@ -176,7 +198,7 @@ export function PasswordForm({
                         id="password"
                         type={showPassword ? "text" : "password"}
                         className="w-full pr-20"
-                        defaultValue={defaultData?.decryptedPassword}
+                        defaultValue={defaultData?.decryptedPassword ?? ""}
                     />
 
                     <Tooltip>
@@ -184,7 +206,7 @@ export function PasswordForm({
                             <button
                                 type="button"
                                 onClick={handleGeneratePassword}
-                                className="absolute bottom-2 right-10 cursor-pointer text-gray-500"
+                                className="absolute right-10 top-8 cursor-pointer text-gray-500"
                                 title="Generate Password"
                             >
                                 <RefreshCcw size={18} />
@@ -199,7 +221,7 @@ export function PasswordForm({
                             <button
                                 type="button"
                                 onClick={() => setShowPassword((prev) => !prev)}
-                                className="absolute bottom-2 right-2 cursor-pointer text-gray-500"
+                                className="absolute right-2 top-8 cursor-pointer text-gray-500"
                             >
                                 {showPassword ? (
                                     <EyeOff size={20} />
@@ -222,70 +244,64 @@ export function PasswordForm({
                         </p>
                     )}
                 </div>
-            </div>
+            )}
 
-            {/* 2fa details */}
-            <div className="flex gap-8">
-                {/* auth method */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="twoFactor">2FA Requirement</Label>
-                    <Controller
-                        name="twoFactor"
-                        control={control}
-                        defaultValue={defaultData?.twoFactor}
-                        render={({ field }) => (
-                            <Select
-                                onValueChange={field.onChange}
-                                value={field.value}
-                            >
-                                <SelectTrigger
-                                    id="twoFactor"
-                                    className="w-full"
-                                >
-                                    <SelectValue placeholder="Select a type" />
-                                </SelectTrigger>
+            {/* auth method */}
+            <div className="flex w-full flex-col gap-2">
+                <Label htmlFor="twoFactor">2FA Requirement</Label>
+                <Controller
+                    name="twoFactor"
+                    control={control}
+                    defaultValue={defaultData?.twoFactor}
+                    render={({ field }) => (
+                        <Select
+                            onValueChange={field.onChange}
+                            value={field.value}
+                        >
+                            <SelectTrigger id="twoFactor" className="w-full">
+                                <SelectValue placeholder="Select a type" />
+                            </SelectTrigger>
 
-                                <SelectContent>
-                                    <SelectGroup>
-                                        {Object.values(
-                                            AUTHENTICATION_METHODS
-                                        ).map((val, idx) => (
+                            <SelectContent>
+                                <SelectGroup>
+                                    {Object.values(AUTHENTICATION_METHODS).map(
+                                        (val, idx) => (
                                             <SelectItem key={idx} value={val}>
                                                 {Capitalize(val)}
                                             </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        )}
-                    />
-
-                    {errors.twoFactor && (
-                        <p className="text-sm text-red-500">
-                            {errors.twoFactor.message as string}
-                        </p>
+                                        )
+                                    )}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     )}
-                </div>
+                />
 
-                {/* details */}
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="twoFactorDetails">2FA Details</Label>
-                    <Input
-                        id="twoFactorDetails"
-                        {...register("twoFactorDetails")}
-                        placeholder="eg: Use phone for 2FA"
-                        defaultValue={defaultData?.twoFactorDetails ?? ""}
-                    />
-
-                    {errors.twoFactorDetails && (
-                        <p className="text-sm text-red-500">
-                            {errors.twoFactorDetails.message as string}
-                        </p>
-                    )}
-                </div>
+                {errors.twoFactor && (
+                    <p className="text-sm text-red-500">
+                        {errors.twoFactor.message as string}
+                    </p>
+                )}
             </div>
 
-            <div className="flex flex-col gap-2">
+            {/* details */}
+            <div className="flex w-full flex-col gap-2">
+                <Label htmlFor="twoFactorDetails">2FA Details</Label>
+                <Input
+                    id="twoFactorDetails"
+                    {...register("twoFactorDetails")}
+                    placeholder="eg: Use phone for 2FA"
+                    defaultValue={defaultData?.twoFactorDetails ?? ""}
+                />
+
+                {errors.twoFactorDetails && (
+                    <p className="text-sm text-red-500">
+                        {errors.twoFactorDetails.message as string}
+                    </p>
+                )}
+            </div>
+
+            <div className="col-span-2 flex flex-col gap-2">
                 <Label htmlFor="additionalNote">Additional Note</Label>
                 <Textarea
                     id="additionalNote"

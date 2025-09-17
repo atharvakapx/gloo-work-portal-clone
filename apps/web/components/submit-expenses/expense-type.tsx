@@ -1,10 +1,10 @@
+import { GlassFormSection, GlassTextareaField } from "@/components/ui/glass";
 import { EXPENSE_TYPES } from "@gloo-work-portal/constants/db";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { FileText, FolderOpen, Tag } from "lucide-react";
 import { useEffect } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
-import { GlassFormSection, GlassTextareaField } from "@/components/ui/glass";
-import { Tag, FileText } from "lucide-react";
-import { SelectProject } from "./select-project";
+import { SelectProject } from "../shared/select-project";
 
 const expenseTypes = [
     { title: "Staff Claims", subtitle: "Personal expenses", value: "staff" },
@@ -114,7 +114,15 @@ export function ExpenseType() {
             )}
 
             {/* project (only for "project") */}
-            {expenseType === "project" && <SelectProject />}
+            {expenseType === "project" && (
+                <GlassFormSection
+                    title="Select Project"
+                    description="Choose the project this expense is associated with"
+                    icon={<FolderOpen className="size-5" />}
+                >
+                    <SelectProject />
+                </GlassFormSection>
+            )}
         </>
     );
 }

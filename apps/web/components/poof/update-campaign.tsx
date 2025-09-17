@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useUpdateCampaign } from "@/hooks/campaigns/useUpdateCampaign";
 import type { Campaign } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
@@ -10,10 +11,9 @@ import {
     type UpdateCampaignSchema,
 } from "@gloo-work-portal/validators/campaign";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Megaphone } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
-import { Megaphone } from "lucide-react";
 import { CampaignForm } from "./campaign-form";
 
 type Props = {
@@ -37,7 +37,7 @@ export function UpdateCampaign({
     });
 
     useEffect(() => {
-        if (defaultData) {
+        if (defaultData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { id, file, ...rest } = defaultData;
 
@@ -45,7 +45,7 @@ export function UpdateCampaign({
 
             methods.reset(cleaned);
         }
-    }, [defaultData, open]); // eslint-disable-line
+    }, [defaultData, open, methods]);
 
     async function onSubmit(data: UpdateCampaignSchema) {
         const toast = new ToastNotification("update-campaign");
@@ -83,10 +83,8 @@ export function UpdateCampaign({
             return;
         }
 
-        console.log({ updatedFields });
-
         try {
-            // return;
+            setIsSubmitting(true);
             const payload: Partial<UpdateCampaignSchema> & { id: string } = {
                 ...updatedFields,
                 id: defaultData.id,

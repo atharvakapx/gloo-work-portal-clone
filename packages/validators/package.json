@@ -16,7 +16,9 @@
         "./project-submission": "./src/project-submission.ts",
         "./lead": "./src/lead.ts",
         "./campaign": "./src/campaign.ts",
-        "./department": "./src/department.ts"
+        "./department": "./src/department.ts",
+        "./time-entry": "./src/time-entry.ts",
+        "./password-category": "./src/password-category.ts"
     },
     "files": [
         "dist"

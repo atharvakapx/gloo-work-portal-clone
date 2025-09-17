@@ -1,7 +1,10 @@
 import {
     DB_ID_PREFIXES,
-    type APP_ACCESS_TYPES,
+    TIME_ENTRY_STATUS,
+    TIME_ENTRY_TYPES,
+    TIME_RECURRENCE_FREQUENCIES,
     type APPS,
+    type APP_ACCESS_TYPES,
     type BILLING_STATUS,
     type CAMPAIGN_LOG_TYPES,
     type CAMPAIGN_STATUS,
@@ -80,6 +83,16 @@ export type CampaignStatusValue = (typeof CAMPAIGN_STATUS)[CampaignStatus];
 export type TimeEntryCategory = keyof typeof TIME_ENTRY_CATEGORIES;
 export type TimeEntryCategoryValue =
     (typeof TIME_ENTRY_CATEGORIES)[TimeEntryCategory];
+
+export type TimeEntryType = keyof typeof TIME_ENTRY_TYPES;
+export type TimeEntryTypeValue = (typeof TIME_ENTRY_TYPES)[TimeEntryType];
+
+export type TimeRecurrenceFrequency = keyof typeof TIME_RECURRENCE_FREQUENCIES;
+export type TimeRecurrenceFrequencyValue =
+    (typeof TIME_RECURRENCE_FREQUENCIES)[TimeRecurrenceFrequency];
+
+export type TimeEntryStatus = keyof typeof TIME_ENTRY_STATUS;
+export type TimeEntryStatusValue = (typeof TIME_ENTRY_STATUS)[TimeEntryStatus];
 
 export type PasswordAccessType = keyof typeof PASSWORD_ACCESS_TYPES;
 export type PasswordAccessTypeValue =

@@ -5,13 +5,13 @@ import {
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
-    APP_ACCESS_TYPES,
     APPS,
+    APP_ACCESS_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
-    getPaginationParams,
+    getRequestParams,
     getSuccessApiResponse,
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
@@ -66,7 +66,7 @@ expensesRoutes.get(
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
-        const paginationParams = getPaginationParams(c.req);
+        const paginationParams = getRequestParams(c.req);
 
         const expenses = await getAllExpenses(paginationParams);
 

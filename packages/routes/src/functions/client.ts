@@ -11,7 +11,7 @@ import type {
     CreateClientSchema,
     UpdateClientSchema,
 } from "@gloo-work-portal/validators/client";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "email", "createdAt"];
@@ -155,4 +155,39 @@ export async function updateClient(data: UpdateClientSchema & { id: string }) {
         .where(eq(clientTable.id, data.id));
 
     return data.id;
+}
+
+export async function searchClientsByName(query: string) {
+    const trimmedQuery = query.trim();
+
+    // If query is empty, return any 20 clients
+    if (!trimmedQuery) {
+        return await db
+            .select({
+                id: clientTable.id,
+                name: clientTable.name,
+            })
+            .from(clientTable)
+            .orderBy(clientTable.createdAt)
+            .limit(20);
+    }
+
+    const tsQuery = trimmedQuery.toLowerCase() + ":*";
+
+    const clients = await db
+        .select({
+            id: clientTable.id,
+            name: clientTable.name,
+        })
+        .from(clientTable)
+        .where(
+            sql`
+              to_tsvector('english', ${clientTable.name}) 
+              @@ to_tsquery('english', ${tsQuery})
+              OR ${clientTable.name} ILIKE ${"%" + trimmedQuery + "%"}
+            `
+        )
+        .limit(6);
+
+    return clients;
 }

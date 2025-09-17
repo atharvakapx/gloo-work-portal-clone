@@ -5,11 +5,7 @@ import type {
     UpdateCampaignApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import {
-    APPS,
-    APP_ACCESS_TYPES,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -93,7 +89,7 @@ campaignsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [USER_TYPES.ADMIN],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);
