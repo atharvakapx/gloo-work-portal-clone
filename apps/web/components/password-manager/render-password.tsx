@@ -529,6 +529,10 @@ export function RenderPassword({
                     setDialogOpen(false);
                     refetch();
                 }}
+                onDelete={() => {
+                    setDialogOpen(false);
+                    refetch();
+                }}
             />
         </>
     );

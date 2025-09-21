@@ -7,7 +7,11 @@ import type {
     UpdatePasswordApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -215,12 +219,19 @@ passwordsRoutes.delete(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PASSWORD_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
+        const user = c.get("user");
         const { id } = c.req.param();
 
-        const [, deletePasswordError] = await tryCatch(deletePassword(id));
+        const [, deletePasswordError] = await tryCatch(
+            deletePassword({
+                id,
+                userId: user.id,
+                isAdmin: user.type === USER_TYPES.ADMIN,
+            })
+        );
 
         if (deletePasswordError) {
             const errorMessage = getErrorMessage(deletePasswordError);
@@ -236,7 +247,7 @@ passwordsRoutes.delete(
                 { id },
                 "Password deleted successfully!"
             ) satisfies DeletePasswordApiResponse,
-            API_RESPONSE_STATUS_CODES.CREATED
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );

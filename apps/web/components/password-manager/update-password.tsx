@@ -4,8 +4,9 @@ import { GlassDialogContent } from "@/components/ui/glass";
 import { useUpdatePassword } from "@/hooks/passwords/useUpdatePassword";
 import type { Password } from "@gloo-work-portal/api-types";
 import { AUTHENTICATION_METHODS } from "@gloo-work-portal/constants/db";
-import { Dialog } from "@gloo-work-portal/ui/components/dialog";
-import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { Button } from "@gloo-work-portal/ui/components/button";
+import { Dialog, DialogClose } from "@gloo-work-portal/ui/components/dialog";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     updatePasswordSchema,
@@ -15,6 +16,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Shield } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
+import { DeletePassword } from "./delete-password";
 import { PasswordForm } from "./password-form";
 
 type Props = {
@@ -22,6 +24,7 @@ type Props = {
     defaultData: Password & { decryptedPassword?: string | null };
     setOpen: (open: boolean) => void;
     onUpdate?: () => void;
+    onDelete?: () => void;
 } & React.ComponentProps<"div">;
 
 export function UpdatePassword({
@@ -30,6 +33,7 @@ export function UpdatePassword({
     open,
     setOpen,
     onUpdate,
+    onDelete,
     ...props
 }: Props) {
     const { mutateAsync } = useUpdatePassword();
@@ -133,6 +137,38 @@ export function UpdatePassword({
         }
     }
 
+    const footer = (
+        <div className="flex w-full items-center justify-between gap-3">
+            <DeletePassword
+                passwordId={defaultData.id}
+                onDeleteFn={() => {
+                    setOpen(false);
+                    onDelete?.();
+                }}
+            />
+
+            <div className="flex items-center gap-3">
+                <DialogClose asChild>
+                    <Button
+                        variant="outline"
+                        className="bg-card/30 hover:bg-card/50"
+                        onClick={() => setOpen(false)}
+                    >
+                        Cancel
+                    </Button>
+                </DialogClose>
+
+                <Button
+                    onClick={methods.handleSubmit(onSubmit)}
+                    disabled={isSubmitting}
+                    className="bg-primary hover:bg-primary/90 shadow-lg"
+                >
+                    {isSubmitting ? "Saving..." : "Save Changes"}
+                </Button>
+            </div>
+        </div>
+    );
+
     return (
         <div className={cn("absolute flex", className)} {...props}>
             <FormProvider {...methods}>
@@ -145,6 +181,7 @@ export function UpdatePassword({
                         onSubmit={methods.handleSubmit(onSubmit)}
                         submitText="Save Changes"
                         isSubmitting={isSubmitting}
+                        footer={footer}
                     >
                         <PasswordForm defaultData={defaultData} />
                     </GlassDialogContent>
