@@ -3,7 +3,14 @@ import type {
     LeadStatusValue,
     LeadTypeValue,
 } from "@gloo-work-portal/types/db";
-import { date, numeric, pgTable, smallint, text } from "drizzle-orm/pg-core";
+import {
+    date,
+    jsonb,
+    numeric,
+    pgTable,
+    smallint,
+    text,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { uploadTable } from "./upload";
@@ -42,6 +49,9 @@ export const leadTable = pgTable("leads", {
         () => uploadTable.id
     ),
     estimatedCloseDate: date("estimated_close_date").notNull(),
+    additionalLinks: jsonb("additional_links")
+        .default([])
+        .$type<{ description: string; link: string }[]>(),
 });
 
 export const leadLogsTable = pgTable("lead_logs", {

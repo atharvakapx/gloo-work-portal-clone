@@ -39,6 +39,7 @@ function getLeadSelect() {
         status: leadTable.status,
         type: leadTable.type,
         estimatedCost: leadTable.estimatedCost,
+        additionalLinks: leadTable.additionalLinks,
         createdBy: {
             id: alias(users, "created_by").id,
             name: alias(users, "created_by").name,
@@ -82,6 +83,7 @@ export async function createLead(
         estimatedCloseDate: new Date(data.estimatedCloseDate).toISOString(),
         status: data.status,
         createdBy: data.submittedBy,
+        additionalLinks: data.additionalLinks,
     };
 
     if (data.fileId) {
@@ -291,7 +293,7 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
     return data.id;
 }
 
-export async function getLeadAnalyitcs() {
+export async function getLeadAnalytics() {
     // 1. Basic aggregates
     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
         .select({

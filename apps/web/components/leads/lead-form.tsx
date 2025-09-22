@@ -20,6 +20,7 @@ import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Controller, useFormContext } from "react-hook-form";
 import { FileUploader } from "../upload/file-uploader";
+import { AdditionalLinks } from "./additional-links";
 import { SelectOwner } from "./select-owner";
 
 export function LeadForm({ defaultData }: { defaultData?: Lead }) {
@@ -336,6 +337,10 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                         {errors.fileId.message as string}
                     </p>
                 )}
+            </div>
+
+            <div className="col-span-2 w-full">
+                <AdditionalLinks defaultData={defaultData} />
             </div>
         </div>
     );

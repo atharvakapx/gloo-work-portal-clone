@@ -43,6 +43,14 @@ export const createLeadSchema = z.object({
             }
         })
         .transform((val) => val && constructDateFromISOString(val)),
+    additionalLinks: z
+        .array(
+            z.object({
+                description: z.string(),
+                link: z.string(),
+            })
+        )
+        .optional(),
 });
 
 export const updateLeadSchema = createLeadSchema.partial();

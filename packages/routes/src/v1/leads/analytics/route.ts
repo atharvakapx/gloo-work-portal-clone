@@ -2,7 +2,7 @@ import type { GetLeadAnalyticsApiResponse } from "@gloo-work-portal/api-types";
 import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
-import { getLeadAnalyitcs } from "../../../functions/lead";
+import { getLeadAnalytics } from "../../../functions/lead";
 import type { HonoVariables } from "../../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
@@ -21,7 +21,7 @@ leadAnalyticsRoutes.get(
         allowedAccessTypes: [USER_TYPES.ADMIN],
     }),
     async (c) => {
-        const analytics = await getLeadAnalyitcs();
+        const analytics = await getLeadAnalytics();
 
         return c.json(
             getSuccessApiResponse(
