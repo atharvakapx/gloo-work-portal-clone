@@ -28,7 +28,7 @@ export function DeletePassword({ passwordId, onDeleteFn }: Props) {
         const toast = new ToastNotification("delete-password");
 
         try {
-            toast.loading("Deleting user");
+            toast.loading("Deleting password");
 
             const response = await mutateAsync(passwordId);
 
