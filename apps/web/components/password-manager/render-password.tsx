@@ -38,9 +38,11 @@ const AUTO_HIDE_TIMEOUT = 5000; // 5 seconds
 export function RenderPassword({
     data,
     canEdit,
+    canDelete,
 }: {
     data: Password;
     canEdit: boolean;
+    canDelete: boolean;
 }) {
     const [showPass, setShowPass] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
@@ -519,6 +521,7 @@ export function RenderPassword({
             </Dialog>
 
             <UpdatePassword
+                canDelete={canDelete}
                 setOpen={setOpenUpdate}
                 open={openUpdate}
                 defaultData={{
@@ -526,6 +529,10 @@ export function RenderPassword({
                     decryptedPassword: decryptedPass,
                 }}
                 onUpdate={() => {
+                    setDialogOpen(false);
+                    refetch();
+                }}
+                onDelete={() => {
                     setDialogOpen(false);
                     refetch();
                 }}

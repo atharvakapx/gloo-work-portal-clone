@@ -29,6 +29,7 @@ export const passwordTable = pgTable("passwords", {
     username: text("username").notNull(),
     password: text("password"),
     isPasswordRequired: boolean("is_password_required").default(true).notNull(),
+    isDeleted: boolean("is_deleted").default(false).notNull(),
     twoFactor: text("two_factor"),
     twoFactorDetails: text("two_factor_details"),
     additionalNote: text("additional_note"),

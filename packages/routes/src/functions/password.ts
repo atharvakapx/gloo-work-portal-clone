@@ -24,7 +24,7 @@ import type {
     CreatePasswordSchema,
     UpdatePasswordSchema,
 } from "@gloo-work-portal/validators/password";
-import { and, count, eq, inArray, or } from "drizzle-orm";
+import { SQL, and, count, eq, inArray, or } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "username", "createdAt"];
@@ -297,10 +297,13 @@ export async function getAllPasswordsOfUser(
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
 
-    let defaultWhere = or(
-        eq(passwordTable.createdBy, userId),
-        eq(passwordTable.accessType, PASSWORD_ACCESS_TYPES.SHARED_TO_ALL),
-        eq(passwordAccessTable.userId, userId)
+    let defaultWhere = and(
+        or(
+            eq(passwordTable.createdBy, userId),
+            eq(passwordTable.accessType, PASSWORD_ACCESS_TYPES.SHARED_TO_ALL),
+            eq(passwordAccessTable.userId, userId)
+        ),
+        eq(passwordTable.isDeleted, false)
     );
 
     // If there's a search filter, combine with AND
@@ -375,7 +378,9 @@ export async function getPasswordById(id: string, userId: string) {
         .select(getPasswordSelect())
         .from(passwordTable)
         .innerJoin(users, eq(passwordTable.createdBy, users.id))
-        .where(eq(passwordTable.id, id));
+        .where(
+            and(eq(passwordTable.id, id), eq(passwordTable.isDeleted, false))
+        );
 
     if (!password) {
         return null;
@@ -418,9 +423,12 @@ export async function getPasswordById(id: string, userId: string) {
     return null;
 }
 
-export async function deletePassword(id: string) {
+export async function deletePassword({ id }: { id: string }) {
     const [existingPassword] = await db
-        .select({ id: passwordTable.id, accessType: passwordTable.accessType })
+        .select({
+            id: passwordTable.id,
+            createdBy: passwordTable.createdBy,
+        })
         .from(passwordTable)
         .where(eq(passwordTable.id, id));
 
@@ -428,19 +436,12 @@ export async function deletePassword(id: string) {
         throw new Error(`Password with ID ${id} not found.`);
     }
 
-    await db.transaction(async (tx) => {
-        if (
-            existingPassword.accessType === PASSWORD_ACCESS_TYPES.PRIVATE ||
-            existingPassword.accessType ===
-                PASSWORD_ACCESS_TYPES.SHARED_TO_USERS
-        ) {
-            await tx
-                .delete(passwordAccessTable)
-                .where(eq(passwordAccessTable.passwordId, id));
-        }
-
-        await tx.delete(passwordTable).where(eq(passwordTable.id, id));
-    });
+    await db
+        .update(passwordTable)
+        .set({
+            isDeleted: true,
+        })
+        .where(eq(passwordTable.id, id));
 
     return id;
 }
@@ -454,7 +455,9 @@ export async function getDecryptedPassword(id: string, userId: string) {
             createdBy: passwordTable.createdBy,
         })
         .from(passwordTable)
-        .where(eq(passwordTable.id, id));
+        .where(
+            and(eq(passwordTable.id, id), eq(passwordTable.isDeleted, false))
+        );
 
     if (!password) {
         return null;
@@ -513,14 +516,9 @@ export async function getDecryptedPassword(id: string, userId: string) {
 export async function getAllPasswords(params: ApiParams) {
     const { sort, search } = params;
 
-    const query = db
-        .select(getPasswordSelect())
-        .from(passwordTable)
-        .innerJoin(users, eq(passwordTable.createdBy, users.id))
-        .limit(params.limit)
-        .offset(params.offset);
+    let defaultWhere = eq(passwordTable.isDeleted, false);
 
-    const where = buildSearchQuery({
+    const searchWhere = buildSearchQuery({
         table: passwordTable,
         search,
         searchColumns: ALLOWED_SEARCH_COLUMNS,
@@ -532,15 +530,28 @@ export async function getAllPasswords(params: ApiParams) {
         sortColumns: ALLOWED_SORT_COLUMNS,
     });
 
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    const query = db
+        .select(getPasswordSelect())
+        .from(passwordTable)
+        .innerJoin(users, eq(passwordTable.createdBy, users.id))
+        .where(defaultWhere)
+        .limit(params.limit)
+        .offset(params.offset);
+
     if (sortingQuery) {
         query.orderBy(sortingQuery);
     }
 
-    const passwords = await query.where(where);
+    const passwords = await query;
 
     const totalItemsCount = await getTotalCount({
         table: passwordTable,
-        where,
+        where: defaultWhere,
     });
 
     const result: Password[] = [];

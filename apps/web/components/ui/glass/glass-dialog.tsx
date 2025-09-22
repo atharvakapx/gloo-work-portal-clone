@@ -1,12 +1,12 @@
-import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { Button } from "@gloo-work-portal/ui/components/button";
 import {
+    DialogClose,
     DialogContent,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
-    DialogFooter,
-    DialogClose,
 } from "@gloo-work-portal/ui/components/dialog";
-import { Button } from "@gloo-work-portal/ui/components/button";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
 import type { ReactNode } from "react";
 
 interface GlassDialogContentProps {
@@ -84,6 +84,7 @@ export function GlassDialogContent({
                                     </Button>
                                 </DialogClose>
                             )}
+
                             {onSubmit && (
                                 <Button
                                     onClick={onSubmit}
