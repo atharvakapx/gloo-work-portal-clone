@@ -28,6 +28,7 @@ const ALLOWED_SEARCH_COLUMNS = ["title"];
 function getLeadSelect() {
     return {
         id: leadTable.id,
+        additionalLinks: leadTable.additionalLinks,
         companyName: leadTable.companyName,
         companyUrl: leadTable.companyUrl,
         confidence: leadTable.confidence,
@@ -39,7 +40,6 @@ function getLeadSelect() {
         status: leadTable.status,
         type: leadTable.type,
         estimatedCost: leadTable.estimatedCost,
-        additionalLinks: leadTable.additionalLinks,
         createdBy: {
             id: alias(users, "created_by").id,
             name: alias(users, "created_by").name,

@@ -1,4 +1,3 @@
-import type { Lead } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
@@ -18,7 +17,7 @@ function getItemError(
     return errors?.[index]?.[field]?.message as string | undefined;
 }
 
-export function AdditionalLinks({ defaultData }: { defaultData?: Lead }) {
+export function AdditionalLinks() {
     const {
         control,
         register,

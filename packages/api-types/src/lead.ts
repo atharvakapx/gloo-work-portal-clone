@@ -41,7 +41,7 @@ export type Lead = {
     status: LeadStatusValue;
     type: LeadTypeValue;
     file: leadFile;
-    additionalLinks: { description: string; link: string }[];
+    additionalLinks: { description: string; link: string }[] | null;
 
     createdBy: {
         id: string;

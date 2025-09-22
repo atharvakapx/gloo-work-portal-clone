@@ -35,7 +35,7 @@ export function UpdateLead({
     const methods = useForm({
         resolver: zodResolver(updateLeadSchema),
         defaultValues: {
-            additionalLinks: defaultData.additionalLinks,
+            additionalLinks: defaultData.additionalLinks ?? [],
         },
     });
 

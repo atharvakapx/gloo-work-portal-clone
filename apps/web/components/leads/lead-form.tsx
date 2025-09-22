@@ -340,7 +340,7 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
             </div>
 
             <div className="col-span-2 w-full">
-                <AdditionalLinks defaultData={defaultData} />
+                <AdditionalLinks />
             </div>
         </div>
     );
