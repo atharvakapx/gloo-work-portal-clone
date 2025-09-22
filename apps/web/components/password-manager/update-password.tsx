@@ -25,6 +25,7 @@ type Props = {
     setOpen: (open: boolean) => void;
     onUpdate?: () => void;
     onDelete?: () => void;
+    canDelete: boolean;
 } & React.ComponentProps<"div">;
 
 export function UpdatePassword({
@@ -33,6 +34,7 @@ export function UpdatePassword({
     open,
     setOpen,
     onUpdate,
+    canDelete,
     onDelete,
     ...props
 }: Props) {
@@ -181,7 +183,7 @@ export function UpdatePassword({
                         onSubmit={methods.handleSubmit(onSubmit)}
                         submitText="Save Changes"
                         isSubmitting={isSubmitting}
-                        footer={footer}
+                        footer={canDelete ? footer : undefined}
                     >
                         <PasswordForm defaultData={defaultData} />
                     </GlassDialogContent>

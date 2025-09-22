@@ -7,11 +7,7 @@ import type {
     UpdatePasswordApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import {
-    APPS,
-    APP_ACCESS_TYPES,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -216,8 +212,10 @@ passwordsRoutes.post(
 
 passwordsRoutes.delete(
     "/:id",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
