@@ -1,7 +1,7 @@
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
-import { Receipt, X } from "lucide-react";
+import { Link2, X } from "lucide-react";
 import {
     useFieldArray,
     useFormContext,
@@ -39,8 +39,8 @@ export function AdditionalLinks() {
     return (
         <GlassFormSection
             title="Additional Links"
-            description="Add links related to your submission (e.g., external receipts, references)"
-            icon={<Receipt className="size-5" />}
+            description="Attach any additional URLs"
+            icon={<Link2 className="size-5" />}
         >
             <div className="space-y-4">
                 {fields.map((item, index) => (
@@ -59,7 +59,7 @@ export function AdditionalLinks() {
                                     {...register(
                                         `additionalLinks.${index}.description`
                                     )}
-                                    placeholder="Describe the link"
+                                    placeholder="What is this link?"
                                     className="bg-card/20 border-border/40 hover:bg-card/40 focus:bg-card/60 transition-colors"
                                 />
                                 {getItemError(
