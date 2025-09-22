@@ -50,7 +50,11 @@ export function DeletePassword({ passwordId, onDeleteFn }: Props) {
     return (
         <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
             <AlertDialogTrigger asChild>
-                <Button variant="destructive" onClick={() => setIsOpen(true)}>
+                <Button
+                    variant="outline"
+                    onClick={() => setIsOpen(true)}
+                    className="border-destructive/30 bg-destructive/10 text-destructive hover:bg-destructive/20 hover:border-destructive/50"
+                >
                     Delete
                 </Button>
             </AlertDialogTrigger>
