@@ -1,4 +1,6 @@
 import { useDeletePassword } from "@/hooks/passwords/useDeletePassword";
+import { useSession } from "@/lib/auth";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -21,8 +23,13 @@ type Props = {
 };
 
 export function DeletePassword({ passwordId, onDeleteFn }: Props) {
+    const { data: session } = useSession();
     const { mutateAsync } = useDeletePassword();
     const [isOpen, setIsOpen] = useState(false);
+
+    if (session?.user?.type !== USER_TYPES.ADMIN) {
+        return <span></span>;
+    }
 
     async function deletePasswordHandler() {
         const toast = new ToastNotification("delete-password");

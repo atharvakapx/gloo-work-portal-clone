@@ -423,15 +423,7 @@ export async function getPasswordById(id: string, userId: string) {
     return null;
 }
 
-export async function deletePassword({
-    id,
-    isAdmin,
-    userId,
-}: {
-    id: string;
-    userId: string;
-    isAdmin: boolean;
-}) {
+export async function deletePassword({ id }: { id: string }) {
     const [existingPassword] = await db
         .select({
             id: passwordTable.id,
@@ -442,10 +434,6 @@ export async function deletePassword({
 
     if (!existingPassword) {
         throw new Error(`Password with ID ${id} not found.`);
-    }
-
-    if (!isAdmin && userId !== existingPassword.createdBy) {
-        throw new Error("You're not allowed to delete password");
     }
 
     await db

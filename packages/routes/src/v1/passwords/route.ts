@@ -216,20 +216,15 @@ passwordsRoutes.post(
 
 passwordsRoutes.delete(
     "/:id",
-    checkAuthOrRejectUnauthorized(),
-    checkAppAccessOrRejectUnauthorized({
-        appName: APPS.PASSWORD_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
     }),
     async (c) => {
-        const user = c.get("user");
         const { id } = c.req.param();
 
         const [, deletePasswordError] = await tryCatch(
             deletePassword({
                 id,
-                userId: user.id,
-                isAdmin: user.type === USER_TYPES.ADMIN,
             })
         );
 
