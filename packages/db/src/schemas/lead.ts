@@ -27,6 +27,7 @@ export const leadTable = pgTable("leads", {
         .references(() => users.id),
     ownerId: text("owner_id").references(() => users.id),
     status: text("status").notNull().$type<LeadStatusValue>().default("new"),
+    projectName: text("project_name"),
     companyName: text("company_name").notNull(),
     companyUrl: text("company_url"),
     contactName: text("contact_name").notNull(),
@@ -40,11 +41,11 @@ export const leadTable = pgTable("leads", {
     estimatedValue: numeric("estimated_value", {
         precision: 10,
         scale: 2,
-    }).notNull(),
+    }),
     estimatedCost: numeric("estimated_cost", {
         precision: 10,
         scale: 2,
-    }).notNull(),
+    }),
     estimatedCostFileId: text("estimated_cost_file_id").references(
         () => uploadTable.id
     ),

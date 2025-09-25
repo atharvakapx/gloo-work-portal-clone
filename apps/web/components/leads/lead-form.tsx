@@ -35,6 +35,23 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
             {/* client */}
             <SelectOwner defaultData={defaultData} />
 
+            {/* projectName */}
+            <div className="flex w-full flex-col gap-2">
+                <Label htmlFor="projectName">Project Name *</Label>
+                <Input
+                    id="projectName"
+                    {...register("projectName")}
+                    placeholder="Enter project name"
+                    defaultValue={defaultData?.projectName ?? ""}
+                />
+
+                {errors.projectName && (
+                    <p className="text-sm text-red-500">
+                        {errors.projectName.message as string}
+                    </p>
+                )}
+            </div>
+
             {/* companyName */}
             <div className="flex w-full flex-col gap-2">
                 <Label htmlFor="companyName">Company Name *</Label>
@@ -253,12 +270,12 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
 
             {/* estimatedValue */}
             <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="estimatedValue">Estimated Value *</Label>
+                <Label htmlFor="estimatedValue">Estimated Value</Label>
                 <Input
                     id="estimatedValue"
                     {...register("estimatedValue", { valueAsNumber: true })}
                     placeholder="Enter estimated value"
-                    defaultValue={defaultData?.estimatedValue}
+                    defaultValue={defaultData?.estimatedValue ?? ""}
                 />
 
                 {errors.estimatedValue && (
@@ -270,12 +287,12 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
 
             {/* estimatedCost */}
             <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="estimatedCost">Estimated Cost *</Label>
+                <Label htmlFor="estimatedCost">Estimated Cost</Label>
                 <Input
                     id="estimatedCost"
                     {...register("estimatedCost", { valueAsNumber: true })}
                     placeholder="Enter estimated cost"
-                    defaultValue={defaultData?.estimatedCost}
+                    defaultValue={defaultData?.estimatedCost ?? ""}
                 />
 
                 {errors.estimatedCost && (

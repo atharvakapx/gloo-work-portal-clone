@@ -6,7 +6,15 @@ import type { Lead } from "@gloo-work-portal/api-types";
 import type { LeadPriorityValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { Pencil } from "lucide-react";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import {
+    DollarSign,
+    FileText,
+    Folder,
+    Pencil,
+    TrendingUp,
+    User,
+} from "lucide-react";
 import { useState } from "react";
 import { UpdateLead } from "./update-lead";
 
@@ -34,19 +42,34 @@ export default function LeadCard({ lead }: LeadCardProps) {
             <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
                 <div
                     className={cn(
-                        "bg-card relative flex cursor-grab flex-col gap-2 rounded-lg border-l-4 p-4 shadow-sm hover:shadow-md",
+                        "bg-card border-border relative flex cursor-grab flex-col gap-3 rounded-lg border p-4 shadow-md transition-all duration-200 hover:shadow-lg",
+                        // Priority Border Style (Left side)
                         lead.priority === "high"
-                            ? "border-destructive"
-                            : "border-primary"
+                            ? "border-l-destructive border-l-4"
+                            : "border-l-primary border-l-4"
                     )}
                 >
+                    {/* HEADER: Title, Subtitle, & Actions */}
                     <div className="flex items-start justify-between">
-                        <div className="text-base font-semibold">
-                            {lead.companyName}
+                        <div className="flex min-w-0 flex-col pr-4">
+                            {/* Project Name (Subtitle) */}
+                            <div className="text-muted-foreground flex items-center gap-1 text-xs uppercase">
+                                <Folder size={12} className="text-primary" />
+                                <span className="truncate">
+                                    {lead.projectName || "General Lead"}
+                                </span>
+                            </div>
+                            {/* Company Name (Main Title) */}
+                            <div className="text-foreground mt-0.5 truncate text-lg font-bold">
+                                {lead.companyName}
+                            </div>
                         </div>
+
+                        {/* Action Button */}
                         <Button
                             size="icon"
                             variant="ghost"
+                            className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
                             onPointerDown={stopDrag}
                             onClick={() => setOpenUpdate(true)}
                         >
@@ -54,16 +77,31 @@ export default function LeadCard({ lead }: LeadCardProps) {
                         </Button>
                     </div>
 
-                    <div className="text-muted-foreground text-sm">
-                        👤 {lead.owner.name}
-                    </div>
-                    <div className="text-muted-foreground text-sm">
-                        💰 {lead.estimatedCost}
-                    </div>
-                    <div className="text-muted-foreground text-sm">
-                        📄 {lead.type}
+                    {/* DETAILS GRID */}
+                    <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                        <DetailItem
+                            icon={<User size={14} />}
+                            label="Owner"
+                            value={lead.owner.name}
+                        />
+                        <DetailItem
+                            icon={<DollarSign size={14} />}
+                            label="Value"
+                            value={lead.estimatedValue || "N/A"}
+                        />
+                        <DetailItem
+                            icon={<TrendingUp size={14} />}
+                            label="Confidence"
+                            value={`${lead.confidence}%`}
+                        />
+                        <DetailItem
+                            icon={<FileText size={14} />}
+                            label="Type"
+                            value={Capitalize(lead.type)}
+                        />
                     </div>
 
+                    {/* FOOTER: Priority Badge */}
                     <div className="mt-2">
                         <PriorityBadge priority={lead.priority} />
                     </div>
@@ -76,6 +114,30 @@ export default function LeadCard({ lead }: LeadCardProps) {
                 setOpen={(v) => setOpenUpdate(v)}
             />
         </>
+    );
+}
+
+// --- Helper Components ---
+
+function DetailItem({
+    icon,
+    label,
+    value,
+}: {
+    icon: React.ReactNode;
+    label: string;
+    value: string | null;
+}) {
+    return (
+        <div className="flex items-center gap-2 text-sm">
+            <span className="text-muted-foreground">{icon}</span>
+            <span className="text-muted-foreground">
+                {label}:{" "}
+                <span className="text-foreground truncate font-medium">
+                    {value}
+                </span>
+            </span>
+        </div>
     );
 }
 
