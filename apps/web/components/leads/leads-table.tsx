@@ -36,7 +36,7 @@ export function LeadsTable({ searchInput }: { searchInput: string }) {
     return (
         <div className="flex h-full w-full flex-1 flex-col justify-between p-8">
             {/* Table */}
-            <div className="flex-1 overflow-auto">
+            <div className="overflow-auto">
                 <DataTable
                     columns={columns}
                     data={data?.leads ?? []}
