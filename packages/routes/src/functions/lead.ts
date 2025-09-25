@@ -28,7 +28,9 @@ const ALLOWED_SEARCH_COLUMNS = ["title"];
 function getLeadSelect() {
     return {
         id: leadTable.id,
+        additionalLinks: leadTable.additionalLinks,
         companyName: leadTable.companyName,
+        projectName: leadTable.projectName,
         companyUrl: leadTable.companyUrl,
         confidence: leadTable.confidence,
         contactEmail: leadTable.contactEmail,
@@ -69,8 +71,6 @@ export async function createLead(
     }
 
     const leadData: NewLead = {
-        estimatedCost: data.estimatedCost.toFixed(2),
-        estimatedValue: data.estimatedValue.toFixed(2),
         ownerId: data.ownerId,
         priority: data.priority,
         type: data.type,
@@ -82,6 +82,14 @@ export async function createLead(
         estimatedCloseDate: new Date(data.estimatedCloseDate).toISOString(),
         status: data.status,
         createdBy: data.submittedBy,
+        additionalLinks: data.additionalLinks,
+        projectName: data.projectName,
+        estimatedCost: data.estimatedCost
+            ? data.estimatedCost.toFixed(2)
+            : null,
+        estimatedValue: data.estimatedValue
+            ? data.estimatedValue.toFixed(2)
+            : null,
     };
 
     if (data.fileId) {
@@ -291,7 +299,7 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
     return data.id;
 }
 
-export async function getLeadAnalyitcs() {
+export async function getLeadAnalytics() {
     // 1. Basic aggregates
     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
         .select({

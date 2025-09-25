@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreateLead } from "@/hooks/leads/useCreateLead";
 import {
     LEAD_PRIORITY,
@@ -18,7 +19,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Target } from "lucide-react";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
 import { LeadForm } from "./lead-form";
 
 export function CreateLead({
@@ -36,6 +36,8 @@ export function CreateLead({
             priority: LEAD_PRIORITY.LOW,
             type: LEAD_TYPE.PITCH,
             confidence: 50,
+            estimatedCost: null,
+            estimatedValue: null,
         },
     });
 
