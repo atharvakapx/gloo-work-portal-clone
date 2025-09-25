@@ -10,7 +10,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import {
     Building2,
     DollarSign,
-    FileText,
+    Briefcase,
     Pencil,
     TrendingUp,
     User,
@@ -87,65 +87,62 @@ export default function LeadCard({
                     </div>
 
                     {/* DETAILS LAYOUT */}
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-3">
                         {/* Row 1: Company */}
-                        <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-2 text-sm">
-                                <span className="text-muted-foreground">
-                                    <Building2 size={14} />
-                                </span>
-                                <span className="text-muted-foreground">
-                                    Company:
-                                </span>
-                            </div>
-                            <div className="text-foreground truncate pl-6 text-sm font-medium">
+                        <div className="flex items-center gap-2 text-sm">
+                            <Building2
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground truncate font-medium">
                                 {lead.companyName}
-                            </div>
+                            </span>
                         </div>
 
                         {/* Row 2: Owner */}
-                        <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-2 text-sm">
-                                <span className="text-muted-foreground">
-                                    <User size={14} />
-                                </span>
-                                <span className="text-muted-foreground">
-                                    Owner:
-                                </span>
-                            </div>
-                            <div className="text-foreground truncate pl-6 text-sm font-medium">
+                        <div className="flex items-center gap-2 text-sm">
+                            <User
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground truncate font-medium">
                                 {lead.owner.name}
-                            </div>
+                            </span>
                         </div>
 
-                        {/* Row 3: Confidence and Type (side by side) */}
-                        <div className="grid grid-cols-2 gap-x-4">
-                            <DetailItem
-                                icon={<TrendingUp size={14} />}
-                                label="Confidence"
-                                value={`${lead.confidence}%`}
+                        {/* Row 3: Type */}
+                        <div className="flex items-center gap-2 text-sm">
+                            <Briefcase
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
                             />
-
-                            <DetailItem
-                                icon={<FileText size={14} />}
-                                label="Type"
-                                value={Capitalize(lead.type)}
-                            />
+                            <span className="text-foreground font-medium">
+                                {Capitalize(lead.type)}
+                            </span>
                         </div>
 
-                        {/* Row 4: Value */}
-                        <div className="flex flex-col gap-1">
-                            <div className="flex items-center gap-2 text-sm">
-                                <span className="text-muted-foreground">
-                                    <DollarSign size={14} />
-                                </span>
-                                <span className="text-muted-foreground">
-                                    Value:
-                                </span>
-                            </div>
-                            <div className="text-foreground truncate pl-6 text-sm font-medium">
-                                {lead.estimatedValue || "N/A"}
-                            </div>
+                        {/* Row 4: Confidence */}
+                        <div className="flex items-center gap-2 text-sm">
+                            <TrendingUp
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground font-medium">
+                                {lead.confidence}%
+                            </span>
+                        </div>
+
+                        {/* Row 5: Value */}
+                        <div className="flex items-center gap-2 text-sm">
+                            <DollarSign
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground font-medium">
+                                {lead.estimatedValue
+                                    ? `$${Number(lead.estimatedValue).toLocaleString()}`
+                                    : "N/A"}
+                            </span>
                         </div>
                     </div>
 
@@ -166,28 +163,6 @@ export default function LeadCard({
 }
 
 // --- Helper Components ---
-
-function DetailItem({
-    icon,
-    label,
-    value,
-}: {
-    icon: React.ReactNode;
-    label: string;
-    value: string | null;
-}) {
-    return (
-        <div className="flex items-center gap-2 text-sm">
-            <span className="text-muted-foreground">{icon}</span>
-            <span className="text-muted-foreground">
-                {label}:{" "}
-                <span className="text-foreground truncate font-medium">
-                    {value}
-                </span>
-            </span>
-        </div>
-    );
-}
 
 function PriorityBadge({ priority }: { priority: LeadPriorityValue }) {
     return (

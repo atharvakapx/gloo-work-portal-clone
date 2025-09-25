@@ -1,9 +1,5 @@
 import type { GetLeadAnalyticsApiResponse } from "@gloo-work-portal/api-types";
-import {
-    buildSearchQuery,
-    buildSortQuery,
-    getTotalCount,
-} from "@gloo-work-portal/api-utils/db";
+import { buildSortQuery, getTotalCount } from "@gloo-work-portal/api-utils/db";
 import {
     LEAD_PRIORITY,
     LEAD_STATUS,
@@ -23,7 +19,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["projectName", "companyName"];
 
 function getLeadSelect() {
     return {
