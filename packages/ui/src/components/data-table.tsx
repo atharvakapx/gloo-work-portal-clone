@@ -15,8 +15,6 @@ import {
     TableHeader,
     TableRow,
 } from "@gloo-work-portal/ui/components/table";
-import { useWindowSize } from "usehooks-ts";
-import { useSidebar } from "./sidebar";
 
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[];
@@ -47,15 +45,9 @@ export function DataTable<TData, TValue>({
             onRowClick(rowData);
         }
     };
-    const { state } = useSidebar();
-
-    const windowSize = useWindowSize();
-
-    const maxWidth =
-        state === "expanded" ? windowSize.width - 350 : windowSize.width - 135;
 
     return (
-        <div className="rounded-md border" style={{ maxWidth }}>
+        <div className="rounded-md border">
             <Table>
                 <TableHeader className="bg-muted sticky top-0 z-10">
                     {table.getHeaderGroups().map((headerGroup) => (

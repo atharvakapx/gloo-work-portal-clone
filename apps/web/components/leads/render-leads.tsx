@@ -51,8 +51,6 @@ export function RenderLeads() {
         }
     }, [data]);
 
-    const dragParentDivWidth = 7 * 320 + 500;
-
     if (isLoading) return <PageLoading />;
     if (isError) return <PageError />;
     if (!leads) return null;
@@ -145,12 +143,7 @@ export function RenderLeads() {
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
         >
-            <div
-                className="flex h-[70dvh] gap-8 pr-8"
-                style={{
-                    width: dragParentDivWidth,
-                }}
-            >
+            <div className="flex h-[70dvh] gap-8 pr-8">
                 {statusGroups.map(({ key, label, leads }) => (
                     <LeadColumn
                         key={key}
