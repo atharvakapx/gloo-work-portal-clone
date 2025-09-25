@@ -135,9 +135,12 @@ export async function getAllLeads(params: ApiParams) {
         .leftJoin(
             uploadTable,
             eq(uploadTable.id, leadTable.estimatedCostFileId)
-        )
-        .limit(params.limit)
-        .offset(params.offset);
+        );
+
+    // Apply pagination only if limit > 0 (use limit=0 to get all results for kanban)
+    if (params.limit && params.limit > 0) {
+        query.limit(params.limit).offset(params.offset);
+    }
 
     const where = buildSearchQuery({
         table: leadTable,
