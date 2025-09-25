@@ -4,14 +4,14 @@ import { useLeads } from "@/hooks/leads/useLeads";
 import { useUpdateLead } from "@/hooks/leads/useUpdateLead";
 import {
     DndContext,
-    closestCenter,
-    type DragEndEvent,
-    type DragStartEvent,
     DragOverlay,
+    KeyboardSensor,
+    PointerSensor,
+    closestCenter,
     useSensor,
     useSensors,
-    PointerSensor,
-    KeyboardSensor,
+    type DragEndEvent,
+    type DragStartEvent,
 } from "@dnd-kit/core";
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import type { Lead } from "@gloo-work-portal/api-types";
@@ -24,8 +24,8 @@ import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import type { UpdateLeadSchema } from "@gloo-work-portal/validators/lead";
 import { useEffect, useState } from "react";
-import LeadColumn from "./lead-column";
 import LeadCard from "./lead-card";
+import LeadColumn from "./lead-column";
 
 export function RenderLeads() {
     const { data, isLoading, isError } = useLeads({ noPagination: true });
@@ -50,6 +50,8 @@ export function RenderLeads() {
             setLeads(data.leads);
         }
     }, [data]);
+
+    const dragParentDivWidth = 7 * 320 + 500;
 
     if (isLoading) return <PageLoading />;
     if (isError) return <PageError />;
@@ -137,32 +139,35 @@ export function RenderLeads() {
     }
 
     return (
-        <div className="h-full overflow-x-auto">
-            <DndContext
-                sensors={sensors}
-                collisionDetection={closestCenter}
-                onDragStart={handleDragStart}
-                onDragEnd={handleDragEnd}
+        <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+        >
+            <div
+                className="flex h-[70dvh] gap-8 pr-8"
+                style={{
+                    width: dragParentDivWidth,
+                }}
             >
-                <div className="flex h-[70dvh] w-max min-w-full gap-8 pr-8">
-                    {statusGroups.map(({ key, label, leads }) => (
-                        <LeadColumn
-                            key={key}
-                            id={LEAD_STATUS[key as keyof typeof LEAD_STATUS]}
-                            title={label}
-                            leads={leads}
-                        />
-                    ))}
-                </div>
+                {statusGroups.map(({ key, label, leads }) => (
+                    <LeadColumn
+                        key={key}
+                        id={LEAD_STATUS[key as keyof typeof LEAD_STATUS]}
+                        title={label}
+                        leads={leads}
+                    />
+                ))}
+            </div>
 
-                <DragOverlay>
-                    {activeLead ? (
-                        <div className="cursor-grabbing">
-                            <LeadCard lead={activeLead} isDragOverlay={true} />
-                        </div>
-                    ) : null}
-                </DragOverlay>
-            </DndContext>
-        </div>
+            <DragOverlay>
+                {activeLead ? (
+                    <div className="cursor-grabbing">
+                        <LeadCard lead={activeLead} isDragOverlay={true} />
+                    </div>
+                ) : null}
+            </DragOverlay>
+        </DndContext>
     );
 }
