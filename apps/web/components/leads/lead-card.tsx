@@ -7,7 +7,14 @@ import type { LeadPriorityValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Building2, FileText, Pencil, TrendingUp, User } from "lucide-react";
+import {
+    Building2,
+    DollarSign,
+    FileText,
+    Pencil,
+    TrendingUp,
+    User,
+} from "lucide-react";
 import { useState } from "react";
 import { UpdateLead } from "./update-lead";
 
@@ -87,6 +94,12 @@ export default function LeadCard({ lead }: LeadCardProps) {
                             icon={<FileText size={14} />}
                             label="Type"
                             value={Capitalize(lead.type)}
+                        />
+
+                        <DetailItem
+                            icon={<DollarSign size={14} />}
+                            label="Value"
+                            value={lead.estimatedValue || "N/A"}
                         />
                     </div>
 
