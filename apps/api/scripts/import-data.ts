@@ -4,12 +4,18 @@ import { db } from "@gloo-work-portal/db";
 import {
     departmentTable,
     departmentUserTable,
+    leadTable,
     passwordTable,
     users,
 } from "@gloo-work-portal/db/schemas";
+import type {
+    LeadPriorityValue,
+    LeadStatusValue,
+    LeadTypeValue,
+} from "@gloo-work-portal/types/db";
 import { encrypt } from "@gloo-work-portal/utils/password";
 import { checkbox, confirm } from "@inquirer/prompts";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -20,7 +26,7 @@ const __dirname = path.dirname(__filename);
 const excelFilePath = path.join(
     __dirname,
     "data",
-    "gloo_work_portal_data_import.xlsx"
+    "gloo_work_portal_data_import_25sep.xlsx"
 );
 const logsDir = path.join(__dirname, "logs");
 
@@ -94,6 +100,23 @@ interface PasswordRow {
     two_factor_details?: string;
     category: string;
     additional_note?: string;
+}
+
+interface LeadRow {
+    project_name?: string;
+    owner_name?: string;
+    company_name: string;
+    company_url?: string;
+    contact_name: string;
+    contact_email?: string;
+    priority: string;
+    type: string;
+    confidence?: number;
+    estimated_value?: number;
+    estimated_cost?: number;
+    estimated_cost_file_id?: string;
+    estimated_close_date?: string | number;
+    status?: string;
 }
 
 function parseDate(dateStr: string | number | undefined): string | undefined {
@@ -533,10 +556,144 @@ async function importPasswords(
     return results;
 }
 
+async function importLeads(
+    leadData: LeadRow[],
+    adminUserId: string,
+    allUsers: Array<typeof users.$inferSelect>
+) {
+    logger.log(
+        `\n[LEAD] Importing ${leadData.length} leads/sales manager data...`
+    );
+
+    const results: Array<typeof leadTable.$inferSelect> = [];
+
+    for (const lead of leadData) {
+        if (
+            !lead.company_name ||
+            !lead.contact_name ||
+            !lead.project_name ||
+            !lead.priority ||
+            !lead.type
+        ) {
+            logger.log(
+                `   [SKIP] Missing required fields for lead: ${lead.company_name || lead.project_name || "unknown"}`
+            );
+            continue;
+        }
+
+        try {
+            // Find owner by name if specified
+            let ownerId: string | undefined;
+            if (lead.owner_name) {
+                const owner = allUsers.find((u) => {
+                    if (!lead.owner_name) return false;
+                    return u.name
+                        .toLowerCase()
+                        .startsWith(lead.owner_name.toLowerCase());
+                });
+                if (owner) {
+                    ownerId = owner.id;
+                } else {
+                    logger.log(
+                        `   [WARN] Owner not found by name: ${lead.owner_name}`
+                    );
+                }
+            }
+
+            // Check if lead exists (by company name and project name)
+            const existingLead = await db
+                .select()
+                .from(leadTable)
+                .where(
+                    and(
+                        eq(leadTable.companyName, lead.company_name),
+                        eq(leadTable.projectName, lead.project_name)
+                    )
+                )
+                .limit(1);
+
+            if (
+                existingLead.length > 0 &&
+                existingLead[0].projectName === lead.project_name
+            ) {
+                // Update existing lead
+                const [updatedLead] = await db
+                    .update(leadTable)
+                    .set({
+                        projectName: lead.project_name,
+                        companyUrl: lead.company_url,
+                        contactEmail: lead.contact_email,
+                        ownerId: ownerId,
+                        priority:
+                            lead.priority.toLowerCase() as LeadPriorityValue,
+                        type: lead.type.toLowerCase() as LeadTypeValue,
+                        confidence: (lead.confidence || 50) as
+                            | 25
+                            | 50
+                            | 75
+                            | 100,
+                        estimatedValue: lead.estimated_value?.toString(),
+                        estimatedCost: lead.estimated_cost?.toString(),
+                        estimatedCloseDate: parseDate(
+                            lead.estimated_close_date
+                        ),
+                        status: (lead.status?.toLowerCase() ||
+                            "new") as LeadStatusValue,
+                        updatedAt: new Date(),
+                    })
+                    .where(eq(leadTable.id, existingLead[0].id))
+                    .returning();
+
+                logger.log(
+                    `   [UPDATE] Updated lead: ${updatedLead.companyName} - ${updatedLead.projectName}`
+                );
+                results.push(updatedLead);
+                continue;
+            }
+
+            const [newLead] = await db
+                .insert(leadTable)
+                .values({
+                    projectName: lead.project_name,
+                    companyName: lead.company_name,
+                    companyUrl: lead.company_url,
+                    contactName: lead.contact_name,
+                    contactEmail: lead.contact_email,
+                    createdBy: adminUserId,
+                    ownerId: ownerId,
+                    priority: lead.priority.toLowerCase() as LeadPriorityValue,
+                    type: lead.type.toLowerCase() as LeadTypeValue,
+                    confidence: (lead.confidence || 50) as 25 | 50 | 75 | 100,
+                    estimatedValue: lead.estimated_value?.toString(),
+                    estimatedCost: lead.estimated_cost?.toString(),
+                    estimatedCloseDate:
+                        parseDate(lead.estimated_close_date) ||
+                        new Date().toISOString().split("T")[0],
+                    status: (lead.status?.toLowerCase() ||
+                        "new") as LeadStatusValue,
+                })
+                .returning();
+
+            logger.log(
+                `   [OK] Created lead: ${newLead.companyName} - ${newLead.projectName}`
+            );
+            results.push(newLead);
+        } catch (error) {
+            logger.error(
+                `   [ERROR] Failed to create/update lead "${lead.company_name}":`,
+                error
+            );
+        }
+    }
+
+    return results;
+}
+
 async function getImportOptions(): Promise<{
     importDepartments: boolean;
     importUsers: boolean;
     importPasswords: boolean;
+    importLeads: boolean;
 }> {
     // Check for --all flag to skip prompts
     const args = process.argv.slice(2);
@@ -546,6 +703,7 @@ async function getImportOptions(): Promise<{
             importDepartments: true,
             importUsers: true,
             importPasswords: true,
+            importLeads: true,
         };
     }
 
@@ -572,6 +730,11 @@ async function getImportOptions(): Promise<{
                 value: "passwords",
                 checked: false,
             },
+            {
+                name: "Sales Manager / Leads",
+                value: "leads",
+                checked: true,
+            },
         ],
     });
 
@@ -579,6 +742,7 @@ async function getImportOptions(): Promise<{
         importDepartments: selectedSheets.includes("departments"),
         importUsers: selectedSheets.includes("users"),
         importPasswords: selectedSheets.includes("passwords"),
+        importLeads: selectedSheets.includes("leads"),
     };
 
     // Show selected plan
@@ -589,6 +753,9 @@ async function getImportOptions(): Promise<{
     console.log(`   Users: ${importOptions.importUsers ? "✅ YES" : "❌ NO"}`);
     console.log(
         `   Passwords: ${importOptions.importPasswords ? "✅ YES" : "❌ NO"}`
+    );
+    console.log(
+        `   Sales/Leads: ${importOptions.importLeads ? "✅ YES" : "❌ NO"}`
     );
 
     const shouldProceed = await confirm({
@@ -623,6 +790,7 @@ async function runImport() {
         let userData: UserRow[] = [];
         let departmentData: DepartmentRow[] = [];
         let passwordData: PasswordRow[] = [];
+        let leadData: LeadRow[] = [];
 
         if (importOptions.importUsers || importOptions.importDepartments) {
             const usersSheet = workbook.Sheets["users"];
@@ -655,6 +823,17 @@ async function runImport() {
             logger.log(`   Passwords to import: 0 (skipped for security)`);
         }
 
+        if (importOptions.importLeads) {
+            const leadsSheet = workbook.Sheets["sales_manager"];
+            if (!leadsSheet) {
+                throw new Error("Missing required sheet: sales_manager");
+            }
+            leadData = parseSheetData<LeadRow>(leadsSheet);
+            logger.log(`   Leads to import: ${leadData.length}`);
+        } else {
+            logger.log(`   Leads to import: 0 (skipped)`);
+        }
+
         // Find admin user for foreign key references (needed for department/password creation)
         let adminUserId: string | undefined;
         let adminUser: any;
@@ -662,14 +841,16 @@ async function runImport() {
         if (
             importOptions.importUsers ||
             importOptions.importDepartments ||
-            importOptions.importPasswords
+            importOptions.importPasswords ||
+            importOptions.importLeads
         ) {
             adminUser = userData.find((u) => u.type === "admin");
 
             if (
                 !adminUser &&
                 (importOptions.importDepartments ||
-                    importOptions.importPasswords)
+                    importOptions.importPasswords ||
+                    importOptions.importLeads)
             ) {
                 // Try to find existing admin in database
                 const existingAdmin = await db
@@ -685,7 +866,7 @@ async function runImport() {
                     );
                 } else {
                     throw new Error(
-                        "No admin user found in data or database. Admin user required for creating departments/passwords"
+                        "No admin user found in data or database. Admin user required for creating departments/passwords/leads"
                     );
                 }
             } else if (adminUser && importOptions.importUsers) {
@@ -798,10 +979,12 @@ async function runImport() {
             return;
         }
 
-        // Import in order: departments first, then users, then passwords
+        // Import in order: departments first, then users, then passwords, then leads
         let importedDepartments: any[] = [];
         let importedUsers: any[] = [];
         let importedPasswords: any[] = [];
+        let importedLeads: any[] = [];
+        let allUsers: any[] = [];
 
         if (importOptions.importDepartments) {
             if (!adminUserId) {
@@ -832,8 +1015,12 @@ async function runImport() {
                 importedDepartments,
                 adminUserId
             );
+            // Get all users for lead owner assignment
+            allUsers = await db.select().from(users);
         } else {
             logger.log(`\n[USER] Skipped user import (admin user processed)`);
+            // Still need to fetch all users for lead owner assignment
+            allUsers = await db.select().from(users);
         }
 
         if (importOptions.importPasswords) {
@@ -850,6 +1037,17 @@ async function runImport() {
             logger.log(`\n[PASS] Skipped password import for security`);
         }
 
+        if (importOptions.importLeads) {
+            if (!adminUserId) {
+                throw new Error(
+                    "Admin user ID required for lead import but not found"
+                );
+            }
+            importedLeads = await importLeads(leadData, adminUserId, allUsers);
+        } else {
+            logger.log(`\n[LEAD] Skipped lead import`);
+        }
+
         const endTime = Date.now();
         const duration = (endTime - startTime) / 1000;
 
@@ -863,6 +1061,9 @@ async function runImport() {
         );
         logger.log(
             `   Passwords processed: ${importOptions.importPasswords ? importedPasswords.length : 0} (${importOptions.importPasswords ? "imported" : "skipped for security"})`
+        );
+        logger.log(
+            `   Leads processed: ${importOptions.importLeads ? importedLeads.length : 0} (${importOptions.importLeads ? "imported" : "skipped"})`
         );
         logger.log(`   Duration: ${duration.toFixed(2)}s`);
         logger.log(`   Note: Records are created or updated as needed`);
