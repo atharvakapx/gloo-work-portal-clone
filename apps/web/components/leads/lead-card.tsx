@@ -7,14 +7,7 @@ import type { LeadPriorityValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import {
-    DollarSign,
-    FileText,
-    Folder,
-    Pencil,
-    TrendingUp,
-    User,
-} from "lucide-react";
+import { Building2, FileText, Pencil, TrendingUp, User } from "lucide-react";
 import { useState } from "react";
 import { UpdateLead } from "./update-lead";
 
@@ -52,16 +45,9 @@ export default function LeadCard({ lead }: LeadCardProps) {
                     {/* HEADER: Title, Subtitle, & Actions */}
                     <div className="flex items-start justify-between">
                         <div className="flex min-w-0 flex-col pr-4">
-                            {/* Project Name (Subtitle) */}
-                            <div className="text-muted-foreground flex items-center gap-1 text-xs uppercase">
-                                <Folder size={12} className="text-primary" />
-                                <span className="truncate">
-                                    {lead.projectName || "General Lead"}
-                                </span>
-                            </div>
-                            {/* Company Name (Main Title) */}
+                            {/* Project Name (Main Title) */}
                             <div className="text-foreground mt-0.5 truncate text-lg font-bold">
-                                {lead.companyName}
+                                {lead.projectName || "General Lead"}
                             </div>
                         </div>
 
@@ -80,20 +66,23 @@ export default function LeadCard({ lead }: LeadCardProps) {
                     {/* DETAILS GRID */}
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2">
                         <DetailItem
+                            icon={<Building2 size={14} />}
+                            label="Company"
+                            value={lead.companyName}
+                        />
+
+                        <DetailItem
                             icon={<User size={14} />}
                             label="Owner"
                             value={lead.owner.name}
                         />
-                        <DetailItem
-                            icon={<DollarSign size={14} />}
-                            label="Value"
-                            value={lead.estimatedValue || "N/A"}
-                        />
+
                         <DetailItem
                             icon={<TrendingUp size={14} />}
                             label="Confidence"
                             value={`${lead.confidence}%`}
                         />
+
                         <DetailItem
                             icon={<FileText size={14} />}
                             label="Type"
