@@ -18,12 +18,12 @@ import type {
     CreateLeadSchema,
     UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
-import { eq, sql } from "drizzle-orm";
+import { eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["title"];
+const ALLOWED_SEARCH_COLUMNS = ["projectName", "companyName"];
 
 function getLeadSelect() {
     return {
@@ -142,11 +142,13 @@ export async function getAllLeads(params: ApiParams) {
         query.limit(params.limit).offset(params.offset);
     }
 
-    const where = buildSearchQuery({
-        table: leadTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
-    });
+    // Build custom multi-field search for project name and company name
+    const where = search?.value
+        ? or(
+              ilike(leadTable.projectName, `%${search.value}%`),
+              ilike(leadTable.companyName, `%${search.value}%`)
+          )
+        : undefined;
 
     const sortingQuery = buildSortQuery({
         table: leadTable,
