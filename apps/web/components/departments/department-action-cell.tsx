@@ -39,7 +39,7 @@ export function DepartmentActionCell({
         const toast = new ToastNotification("delete-department");
 
         try {
-            toast.loading("Deleting user");
+            toast.loading("Deleting department");
 
             const response = await mutateAsync(department.id);
 

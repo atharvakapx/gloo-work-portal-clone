@@ -108,7 +108,10 @@ export async function getAllProjectsOfClient(
 ) {
     const { sort, search } = params;
 
-    let defaultWhere = eq(projectTable.clientId, clientId);
+    let defaultWhere = and(
+        eq(projectTable.clientId, clientId),
+        eq(projectTable.isDeleted, false)
+    );
 
     const query = db
         .select(getProjectSelect())
@@ -179,15 +182,18 @@ export async function getAllProjectsOfUser(
     });
 
     // Combine "user is creator" OR "user is team member"
-    let defaultWhere = or(
-        eq(projectTable.createdBy, userId),
-        inArray(
-            projectTable.id,
-            db
-                .select({ id: projectAccessTable.projectId })
-                .from(projectAccessTable)
-                .where(eq(projectAccessTable.userId, userId))
-        )
+    let defaultWhere = and(
+        or(
+            eq(projectTable.createdBy, userId),
+            inArray(
+                projectTable.id,
+                db
+                    .select({ id: projectAccessTable.projectId })
+                    .from(projectAccessTable)
+                    .where(eq(projectAccessTable.userId, userId))
+            )
+        ),
+        eq(projectTable.isDeleted, false)
     );
 
     // If there's a search filter, combine with AND
@@ -254,11 +260,18 @@ export async function getAllProjects(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildSearchQuery({
+    let defaultWhere = eq(projectTable.isDeleted, false);
+
+    const searchWhere = buildSearchQuery({
         table: projectTable,
         search,
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
 
     const sortingQuery = buildSortQuery({
         table: projectTable,
@@ -270,7 +283,7 @@ export async function getAllProjects(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const projects = await query.where(where);
+    const projects = await query.where(defaultWhere);
 
     const result = [];
 
@@ -286,7 +299,7 @@ export async function getAllProjects(params: ApiParams) {
 
     const totalProjectsCount = await getTotalCount({
         table: projectTable,
-        where,
+        where: defaultWhere,
     });
 
     return {
@@ -304,7 +317,7 @@ export async function getProjectById(id: string) {
         .from(projectTable)
         .innerJoin(users, eq(projectTable.createdBy, users.id))
         .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
-        .where(eq(projectTable.id, id));
+        .where(and(eq(projectTable.id, id), eq(projectTable.isDeleted, false)));
 
     if (!project) {
         return null;
@@ -327,7 +340,9 @@ export async function updateProject(
     const [existingProject] = await db
         .select({ id: projectTable.id })
         .from(projectTable)
-        .where(eq(projectTable.id, data.id));
+        .where(
+            and(eq(projectTable.id, data.id), eq(projectTable.isDeleted, false))
+        );
 
     if (!existingProject) {
         throw new Error("Project not found!");
@@ -366,7 +381,12 @@ export async function updateProjectAccess(
     const [existingProject] = await db
         .select({ id: projectTable.id })
         .from(projectTable)
-        .where(eq(projectTable.id, projectId));
+        .where(
+            and(
+                eq(projectTable.id, projectId),
+                eq(projectTable.isDeleted, false)
+            )
+        );
 
     if (!existingProject) {
         throw new Error("Project not found!");
@@ -486,7 +506,12 @@ export async function searchProjectsByName(query: string) {
                 title: projectTable.title,
             })
             .from(projectTable)
-            .where(eq(projectTable.status, PROJECT_STATUS.ACTIVE))
+            .where(
+                and(
+                    eq(projectTable.status, PROJECT_STATUS.ACTIVE),
+                    eq(projectTable.isDeleted, false)
+                )
+            )
             .orderBy(projectTable.createdAt)
             .limit(20);
     }
@@ -509,4 +534,22 @@ export async function searchProjectsByName(query: string) {
         .limit(6);
 
     return projects;
+}
+
+export async function deleteProject(id: string) {
+    const [existingProject] = await db
+        .select({ id: projectTable.id })
+        .from(projectTable)
+        .where(eq(projectTable.id, id));
+
+    if (!existingProject) {
+        throw new Error("Project not found!");
+    }
+
+    await db
+        .update(projectTable)
+        .set({ isDeleted: true })
+        .where(eq(projectTable.id, id));
+
+    return id;
 }

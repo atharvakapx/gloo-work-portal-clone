@@ -37,7 +37,7 @@ export function ClientActionCell({ client }: { client: Client }) {
         const toast = new ToastNotification("delete-client");
 
         try {
-            toast.loading("Deleting user");
+            toast.loading("Deleting client");
 
             const response = await mutateAsync(client.id);
 
