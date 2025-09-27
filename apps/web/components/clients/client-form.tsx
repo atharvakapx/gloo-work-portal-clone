@@ -1,16 +1,16 @@
-import type { Client } from "@gloo-work-portal/api-types";
-import { CLIENT_TYPES } from "@gloo-work-portal/constants/db";
-import { Switch } from "@gloo-work-portal/ui/components/switch";
-import { Label } from "@gloo-work-portal/ui/components/label";
-import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Controller, useFormContext } from "react-hook-form";
 import {
     GlassFormSection,
     GlassInputField,
     GlassSelectField,
     GlassTextareaField,
 } from "@/components/ui/glass";
-import { User, Settings, Phone, MapPin, FileText } from "lucide-react";
+import type { Client } from "@gloo-work-portal/api-types";
+import { CLIENT_TYPES } from "@gloo-work-portal/constants/db";
+import { Label } from "@gloo-work-portal/ui/components/label";
+import { Switch } from "@gloo-work-portal/ui/components/switch";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import { FileText, MapPin, Phone, Settings, User } from "lucide-react";
+import { Controller, useFormContext } from "react-hook-form";
 
 export function ClientForm({ defaultData }: { defaultData?: Client }) {
     const {

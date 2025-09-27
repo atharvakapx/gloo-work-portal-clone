@@ -1,5 +1,6 @@
 import type {
     CreateClientApiResponse,
+    DeleteClientApiResponse,
     GetAllClientsApiResponse,
     GetClientByIdApiResponse,
     GetSearchClientsApiResponse,
@@ -25,6 +26,7 @@ import {
 import { Hono } from "hono";
 import {
     createClient,
+    deleteClient,
     getAllClients,
     getClientById,
     searchClientsByName,
@@ -190,6 +192,39 @@ clientsRoutes.patch(
                 "Client updated successfully!"
             ) satisfies UpdateClientApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+clientsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteError] = await tryCatch(deleteClient(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Client deleted successfully!"
+            ) satisfies DeleteClientApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );
