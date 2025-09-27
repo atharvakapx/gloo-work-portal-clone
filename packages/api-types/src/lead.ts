@@ -63,6 +63,10 @@ export type UpdateLeadApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 
+export type DeleteLeadApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
 export type GetAllLeadsApiResponse = ApiResponseSuccess<
     ApiPaginationMetadata & {
         leads: Lead[];

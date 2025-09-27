@@ -14,7 +14,7 @@ import type {
     CreateLeadSchema,
     UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
-import { eq, ilike, or, sql } from "drizzle-orm";
+import { SQL, and, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -122,6 +122,8 @@ export async function getAllLeads(params: ApiParams) {
     const ownerTable = alias(users, "owner");
     const createdByTable = alias(users, "created_by");
 
+    let defaultWhere = eq(leadTable.isDeleted, false);
+
     const query = db
         .select(getLeadSelect())
         .from(leadTable)
@@ -138,7 +140,7 @@ export async function getAllLeads(params: ApiParams) {
     }
 
     // Build custom multi-field search for project name and company name
-    const where = search?.value
+    const searchWhere = search?.value
         ? or(
               ilike(leadTable.projectName, `%${search.value}%`),
               ilike(leadTable.companyName, `%${search.value}%`)
@@ -155,11 +157,16 @@ export async function getAllLeads(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const leads = await query.where(where);
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    const leads = await query.where(defaultWhere);
 
     const totalItemsCount = await getTotalCount({
         table: leadTable,
-        where,
+        where: defaultWhere,
     });
 
     const leadsWithUrl = await Promise.all(
@@ -213,7 +220,7 @@ export async function getLeadById(id: string) {
             uploadTable,
             eq(uploadTable.id, leadTable.estimatedCostFileId)
         )
-        .where(eq(leadTable.id, id));
+        .where(and(eq(leadTable.id, id), eq(leadTable.isDeleted, false)));
 
     if (!lead) {
         return null;
@@ -250,7 +257,7 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
     const [existingLead] = await db
         .select({ id: leadTable.id })
         .from(leadTable)
-        .where(eq(leadTable.id, data.id));
+        .where(and(eq(leadTable.id, data.id), eq(leadTable.isDeleted, false)));
 
     if (!existingLead) {
         throw new Error("Lead not found!");
@@ -372,4 +379,23 @@ export async function getLeadAnalytics() {
         priority,
         types,
     } as GetLeadAnalyticsApiResponse["result"];
+}
+
+export async function deleteLead(id: string) {
+    // Check if lead exists
+    const [existingLead] = await db
+        .select({ id: leadTable.id })
+        .from(leadTable)
+        .where(and(eq(leadTable.id, id), eq(leadTable.isDeleted, false)));
+
+    if (!existingLead) {
+        throw new Error("Lead not found!");
+    }
+
+    await db
+        .update(leadTable)
+        .set({ isDeleted: true })
+        .where(eq(leadTable.id, id));
+
+    return id;
 }

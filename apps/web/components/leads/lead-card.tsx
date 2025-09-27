@@ -8,14 +8,15 @@ import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import {
+    Briefcase,
     Building2,
     DollarSign,
-    Briefcase,
     Pencil,
     TrendingUp,
     User,
 } from "lucide-react";
 import { useState } from "react";
+import { DeleteLead } from "./delete-lead";
 import { UpdateLead } from "./update-lead";
 
 type LeadCardProps = {
@@ -74,15 +75,22 @@ export default function LeadCard({
 
                         {/* Action Button - Only show when not drag overlay */}
                         {!isDragOverlay && (
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
-                                onPointerDown={stopDrag}
-                                onClick={() => setOpenUpdate(true)}
-                            >
-                                <Pencil className="h-4 w-4" />
-                            </Button>
+                            <div className="flex gap-1">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
+                                    onPointerDown={stopDrag}
+                                    onClick={() => setOpenUpdate(true)}
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+
+                                <DeleteLead
+                                    onPointerDown={stopDrag}
+                                    id={lead.id}
+                                />
+                            </div>
                         )}
                     </div>
 
