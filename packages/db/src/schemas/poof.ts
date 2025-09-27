@@ -4,7 +4,14 @@ import type {
     CampaignStatusValue,
     PoofProfitTypeValue,
 } from "@gloo-work-portal/types/db";
-import { date, numeric, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import {
+    boolean,
+    date,
+    numeric,
+    pgTable,
+    primaryKey,
+    text,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
@@ -44,6 +51,7 @@ export const campaignTable = pgTable("campaigns", {
     spentAmount: numeric("spent_amount", { precision: 10, scale: 2 })
         .notNull()
         .default("0"),
+    isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
 export const campaignFileTable = pgTable(

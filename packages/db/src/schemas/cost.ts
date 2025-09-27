@@ -17,4 +17,5 @@ export const costTable = pgTable("costs", {
     renewalType: text("renewal_type").notNull().$type<RenewalTypeValue>(),
     renewalDate: date("renewal_date").notNull(),
     cost: numeric("cost", { precision: 10, scale: 2 }).notNull(),
+    isDeleted: boolean("is_deleted").notNull().default(false),
 });

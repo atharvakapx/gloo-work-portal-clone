@@ -21,6 +21,7 @@ export const clientTable = pgTable(
         email: text("email"),
         website: text("website"),
         notes: text("notes"),
+        isDeleted: boolean("is_deleted").notNull().default(false),
     },
     (table) => [
         index("client_name_idx").using(
