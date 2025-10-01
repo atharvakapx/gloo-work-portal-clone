@@ -19,8 +19,8 @@ export function ExpenseClaims() {
             <Heading label="Expense Claims" />
 
             <p>
-                Submit all claims (receipts/screenshots of expense) to
-                <strong> finance@kapx.co</strong>
+                Submit all claims via the Submit Expenses app on the{" "}
+                <strong> Gloo Work Portal</strong>
             </p>
 
             <SubSection

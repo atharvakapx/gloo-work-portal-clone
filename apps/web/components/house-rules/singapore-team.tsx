@@ -37,8 +37,8 @@ export function SingaporeTeam() {
             <div className="bg-sidebar-accent flex flex-col gap-4 rounded-2xl px-6 py-10">
                 <SubHeading label="Office Address" />
 
-                <h6>
-                    <strong>64 Circular Road #02-01 & #03-01 S(049418)</strong>
+                <h6 className="font-semibold">
+                    64 Circular Road #02-01 & #03-01 S(049418)
                 </h6>
             </div>
 
@@ -49,7 +49,14 @@ export function SingaporeTeam() {
                     office days
                 </p>
                 <p>
-                    Please be at the office by <strong>9:50am latest</strong>
+                    <strong>Monday/Wednesdays</strong> give you the flexibility
+                    to work from home if you can and choose to do so.
+                </p>
+                <p>
+                    You&apos;re expected to be at your desk at{" "}
+                    <strong>9:45am</strong> per official work hours. A 5-minute
+                    grace period is provided to accommodate morning peak hour
+                    rush and traffic
                 </p>
             </div>
 

@@ -20,11 +20,11 @@ export function HardwarePolicy() {
 
             {/* note */}
             <div className="border-primary bg-card-background/10 flex flex-col gap-5 rounded-r-2xl border-l-4 p-3 pb-5">
-                <h6>
-                    <strong>Note:</strong> Our hardware policy formally only
-                    applies to non-remote full-time employees in the Singapore
-                    office. We may consider provisioning suitable hardware for
-                    remote team members on a case-by-case basis.
+                <h6 className="font-semibold">
+                    Note: Our hardware policy formally only applies to
+                    non-remote full-time employees in the Singapore office. We
+                    may consider provisioning suitable hardware for remote team
+                    members on a case-by-case basis.
                 </h6>
             </div>
 
@@ -34,7 +34,7 @@ export function HardwarePolicy() {
                 <p>
                     We will provision a suitable MacBook for you. Our policy is
                     that you should own your own hardware, so we purchase Macs
-                    for you on a <strong>36-month loan system.</strong>
+                    for you on a <strong>36-month</strong> loan system.
                 </p>
 
                 <SubSection

@@ -11,8 +11,7 @@ const data = {
     ],
     communication: [
         "Be responsive on Discord during work hours",
-        "Avoid using personal messaging spaces (WhatsApp, Telegram, Viber, SMS) for work-related talk",
-        "Ensure you have the team@kapx.co calendar added to your Google Calendars",
+        "Update your status if you're away from keyboard (AFK)",
     ],
     dailyHuddle: [
         "Sid is our Huddle Master and will lead these sessions",
@@ -21,7 +20,11 @@ const data = {
         "Sound out if anything needs to be added to yours or a teammate's task lists",
         "Ensure ClickUp tasks are updated with no overdue tasks",
     ],
-    weekend: ["Attend Weekend Checkout at 5:30pm on Fridays"],
+    weekend: [
+        "Attend Weekend Checkout at 5:30pm on Fridays",
+        "This is meant to be a time where we collectively close the work week, and welcome the weekend.",
+        "A few members are selected to share their thoughts on the work week, and we all share our weekend plans to usher in the weekend and draw a line between work and play.",
+    ],
     leavePolicy: [
         "18 days/year annual leave entitlement",
         "Apply via your LeaveDates account",
@@ -49,9 +52,9 @@ export function BasicGuidelines() {
             <div className="border-primary bg-card-background/10 flex flex-col gap-5 rounded-r-2xl border-l-4 p-8">
                 <SubHeading label="Official Working Hours" />
 
-                <h6>
-                    <strong>9:45am - 6:45pm (SGT) -</strong> You&apos;re
-                    expected to be online on our Discord server.
+                <h6 className="font-semibold">
+                    9:45am - 6:45pm (SGT) - You&apos;re expected to be online on
+                    our Discord server.
                 </h6>
             </div>
 
