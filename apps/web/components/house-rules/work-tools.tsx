@@ -1,13 +1,13 @@
 import { Heading } from "./house-rules-details";
 
-const data = [
-    { title: "GSuite", subtitle: "All your email inboxes" },
-    { title: "ClickUp", subtitle: "Project & tasks management platform" },
-    { title: "Discord", subtitle: "Communications management platform" },
-    { title: "OneDrive + Office 365", subtitle: "Storage management platform" },
-    { title: "Dashlane", subtitle: "Password management platform" },
-    { title: "LeaveDates", subtitle: "Leave application management platform" },
-];
+// const data = [
+//     { title: "GSuite", subtitle: "All your email inboxes" },
+//     { title: "ClickUp", subtitle: "Project & tasks management platform" },
+//     { title: "Discord", subtitle: "Communications management platform" },
+//     { title: "OneDrive + Office 365", subtitle: "Storage management platform" },
+//     { title: "Dashlane", subtitle: "Password management platform" },
+//     { title: "LeaveDates", subtitle: "Leave application management platform" },
+// ];
 
 export function WorkTools() {
     return (
