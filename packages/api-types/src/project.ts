@@ -48,6 +48,10 @@ export type UpdateProjectApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 
+export type DeleteProjectApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
 export type GetAllProjectsApiResponse = ApiResponseSuccess<
     ApiPaginationMetadata & {
         projects: Project[];

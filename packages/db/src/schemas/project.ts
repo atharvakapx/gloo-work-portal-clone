@@ -4,6 +4,7 @@ import type {
 } from "@gloo-work-portal/types/db";
 import { sql } from "drizzle-orm";
 import {
+    boolean,
     date,
     index,
     numeric,
@@ -35,6 +36,7 @@ export const projectTable = pgTable(
             .notNull()
             .$type<ProjectStatusValue>()
             .default("active"),
+        isDeleted: boolean("is_deleted").notNull().default(false),
     },
     (table) => [
         index("project_title_idx").using(

@@ -4,6 +4,7 @@ import type {
     LeadTypeValue,
 } from "@gloo-work-portal/types/db";
 import {
+    boolean,
     date,
     jsonb,
     numeric,
@@ -53,6 +54,7 @@ export const leadTable = pgTable("leads", {
     additionalLinks: jsonb("additional_links")
         .default([])
         .$type<{ description: string; link: string }[]>(),
+    isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
 export const leadLogsTable = pgTable("lead_logs", {

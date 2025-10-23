@@ -1,10 +1,11 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreateClient } from "@/hooks/clients/useCreateClient";
 import { CLIENT_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
-import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     createClientSchema,
@@ -14,7 +15,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
 import { ClientForm } from "./client-form";
 
 export function CreateClient({

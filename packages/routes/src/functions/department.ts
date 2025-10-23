@@ -11,7 +11,7 @@ import type {
     CreateDepartmentSchema,
     UpdateDepartmentSchema,
 } from "@gloo-work-portal/validators/department";
-import { eq } from "drizzle-orm";
+import { SQL, and, eq } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["createdAt"];
@@ -62,11 +62,18 @@ export async function getAllDepartments(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildSearchQuery({
+    let defaultWhere = eq(departmentTable.isDeleted, false);
+
+    const searchWhere = buildSearchQuery({
         table: departmentTable,
         search,
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
 
     const sortingQuery = buildSortQuery({
         table: departmentTable,
@@ -78,11 +85,11 @@ export async function getAllDepartments(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const departments = await query.where(where);
+    const departments = await query.where(defaultWhere);
 
     const totalItemsCount = await getTotalCount({
         table: departmentTable,
-        where,
+        where: defaultWhere,
     });
 
     return {
@@ -99,7 +106,12 @@ export async function getDepartmentById(id: string) {
         .select(getDepartmentSelect())
         .from(departmentTable)
         .innerJoin(users, eq(departmentTable.createdBy, users.id))
-        .where(eq(departmentTable.id, id));
+        .where(
+            and(
+                eq(departmentTable.id, id),
+                eq(departmentTable.isDeleted, false)
+            )
+        );
 
     return department;
 }
@@ -111,7 +123,12 @@ export async function updateDepartment(
     const [existingDepartment] = await db
         .select({ id: departmentTable.id })
         .from(departmentTable)
-        .where(eq(departmentTable.id, data.id));
+        .where(
+            and(
+                eq(departmentTable.id, data.id),
+                eq(departmentTable.isDeleted, false)
+            )
+        );
 
     if (!existingDepartment) {
         throw new Error("Department not found!");
@@ -140,4 +157,23 @@ export async function updateDepartment(
         .where(eq(departmentTable.id, data.id));
 
     return data.id;
+}
+
+export async function deleteDepartment(id: string) {
+    // Check if department exists
+    const [existingDepartment] = await db
+        .select({ id: departmentTable.id })
+        .from(departmentTable)
+        .where(eq(departmentTable.id, id));
+
+    if (!existingDepartment) {
+        throw new Error("Department not found!");
+    }
+
+    await db
+        .update(departmentTable)
+        .set({ isDeleted: true })
+        .where(eq(departmentTable.id, id));
+
+    return id;
 }
