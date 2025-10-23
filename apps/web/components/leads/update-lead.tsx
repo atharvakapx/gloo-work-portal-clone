@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useUpdateLead } from "@/hooks/leads/useUpdateLead";
 import type { Lead } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
@@ -10,10 +11,9 @@ import {
     type UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Target } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
-import { Target } from "lucide-react";
 import { LeadForm } from "./lead-form";
 
 type Props = {
@@ -34,6 +34,9 @@ export function UpdateLead({
 
     const methods = useForm({
         resolver: zodResolver(updateLeadSchema),
+        defaultValues: {
+            additionalLinks: defaultData.additionalLinks ?? [],
+        },
     });
 
     useEffect(() => {

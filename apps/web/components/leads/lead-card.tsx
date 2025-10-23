@@ -6,20 +6,35 @@ import type { Lead } from "@gloo-work-portal/api-types";
 import type { LeadPriorityValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { Pencil } from "lucide-react";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import {
+    Briefcase,
+    Building2,
+    DollarSign,
+    Pencil,
+    TrendingUp,
+    User,
+} from "lucide-react";
 import { useState } from "react";
+import { DeleteLead } from "./delete-lead";
 import { UpdateLead } from "./update-lead";
 
 type LeadCardProps = {
     lead: Lead;
+    isDragOverlay?: boolean;
 };
 
-export default function LeadCard({ lead }: LeadCardProps) {
+export default function LeadCard({
+    lead,
+    isDragOverlay = false,
+}: LeadCardProps) {
     const [openUpdate, setOpenUpdate] = useState(false);
 
-    const { attributes, listeners, setNodeRef, transform } = useDraggable({
-        id: lead.id,
-    });
+    const { attributes, listeners, setNodeRef, transform, isDragging } =
+        useDraggable({
+            id: lead.id,
+            disabled: isDragOverlay,
+        });
 
     const style = { transform: CSS.Translate.toString(transform) };
 
@@ -31,39 +46,115 @@ export default function LeadCard({ lead }: LeadCardProps) {
 
     return (
         <>
-            <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+            <div
+                ref={setNodeRef}
+                style={style}
+                {...attributes}
+                {...(isDragOverlay ? {} : listeners)}
+                className={cn(isDragging ? "opacity-50" : "opacity-100")}
+            >
                 <div
                     className={cn(
-                        "bg-card relative flex cursor-grab flex-col gap-2 rounded-lg border-l-4 p-4 shadow-sm hover:shadow-md",
+                        "bg-card border-border relative flex cursor-grab flex-col gap-3 rounded-lg border p-4 shadow-md transition-all duration-200 hover:shadow-lg",
+                        // Priority Border Style (Left side)
                         lead.priority === "high"
-                            ? "border-destructive"
-                            : "border-primary"
+                            ? "border-l-destructive border-l-4"
+                            : "border-l-primary border-l-4",
+                        // Drag overlay specific styles
+                        isDragOverlay && "border-primary border-2 shadow-2xl"
                     )}
                 >
+                    {/* HEADER: Title, Subtitle, & Actions */}
                     <div className="flex items-start justify-between">
-                        <div className="text-base font-semibold">
-                            {lead.companyName}
+                        <div className="flex min-w-0 flex-col pr-4">
+                            {/* Project Name (Main Title) */}
+                            <div className="text-foreground mt-0.5 truncate text-lg font-bold">
+                                {lead.projectName || "General Lead"}
+                            </div>
                         </div>
-                        <Button
-                            size="icon"
-                            variant="ghost"
-                            onPointerDown={stopDrag}
-                            onClick={() => setOpenUpdate(true)}
-                        >
-                            <Pencil className="h-4 w-4" />
-                        </Button>
+
+                        {/* Action Button - Only show when not drag overlay */}
+                        {!isDragOverlay && (
+                            <div className="flex gap-1">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
+                                    onPointerDown={stopDrag}
+                                    onClick={() => setOpenUpdate(true)}
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+
+                                <DeleteLead
+                                    onPointerDown={stopDrag}
+                                    id={lead.id}
+                                />
+                            </div>
+                        )}
                     </div>
 
-                    <div className="text-muted-foreground text-sm">
-                        👤 {lead.owner.name}
-                    </div>
-                    <div className="text-muted-foreground text-sm">
-                        💰 {lead.estimatedCost}
-                    </div>
-                    <div className="text-muted-foreground text-sm">
-                        📄 {lead.type}
+                    {/* DETAILS LAYOUT */}
+                    <div className="flex flex-col gap-3">
+                        {/* Row 1: Company */}
+                        <div className="flex items-center gap-2 text-sm">
+                            <Building2
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground truncate font-medium">
+                                {lead.companyName}
+                            </span>
+                        </div>
+
+                        {/* Row 2: Owner */}
+                        <div className="flex items-center gap-2 text-sm">
+                            <User
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground truncate font-medium">
+                                {lead.owner.name}
+                            </span>
+                        </div>
+
+                        {/* Row 3: Type */}
+                        <div className="flex items-center gap-2 text-sm">
+                            <Briefcase
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground font-medium">
+                                {Capitalize(lead.type)}
+                            </span>
+                        </div>
+
+                        {/* Row 4: Confidence */}
+                        <div className="flex items-center gap-2 text-sm">
+                            <TrendingUp
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground font-medium">
+                                {lead.confidence}%
+                            </span>
+                        </div>
+
+                        {/* Row 5: Value */}
+                        <div className="flex items-center gap-2 text-sm">
+                            <DollarSign
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                            <span className="text-foreground font-medium">
+                                {lead.estimatedValue
+                                    ? `$${Number(lead.estimatedValue).toLocaleString()}`
+                                    : "N/A"}
+                            </span>
+                        </div>
                     </div>
 
+                    {/* FOOTER: Priority Badge */}
                     <div className="mt-2">
                         <PriorityBadge priority={lead.priority} />
                     </div>
@@ -78,6 +169,8 @@ export default function LeadCard({ lead }: LeadCardProps) {
         </>
     );
 }
+
+// --- Helper Components ---
 
 function PriorityBadge({ priority }: { priority: LeadPriorityValue }) {
     return (

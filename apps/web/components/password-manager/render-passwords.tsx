@@ -1,7 +1,12 @@
 "use client";
 
+import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { Password, User } from "@gloo-work-portal/api-types";
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { RenderPassword } from "./render-password";
 
@@ -16,6 +21,12 @@ export function RenderPasswords({
 }) {
     // Group passwords by category
     const passwordsByCategory: Record<string, Password[]> = {};
+
+    const canDelete = hasAppAccess({
+        app: APPS.PASSWORD_MANAGER,
+        requiredAccessType: APP_ACCESS_TYPES.ADMIN,
+        user,
+    });
 
     data.forEach((item) => {
         const normalizedCategory = item.category.trim().toLowerCase();
@@ -41,6 +52,7 @@ export function RenderPasswords({
                                     user.type === USER_TYPES.ADMIN ||
                                     user.id === p.createdBy.id
                                 }
+                                canDelete={canDelete}
                             />
                         ))}
                     </div>
@@ -70,6 +82,7 @@ export function RenderPasswords({
                                                         USER_TYPES.ADMIN ||
                                                     p.createdBy.id === user.id
                                                 }
+                                                canDelete={canDelete}
                                             />
                                         ))}
                                     </div>

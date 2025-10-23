@@ -12,6 +12,7 @@ import { z } from "zod";
 export const createLeadSchema = z.object({
     ownerId: z.string().trim().min(1, "Owner is required"),
     status: z.enum(Object.values(LEAD_STATUS)),
+    projectName: z.string().trim().min(1, "Project name is required"),
     companyName: z.string().trim().min(1, "Company name is required"),
     companyUrl: z.string().trim().optional(),
     contactName: z.string().trim().min(1, "Contact name is required"),
@@ -24,12 +25,12 @@ export const createLeadSchema = z.object({
         z.literal(75),
         z.literal(100),
     ]),
-    estimatedValue: z.number().min(0, "Estimated value is required"),
-    estimatedCost: z.number().min(0, "Estimated cost is required"),
+    estimatedValue: z.number().optional().nullable(),
+    estimatedCost: z.number().optional().nullable(),
     fileId: z.string().optional(),
     estimatedCloseDate: z
         .string()
-        .min(1, "Estimted close date is required")
+        .min(1, "Estimated close date is required")
         .check((val) => {
             if (val.value) {
                 const date = constructDateFromISOString(val.value);
@@ -43,6 +44,14 @@ export const createLeadSchema = z.object({
             }
         })
         .transform((val) => val && constructDateFromISOString(val)),
+    additionalLinks: z
+        .array(
+            z.object({
+                description: z.string(),
+                link: z.string(),
+            })
+        )
+        .optional(),
 });
 
 export const updateLeadSchema = createLeadSchema.partial();

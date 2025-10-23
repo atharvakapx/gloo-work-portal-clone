@@ -1,0 +1,127 @@
+import { LeadActionCell } from "@/components/leads/lead-action-cell";
+import type { Lead } from "@gloo-work-portal/api-types";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import { format } from "date-fns";
+import { type ColumnDef } from "@tanstack/react-table";
+
+export const columns: ColumnDef<Lead>[] = [
+    {
+        accessorKey: "projectName",
+        header: "Project",
+        cell: ({ row: { original } }) => (
+            <div className="font-medium">
+                {original.projectName || "General Lead"}
+            </div>
+        ),
+    },
+    {
+        accessorKey: "companyName",
+        header: "Company",
+        cell: ({ row: { original } }) => original.companyName,
+    },
+    {
+        accessorKey: "contactName",
+        header: "Contact",
+        cell: ({ row: { original } }) => (
+            <div className="flex flex-col">
+                <span className="font-medium">{original.contactName}</span>
+                {original.contactEmail && (
+                    <span className="text-muted-foreground text-xs">
+                        {original.contactEmail}
+                    </span>
+                )}
+            </div>
+        ),
+    },
+    {
+        accessorKey: "owner",
+        header: "Owner",
+        cell: ({ row: { original } }) => original.owner.name,
+    },
+    {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row: { original } }) => (
+            <span
+                className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium",
+                    {
+                        "border-blue-200 bg-blue-50 text-blue-800":
+                            original.status === "new",
+                        "border-yellow-200 bg-yellow-50 text-yellow-800":
+                            original.status === "qualified",
+                        "border-purple-200 bg-purple-50 text-purple-800":
+                            original.status === "in_progress",
+                        "border-orange-200 bg-orange-50 text-orange-800":
+                            original.status === "with_client",
+                        "border-green-200 bg-green-50 text-green-800":
+                            original.status === "won",
+                        "border-red-200 bg-red-50 text-red-800":
+                            original.status === "lost",
+                        "border-gray-200 bg-gray-50 text-gray-800":
+                            original.status === "ghosted",
+                    }
+                )}
+            >
+                {Capitalize(original.status.replace("_", " "))}
+            </span>
+        ),
+    },
+    {
+        accessorKey: "priority",
+        header: "Priority",
+        cell: ({ row: { original } }) => (
+            <span
+                className={cn(
+                    "rounded-full border px-2 py-0.5 text-xs font-semibold",
+                    original.priority === "high"
+                        ? "bg-destructive text-destructive-foreground border-destructive"
+                        : "bg-primary text-primary-foreground border-primary"
+                )}
+            >
+                {original.priority === "high" ? "High" : "Low"}
+            </span>
+        ),
+    },
+    {
+        accessorKey: "type",
+        header: "Type",
+        cell: ({ row: { original } }) => Capitalize(original.type),
+    },
+    {
+        accessorKey: "confidence",
+        header: "Confidence",
+        cell: ({ row: { original } }) => (
+            <div className="flex items-center gap-2">
+                <div className="bg-muted h-2 w-12 overflow-hidden rounded-full">
+                    <div
+                        className="bg-primary h-full transition-all"
+                        style={{ width: `${original.confidence}%` }}
+                    />
+                </div>
+                <span className="text-sm">{original.confidence}%</span>
+            </div>
+        ),
+    },
+    {
+        accessorKey: "estimatedValue",
+        header: "Value",
+        cell: ({ row: { original } }) =>
+            original.estimatedValue
+                ? `$${Number(original.estimatedValue).toLocaleString()}`
+                : "N/A",
+    },
+    {
+        accessorKey: "estimatedCloseDate",
+        header: "Close Date",
+        cell: ({ row: { original } }) =>
+            original.estimatedCloseDate
+                ? format(new Date(original.estimatedCloseDate), "MMM dd, yyyy")
+                : "N/A",
+    },
+    {
+        id: "action",
+        cell: ({ row }) => <LeadActionCell lead={row.original} />,
+    },
+];

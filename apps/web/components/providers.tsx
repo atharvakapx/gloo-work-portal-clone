@@ -2,6 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import * as React from "react";
 import { AuthProvider } from "./auth-provider";
 
@@ -17,7 +18,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
             enableColorScheme
         >
             <QueryClientProvider client={queryClient}>
-                <AuthProvider>{children}</AuthProvider>
+                <NuqsAdapter>
+                    <AuthProvider>{children}</AuthProvider>
+                </NuqsAdapter>
             </QueryClientProvider>
         </NextThemesProvider>
     );

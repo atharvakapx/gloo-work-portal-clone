@@ -1,12 +1,17 @@
 import type {
     CreateProjectApiResponse,
+    DeleteProjectApiResponse,
     GetAllProjectsApiResponse,
     GetProjectByIdApiResponse,
     GetSearchProjectsApiResponse,
     UpdateProjectApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -21,6 +26,7 @@ import {
 import { Hono } from "hono";
 import {
     createProject,
+    deleteProject,
     getAllProjects,
     getProjectById,
     searchProjectsByName,
@@ -184,6 +190,39 @@ projectsRoutes.patch(
                 "Project updated successfully!"
             ) satisfies UpdateProjectApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+projectsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteError] = await tryCatch(deleteProject(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Project deleted successfully!"
+            ) satisfies DeleteProjectApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );

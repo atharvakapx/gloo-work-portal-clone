@@ -1,4 +1,10 @@
-import { pgTable, smallint, text, uniqueIndex } from "drizzle-orm/pg-core";
+import {
+    boolean,
+    pgTable,
+    smallint,
+    text,
+    uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 
@@ -12,6 +18,7 @@ export const departmentTable = pgTable("departments", {
     description: text("description"),
     baseRatePerHour: smallint("base_rate_per_hour"),
     agencyRatePerHour: smallint("agency_rate_per_hour"),
+    isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
 export const departmentUserTable = pgTable(

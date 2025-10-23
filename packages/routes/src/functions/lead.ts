@@ -1,9 +1,5 @@
 import type { GetLeadAnalyticsApiResponse } from "@gloo-work-portal/api-types";
-import {
-    buildSearchQuery,
-    buildSortQuery,
-    getTotalCount,
-} from "@gloo-work-portal/api-utils/db";
+import { buildSortQuery, getTotalCount } from "@gloo-work-portal/api-utils/db";
 import {
     LEAD_PRIORITY,
     LEAD_STATUS,
@@ -18,17 +14,18 @@ import type {
     CreateLeadSchema,
     UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
-import { eq, sql } from "drizzle-orm";
+import { SQL, and, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["title"];
 
 function getLeadSelect() {
     return {
         id: leadTable.id,
+        additionalLinks: leadTable.additionalLinks,
         companyName: leadTable.companyName,
+        projectName: leadTable.projectName,
         companyUrl: leadTable.companyUrl,
         confidence: leadTable.confidence,
         contactEmail: leadTable.contactEmail,
@@ -69,8 +66,6 @@ export async function createLead(
     }
 
     const leadData: NewLead = {
-        estimatedCost: data.estimatedCost.toFixed(2),
-        estimatedValue: data.estimatedValue.toFixed(2),
         ownerId: data.ownerId,
         priority: data.priority,
         type: data.type,
@@ -82,6 +77,14 @@ export async function createLead(
         estimatedCloseDate: new Date(data.estimatedCloseDate).toISOString(),
         status: data.status,
         createdBy: data.submittedBy,
+        additionalLinks: data.additionalLinks,
+        projectName: data.projectName,
+        estimatedCost: data.estimatedCost
+            ? data.estimatedCost.toFixed(2)
+            : null,
+        estimatedValue: data.estimatedValue
+            ? data.estimatedValue.toFixed(2)
+            : null,
     };
 
     if (data.fileId) {
@@ -119,6 +122,8 @@ export async function getAllLeads(params: ApiParams) {
     const ownerTable = alias(users, "owner");
     const createdByTable = alias(users, "created_by");
 
+    let defaultWhere = eq(leadTable.isDeleted, false);
+
     const query = db
         .select(getLeadSelect())
         .from(leadTable)
@@ -127,15 +132,20 @@ export async function getAllLeads(params: ApiParams) {
         .leftJoin(
             uploadTable,
             eq(uploadTable.id, leadTable.estimatedCostFileId)
-        )
-        .limit(params.limit)
-        .offset(params.offset);
+        );
 
-    const where = buildSearchQuery({
-        table: leadTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
-    });
+    // Apply pagination only if limit > 0 (use limit=0 to get all results for kanban)
+    if (params.limit && params.limit > 0) {
+        query.limit(params.limit).offset(params.offset);
+    }
+
+    // Build custom multi-field search for project name and company name
+    const searchWhere = search?.value
+        ? or(
+              ilike(leadTable.projectName, `%${search.value}%`),
+              ilike(leadTable.companyName, `%${search.value}%`)
+          )
+        : undefined;
 
     const sortingQuery = buildSortQuery({
         table: leadTable,
@@ -147,11 +157,16 @@ export async function getAllLeads(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const leads = await query.where(where);
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    const leads = await query.where(defaultWhere);
 
     const totalItemsCount = await getTotalCount({
         table: leadTable,
-        where,
+        where: defaultWhere,
     });
 
     const leadsWithUrl = await Promise.all(
@@ -205,7 +220,7 @@ export async function getLeadById(id: string) {
             uploadTable,
             eq(uploadTable.id, leadTable.estimatedCostFileId)
         )
-        .where(eq(leadTable.id, id));
+        .where(and(eq(leadTable.id, id), eq(leadTable.isDeleted, false)));
 
     if (!lead) {
         return null;
@@ -242,7 +257,7 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
     const [existingLead] = await db
         .select({ id: leadTable.id })
         .from(leadTable)
-        .where(eq(leadTable.id, data.id));
+        .where(and(eq(leadTable.id, data.id), eq(leadTable.isDeleted, false)));
 
     if (!existingLead) {
         throw new Error("Lead not found!");
@@ -291,7 +306,7 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
     return data.id;
 }
 
-export async function getLeadAnalyitcs() {
+export async function getLeadAnalytics() {
     // 1. Basic aggregates
     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
         .select({
@@ -364,4 +379,23 @@ export async function getLeadAnalyitcs() {
         priority,
         types,
     } as GetLeadAnalyticsApiResponse["result"];
+}
+
+export async function deleteLead(id: string) {
+    // Check if lead exists
+    const [existingLead] = await db
+        .select({ id: leadTable.id })
+        .from(leadTable)
+        .where(and(eq(leadTable.id, id), eq(leadTable.isDeleted, false)));
+
+    if (!existingLead) {
+        throw new Error("Lead not found!");
+    }
+
+    await db
+        .update(leadTable)
+        .set({ isDeleted: true })
+        .where(eq(leadTable.id, id));
+
+    return id;
 }

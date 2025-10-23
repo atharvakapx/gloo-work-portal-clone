@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import React, { useState } from "react";
+import { DeleteProject } from "./delete-project";
 import { ProjectAccess } from "./project-access";
 import { UpdateProject } from "./update-project";
 
@@ -86,6 +87,7 @@ export function RenderProject({
                                 >
                                     <Pencil className="h-4 w-4" />
                                 </button>
+
                                 <button
                                     type="button"
                                     className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
@@ -98,6 +100,8 @@ export function RenderProject({
                                 >
                                     <Key className="h-4 w-4" />
                                 </button>
+
+                                <DeleteProject id={project.id} />
                             </>
                         )}
                     </div>

@@ -1,5 +1,6 @@
 import type {
     CreateLeadApiResponse,
+    DeleteLeadApiResponse,
     GetAllLeadsApiResponse,
     GetLeadByIdApiResponse,
     UpdateLeadApiResponse,
@@ -24,6 +25,7 @@ import {
 import { Hono } from "hono";
 import {
     createLead,
+    deleteLead,
     getAllLeads,
     getLeadById,
     updateLead,
@@ -175,6 +177,39 @@ leadsRoutes.patch(
                 { id },
                 "Lead updated successfully!"
             ) satisfies UpdateLeadApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+leadsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.SALES_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteError] = await tryCatch(deleteLead(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Lead deleted successfully!"
+            ) satisfies DeleteLeadApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

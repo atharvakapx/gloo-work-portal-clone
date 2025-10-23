@@ -1,0 +1,1 @@
+ALTER TABLE "passwords" ADD COLUMN "is_deleted" boolean DEFAULT false NOT NULL;

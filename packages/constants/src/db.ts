@@ -100,8 +100,8 @@ export const LEAD_STATUS = {
     IN_PROGRESS: "in_progress",
     WITH_CLIENT: "with_client",
     WON: "won",
-    LOST: "lost",
     GHOSTED: "ghosted",
+    LOST: "lost",
 } as const;
 
 export const LEAD_PRIORITY = {

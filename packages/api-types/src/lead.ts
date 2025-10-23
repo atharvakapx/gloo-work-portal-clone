@@ -30,17 +30,19 @@ export type leadFile =
 export type Lead = {
     id: string;
     companyName: string;
+    projectName: string | null;
     companyUrl: string | null;
     confidence: 25 | 50 | 75 | 100;
     contactName: string;
     contactEmail: string | null;
     estimatedCloseDate: string;
-    estimatedValue: string;
-    estimatedCost: string;
+    estimatedValue: string | null;
+    estimatedCost: string | null;
     priority: LeadPriorityValue;
     status: LeadStatusValue;
     type: LeadTypeValue;
     file: leadFile;
+    additionalLinks: { description: string; link: string }[] | null;
 
     createdBy: {
         id: string;
@@ -58,6 +60,10 @@ export type CreateLeadApiResponse = ApiResponseSuccess<{
 }>;
 
 export type UpdateLeadApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type DeleteLeadApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 

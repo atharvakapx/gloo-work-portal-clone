@@ -3,7 +3,15 @@ import type {
     LeadStatusValue,
     LeadTypeValue,
 } from "@gloo-work-portal/types/db";
-import { date, numeric, pgTable, smallint, text } from "drizzle-orm/pg-core";
+import {
+    boolean,
+    date,
+    jsonb,
+    numeric,
+    pgTable,
+    smallint,
+    text,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { uploadTable } from "./upload";
@@ -20,6 +28,7 @@ export const leadTable = pgTable("leads", {
         .references(() => users.id),
     ownerId: text("owner_id").references(() => users.id),
     status: text("status").notNull().$type<LeadStatusValue>().default("new"),
+    projectName: text("project_name"),
     companyName: text("company_name").notNull(),
     companyUrl: text("company_url"),
     contactName: text("contact_name").notNull(),
@@ -33,15 +42,19 @@ export const leadTable = pgTable("leads", {
     estimatedValue: numeric("estimated_value", {
         precision: 10,
         scale: 2,
-    }).notNull(),
+    }),
     estimatedCost: numeric("estimated_cost", {
         precision: 10,
         scale: 2,
-    }).notNull(),
+    }),
     estimatedCostFileId: text("estimated_cost_file_id").references(
         () => uploadTable.id
     ),
     estimatedCloseDate: date("estimated_close_date").notNull(),
+    additionalLinks: jsonb("additional_links")
+        .default([])
+        .$type<{ description: string; link: string }[]>(),
+    isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
 export const leadLogsTable = pgTable("lead_logs", {

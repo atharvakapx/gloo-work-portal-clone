@@ -1,5 +1,6 @@
 import type {
     CreateDepartmentApiResponse,
+    DeleteDepartmentApiResponse,
     GetAllDepartmentsApiResponse,
     GetDepartmentByIdApiResponse,
     UpdateDepartmentApiResponse,
@@ -20,6 +21,7 @@ import {
 import { Hono } from "hono";
 import {
     createDepartment,
+    deleteDepartment,
     getAllDepartments,
     getDepartmentById,
     updateDepartment,
@@ -150,6 +152,33 @@ departmentsRoutes.patch(
                 { id },
                 "Department updated successfully!"
             ) satisfies UpdateDepartmentApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+departmentsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteError] = await tryCatch(deleteDepartment(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Department deleted successfully!"
+            ) satisfies DeleteDepartmentApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

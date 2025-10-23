@@ -11,7 +11,7 @@ import type {
     CreateClientSchema,
     UpdateClientSchema,
 } from "@gloo-work-portal/validators/client";
-import { eq, sql } from "drizzle-orm";
+import { SQL, and, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "email", "createdAt"];
@@ -70,12 +70,18 @@ export async function getAllClients(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildSearchQuery({
+    let defaultWhere = eq(clientTable.isDeleted, false);
+
+    const searchWhere = buildSearchQuery({
         table: clientTable,
         search,
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
 
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
     const sortingQuery = buildSortQuery({
         table: clientTable,
         sort,
@@ -86,11 +92,11 @@ export async function getAllClients(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const clients = await query.where(where);
+    const clients = await query.where(defaultWhere);
 
     const totalClientsCount = await getTotalCount({
         table: clientTable,
-        where,
+        where: defaultWhere,
     });
 
     return {
@@ -107,7 +113,7 @@ export async function getClientById(id: string) {
         .select(getClientSelect())
         .from(clientTable)
         .innerJoin(users, eq(clientTable.createdBy, users.id))
-        .where(eq(clientTable.id, id));
+        .where(and(eq(clientTable.id, id), eq(clientTable.isDeleted, false)));
 
     return client;
 }
@@ -116,7 +122,9 @@ export async function updateClient(data: UpdateClientSchema & { id: string }) {
     const [existingClient] = await db
         .select({ id: clientTable.id })
         .from(clientTable)
-        .where(eq(clientTable.id, data.id));
+        .where(
+            and(eq(clientTable.id, data.id), eq(clientTable.isDeleted, false))
+        );
 
     if (!existingClient) {
         throw new Error("Client not found!");
@@ -155,6 +163,24 @@ export async function updateClient(data: UpdateClientSchema & { id: string }) {
         .where(eq(clientTable.id, data.id));
 
     return data.id;
+}
+
+export async function deleteClient(id: string) {
+    const [existingClient] = await db
+        .select({ id: clientTable.id })
+        .from(clientTable)
+        .where(and(eq(clientTable.id, id), eq(clientTable.isDeleted, false)));
+
+    if (!existingClient) {
+        throw new Error("Client not found!");
+    }
+
+    await db
+        .update(clientTable)
+        .set({ isDeleted: true })
+        .where(eq(clientTable.id, id));
+
+    return id;
 }
 
 export async function searchClientsByName(query: string) {

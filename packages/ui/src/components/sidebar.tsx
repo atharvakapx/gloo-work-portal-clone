@@ -24,6 +24,7 @@ import {
     TooltipTrigger,
 } from "@gloo-work-portal/ui/components/tooltip";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { useWindowSize } from "usehooks-ts";
 import { useIsMobile } from "../hooks/use-mobile";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
@@ -329,6 +330,13 @@ function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
 }
 
 function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
+    const windowSize = useWindowSize();
+
+    const { state } = useSidebar();
+
+    const maxWidth =
+        state === "expanded" ? windowSize.width - 300 : windowSize.width - 80;
+
     return (
         <main
             data-slot="sidebar-inset"
@@ -337,6 +345,7 @@ function SidebarInset({ className, ...props }: React.ComponentProps<"main">) {
                 "md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm",
                 className
             )}
+            style={{ maxWidth }}
             {...props}
         />
     );
