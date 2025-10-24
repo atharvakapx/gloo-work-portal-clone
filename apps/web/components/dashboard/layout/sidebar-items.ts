@@ -85,10 +85,10 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         ],
     },
     {
-        title: "Departments",
-        url: "/dashboard/departments",
-        icon: IconHierarchy,
-        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+        title: "Team Directory",
+        url: "/dashboard/team-directory",
+        icon: IconAddressBook,
+        appKey: APPS.TEAM_DIRECTORY,
     },
     {
         title: "Expenses",
@@ -137,59 +137,6 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         ],
     },
     {
-        title: "Manage Users",
-        url: "/dashboard/users",
-        icon: IconUserCog,
-        requiredLevel: APP_ACCESS_TYPES.ADMIN,
-        items: [
-            {
-                title: "View Users",
-                url: "",
-            },
-        ],
-    },
-    {
-        title: "Team Directory",
-        url: "/dashboard/team-directory",
-        icon: IconAddressBook,
-        appKey: APPS.TEAM_DIRECTORY,
-    },
-    {
-        title: "Manage Clients",
-        url: "/dashboard/clients",
-        icon: IconBuilding,
-        requiredLevel: APP_ACCESS_TYPES.ADMIN,
-        items: [
-            {
-                title: "View Clients",
-                url: "",
-            },
-        ],
-    },
-    {
-        title: "Project Manager",
-        url: "/dashboard/projects",
-        icon: IconFolders,
-        appKey: APPS.PROJECT_MANAGER,
-        items: [
-            {
-                title: "View Projects",
-                url: "",
-                requiredLevel: APP_ACCESS_TYPES.USER,
-            },
-            {
-                title: "Create Project",
-                url: "/create",
-                requiredLevel: APP_ACCESS_TYPES.ADMIN,
-            },
-            {
-                title: "View All Projects",
-                url: "/all",
-                requiredLevel: APP_ACCESS_TYPES.ADMIN,
-            },
-        ],
-    },
-    {
         title: "Sales Manager",
         url: "/dashboard/leads",
         icon: IconBriefcase,
@@ -231,6 +178,29 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         ],
     },
     {
+        title: "Project Manager",
+        url: "/dashboard/projects",
+        icon: IconFolders,
+        appKey: APPS.PROJECT_MANAGER,
+        items: [
+            {
+                title: "View Projects",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Create Project",
+                url: "/create",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+            {
+                title: "View All Projects",
+                url: "/all",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+        ],
+    },
+    {
         title: "Time Manager",
         url: "/dashboard/time-manager",
         icon: IconClock,
@@ -242,5 +212,38 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 requiredLevel: APP_ACCESS_TYPES.USER,
             },
         ],
+    },
+];
+
+export const SIDEBAR_FOOTER_ITEMS: SidebarItem[] = [
+    {
+        title: "Manage Clients",
+        url: "/dashboard/clients",
+        icon: IconBuilding,
+        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+        items: [
+            {
+                title: "View Clients",
+                url: "",
+            },
+        ],
+    },
+    {
+        title: "Manage Users",
+        url: "/dashboard/users",
+        icon: IconUserCog,
+        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+        items: [
+            {
+                title: "View Users",
+                url: "",
+            },
+        ],
+    },
+    {
+        title: "Departments",
+        url: "/dashboard/departments",
+        icon: IconHierarchy,
+        requiredLevel: APP_ACCESS_TYPES.ADMIN,
     },
 ];

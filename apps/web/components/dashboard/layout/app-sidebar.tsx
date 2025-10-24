@@ -16,7 +16,7 @@ import {
     SidebarTrigger,
 } from "@gloo-work-portal/ui/components/sidebar";
 import { RouteGuard } from "./RouteGuard";
-import { SIDEBAR_ITEMS } from "./sidebar-items";
+import { SIDEBAR_FOOTER_ITEMS, SIDEBAR_ITEMS } from "./sidebar-items";
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const { data: session } = useSession();
@@ -59,6 +59,12 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             <SidebarContent>
                 <NavMain
                     items={SIDEBAR_ITEMS}
+                    appAccessMap={appAccessMap}
+                    currentUserRole={data?.type}
+                />
+
+                <NavMain
+                    items={SIDEBAR_FOOTER_ITEMS}
                     appAccessMap={appAccessMap}
                     currentUserRole={data?.type}
                 />

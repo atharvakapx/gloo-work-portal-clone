@@ -13,6 +13,12 @@ import {
     CollapsibleTrigger,
 } from "@gloo-work-portal/ui/components/collapsible";
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@gloo-work-portal/ui/components/dropdown-menu";
+import {
     SidebarGroup,
     SidebarGroupContent,
     SidebarMenu,
@@ -28,30 +34,11 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from "@gloo-work-portal/ui/components/tooltip";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@gloo-work-portal/ui/components/dropdown-menu";
 import { useHash } from "@gloo-work-portal/ui/hooks/use-hash";
-import { type Icon } from "@tabler/icons-react";
 import { ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-type SidebarItem = {
-    title: string;
-    url: string;
-    icon?: Icon;
-    appKey?: AppValue;
-    requiredLevel?: AppAccessTypeValue;
-    items?: {
-        title: string;
-        url: string;
-        requiredLevel?: AppAccessTypeValue;
-    }[];
-};
+import type { SidebarItem } from "./sidebar-items";
 
 export function NavMain({
     items,
