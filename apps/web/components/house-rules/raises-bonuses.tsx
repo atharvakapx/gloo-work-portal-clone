@@ -14,11 +14,11 @@ export function RaisesBonuses() {
             <Heading label="Raises & Bonuses" />
 
             <div className="border-primary bg-card-background/10 flex flex-col gap-5 rounded-r-2xl border-l-4 p-8">
-                <h6>
-                    <strong>Important:</strong> Salary increments and bonuses
-                    are not guaranteed and will be offered based on your
-                    performance across the previous year, as well as the
-                    company&apos;s growth and financial health.
+                <h6 className="font-semibold">
+                    Important: Salary increments and bonuses are not guaranteed
+                    and will be offered based on your performance across the
+                    previous year, as well as the company&apos;s growth and
+                    financial health.
                 </h6>
             </div>
 
