@@ -13,13 +13,6 @@ const data = {
         "Be responsive on Discord during work hours",
         "Update your status if you're away from keyboard (AFK)",
     ],
-    dailyHuddle: [
-        "Sid is our Huddle Master and will lead these sessions",
-        "If Sid is not available, Michelle will lead Huddle",
-        "Confirm any issues with your day's tasks",
-        "Sound out if anything needs to be added to yours or a teammate's task lists",
-        "Ensure ClickUp tasks are updated with no overdue tasks",
-    ],
     weekend: [
         "Attend Weekend Checkout at 5:30pm on Fridays",
         "This is meant to be a time where we collectively close the work week, and welcome the weekend.",
@@ -66,11 +59,6 @@ export function BasicGuidelines() {
             <SubSection
                 listData={data.communication}
                 title="Communication Guidelines"
-            />
-
-            <SubSection
-                listData={data.dailyHuddle}
-                title="Daily Huddle - 10:00am (SGT)"
             />
 
             {/* punctuality policy */}

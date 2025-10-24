@@ -1,12 +1,6 @@
 import { Heading, SubSection } from "./house-rules-details";
 
 const data = {
-    requirement: [
-        "Subject Line: EXPENSE CLAIM - [NAME] - MMMYY",
-        "File Format: JPG, PNG, or PDF",
-        "Naming Convention: DDMMYYY-CURRENCY123-45 (e.g., 31122023-SGD56-78.png)",
-        "For SG Team: If your receipt has GST, add '-GST' at the end (e.g., 31122023-SGD56-78-GST.png)",
-    ],
     timeline: [
         "Claims received before the 20th of each month will be reimbursed on payday (25th of the month)",
         "Reimbursements will be credited to the same bank account where your salary is credited",
@@ -22,12 +16,6 @@ export function ExpenseClaims() {
                 Submit all claims via the Submit Expenses app on the{" "}
                 <strong> Gloo Work Portal</strong>
             </p>
-
-            <SubSection
-                className="text-primary text-lg"
-                listData={data.requirement}
-                title="Email Requirements:"
-            />
 
             <SubSection
                 listData={data.timeline}
