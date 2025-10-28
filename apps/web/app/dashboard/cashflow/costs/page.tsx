@@ -1,8 +1,8 @@
 "use client";
 
-import { CreateDepartment } from "@/components/departments/create-department";
+import { CreateCost } from "@/components/costs/create-cost";
 import { PaginationControls } from "@/components/ui/PaginationControls";
-import { useDepartments } from "@/hooks/departments/useDepartments";
+import { useCosts } from "@/hooks/costs/useCosts";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -13,7 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { columns } from "./columns";
 
-export default function DepartmentsPage() {
+export default function CostsPage() {
     const searchParams = useSearchParams();
     const page = searchParams.get("page") as string;
     const limit = (searchParams.get("limit") as string) ?? undefined;
@@ -21,7 +21,7 @@ export default function DepartmentsPage() {
     const [input, setInput] = useState("");
     const debouncedInput = useDebounce(input, 250);
 
-    const { data, isLoading, isError } = useDepartments({
+    const { data, isLoading, isError } = useCosts({
         page,
         limit,
         search: {
@@ -38,8 +38,8 @@ export default function DepartmentsPage() {
         <>
             <div className="bg-background border-border sticky top-0 z-50 w-full shrink-0 justify-between border-b">
                 <div className="flex w-full justify-between p-8 pb-4">
-                    <h1 className="text-4xl font-semibold">Departments</h1>
-                    <CreateDepartment />
+                    <h1 className="text-4xl font-semibold">Costs</h1>
+                    <CreateCost />
                 </div>
 
                 <div className="flex justify-end px-8 pb-6">
@@ -59,10 +59,7 @@ export default function DepartmentsPage() {
                 <PageLoading />
             ) : (
                 <div className="flex h-full w-full flex-1 flex-col justify-between overflow-auto p-8 pt-4">
-                    <DataTable
-                        columns={columns}
-                        data={data?.departments ?? []}
-                    />
+                    <DataTable columns={columns} data={data?.costs ?? []} />
 
                     {data && <PaginationControls data={data} limit={limit} />}
                 </div>

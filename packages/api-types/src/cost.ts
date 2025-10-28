@@ -8,8 +8,10 @@ import type {
 } from "@gloo-work-portal/types/db";
 
 export type Cost = {
-    cost: string;
     id: string;
+    cost: string;
+    name: string;
+    description?: string | null;
     type: CostTypeValue;
     renewalDate: string;
     renewalType: RenewalTypeValue;
