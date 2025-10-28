@@ -18,7 +18,8 @@
         "./campaign": "./src/campaign.ts",
         "./department": "./src/department.ts",
         "./time-entry": "./src/time-entry.ts",
-        "./password-category": "./src/password-category.ts"
+        "./password-category": "./src/password-category.ts",
+        "./cost": "./src/cost.ts"
     },
     "files": [
         "dist"

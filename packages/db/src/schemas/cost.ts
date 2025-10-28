@@ -12,6 +12,8 @@ export const costTable = pgTable("costs", {
     createdBy: text("created_by")
         .notNull()
         .references(() => users.id),
+    name: text("name").notNull(),
+    description: text("description"),
     type: text("type").notNull().$type<CostTypeValue>(),
     isTotal: boolean("is_total").notNull(),
     renewalType: text("renewal_type").notNull().$type<RenewalTypeValue>(),
