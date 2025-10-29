@@ -64,34 +64,9 @@ export default function LeadCard({
                         isDragOverlay && "border-primary border-2 shadow-2xl"
                     )}
                 >
-                    {/* HEADER: Title, Subtitle, & Actions */}
-                    <div className="flex items-start justify-between">
-                        <div className="flex min-w-0 flex-col pr-4">
-                            {/* Project Name (Main Title) */}
-                            <div className="text-foreground mt-0.5 truncate text-lg font-bold">
-                                {lead.projectName || "General Lead"}
-                            </div>
-                        </div>
-
-                        {/* Action Button - Only show when not drag overlay */}
-                        {!isDragOverlay && (
-                            <div className="flex gap-1">
-                                <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
-                                    onPointerDown={stopDrag}
-                                    onClick={() => setOpenUpdate(true)}
-                                >
-                                    <Pencil className="h-4 w-4" />
-                                </Button>
-
-                                <DeleteLead
-                                    onPointerDown={stopDrag}
-                                    id={lead.id}
-                                />
-                            </div>
-                        )}
+                    {/* title */}
+                    <div className="text-foreground mt-0.5 line-clamp-2 text-lg font-bold">
+                        {lead.projectName || "General Lead"}
                     </div>
 
                     {/* DETAILS LAYOUT */}
@@ -154,9 +129,31 @@ export default function LeadCard({
                         </div>
                     </div>
 
-                    {/* FOOTER: Priority Badge */}
-                    <div className="mt-2">
-                        <PriorityBadge priority={lead.priority} />
+                    {/* FOOTER: Priority Badge | Action buttons */}
+                    <div className="mt-2 flex h-6 items-center justify-between">
+                        <span>
+                            <PriorityBadge priority={lead.priority} />
+                        </span>
+
+                        {/* Action Button - Only show when not drag overlay */}
+                        {!isDragOverlay && (
+                            <div className="flex gap-1">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
+                                    onPointerDown={stopDrag}
+                                    onClick={() => setOpenUpdate(true)}
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+
+                                <DeleteLead
+                                    onPointerDown={stopDrag}
+                                    id={lead.id}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -171,7 +168,6 @@ export default function LeadCard({
 }
 
 // --- Helper Components ---
-
 function PriorityBadge({ priority }: { priority: LeadPriorityValue }) {
     return (
         <span
