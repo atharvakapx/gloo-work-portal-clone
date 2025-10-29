@@ -69,18 +69,18 @@ export const columns: ColumnDef<Lead>[] = [
         ),
     },
     {
-        accessorKey: "priority",
-        header: "Priority",
+        accessorKey: "classification",
+        header: "Classification",
         cell: ({ row: { original } }) => (
             <span
                 className={cn(
                     "rounded-full border px-2 py-0.5 text-xs font-semibold",
-                    original.priority === "high"
+                    original.classification === "project"
                         ? "bg-destructive text-destructive-foreground border-destructive"
                         : "bg-primary text-primary-foreground border-primary"
                 )}
             >
-                {original.priority === "high" ? "High" : "Low"}
+                {Capitalize(original.classification)}
             </span>
         ),
     },

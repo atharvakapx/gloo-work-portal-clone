@@ -1,5 +1,5 @@
 import type {
-    LEAD_PRIORITY,
+    LEAD_CLASSIFICATION,
     LEAD_STATUS,
     LEAD_TYPE,
 } from "@gloo-work-portal/constants/db";
@@ -8,7 +8,7 @@ import type {
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
 import type {
-    LeadPriorityValue,
+    LeadClassificationValue,
     LeadStatusValue,
     LeadTypeValue,
 } from "@gloo-work-portal/types/db";
@@ -38,7 +38,7 @@ export type Lead = {
     estimatedCloseDate: string;
     estimatedValue: string | null;
     estimatedCost: string | null;
-    priority: LeadPriorityValue;
+    classification: LeadClassificationValue;
     status: LeadStatusValue;
     type: LeadTypeValue;
     file: leadFile;
@@ -85,8 +85,8 @@ export type GetLeadAnalyticsApiResponse = ApiResponseSuccess<{
             percent: string; // "12.50"
         };
     };
-    priority: {
-        [K in (typeof LEAD_PRIORITY)[keyof typeof LEAD_PRIORITY]]: number;
+    classification: {
+        [K in (typeof LEAD_CLASSIFICATION)[keyof typeof LEAD_CLASSIFICATION]]: number;
     };
     types: {
         [K in (typeof LEAD_TYPE)[keyof typeof LEAD_TYPE]]: string;

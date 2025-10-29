@@ -1,5 +1,6 @@
+import { LEAD_CLASSIFICATION } from "@gloo-work-portal/constants/db";
 import type {
-    LeadPriorityValue,
+    LeadClassificationValue,
     LeadStatusValue,
     LeadTypeValue,
 } from "@gloo-work-portal/types/db";
@@ -33,7 +34,10 @@ export const leadTable = pgTable("leads", {
     companyUrl: text("company_url"),
     contactName: text("contact_name").notNull(),
     contactEmail: text("contact_email"),
-    priority: text("priority").notNull().$type<LeadPriorityValue>(),
+    classification: text("classification")
+        .notNull()
+        .$type<LeadClassificationValue>()
+        .default(LEAD_CLASSIFICATION.PROJECT),
     type: text("type").notNull().$type<LeadTypeValue>(),
     confidence: smallint("confidence")
         .notNull()

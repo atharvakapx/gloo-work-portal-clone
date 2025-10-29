@@ -3,7 +3,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import type { Lead } from "@gloo-work-portal/api-types";
-import type { LeadPriorityValue } from "@gloo-work-portal/types/db";
+import type { LeadClassificationValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Capitalize } from "@gloo-work-portal/utils/string";
@@ -57,7 +57,7 @@ export default function LeadCard({
                     className={cn(
                         "bg-card border-border relative flex cursor-grab flex-col gap-3 rounded-lg border p-4 shadow-md transition-all duration-200 hover:shadow-lg",
                         // Priority Border Style (Left side)
-                        lead.priority === "high"
+                        lead.classification === "project"
                             ? "border-l-destructive border-l-4"
                             : "border-l-primary border-l-4",
                         // Drag overlay specific styles
@@ -132,7 +132,9 @@ export default function LeadCard({
                     {/* FOOTER: Priority Badge | Action buttons */}
                     <div className="mt-2 flex h-6 items-center justify-between">
                         <span>
-                            <PriorityBadge priority={lead.priority} />
+                            <ClassificationBadge
+                                classification={lead.classification}
+                            />
                         </span>
 
                         {/* Action Button - Only show when not drag overlay */}
@@ -168,17 +170,21 @@ export default function LeadCard({
 }
 
 // --- Helper Components ---
-function PriorityBadge({ priority }: { priority: LeadPriorityValue }) {
+function ClassificationBadge({
+    classification,
+}: {
+    classification: LeadClassificationValue;
+}) {
     return (
         <span
             className={cn(
                 "rounded-full px-2 py-0.5 text-xs font-semibold",
-                priority === "high"
+                classification === "project"
                     ? "bg-destructive text-destructive-foreground border-destructive border"
                     : "bg-primary text-primary-foreground border-primary border"
             )}
         >
-            {priority === "high" ? "High Priority" : "Low Priority"}
+            {Capitalize(classification)}
         </span>
     );
 }

@@ -106,14 +106,12 @@ export function LeadDetails() {
                                 <span
                                     className={cn(
                                         "rounded-full border px-3 py-1 text-xs font-semibold",
-                                        data.priority === "high"
+                                        data.classification === "project"
                                             ? "bg-destructive text-destructive-foreground border-destructive"
                                             : "bg-primary text-primary-foreground border-primary"
                                     )}
                                 >
-                                    {data.priority === "high"
-                                        ? "High Priority"
-                                        : "Low Priority"}
+                                    {Capitalize(data.classification)}
                                 </span>
                             </div>
                         </div>

@@ -1,5 +1,6 @@
 import {
     DB_ID_PREFIXES,
+    LEAD_CLASSIFICATION,
     TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
     TIME_RECURRENCE_FREQUENCIES,
@@ -11,7 +12,6 @@ import {
     type CLIENT_TYPES,
     type COST_TYPES,
     type EXPENSE_TYPES,
-    type LEAD_PRIORITY,
     type LEAD_STATUS,
     type LEAD_TYPE,
     type NOTIFICATION_CHANNELS,
@@ -59,11 +59,12 @@ export type ProjectStatusValue = (typeof PROJECT_STATUS)[ProjectStatus];
 export type LeadStatus = keyof typeof LEAD_STATUS;
 export type LeadStatusValue = (typeof LEAD_STATUS)[LeadStatus];
 
-export type LeadPriority = keyof typeof LEAD_PRIORITY;
-export type LeadPriorityValue = (typeof LEAD_PRIORITY)[LeadPriority];
-
 export type LeadType = keyof typeof LEAD_TYPE;
 export type LeadTypeValue = (typeof LEAD_TYPE)[LeadType];
+
+export type LeadClassification = keyof typeof LEAD_CLASSIFICATION;
+export type LeadClassificationValue =
+    (typeof LEAD_CLASSIFICATION)[LeadClassification];
 
 export type CostType = keyof typeof COST_TYPES;
 export type CostTypeValue = (typeof COST_TYPES)[CostType];

@@ -1,7 +1,7 @@
 import type { GetLeadAnalyticsApiResponse } from "@gloo-work-portal/api-types";
 import { buildSortQuery, getTotalCount } from "@gloo-work-portal/api-utils/db";
 import {
-    LEAD_PRIORITY,
+    LEAD_CLASSIFICATION,
     LEAD_STATUS,
     LEAD_TYPE,
 } from "@gloo-work-portal/constants/db";
@@ -32,7 +32,7 @@ function getLeadSelect() {
         contactName: leadTable.contactName,
         estimatedCloseDate: leadTable.estimatedCloseDate,
         estimatedValue: leadTable.estimatedValue,
-        priority: leadTable.priority,
+        classification: leadTable.classification,
         status: leadTable.status,
         type: leadTable.type,
         estimatedCost: leadTable.estimatedCost,
@@ -67,7 +67,7 @@ export async function createLead(
 
     const leadData: NewLead = {
         ownerId: data.ownerId,
-        priority: data.priority,
+        classification: data.classification,
         type: data.type,
         contactEmail: data.contactEmail,
         companyName: data.companyName,
@@ -329,14 +329,14 @@ export async function getLeadAnalytics() {
         .from(leadTable)
         .groupBy(leadTable.status);
 
-    // 3. Grouped counts by priority
-    const priorityRows = await db
+    // 3. Grouped counts by classification
+    const classificationRows = await db
         .select({
-            priority: leadTable.priority,
+            classification: leadTable.classification,
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
-        .groupBy(leadTable.priority);
+        .groupBy(leadTable.classification);
 
     // 4. Grouped sums by type
     const typeRows = await db
@@ -359,10 +359,10 @@ export async function getLeadAnalytics() {
         byStatus[status] = { totalCount: count, percent };
     });
 
-    const priority: Record<string, number> = {};
-    Object.values(LEAD_PRIORITY).forEach((p) => {
-        const row = priorityRows.find((r) => r.priority === p);
-        priority[p] = row?.count ?? 0;
+    const classification: Record<string, number> = {};
+    Object.values(LEAD_CLASSIFICATION).forEach((p) => {
+        const row = classificationRows.find((r) => r.classification === p);
+        classification[p] = row?.count ?? 0;
     });
 
     const types: Record<string, string> = {};
@@ -376,7 +376,7 @@ export async function getLeadAnalytics() {
         avgLeadValue: avgLeadValue ?? "0.00",
         totalLeadsValue: newBusinessValue ?? "0.00",
         byStatus,
-        priority,
+        classification,
         types,
     } as GetLeadAnalyticsApiResponse["result"];
 }
