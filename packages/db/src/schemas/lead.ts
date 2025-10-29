@@ -12,6 +12,7 @@ import {
     pgTable,
     smallint,
     text,
+    timestamp,
 } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -55,6 +56,7 @@ export const leadTable = pgTable("leads", {
         () => uploadTable.id
     ),
     estimatedCloseDate: date("estimated_close_date").notNull(),
+    wonAt: timestamp("won_at"),
     additionalLinks: jsonb("additional_links")
         .default([])
         .$type<{ description: string; link: string }[]>(),

@@ -6,7 +6,12 @@ import {
     LEAD_TYPE,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { leadTable, uploadTable, users } from "@gloo-work-portal/db/schemas";
+import {
+    leadLogsTable,
+    leadTable,
+    uploadTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
 import type { NewLead } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
@@ -14,7 +19,7 @@ import type {
     CreateLeadSchema,
     UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
-import { SQL, and, eq, ilike, or, sql } from "drizzle-orm";
+import { SQL, and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -27,6 +32,7 @@ function getLeadSelect() {
         companyName: leadTable.companyName,
         projectName: leadTable.projectName,
         companyUrl: leadTable.companyUrl,
+        wonAt: leadTable.wonAt,
         confidence: leadTable.confidence,
         contactEmail: leadTable.contactEmail,
         contactName: leadTable.contactName,
@@ -49,6 +55,19 @@ function getLeadSelect() {
             key: uploadTable.key,
             isPublic: uploadTable.isPublic,
             url: sql`null`,
+        },
+    };
+}
+
+function getLeadLogSelect() {
+    return {
+        id: leadLogsTable.id,
+        statusFrom: leadLogsTable.statusFrom,
+        statusTo: leadLogsTable.statusTo,
+        createdAt: leadLogsTable.createdAt,
+        changedBy: {
+            id: users.id,
+            name: users.name,
         },
     };
 }
@@ -226,6 +245,13 @@ export async function getLeadById(id: string) {
         return null;
     }
 
+    const logs = await db
+        .select(getLeadLogSelect())
+        .from(leadLogsTable)
+        .innerJoin(users, eq(leadLogsTable.changedBy, users.id))
+        .where(eq(leadLogsTable.leadId, id))
+        .orderBy(desc(leadLogsTable.createdAt));
+
     if (!lead.file?.key) {
         return {
             ...lead,
@@ -235,6 +261,7 @@ export async function getLeadById(id: string) {
                 isPublic: null,
                 url: null,
             },
+            logs,
         };
     }
 
@@ -249,10 +276,14 @@ export async function getLeadById(id: string) {
             ...lead.file,
             url: fileUrl,
         },
+        logs,
     };
 }
 
-export async function updateLead(data: UpdateLeadSchema & { id: string }) {
+export async function updateLead(
+    data: UpdateLeadSchema & { id: string },
+    userId: string
+) {
     // Check if lead exists
     const [existingLead] = await db
         .select({ id: leadTable.id })
@@ -263,7 +294,8 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
         throw new Error("Lead not found!");
     }
 
-    const { id, fileId, ...rest } = data;
+    const { id, fileId, status: statusTo, statusFrom, ...rest } = data;
+
     const leadData: Partial<NewLead> = {};
 
     (Object.entries(rest) as [keyof typeof leadData, unknown][]).forEach(
@@ -296,12 +328,33 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
         leadData.estimatedCostFileId = fileId;
     }
 
-    // If no updatable fields are provided, skip DB write
-    if (Object.keys(leadData).length === 0) {
-        throw new Error("No valid fields to update.");
-    }
+    await db.transaction(async (tx) => {
+        if (statusFrom && statusTo && statusFrom !== statusTo) {
+            await tx.insert(leadLogsTable).values({
+                leadId: id,
+                statusFrom,
+                statusTo,
+                changedBy: userId,
+            });
 
-    await db.update(leadTable).set(leadData).where(eq(leadTable.id, id));
+            leadData.status = statusTo;
+
+            // --- Handle auto-logging of Won Date ---
+            if (statusTo === LEAD_STATUS.WON) {
+                leadData.wonAt = new Date(); // auto-log won date
+            } else if (statusFrom === LEAD_STATUS.WON) {
+                // Moved out of Won → clear wonDate
+                leadData.wonAt = null;
+            }
+        }
+
+        // If no updatable fields are provided, skip DB write
+        if (Object.keys(leadData).length === 0) {
+            throw new Error("No valid fields to update.");
+        }
+
+        await db.update(leadTable).set(leadData).where(eq(leadTable.id, id));
+    });
 
     return data.id;
 }

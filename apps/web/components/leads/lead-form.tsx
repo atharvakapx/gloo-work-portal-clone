@@ -28,6 +28,7 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
         register,
         formState: { errors },
         control,
+        setValue,
     } = useFormContext();
 
     return (
@@ -205,7 +206,15 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                     control={control}
                     render={({ field }) => (
                         <Select
-                            onValueChange={field.onChange}
+                            onValueChange={(newStatus) => {
+                                const prevStatus = field.value;
+
+                                // only set statusFrom if it actually changed
+                                if (newStatus !== prevStatus) {
+                                    setValue("statusFrom", prevStatus); // record previous status
+                                    field.onChange(newStatus); // update status (statusTo)
+                                }
+                            }}
                             value={field.value}
                         >
                             <SelectTrigger id="status" className="w-full">

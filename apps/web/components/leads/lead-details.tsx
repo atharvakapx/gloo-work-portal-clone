@@ -6,6 +6,7 @@ import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { formatDate } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { format } from "date-fns";
 import {
@@ -25,6 +26,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import type React from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
+import { LeadLogs } from "./lead-logs";
 
 export function LeadDetails() {
     const params = useParams();
@@ -225,11 +227,20 @@ export function LeadDetails() {
                                 }
                                 icon={<Calendar size={20} />}
                             />
-                            <InfoCard
-                                title="Created By"
-                                value={data.createdBy.name}
-                                icon={<Users size={20} />}
-                            />
+
+                            {data.wonAt ? (
+                                <InfoCard
+                                    title="Won Date"
+                                    value={formatDate(data.wonAt, true)}
+                                    icon={<Calendar size={20} />}
+                                />
+                            ) : (
+                                <InfoCard
+                                    title="Created By"
+                                    value={data.createdBy.name}
+                                    icon={<Users size={20} />}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>
@@ -293,6 +304,8 @@ export function LeadDetails() {
                         </div>
                     </div>
                 )}
+
+                <LeadLogs logs={data?.logs} />
             </div>
         </div>
     );

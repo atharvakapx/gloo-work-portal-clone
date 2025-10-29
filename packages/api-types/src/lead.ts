@@ -27,6 +27,17 @@ export type leadFile =
           url: null;
       };
 
+export type LeadLog = {
+    id: string;
+    statusFrom: LeadStatusValue;
+    statusTo: LeadStatusValue;
+    createdAt: Date;
+    changedBy: {
+        id: string;
+        name: string;
+    };
+};
+
 export type Lead = {
     id: string;
     companyName: string;
@@ -36,6 +47,7 @@ export type Lead = {
     contactName: string;
     contactEmail: string | null;
     estimatedCloseDate: string;
+    wonAt: Date | null;
     estimatedValue: string | null;
     estimatedCost: string | null;
     classification: LeadClassificationValue;
@@ -48,11 +60,12 @@ export type Lead = {
         id: string;
         name: string;
     };
-
     owner: {
         id: string;
         name: string;
     };
+
+    logs?: LeadLog[];
 };
 
 export type CreateLeadApiResponse = ApiResponseSuccess<{

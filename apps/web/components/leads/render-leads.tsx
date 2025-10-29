@@ -98,6 +98,7 @@ export function RenderLeads() {
         updateLeadStatusHandler({
             id: leadId,
             status: newStatus,
+            statusFrom: currentLead.status,
             onFailed: () => setLeads(prevLeads),
         });
     }
@@ -105,10 +106,12 @@ export function RenderLeads() {
     async function updateLeadStatusHandler({
         id,
         status,
+        statusFrom,
         onFailed,
     }: {
         id: string;
         status: LeadStatusValue;
+        statusFrom: LeadStatusValue;
         onFailed?: () => void;
     }) {
         const toast = new ToastNotification("update-lead-status");
@@ -117,6 +120,7 @@ export function RenderLeads() {
             const payload: Partial<UpdateLeadSchema> & { id: string } = {
                 id,
                 status,
+                statusFrom,
             };
 
             toast.loading("Updating lead");

@@ -54,7 +54,9 @@ export const createLeadSchema = z.object({
         .optional(),
 });
 
-export const updateLeadSchema = createLeadSchema.partial();
+export const updateLeadSchema = createLeadSchema.partial().extend({
+    statusFrom: z.enum(Object.values(LEAD_STATUS)).optional(),
+});
 
 export type CreateLeadSchema = z.infer<typeof createLeadSchema>;
 
