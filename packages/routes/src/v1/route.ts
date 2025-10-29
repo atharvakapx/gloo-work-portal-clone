@@ -5,9 +5,10 @@ import type { HonoVariables } from "../types";
 import { authRoutes } from "./auth/route";
 import { campaignStatsRoutes } from "./campaign/analytics/route";
 import { campaignsRoutes } from "./campaign/route";
-import { costsRoutes } from "./costs/route";
+import { cashflowRoutes } from "./cashflow/route";
 import { clientsProjectsRoutes } from "./clients/projects/route";
 import { clientsRoutes } from "./clients/route";
+import { costsRoutes } from "./costs/route";
 import { departmentsRoutes } from "./departments/route";
 import { expensesRoutes } from "./expenses/route";
 import { leadAnalyticsRoutes } from "./leads/analytics/route";
@@ -85,5 +86,6 @@ v1Routes.route("/", timeEntriesRoutes);
 v1Routes.route("/", usersTimeEntriesRoutes);
 v1Routes.route("/", passwordCategoriesRoutes);
 v1Routes.route("/", costsRoutes);
+v1Routes.route("/", cashflowRoutes);
 
 export { v1Routes };
