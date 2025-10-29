@@ -23,7 +23,13 @@ import { SQL, and, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
+const ALLOWED_SORT_COLUMNS = [
+    "title",
+    "createdAt",
+    "confidence",
+    "estimatedValue",
+    "estimatedCloseDate",
+];
 
 function getLeadSelect() {
     return {

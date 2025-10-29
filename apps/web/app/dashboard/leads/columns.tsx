@@ -1,4 +1,5 @@
 import { LeadActionCell } from "@/components/leads/lead-action-cell";
+import { SortableHeader } from "@/components/shared/sortable-header";
 import type { Lead } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Capitalize } from "@gloo-work-portal/utils/string";
@@ -91,7 +92,9 @@ export const columns: ColumnDef<Lead>[] = [
     },
     {
         accessorKey: "confidence",
-        header: "Confidence",
+        header: () => (
+            <SortableHeader label="Confidence" columnKey="confidence" />
+        ),
         cell: ({ row: { original } }) => (
             <div className="flex items-center gap-2">
                 <div className="bg-muted h-2 w-12 overflow-hidden rounded-full">
@@ -106,7 +109,9 @@ export const columns: ColumnDef<Lead>[] = [
     },
     {
         accessorKey: "estimatedValue",
-        header: "Value",
+        header: () => (
+            <SortableHeader label="Value" columnKey="estimatedValue" />
+        ),
         cell: ({ row: { original } }) =>
             original.estimatedValue
                 ? `$${Number(original.estimatedValue).toLocaleString()}`
@@ -114,7 +119,9 @@ export const columns: ColumnDef<Lead>[] = [
     },
     {
         accessorKey: "estimatedCloseDate",
-        header: "Close Date",
+        header: () => (
+            <SortableHeader label="Close Date" columnKey="estimatedCloseDate" />
+        ),
         cell: ({ row: { original } }) =>
             original.estimatedCloseDate
                 ? format(new Date(original.estimatedCloseDate), "MMM dd, yyyy")

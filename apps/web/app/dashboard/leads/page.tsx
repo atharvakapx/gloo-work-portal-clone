@@ -50,7 +50,7 @@ export default function LeadsPage() {
                 </div>
             </div>
 
-            <div className="flex-1 overflow-auto">
+            <div className="h-full flex-1 overflow-auto">
                 {view === "kanban" ? (
                     <div className="p-8 pt-4">
                         <RenderLeads />
