@@ -2,8 +2,8 @@ import { LeadActionCell } from "@/components/leads/lead-action-cell";
 import type { Lead } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { format } from "date-fns";
 import { type ColumnDef } from "@tanstack/react-table";
+import { format } from "date-fns";
 
 export const columns: ColumnDef<Lead>[] = [
     {
