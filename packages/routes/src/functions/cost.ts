@@ -16,7 +16,7 @@ import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "createdAt", "type"];
 const ALLOWED_SEARCH_COLUMNS = ["name"];
-const ALLOWED_FILTER_COLUMNS = ["type", "name"];
+// const ALLOWED_FILTER_COLUMNS = ["type", "name"];
 
 function getCostSelect() {
     return {

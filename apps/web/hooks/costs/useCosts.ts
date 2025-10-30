@@ -32,14 +32,14 @@ export async function getAllCosts(params?: Params) {
         searchParams.append("sort.value", params.sort.value);
     }
 
-    if (params?.filter) {
-        for (const key in params.filter) {
-            const value = params.filter[key];
-            if (value !== undefined) {
-                searchParams.append(`filter.${key}`, String(value));
-            }
-        }
-    }
+    // if (params?.filter) {
+    //     for (const key in params.filter) {
+    //         const value = params.filter[key];
+    //         if (value !== undefined) {
+    //             searchParams.append(`filter.${key}`, String(value));
+    //         }
+    //     }
+    // }
 
     const url = `/costs?${searchParams.toString()}`;
 

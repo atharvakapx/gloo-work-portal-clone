@@ -1,4 +1,4 @@
-import type { GetCashflowStatsApiResponse } from "@gloo-work-portal/api-types";
+import type { GetCashflowOverviewResponse } from "@gloo-work-portal/api-types";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
@@ -27,7 +27,7 @@ cashflowRoutes.get(
             getSuccessApiResponse(
                 cashflowStats,
                 "Cashflow stats fetched successfully!"
-            ) satisfies GetCashflowStatsApiResponse
+            ) satisfies GetCashflowOverviewResponse
         );
     }
 );
