@@ -8,7 +8,8 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@gloo-work-portal/ui/components/dropdown-menu";
-import { MoreHorizontal, Pencil, Eye } from "lucide-react";
+import { Eye, MoreHorizontal, Pencil } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { UpdateLead } from "./update-lead";
 
@@ -20,7 +21,7 @@ export function LeadActionCell({ lead }: LeadActionCellProps) {
     const [showUpdate, setShowUpdate] = useState(false);
 
     return (
-        <>
+        <div onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button variant="ghost" className="h-8 w-8 p-0">
@@ -30,15 +31,20 @@ export function LeadActionCell({ lead }: LeadActionCellProps) {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                     <DropdownMenuItem
-                        onClick={() => setShowUpdate(true)}
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setShowUpdate(true);
+                        }}
                         className="cursor-pointer"
                     >
                         <Pencil className="mr-2 h-4 w-4" />
                         Edit
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="cursor-pointer">
-                        <Eye className="mr-2 h-4 w-4" />
-                        View Details
+                    <DropdownMenuItem asChild className="cursor-pointer">
+                        <Link href={`/dashboard/leads/${lead.id}`}>
+                            <Eye className="mr-2 h-4 w-4" />
+                            View Details
+                        </Link>
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
@@ -48,6 +54,6 @@ export function LeadActionCell({ lead }: LeadActionCellProps) {
                 defaultData={lead}
                 setOpen={setShowUpdate}
             />
-        </>
+        </div>
     );
 }

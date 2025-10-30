@@ -104,9 +104,9 @@ export const LEAD_STATUS = {
     LOST: "lost",
 } as const;
 
-export const LEAD_PRIORITY = {
-    LOW: "low",
-    HIGH: "high",
+export const LEAD_CLASSIFICATION = {
+    RETAINER: "retainer",
+    PROJECT: "project",
 } as const;
 
 export const LEAD_TYPE = {

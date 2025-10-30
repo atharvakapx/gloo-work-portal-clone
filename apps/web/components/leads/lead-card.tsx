@@ -3,7 +3,7 @@
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import type { Lead } from "@gloo-work-portal/api-types";
-import type { LeadPriorityValue } from "@gloo-work-portal/types/db";
+import type { LeadClassificationValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Capitalize } from "@gloo-work-portal/utils/string";
@@ -57,41 +57,16 @@ export default function LeadCard({
                     className={cn(
                         "bg-card border-border relative flex cursor-grab flex-col gap-3 rounded-lg border p-4 shadow-md transition-all duration-200 hover:shadow-lg",
                         // Priority Border Style (Left side)
-                        lead.priority === "high"
+                        lead.classification === "project"
                             ? "border-l-destructive border-l-4"
                             : "border-l-primary border-l-4",
                         // Drag overlay specific styles
                         isDragOverlay && "border-primary border-2 shadow-2xl"
                     )}
                 >
-                    {/* HEADER: Title, Subtitle, & Actions */}
-                    <div className="flex items-start justify-between">
-                        <div className="flex min-w-0 flex-col pr-4">
-                            {/* Project Name (Main Title) */}
-                            <div className="text-foreground mt-0.5 truncate text-lg font-bold">
-                                {lead.projectName || "General Lead"}
-                            </div>
-                        </div>
-
-                        {/* Action Button - Only show when not drag overlay */}
-                        {!isDragOverlay && (
-                            <div className="flex gap-1">
-                                <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
-                                    onPointerDown={stopDrag}
-                                    onClick={() => setOpenUpdate(true)}
-                                >
-                                    <Pencil className="h-4 w-4" />
-                                </Button>
-
-                                <DeleteLead
-                                    onPointerDown={stopDrag}
-                                    id={lead.id}
-                                />
-                            </div>
-                        )}
+                    {/* title */}
+                    <div className="text-foreground mt-0.5 line-clamp-2 text-lg font-bold">
+                        {lead.projectName || "General Lead"}
                     </div>
 
                     {/* DETAILS LAYOUT */}
@@ -154,9 +129,33 @@ export default function LeadCard({
                         </div>
                     </div>
 
-                    {/* FOOTER: Priority Badge */}
-                    <div className="mt-2">
-                        <PriorityBadge priority={lead.priority} />
+                    {/* FOOTER: Priority Badge | Action buttons */}
+                    <div className="mt-2 flex h-6 items-center justify-between">
+                        <span>
+                            <ClassificationBadge
+                                classification={lead.classification}
+                            />
+                        </span>
+
+                        {/* Action Button - Only show when not drag overlay */}
+                        {!isDragOverlay && (
+                            <div className="flex gap-1">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
+                                    onPointerDown={stopDrag}
+                                    onClick={() => setOpenUpdate(true)}
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+
+                                <DeleteLead
+                                    onPointerDown={stopDrag}
+                                    id={lead.id}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -171,18 +170,21 @@ export default function LeadCard({
 }
 
 // --- Helper Components ---
-
-function PriorityBadge({ priority }: { priority: LeadPriorityValue }) {
+function ClassificationBadge({
+    classification,
+}: {
+    classification: LeadClassificationValue;
+}) {
     return (
         <span
             className={cn(
                 "rounded-full px-2 py-0.5 text-xs font-semibold",
-                priority === "high"
+                classification === "project"
                     ? "bg-destructive text-destructive-foreground border-destructive border"
                     : "bg-primary text-primary-foreground border-primary border"
             )}
         >
-            {priority === "high" ? "High Priority" : "Low Priority"}
+            {Capitalize(classification)}
         </span>
     );
 }

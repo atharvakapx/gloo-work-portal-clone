@@ -99,20 +99,20 @@ export function LeadsAnalytics() {
                 </div>
             </div>
 
-            {/* priority | type */}
+            {/* classification | type */}
             <div className="grid grid-cols-2 gap-8">
-                {/* by priority */}
+                {/* by classification */}
                 <div className="bg-accent/60 w-full rounded-lg p-6">
                     <h6 className="text-lg font-semibold">
-                        Priority Breakdown
+                        Classification Breakdown
                     </h6>
 
                     {/* values */}
                     <div className="mt-6 flex flex-col gap-5">
-                        {Object.entries(data.priority).map(
-                            ([priority, count]) => {
+                        {Object.entries(data.classification).map(
+                            ([classification, count]) => {
                                 const total = Object.values(
-                                    data.priority
+                                    data.classification
                                 ).reduce((sum, c) => sum + Number(c), 0);
 
                                 const percent = total
@@ -121,13 +121,13 @@ export function LeadsAnalytics() {
 
                                 return (
                                     <div
-                                        key={priority}
+                                        key={classification}
                                         className="flex flex-col gap-2"
                                     >
                                         {/* Header row */}
                                         <div className="flex items-center justify-between text-sm">
                                             <span className="capitalize">
-                                                {priority}
+                                                {classification}
                                             </span>
 
                                             <div className="flex items-center gap-2 font-medium">
