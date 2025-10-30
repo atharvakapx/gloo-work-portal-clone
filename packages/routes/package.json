@@ -22,16 +22,17 @@
         "eslint": "^9.33.0"
     },
     "dependencies": {
+        "@gloo-work-portal/api-types": "workspace:*",
+        "@gloo-work-portal/api-utils": "workspace:*",
         "@gloo-work-portal/auth": "workspace:*",
         "@gloo-work-portal/constants": "workspace:*",
         "@gloo-work-portal/db": "workspace:*",
         "@gloo-work-portal/env": "workspace:*",
+        "@gloo-work-portal/services": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
         "@gloo-work-portal/validators": "workspace:*",
-        "@gloo-work-portal/services": "workspace:*",
-        "@gloo-work-portal/api-types": "workspace:*",
-        "@gloo-work-portal/api-utils": "workspace:*",
+        "date-fns": "^4.1.0",
         "drizzle-orm": "^0.44.4",
         "hono": "^4.9.1"
     }

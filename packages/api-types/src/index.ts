@@ -1,4 +1,5 @@
 export * from "./campaign.ts";
+export * from "./cashflow.ts";
 export * from "./client.ts";
 export * from "./cost.ts";
 export * from "./department.ts";
