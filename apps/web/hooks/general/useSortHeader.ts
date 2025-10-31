@@ -26,6 +26,9 @@ export function useSortHeader(columnKey: string) {
         newParams.set("sortBy", columnKey);
         newParams.set("sortOrder", nextOrder);
 
+        // 🧹 Remove the 'page' param when changing sort
+        newParams.delete("page");
+
         router.push(`?${newParams.toString()}`);
     }
 
