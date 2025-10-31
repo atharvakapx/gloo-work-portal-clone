@@ -271,7 +271,8 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                                         <button
                                                             onClick={() =>
                                                                 downloadFile(
-                                                                    fileUrl
+                                                                    fileUrl,
+                                                                    `${data.submittedBy.name}-expense-${item.file.id}`
                                                                 )
                                                             }
                                                             className="bg-secondary text-secondary-foreground hover:bg-secondary/80 flex size-8 cursor-pointer items-center justify-center rounded-lg transition-all"
