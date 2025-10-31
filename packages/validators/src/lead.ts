@@ -1,5 +1,5 @@
 import {
-    LEAD_PRIORITY,
+    LEAD_CLASSIFICATION,
     LEAD_STATUS,
     LEAD_TYPE,
 } from "@gloo-work-portal/constants/db";
@@ -17,7 +17,7 @@ export const createLeadSchema = z.object({
     companyUrl: z.string().trim().optional(),
     contactName: z.string().trim().min(1, "Contact name is required"),
     contactEmail: z.string().trim().optional(),
-    priority: z.enum(Object.values(LEAD_PRIORITY)),
+    classification: z.enum(Object.values(LEAD_CLASSIFICATION)),
     type: z.enum(Object.values(LEAD_TYPE)),
     confidence: z.union([
         z.literal(25),
@@ -54,7 +54,9 @@ export const createLeadSchema = z.object({
         .optional(),
 });
 
-export const updateLeadSchema = createLeadSchema.partial();
+export const updateLeadSchema = createLeadSchema.partial().extend({
+    statusFrom: z.enum(Object.values(LEAD_STATUS)).optional(),
+});
 
 export type CreateLeadSchema = z.infer<typeof createLeadSchema>;
 

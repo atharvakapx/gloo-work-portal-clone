@@ -22,6 +22,7 @@ export function AdditionalLinks() {
         control,
         register,
         formState: { errors },
+        watch,
     } = useFormContext();
 
     const { fields, append, remove } = useFieldArray({
@@ -55,6 +56,7 @@ export function AdditionalLinks() {
                                 <Label className="text-card-foreground mb-2 block text-sm font-semibold">
                                     Description
                                 </Label>
+
                                 <Input
                                     {...register(
                                         `additionalLinks.${index}.description`
@@ -62,6 +64,7 @@ export function AdditionalLinks() {
                                     placeholder="What is this link?"
                                     className="bg-card/20 border-border/40 hover:bg-card/40 focus:bg-card/60 transition-colors"
                                 />
+
                                 {getItemError(
                                     errors.additionalLinks as
                                         | FieldErrors[]
@@ -86,13 +89,38 @@ export function AdditionalLinks() {
                                 <Label className="text-card-foreground mb-2 block text-sm font-semibold">
                                     URL
                                 </Label>
-                                <Input
-                                    {...register(
-                                        `additionalLinks.${index}.link`
+
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        {...register(
+                                            `additionalLinks.${index}.link`
+                                        )}
+                                        placeholder="https://example.com"
+                                        className="bg-card/20 border-border/40 hover:bg-card/40 focus:bg-card/60 transition-colors"
+                                    />
+
+                                    {/* If link is valid, show clickable icon */}
+                                    {watch(`additionalLinks.${index}.link`) && (
+                                        <a
+                                            href={
+                                                watch(
+                                                    `additionalLinks.${index}.link`
+                                                ).startsWith("http")
+                                                    ? watch(
+                                                          `additionalLinks.${index}.link`
+                                                      )
+                                                    : `https://${watch(`additionalLinks.${index}.link`)}`
+                                            }
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-primary hover:text-primary/80 transition-colors"
+                                            title="Open link"
+                                        >
+                                            <Link2 className="h-5 w-5" />
+                                        </a>
                                     )}
-                                    placeholder="https://example.com"
-                                    className="bg-card/20 border-border/40 hover:bg-card/40 focus:bg-card/60 transition-colors"
-                                />
+                                </div>
+
                                 {getItemError(
                                     errors.additionalLinks as
                                         | FieldErrors[]

@@ -144,6 +144,7 @@ leadsRoutes.patch(
     }),
     async (c) => {
         const { id } = c.req.param();
+        const user = c.get("user");
 
         const { data, error } = await validateReqBody(c.req, updateLeadSchema);
 
@@ -154,7 +155,9 @@ leadsRoutes.patch(
             );
         }
 
-        const [, updateLeadError] = await tryCatch(updateLead({ ...data, id }));
+        const [, updateLeadError] = await tryCatch(
+            updateLead({ ...data, id }, user.id)
+        );
 
         if (updateLeadError) {
             const errorMessage = getErrorMessage(updateLeadError);

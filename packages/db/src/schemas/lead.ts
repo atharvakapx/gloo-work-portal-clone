@@ -1,5 +1,6 @@
+import { LEAD_CLASSIFICATION } from "@gloo-work-portal/constants/db";
 import type {
-    LeadPriorityValue,
+    LeadClassificationValue,
     LeadStatusValue,
     LeadTypeValue,
 } from "@gloo-work-portal/types/db";
@@ -11,6 +12,7 @@ import {
     pgTable,
     smallint,
     text,
+    timestamp,
 } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -33,7 +35,10 @@ export const leadTable = pgTable("leads", {
     companyUrl: text("company_url"),
     contactName: text("contact_name").notNull(),
     contactEmail: text("contact_email"),
-    priority: text("priority").notNull().$type<LeadPriorityValue>(),
+    classification: text("classification")
+        .notNull()
+        .$type<LeadClassificationValue>()
+        .default(LEAD_CLASSIFICATION.PROJECT),
     type: text("type").notNull().$type<LeadTypeValue>(),
     confidence: smallint("confidence")
         .notNull()
@@ -51,6 +56,7 @@ export const leadTable = pgTable("leads", {
         () => uploadTable.id
     ),
     estimatedCloseDate: date("estimated_close_date").notNull(),
+    wonAt: timestamp("won_at"),
     additionalLinks: jsonb("additional_links")
         .default([])
         .$type<{ description: string; link: string }[]>(),
