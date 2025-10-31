@@ -48,6 +48,7 @@ export type Lead = {
     contactEmail: string | null;
     estimatedCloseDate: string;
     wonAt: Date | null;
+    createdAt: Date;
     estimatedValue: string | null;
     estimatedCost: string | null;
     classification: LeadClassificationValue;
