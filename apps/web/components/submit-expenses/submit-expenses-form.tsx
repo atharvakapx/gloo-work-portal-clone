@@ -269,6 +269,7 @@ export function SubmitExpenseForm() {
                                                     onUploaded={(id) =>
                                                         field.onChange(id)
                                                     }
+                                                    fileAcceptTypes="image/*,application/pdf"
                                                 />
                                             );
                                         }}
