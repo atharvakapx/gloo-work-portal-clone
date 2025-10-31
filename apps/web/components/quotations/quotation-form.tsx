@@ -1,5 +1,5 @@
 import { useSession } from "@/lib/auth";
-import { FileText, User } from "lucide-react";
+import { FileText, Package, User } from "lucide-react";
 import { SelectClient } from "../poof/select-client";
 import { SelectProject } from "../poof/select-project";
 import { GlassFormSection } from "../ui/glass";
@@ -17,6 +17,7 @@ export function QuotationForm() {
                 <div></div>
             </GlassFormSection>
 
+            {/* quotation details */}
             <GlassFormSection
                 title="Quotation Details"
                 description="Select the project and client."
@@ -27,6 +28,15 @@ export function QuotationForm() {
 
                     <SelectClient />
                 </div>
+            </GlassFormSection>
+
+            {/* services */}
+            <GlassFormSection
+                title="Services"
+                description="Select the services you want to add to the quotation."
+                icon={<Package className="size-5" />}
+            >
+                <div></div>
             </GlassFormSection>
         </div>
     );
