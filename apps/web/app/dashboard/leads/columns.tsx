@@ -11,7 +11,7 @@ export const columns: ColumnDef<Lead>[] = [
         accessorKey: "projectName",
         header: "Project",
         cell: ({ row: { original } }) => (
-            <div className="font-medium">
+            <div className="max-w-40 truncate font-medium">
                 {original.projectName || "General Lead"}
             </div>
         ),
