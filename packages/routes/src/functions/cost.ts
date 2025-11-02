@@ -3,7 +3,6 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import { costTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewCost } from "@gloo-work-portal/db/types";
@@ -57,9 +56,7 @@ export async function createCost(
                 usersCount: sql<number>`COUNT(DISTINCT ${users.id})`,
             })
             .from(users)
-            .where(
-                and(eq(users.isDeleted, false), eq(users.type, USER_TYPES.USER))
-            );
+            .where(eq(users.isDeleted, false));
 
         costData.usersCount = usersCount;
         costData.totalCost = (data.amount * usersCount).toFixed(2);
@@ -191,12 +188,7 @@ export async function updateCost(data: UpdateCostSchema & { id: string }) {
                     usersCount: sql<number>`COUNT(DISTINCT ${users.id})`,
                 })
                 .from(users)
-                .where(
-                    and(
-                        eq(users.isDeleted, false),
-                        eq(users.type, USER_TYPES.USER)
-                    )
-                );
+                .where(eq(users.isDeleted, false));
 
             costData.usersCount = usersCount;
             costData.totalCost = (Number(costData.cost) * usersCount).toFixed(

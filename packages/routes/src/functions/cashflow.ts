@@ -3,13 +3,12 @@ import type {
     CashflowMonth,
     CashflowPeriodSummary,
 } from "@gloo-work-portal/api-types";
-import { BILLING_STATUS, USER_TYPES } from "@gloo-work-portal/constants/db";
+import { BILLING_STATUS, RENEWAL_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     campaignTable,
     costTable,
     expenseTable,
-    users,
 } from "@gloo-work-portal/db/schemas";
 import { endOfMonth, formatDate, startOfMonth, subMonths } from "date-fns";
 import { and, between, eq, sql } from "drizzle-orm";
@@ -75,9 +74,8 @@ export async function getCashflowStats() {
         // ---------- COSTS ----------
         const costs = await db
             .select({
-                cost: costTable.cost,
+                totalCosts: costTable.totalCost,
                 renewalType: costTable.renewalType,
-                isTotal: costTable.isTotal,
             })
             .from(costTable)
             .where(
@@ -91,26 +89,12 @@ export async function getCashflowStats() {
                 )
             );
 
-        const [{ usersCount }] = await db
-            .select({
-                usersCount: sql<number>`COUNT(DISTINCT ${users.id})`,
-            })
-            .from(users)
-            .where(
-                and(eq(users.isDeleted, false), eq(users.type, USER_TYPES.USER))
-            );
-
         const baseCosts = costs.reduce((sum, c) => {
-            let monthlyCost = Number(c.cost);
+            let monthlyCost = Number(c.totalCosts);
 
             // Convert annual to monthly
-            if (c.renewalType === "annual") {
+            if (c.renewalType === RENEWAL_TYPES.ANNUAL) {
                 monthlyCost /= 12;
-            }
-
-            // Multiply by user count if it's a per-member cost
-            if (!c.isTotal) {
-                monthlyCost *= Number(usersCount);
             }
 
             return sum + monthlyCost;
