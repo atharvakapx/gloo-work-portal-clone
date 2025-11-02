@@ -14,6 +14,8 @@ export type Cost = {
     description?: string | null;
     type: CostTypeValue;
     renewalDate: string;
+    usersCount: number | null;
+    totalCost: string | null;
     renewalType: RenewalTypeValue;
     isTotal: boolean;
     createdBy: { name: string; id: string };

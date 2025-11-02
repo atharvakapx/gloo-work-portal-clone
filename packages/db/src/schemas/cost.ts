@@ -2,7 +2,14 @@ import type {
     CostTypeValue,
     RenewalTypeValue,
 } from "@gloo-work-portal/types/db";
-import { boolean, date, numeric, pgTable, text } from "drizzle-orm/pg-core";
+import {
+    boolean,
+    date,
+    integer,
+    numeric,
+    pgTable,
+    text,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 
@@ -19,5 +26,9 @@ export const costTable = pgTable("costs", {
     renewalType: text("renewal_type").notNull().$type<RenewalTypeValue>(),
     renewalDate: date("renewal_date").notNull(),
     cost: numeric("cost", { precision: 10, scale: 2 }).notNull(),
+    usersCount: integer("users_count").notNull().default(0),
+    totalCost: numeric("total_cost", { precision: 10, scale: 2 })
+        .notNull()
+        .default("0.00"),
     isDeleted: boolean("is_deleted").notNull().default(false),
 });

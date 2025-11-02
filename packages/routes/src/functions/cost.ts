@@ -3,6 +3,7 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import { costTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewCost } from "@gloo-work-portal/db/types";
@@ -11,7 +12,7 @@ import type {
     CreateCostSchema,
     UpdateCostSchema,
 } from "@gloo-work-portal/validators/cost";
-import { SQL, and, eq } from "drizzle-orm";
+import { SQL, and, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "createdAt", "type"];
@@ -25,6 +26,8 @@ function getCostSelect() {
         type: costTable.type,
         cost: costTable.cost,
         isTotal: costTable.isTotal,
+        totalCost: costTable.totalCost,
+        usersCount: costTable.usersCount,
         renewalDate: costTable.renewalDate,
         renewalType: costTable.renewalType,
         description: costTable.description,
@@ -45,6 +48,22 @@ export async function createCost(
         name: data.name,
         description: data.description,
     };
+
+    if (data.isTotal) {
+        costData.totalCost = data.amount.toFixed(2);
+    } else {
+        const [{ usersCount }] = await db
+            .select({
+                usersCount: sql<number>`COUNT(DISTINCT ${users.id})`,
+            })
+            .from(users)
+            .where(
+                and(eq(users.isDeleted, false), eq(users.type, USER_TYPES.USER))
+            );
+
+        costData.usersCount = usersCount;
+        costData.totalCost = (data.amount * usersCount).toFixed(2);
+    }
 
     const [cost] = await db.insert(costTable).values(costData).returning({
         id: costTable.id,
@@ -126,7 +145,11 @@ export async function getCostById(id: string) {
 
 export async function updateCost(data: UpdateCostSchema & { id: string }) {
     const [existingCost] = await db
-        .select({ id: costTable.id })
+        .select({
+            id: costTable.id,
+            cost: costTable.cost,
+            isTotal: costTable.isTotal,
+        })
         .from(costTable)
         .where(and(eq(costTable.id, data.id), eq(costTable.isDeleted, false)));
 
@@ -152,13 +175,35 @@ export async function updateCost(data: UpdateCostSchema & { id: string }) {
 
     if (description) costData.description = description;
 
-    if (amount) costData.cost = amount.toFixed();
-
-    if (isTotal) costData.isTotal = isTotal;
-
     if (renewalDate) costData.renewalDate = renewalDate;
 
     if (renewalType) costData.renewalType = renewalType;
+
+    if (isTotal || amount) {
+        costData.isTotal = isTotal ?? existingCost.isTotal;
+        costData.cost = amount ? amount.toFixed() : existingCost.cost;
+
+        if (isTotal) {
+            costData.totalCost = costData.cost;
+        } else {
+            const [{ usersCount }] = await db
+                .select({
+                    usersCount: sql<number>`COUNT(DISTINCT ${users.id})`,
+                })
+                .from(users)
+                .where(
+                    and(
+                        eq(users.isDeleted, false),
+                        eq(users.type, USER_TYPES.USER)
+                    )
+                );
+
+            costData.usersCount = usersCount;
+            costData.totalCost = (Number(costData.cost) * usersCount).toFixed(
+                2
+            );
+        }
+    }
 
     await db.update(costTable).set(costData).where(eq(costTable.id, data.id));
 
