@@ -42,7 +42,7 @@ export default function ExpensesPage() {
 
             <div className="flex h-full w-full flex-1 flex-col justify-between overflow-auto p-8 pt-4">
                 <DataTable
-                    columns={columns}
+                    columns={columns()}
                     data={data.expenses}
                     onRowClick={(data) =>
                         router.push(`/dashboard/expenses/${data.id}`)
