@@ -1,9 +1,14 @@
 import type {
     CreatePasswordCategoryApiResponse,
+    DeletePasswordCategoryApiResponse,
     GetAllPasswordCategoriesApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -15,6 +20,7 @@ import { createPasswordCategorySchema } from "@gloo-work-portal/validators/passw
 import { Hono } from "hono";
 import {
     createPasswordCategory,
+    deletePasswordCategory,
     getAllPasswordCategories,
 } from "../../functions/password-category";
 import type { HonoVariables } from "../../types";
@@ -96,6 +102,46 @@ passwordCategoriesRoutes.get(
                 categories,
                 "All password categories fetched successfully!"
             ) satisfies GetAllPasswordCategoriesApiResponse
+        );
+    }
+);
+
+passwordCategoriesRoutes.delete(
+    "/:name",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PASSWORD_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { name } = c.req.param();
+
+        if (!name) {
+            return c.json(
+                getErrorApiResponse("Password category name is required!"),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [, deleteError] = await tryCatch(deletePasswordCategory(name));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { name },
+                "Password category deleted successfully!"
+            ) satisfies DeletePasswordCategoryApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );
