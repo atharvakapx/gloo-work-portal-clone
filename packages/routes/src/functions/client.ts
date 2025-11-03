@@ -29,6 +29,7 @@ function getClientSelect() {
         isActive: clientTable.isActive,
         notes: clientTable.notes,
         website: clientTable.website,
+        additionalLinks: clientTable.additionalLinks,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -52,6 +53,7 @@ export async function createClient(
             description: data.description,
             phone: data.phone,
             website: data.website,
+            additionalLinks: data.additionalLinks,
         })
         .returning({
             id: clientTable.id,
@@ -140,6 +142,7 @@ export async function updateClient(data: UpdateClientSchema & { id: string }) {
         isActive,
         notes,
         website,
+        additionalLinks,
     } = data;
 
     const clientData: Partial<NewClient> = {
@@ -151,6 +154,7 @@ export async function updateClient(data: UpdateClientSchema & { id: string }) {
         notes,
         website,
         phone,
+        additionalLinks,
     };
 
     if (type) {

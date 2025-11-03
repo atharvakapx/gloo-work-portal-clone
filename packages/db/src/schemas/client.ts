@@ -1,6 +1,6 @@
 import type { ClientTypeValue } from "@gloo-work-portal/types/db";
 import { sql } from "drizzle-orm";
-import { boolean, index, pgTable, text } from "drizzle-orm/pg-core";
+import { boolean, index, jsonb, pgTable, text } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 
@@ -22,6 +22,9 @@ export const clientTable = pgTable(
         website: text("website"),
         notes: text("notes"),
         isDeleted: boolean("is_deleted").notNull().default(false),
+        additionalLinks: jsonb("additional_links")
+            .default([])
+            .$type<{ description: string; link: string }[]>(),
     },
     (table) => [
         index("client_name_idx").using(

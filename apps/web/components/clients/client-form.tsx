@@ -9,8 +9,10 @@ import { CLIENT_TYPES } from "@gloo-work-portal/constants/db";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { Switch } from "@gloo-work-portal/ui/components/switch";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { FileText, MapPin, Phone, Settings, User } from "lucide-react";
+import { FileText, MapPin, Phone, Settings } from "lucide-react";
 import { Controller, useFormContext } from "react-hook-form";
+import { AdditionalLinks } from "./additional-links";
+import { BasicInformation } from "./basic-information";
 
 export function ClientForm({ defaultData }: { defaultData?: Client }) {
     const {
@@ -21,36 +23,9 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
 
     return (
         <div className="flex w-full flex-col gap-6">
+            {/* client details */}
             <GlassFormSection
-                title="Basic Information"
-                description="Essential client contact details"
-                icon={<User className="size-5" />}
-            >
-                <div className="grid grid-cols-2 gap-6">
-                    <GlassInputField
-                        name="name"
-                        label="Name"
-                        required
-                        placeholder="Enter client name"
-                        defaultValue={defaultData?.name}
-                        register={register}
-                        error={errors.name?.message as string}
-                    />
-
-                    <GlassInputField
-                        name="email"
-                        label="Email"
-                        type="email"
-                        placeholder="Enter email address"
-                        defaultValue={defaultData?.email ?? ""}
-                        register={register}
-                        error={errors.email?.message as string}
-                    />
-                </div>
-            </GlassFormSection>
-
-            <GlassFormSection
-                title="Client Settings"
+                title="Client Details"
                 description="Configure client type and status"
                 icon={<Settings className="size-5" />}
             >
@@ -100,6 +75,10 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                 </div>
             </GlassFormSection>
 
+            {/* basic information */}
+            <BasicInformation />
+
+            {/* contact details */}
             <GlassFormSection
                 title="Contact Details"
                 description="Phone and website information"
@@ -127,6 +106,7 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                 </div>
             </GlassFormSection>
 
+            {/* location */}
             <GlassFormSection
                 title="Location"
                 icon={<MapPin className="size-5" />}
@@ -141,6 +121,7 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                 />
             </GlassFormSection>
 
+            {/* additional information */}
             <GlassFormSection
                 title="Additional Information"
                 icon={<FileText className="size-5" />}
@@ -167,6 +148,9 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                     />
                 </div>
             </GlassFormSection>
+
+            {/* additional links */}
+            <AdditionalLinks />
         </div>
     );
 }

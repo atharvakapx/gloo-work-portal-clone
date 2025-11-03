@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useUpdateClient } from "@/hooks/clients/useUpdateClient";
 import type { Client } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
@@ -10,10 +11,9 @@ import {
     type UpdateClientSchema,
 } from "@gloo-work-portal/validators/client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
-import { User } from "lucide-react";
 import { ClientForm } from "./client-form";
 
 type Props = {
@@ -44,6 +44,7 @@ export function UpdateClient({
             notes: defaultData?.notes ?? "",
             type: defaultData?.type,
             isActive: defaultData?.isActive ?? true,
+            additionalLinks: defaultData?.additionalLinks ?? [],
         },
     });
 

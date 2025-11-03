@@ -11,6 +11,14 @@ export const createClientSchema = z.object({
     email: z.string().trim().pipe(z.email()).optional().or(z.literal("")),
     website: z.string().trim().pipe(z.url()).optional().or(z.literal("")),
     notes: z.string().trim().optional().nullable(),
+    additionalLinks: z
+        .array(
+            z.object({
+                description: z.string(),
+                link: z.string(),
+            })
+        )
+        .optional(),
 });
 
 export const updateClientSchema = createClientSchema.partial();

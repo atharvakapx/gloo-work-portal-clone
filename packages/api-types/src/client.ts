@@ -20,6 +20,8 @@ export type Client = {
     isActive: boolean;
     notes: string | null;
     website: string | null;
+    additionalLinks: { description: string; link: string }[] | null;
+
     createdBy: {
         id: string;
         name: string | null;
