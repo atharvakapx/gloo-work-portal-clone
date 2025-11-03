@@ -2,6 +2,7 @@ import {
     type CreateExpenseApiResponse,
     type GetAllExpensesApiResponse,
     type GetExpenseByIdApiResponse,
+    type UpdateExpenseApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
@@ -22,6 +23,7 @@ import {
     createExpense,
     getAllExpenses,
     getExpenseById,
+    markExpenseAsPaid,
 } from "../../functions/expense";
 import type { HonoVariables } from "../../types";
 import {
@@ -230,6 +232,39 @@ expensesRoutes.post(
                 "Expense created successfully!"
             ) satisfies CreateExpenseApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+expensesRoutes.patch(
+    "/:id/mark-as-paid",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.SUBMIT_EXPENSE_FORM,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [expense, markExpenseAsPaidError] = await tryCatch(
+            markExpenseAsPaid(id)
+        );
+
+        if (markExpenseAsPaidError) {
+            const errorMessage = getErrorMessage(markExpenseAsPaidError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                expense,
+                "Expense marked as paid successfully!"
+            ) satisfies UpdateExpenseApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );

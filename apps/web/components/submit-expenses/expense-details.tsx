@@ -152,6 +152,21 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                 label="Payment Date"
                                 value={paymentDate}
                             />
+
+                            <OverviewInfoCard
+                                icon={<CheckCircle size={14} />}
+                                label="Paid"
+                                value={data.isPaid ? "Yes" : "No"}
+                            />
+
+                            {data.paidOn && (
+                                <OverviewInfoCard
+                                    icon={<Calendar size={14} />}
+                                    label="Paid On"
+                                    value={formatDate(data.paidOn)}
+                                />
+                            )}
+
                             <OverviewInfoCard
                                 icon={<Tag size={14} />}
                                 label="Type"

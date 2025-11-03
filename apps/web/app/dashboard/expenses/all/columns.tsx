@@ -1,4 +1,5 @@
 "use client";
+import { ExpensePaidButton } from "@/components/submit-expenses/expense-paid-button";
 import type { Expense } from "@gloo-work-portal/api-types";
 import {
     constructDateFromISOString,
@@ -46,5 +47,10 @@ export const columns: ColumnDef<Expense>[] = [
         cell: ({ row }) => {
             return `S$ ${formatNumber(row.original.totalAmount)}`;
         },
+    },
+    {
+        accessorKey: "action",
+        header: "Action",
+        cell: ({ row }) => <ExpensePaidButton expense={row.original} />,
     },
 ];
