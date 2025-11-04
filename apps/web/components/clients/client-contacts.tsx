@@ -1,6 +1,7 @@
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
+import { Switch } from "@gloo-work-portal/ui/components/switch";
 import { User, X } from "lucide-react";
 import {
     useFieldArray,
@@ -17,29 +18,41 @@ function getItemError(
     return errors?.[index]?.[field]?.message as string | undefined;
 }
 
-export function BasicInformation() {
+export function ClientContacts() {
     const {
         control,
         register,
         formState: { errors },
         watch,
+        setValue,
     } = useFormContext();
 
     const { fields, append, remove } = useFieldArray({
         control,
-        name: "contacts",
+        name: "clientContacts",
     });
 
     function addItemHandler() {
         append({
             name: "",
             email: "",
+            isPrimary: false,
+        });
+    }
+
+    // Watch all contacts
+    const clientContacts = watch("clientContacts") || [];
+
+    function handlePrimaryChange(index: number) {
+        // Turn off all others and enable only the selected one
+        clientContacts.forEach((_: unknown, i: number) => {
+            setValue(`clientContacts.${i}.isPrimary`, i === index);
         });
     }
 
     return (
         <GlassFormSection
-            title="Basic Information"
+            title="Contacts Information"
             description="Essential client contact details"
             icon={<User className="size-5" />}
         >
@@ -58,13 +71,15 @@ export function BasicInformation() {
                                 </Label>
 
                                 <Input
-                                    {...register(`contacts.${index}.name`)}
+                                    {...register(
+                                        `clientContacts.${index}.name`
+                                    )}
                                     placeholder="Enter contact name"
                                     className="bg-card/20 border-border/40 hover:bg-card/40 focus:bg-card/60 transition-colors"
                                 />
 
                                 {getItemError(
-                                    errors.contacts as
+                                    errors.clientContacts as
                                         | FieldErrors[]
                                         | undefined,
                                     index,
@@ -72,7 +87,7 @@ export function BasicInformation() {
                                 ) && (
                                     <p className="mt-1 text-sm text-red-500">
                                         {getItemError(
-                                            errors.contacts as
+                                            errors.clientContacts as
                                                 | FieldErrors[]
                                                 | undefined,
                                             index,
@@ -90,7 +105,9 @@ export function BasicInformation() {
 
                                 <div className="flex items-center gap-2">
                                     <Input
-                                        {...register(`contacts.${index}.email`)}
+                                        {...register(
+                                            `clientContacts.${index}.email`
+                                        )}
                                         placeholder="Enter email address"
                                         type="email"
                                         className="bg-card/20 border-border/40 hover:bg-card/40 focus:bg-card/60 transition-colors"
@@ -98,7 +115,7 @@ export function BasicInformation() {
                                 </div>
 
                                 {getItemError(
-                                    errors.contacts as
+                                    errors.clientContacts as
                                         | FieldErrors[]
                                         | undefined,
                                     index,
@@ -106,7 +123,7 @@ export function BasicInformation() {
                                 ) && (
                                     <p className="mt-1 text-sm text-red-500">
                                         {getItemError(
-                                            errors.contacts as
+                                            errors.clientContacts as
                                                 | FieldErrors[]
                                                 | undefined,
                                             index,
@@ -114,6 +131,24 @@ export function BasicInformation() {
                                         )}
                                     </p>
                                 )}
+                            </div>
+
+                            {/* is primary */}
+                            <div>
+                                <Label
+                                    htmlFor={`clientContacts.${index}.isPrimary`}
+                                    className="text-card-foreground mb-2 block text-sm font-semibold"
+                                >
+                                    Primary
+                                </Label>
+
+                                <Switch
+                                    checked={!!clientContacts[index]?.isPrimary}
+                                    onCheckedChange={() =>
+                                        handlePrimaryChange(index)
+                                    }
+                                    id={`clientContacts.${index}.isPrimary`}
+                                />
                             </div>
 
                             <Button
@@ -130,9 +165,9 @@ export function BasicInformation() {
                 ))}
             </div>
 
-            {errors.contacts && (
+            {errors.clientContacts && (
                 <p className="px-2 text-sm text-red-500">
-                    {errors.contacts?.message as string}
+                    {errors.clientContacts?.message as string}
                 </p>
             )}
 
@@ -148,33 +183,4 @@ export function BasicInformation() {
             </div>
         </GlassFormSection>
     );
-}
-
-{
-    // <GlassFormSection
-    //     title="Basic Information"
-    //     description="Essential client contact details"
-    //     icon={<User className="size-5" />}
-    // >
-    //     <div className="grid grid-cols-2 gap-6">
-    //         <GlassInputField
-    //             name="name"
-    //             label="Name"
-    //             required
-    //             placeholder="Enter client name"
-    //             defaultValue={defaultData?.name}
-    //             register={register}
-    //             error={errors.name?.message as string}
-    //         />
-    //         <GlassInputField
-    //             name="email"
-    //             label="Email"
-    //             type="email"
-    //             placeholder="Enter email address"
-    //             defaultValue={defaultData?.email ?? ""}
-    //             register={register}
-    //             error={errors.email?.message as string}
-    //         />
-    //     </div>
-    // </GlassFormSection>;
 }

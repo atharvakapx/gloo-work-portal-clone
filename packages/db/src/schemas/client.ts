@@ -13,12 +13,11 @@ export const clientTable = pgTable(
             .notNull()
             .references(() => users.id),
         type: text("type").notNull().$type<ClientTypeValue>(),
-        name: text("name").notNull(),
         description: text("description"),
         isActive: boolean("is_active").notNull().default(true),
         address: text("address"),
         phone: text("phone"),
-        email: text("email"),
+        organizationName: text("organization_name"),
         website: text("website"),
         notes: text("notes"),
         isDeleted: boolean("is_deleted").notNull().default(false),
@@ -27,7 +26,26 @@ export const clientTable = pgTable(
             .$type<{ description: string; link: string }[]>(),
     },
     (table) => [
-        index("client_name_idx").using(
+        index("client_organization_name_idx").using(
+            "gin",
+            sql`to_tsvector('english', ${table.organizationName})`
+        ),
+    ]
+);
+
+export const clientContactsTable = pgTable(
+    "client_contacts",
+    {
+        ...getTableTrackingColumns(),
+        clientId: text("client_id")
+            .notNull()
+            .references(() => clientTable.id),
+        name: text("name").notNull(),
+        email: text("email"),
+        isPrimary: boolean("is_primary").notNull().default(false),
+    },
+    (table) => [
+        index("client_contact_name_idx").using(
             "gin",
             sql`to_tsvector('english', ${table.name})`
         ),

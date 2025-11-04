@@ -33,7 +33,7 @@ export const passwordTable = pgTable("passwords", {
     twoFactor: text("two_factor"),
     twoFactorDetails: text("two_factor_details"),
     additionalNote: text("additional_note"),
-    category: text("category").notNull(),
+    category: text("category"),
 });
 
 export const passwordAccessTable = pgTable(

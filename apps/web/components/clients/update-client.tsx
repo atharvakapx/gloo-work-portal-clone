@@ -32,19 +32,16 @@ export function UpdateClient({
     const { mutateAsync } = useUpdateClient();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const methods = useForm<UpdateClientSchema>({
+    const methods = useForm({
         resolver: zodResolver(updateClientSchema),
         defaultValues: {
-            name: defaultData?.name ?? "",
-            email: defaultData?.email ?? "",
-            phone: defaultData?.phone ?? "",
-            website: defaultData?.website ?? "",
-            address: defaultData?.address ?? "",
-            description: defaultData?.description ?? "",
-            notes: defaultData?.notes ?? "",
-            type: defaultData?.type,
-            isActive: defaultData?.isActive ?? true,
             additionalLinks: defaultData?.additionalLinks ?? [],
+            clientContacts:
+                defaultData?.clientContacts?.map((contact) => ({
+                    name: contact.name,
+                    email: contact.email ?? "",
+                    isPrimary: contact.isPrimary,
+                })) ?? [],
         },
     });
 

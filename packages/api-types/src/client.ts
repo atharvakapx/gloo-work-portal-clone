@@ -6,21 +6,29 @@ import type { ClientTypeValue } from "@gloo-work-portal/types/db";
 
 export type SearchClientResult = {
     id: string;
+    name: string | null;
+};
+
+export type ClientContact = {
+    id: string;
     name: string;
+    email: string | null;
+    isPrimary: boolean;
 };
 
 export type Client = {
     id: string;
+    organizationName: string | null;
     type: ClientTypeValue;
     phone: string | null;
     description: string | null;
-    email: string | null;
-    name: string;
     address: string | null;
     isActive: boolean;
     notes: string | null;
     website: string | null;
     additionalLinks: { description: string; link: string }[] | null;
+
+    clientContacts?: ClientContact[] | null;
 
     createdBy: {
         id: string;

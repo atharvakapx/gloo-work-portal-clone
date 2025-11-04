@@ -12,7 +12,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { FileText, MapPin, Phone, Settings } from "lucide-react";
 import { Controller, useFormContext } from "react-hook-form";
 import { AdditionalLinks } from "./additional-links";
-import { BasicInformation } from "./basic-information";
+import { ClientContacts } from "./client-contacts";
 
 export function ClientForm({ defaultData }: { defaultData?: Client }) {
     const {
@@ -29,54 +29,68 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                 description="Configure client type and status"
                 icon={<Settings className="size-5" />}
             >
-                <div className="grid grid-cols-2 gap-6">
-                    <GlassSelectField
-                        name="type"
-                        label="Type"
+                <div className="flex w-full flex-col gap-6">
+                    <GlassInputField
+                        name="organizationName"
+                        label="Organization Name"
+                        placeholder="Enter organization name"
+                        defaultValue={defaultData?.organizationName ?? ""}
+                        register={register}
                         required
-                        placeholder="Select a type"
-                        control={control}
-                        error={errors.type?.message as string}
-                        options={Object.values(CLIENT_TYPES).map((type) => ({
-                            value: type,
-                            label: Capitalize(type),
-                        }))}
+                        error={errors.organizationName?.message as string}
                     />
 
-                    <div className="flex w-full flex-col gap-3">
-                        <Label className="text-card-foreground font-semibold">
-                            Status
-                        </Label>
-                        <div className="bg-card/30 border-border/40 hover:bg-card/50 flex items-center justify-between rounded-lg border p-4 transition-colors">
-                            <Label
-                                htmlFor="isActive"
-                                className="text-sm font-medium"
-                            >
-                                Active Client
+                    <div className="grid grid-cols-2 gap-6">
+                        <GlassSelectField
+                            name="type"
+                            label="Type"
+                            required
+                            placeholder="Select a type"
+                            control={control}
+                            error={errors.type?.message as string}
+                            options={Object.values(CLIENT_TYPES).map(
+                                (type) => ({
+                                    value: type,
+                                    label: Capitalize(type),
+                                })
+                            )}
+                        />
+
+                        <div className="flex w-full flex-col gap-3">
+                            <Label className="text-card-foreground font-semibold">
+                                Status
                             </Label>
-                            <Controller
-                                control={control}
-                                name="isActive"
-                                render={({ field }) => (
-                                    <Switch
-                                        id="isActive"
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                    />
-                                )}
-                            />
+                            <div className="bg-card/30 border-border/40 hover:bg-card/50 flex items-center justify-between rounded-lg border p-4 transition-colors">
+                                <Label
+                                    htmlFor="isActive"
+                                    className="text-sm font-medium"
+                                >
+                                    Active Client
+                                </Label>
+                                <Controller
+                                    control={control}
+                                    name="isActive"
+                                    render={({ field }) => (
+                                        <Switch
+                                            id="isActive"
+                                            checked={field.value}
+                                            onCheckedChange={field.onChange}
+                                        />
+                                    )}
+                                />
+                            </div>
+                            {errors.isActive && (
+                                <p className="text-sm text-red-500">
+                                    {errors.isActive.message as string}
+                                </p>
+                            )}
                         </div>
-                        {errors.isActive && (
-                            <p className="text-sm text-red-500">
-                                {errors.isActive.message as string}
-                            </p>
-                        )}
                     </div>
                 </div>
             </GlassFormSection>
 
-            {/* basic information */}
-            <BasicInformation />
+            {/* contacts information */}
+            <ClientContacts />
 
             {/* contact details */}
             <GlassFormSection
