@@ -81,7 +81,7 @@ export function PasswordForm({
             </div>
 
             {/* category */}
-            <SelectCategory defaultData={defaultData?.category} />
+            <SelectCategory defaultData={defaultData?.category ?? undefined} />
 
             {/* access type */}
             <div className="flex w-full flex-col gap-2">

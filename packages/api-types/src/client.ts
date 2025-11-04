@@ -10,7 +10,7 @@ export type SearchClientResult = {
 };
 
 export type ClientContact = {
-    id: string;
+    clientId: string;
     name: string;
     email: string | null;
     isPrimary: boolean;

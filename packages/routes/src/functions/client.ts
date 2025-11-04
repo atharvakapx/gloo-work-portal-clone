@@ -1,3 +1,4 @@
+import type { Client } from "@gloo-work-portal/api-types";
 import {
     buildSearchQuery,
     buildSortQuery,
@@ -118,7 +119,7 @@ export async function getAllClients(params: ApiParams) {
 
     const clients = await query.where(defaultWhere);
 
-    const result = [];
+    const result: Client[] = [];
 
     for (const client of clients) {
         const contacts = await db
@@ -159,7 +160,7 @@ export async function getClientById(id: string) {
         .from(clientContactsTable)
         .where(eq(clientContactsTable.clientId, id));
 
-    return { ...client, clientContacts: contacts };
+    return { ...client, clientContacts: contacts } satisfies Client;
 }
 
 export async function updateClient(data: UpdateClientSchema & { id: string }) {

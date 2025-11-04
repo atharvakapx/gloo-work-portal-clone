@@ -29,7 +29,7 @@ export function RenderPasswords({
     });
 
     data.forEach((item) => {
-        const normalizedCategory = item.category.trim().toLowerCase();
+        const normalizedCategory = item.category?.trim().toLowerCase() ?? "";
         if (!passwordsByCategory[normalizedCategory]) {
             passwordsByCategory[normalizedCategory] = [];
         }

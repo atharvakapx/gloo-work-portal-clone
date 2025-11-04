@@ -37,7 +37,7 @@ export type TimeEntry = {
     } | null;
     client: {
         id: string;
-        name: string;
+        name: string | null;
     } | null;
 };
 

@@ -1,6 +1,6 @@
 // INFO: If no allowed roles, all users get access.
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
-import type { clientContactTable, departmentTable } from "./schemas";
+import type { clientContactsTable, departmentTable } from "./schemas";
 import { appAccessTable } from "./schemas/access";
 import { accounts, sessions, users, verifications } from "./schemas/auth";
 import { clientTable } from "./schemas/client";

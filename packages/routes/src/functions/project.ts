@@ -39,7 +39,7 @@ function getProjectSelect() {
         },
         client: {
             id: clientTable.id,
-            name: clientTable.organizationName,
+            name: clientTable.organizationName ?? "Unknown",
         },
     };
 }

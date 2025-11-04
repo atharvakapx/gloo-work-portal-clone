@@ -92,7 +92,7 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                             items={[
                                 {
                                     label: "Client",
-                                    value: campaign.client.name,
+                                    value: campaign.client.name ?? "Unknown",
                                     icon: <Building2 size={16} />,
                                 },
                                 {
