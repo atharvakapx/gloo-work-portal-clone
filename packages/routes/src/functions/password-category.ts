@@ -7,7 +7,7 @@ import { passwordCategoryTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewPasswordCategory } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { CreatePasswordCategorySchema } from "@gloo-work-portal/validators/password-category";
-import { and, count, eq } from "drizzle-orm";
+import { count, eq } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getPassCategorySelect() {
@@ -86,20 +86,14 @@ export async function deletePasswordCategory(name: string) {
     const [existingPasswordCategory] = await db
         .select({ name: passwordCategoryTable.name })
         .from(passwordCategoryTable)
-        .where(
-            and(
-                eq(passwordCategoryTable.name, name),
-                eq(passwordCategoryTable.isDeleted, false)
-            )
-        );
+        .where(eq(passwordCategoryTable.name, name));
 
     if (!existingPasswordCategory) {
         throw new Error("Password category not found!");
     }
 
     await db
-        .update(passwordCategoryTable)
-        .set({ isDeleted: true })
+        .delete(passwordCategoryTable)
         .where(eq(passwordCategoryTable.name, name));
 
     return name;
