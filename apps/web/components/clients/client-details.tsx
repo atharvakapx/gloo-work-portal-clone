@@ -2,10 +2,19 @@
 
 import { GlassCard } from "@/components/ui/glass";
 import { useClient } from "@/hooks/clients/useClient";
+import type { ClientContact } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
-import { Building2, Globe, Mail, Phone, User } from "lucide-react";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
+import {
+    Building2,
+    ExternalLink,
+    Globe,
+    Phone,
+    User,
+    User2,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type React from "react";
@@ -40,7 +49,7 @@ export function ClientDetails() {
                         <div className="flex items-start justify-between">
                             <div>
                                 <h1 className="text-foreground mb-2 text-3xl font-bold">
-                                    {data.name}
+                                    {data.organizationName}
                                 </h1>
                                 {data.description && (
                                     <p className="text-muted-foreground max-w-2xl text-base">
@@ -94,12 +103,6 @@ export function ClientDetails() {
                     </h2>
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2">
                         <InfoCard
-                            title="Email"
-                            value={data.email}
-                            icon={<Mail size={20} />}
-                            type={"mail"}
-                        />
-                        <InfoCard
                             title="Phone"
                             value={data.phone}
                             icon={<Phone size={20} />}
@@ -118,6 +121,21 @@ export function ClientDetails() {
                     </div>
                 </div>
 
+                {/* Client Contacts */}
+                {data.clientContacts && data.clientContacts.length > 0 && (
+                    <div className="space-y-6">
+                        <h2 className="text-foreground text-2xl font-bold">
+                            Contacts
+                        </h2>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {data.clientContacts.map((data, index) => (
+                                <ClientContact key={index} contact={data} />
+                            ))}
+                        </div>
+                    </div>
+                )}
+
                 {/* Notes Section */}
                 {data.notes && (
                     <div className="space-y-6">
@@ -129,6 +147,37 @@ export function ClientDetails() {
                                 {data.notes}
                             </p>
                         </GlassCard>
+                    </div>
+                )}
+
+                {/* Additional Links */}
+                {data.additionalLinks && data.additionalLinks.length > 0 && (
+                    <div className="space-y-6">
+                        <h2 className="text-foreground text-2xl font-bold">
+                            Additional Resources
+                        </h2>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                            {data.additionalLinks.map((link, index) => (
+                                <GlassCard key={index} className="p-4">
+                                    <a
+                                        href={
+                                            link.link.startsWith("http")
+                                                ? link.link
+                                                : `https://${link.link}`
+                                        }
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-primary flex items-center gap-2 hover:underline"
+                                    >
+                                        <ExternalLink size={16} />
+                                        <span className="truncate">
+                                            {link.description}
+                                        </span>
+                                    </a>
+                                </GlassCard>
+                            ))}
+                        </div>
                     </div>
                 )}
             </div>
@@ -205,6 +254,34 @@ function InfoCard({
                         {title}
                     </h4>
                     <div className="text-base">{content}</div>
+                </div>
+            </div>
+        </GlassCard>
+    );
+}
+
+function ClientContact({ contact }: { contact: ClientContact }) {
+    return (
+        <GlassCard
+            className={cn("p-4", contact.isPrimary && "border-primary/80")}
+        >
+            <div className="flex items-center gap-2">
+                <div className="bg-primary/10 text-primary flex h-12 w-12 items-center justify-center rounded-lg">
+                    <User2 />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                    <span className="truncate">{contact.name}</span>
+                    {contact.email && (
+                        <Link
+                            href={`mailto:${contact.email}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary truncate text-sm hover:underline"
+                        >
+                            {contact.email}
+                        </Link>
+                    )}
                 </div>
             </div>
         </GlassCard>

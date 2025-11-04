@@ -161,7 +161,6 @@ export function LeadDetails() {
                         <h2 className="text-foreground text-2xl font-bold">
                             Contact Information
                         </h2>
-
                         <div className="space-y-4">
                             <InfoCard
                                 title="Contact Person"
@@ -193,6 +192,7 @@ export function LeadDetails() {
                                 />
                             )}
                         </div>
+                        ¦
                     </div>
 
                     {/* Financial & Timeline Information */}
