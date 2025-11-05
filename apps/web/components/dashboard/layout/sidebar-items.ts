@@ -5,6 +5,7 @@ import {
     IconBook,
     IconBriefcase,
     IconBuilding,
+    IconCashRegister,
     IconClock,
     IconFolders,
     IconHierarchy,
@@ -175,6 +176,24 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
             //     url: "/archive",
             //     requiredLevel: APP_ACCESS_TYPES.ADMIN,
             // },
+        ],
+    },
+    {
+        title: "Cashflow Manager",
+        url: "/dashboard/cashflow",
+        icon: IconCashRegister,
+        appKey: APPS.CASHFLOW_MANAGER,
+        items: [
+            {
+                title: "View",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Costs",
+                url: "/costs",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
         ],
     },
     {
