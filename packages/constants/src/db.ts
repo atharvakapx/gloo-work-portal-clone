@@ -23,6 +23,8 @@ export const DB_ID_PREFIXES = {
     NOTIFICATION_RECIPIENT: "ntr",
     DEPARTMENT: "dpt",
     QUOTATION: "qtn",
+    SERVICE: "srv",
+    SERVICE_CATEGORY: "scg",
 } as const;
 
 export const EXPENSE_TYPES = {
