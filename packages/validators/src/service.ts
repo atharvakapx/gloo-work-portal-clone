@@ -1,0 +1,16 @@
+import { z } from "zod";
+
+export const createServiceSchema = z.object({
+    name: z.string().trim().min(1, "Name is required"),
+    categoryId: z.string().trim().min(1, "Category is required"),
+    description: z.string().trim().optional(),
+    sHours: z.number().min(0, "Standard hours is required"),
+    nsHours: z.number().min(0, "Non-standard hours is required"),
+    assignedTo: z.string().trim().min(1, "Assigned to is required"),
+});
+
+export const updateServiceSchema = createServiceSchema.partial();
+
+export type CreateServiceSchema = z.infer<typeof createServiceSchema>;
+
+export type UpdateServiceSchema = z.infer<typeof updateServiceSchema>;
