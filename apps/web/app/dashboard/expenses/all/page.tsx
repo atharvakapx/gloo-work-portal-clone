@@ -17,6 +17,10 @@ export default function AllExpensesPage() {
     const { data, isLoading, isError } = useExpenses({
         limit,
         page,
+        sort: {
+            by: "paymentDate",
+            value: "desc",
+        },
     });
 
     if (isLoading) {

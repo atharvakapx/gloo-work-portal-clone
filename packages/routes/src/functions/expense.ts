@@ -76,7 +76,7 @@ export async function getAllExpenses(params: ApiParams) {
     const sortingQuery = buildSortQuery({
         table: expenseTable,
         sort,
-        sortColumns: ["type"],
+        sortColumns: ["type", "paymentDate"],
     });
 
     if (sortingQuery) {
@@ -122,7 +122,7 @@ export async function getAllExpensesOfUser(
     const sortingQuery = buildSortQuery({
         table: expenseTable,
         sort,
-        sortColumns: ["type"],
+        sortColumns: ["type", "paymentDate"],
     });
 
     const query = db
