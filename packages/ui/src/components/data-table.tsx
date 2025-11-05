@@ -1,10 +1,10 @@
 "use client";
 
 import {
-    type ColumnDef,
     flexRender,
     getCoreRowModel,
     useReactTable,
+    type ColumnDef,
 } from "@tanstack/react-table";
 
 import {
