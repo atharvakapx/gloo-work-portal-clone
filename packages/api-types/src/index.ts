@@ -11,6 +11,7 @@ export * from "./project-submission.ts";
 export * from "./project.ts";
 export * from "./search.ts";
 export * from "./service-category.ts";
+export * from "./service.ts";
 export * from "./time-entry.ts";
 export * from "./upload.ts";
 export * from "./user.ts";
