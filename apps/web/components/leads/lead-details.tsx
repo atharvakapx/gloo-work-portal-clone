@@ -12,6 +12,7 @@ import { format } from "date-fns";
 import {
     Building2,
     Calendar,
+    CalendarPlus,
     DollarSign,
     ExternalLink,
     FileText,
@@ -20,7 +21,6 @@ import {
     Target,
     TrendingUp,
     User,
-    Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -167,6 +167,7 @@ export function LeadDetails() {
                                 value={data.contactName}
                                 icon={<User size={20} />}
                             />
+
                             {data.contactEmail && (
                                 <InfoCard
                                     title="Email"
@@ -175,11 +176,13 @@ export function LeadDetails() {
                                     type="mail"
                                 />
                             )}
+
                             <InfoCard
                                 title="Company"
                                 value={data.companyName}
                                 icon={<Building2 size={20} />}
                             />
+
                             {data.companyUrl && (
                                 <InfoCard
                                     title="Website"
@@ -189,6 +192,7 @@ export function LeadDetails() {
                                 />
                             )}
                         </div>
+                        ¦
                     </div>
 
                     {/* Financial & Timeline Information */}
@@ -196,6 +200,7 @@ export function LeadDetails() {
                         <h2 className="text-foreground text-2xl font-bold">
                             Financial & Timeline
                         </h2>
+
                         <div className="space-y-4">
                             <InfoCard
                                 title="Estimated Value"
@@ -206,6 +211,7 @@ export function LeadDetails() {
                                 }
                                 icon={<DollarSign size={20} />}
                             />
+
                             <InfoCard
                                 title="Estimated Cost"
                                 value={
@@ -215,6 +221,7 @@ export function LeadDetails() {
                                 }
                                 icon={<DollarSign size={20} />}
                             />
+
                             <InfoCard
                                 title="Expected Close Date"
                                 value={
@@ -228,17 +235,20 @@ export function LeadDetails() {
                                 icon={<Calendar size={20} />}
                             />
 
-                            {data.wonAt ? (
+                            <InfoCard
+                                title="Input Date"
+                                value={format(
+                                    new Date(data.createdAt),
+                                    "MMMM dd, yyyy"
+                                )}
+                                icon={<CalendarPlus size={20} />}
+                            />
+
+                            {data.wonAt && (
                                 <InfoCard
                                     title="Won Date"
-                                    value={formatDate(data.wonAt, true)}
+                                    value={formatDate(data.wonAt)}
                                     icon={<Calendar size={20} />}
-                                />
-                            ) : (
-                                <InfoCard
-                                    title="Created By"
-                                    value={data.createdBy.name}
-                                    icon={<Users size={20} />}
                                 />
                             )}
                         </div>
@@ -281,6 +291,7 @@ export function LeadDetails() {
                         <h2 className="text-foreground text-2xl font-bold">
                             Additional Resources
                         </h2>
+
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {data.additionalLinks.map((link, index) => (
                                 <GlassCard key={index} className="p-4">

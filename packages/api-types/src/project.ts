@@ -35,7 +35,7 @@ export type Project = {
     };
     client: {
         id: string;
-        name: string;
+        name: string | null;
     };
     team?: ProjectAccess[];
 };

@@ -5,14 +5,9 @@ import { type ColumnDef } from "@tanstack/react-table";
 
 export const columns: ColumnDef<Client>[] = [
     {
-        accessorKey: "name",
-        header: "Name",
-        cell: ({ row: { original } }) => original.name || "N/A",
-    },
-    {
-        accessorKey: "email",
-        header: "Email",
-        cell: ({ row: { original } }) => original.email || "N/A",
+        accessorKey: "organizationName",
+        header: "Organization Name",
+        cell: ({ row: { original } }) => original.organizationName || "N/A",
     },
     {
         accessorKey: "type",

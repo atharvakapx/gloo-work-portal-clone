@@ -64,7 +64,10 @@ export function GlassInputField({
 }: GlassInputFieldProps) {
     return (
         <div className={cn("flex flex-col gap-3", className)}>
-            <Label className="text-card-foreground font-semibold">
+            <Label
+                htmlFor={name}
+                className="text-card-foreground font-semibold"
+            >
                 {label}
                 {required && <span className="ml-1 text-red-500">*</span>}
             </Label>
@@ -87,6 +90,7 @@ export function GlassInputField({
                     step={step}
                     min={min}
                     max={max}
+                    id={name}
                     className={cn(glassMorphInputClasses, prefix && "pl-8")}
                     {...(register && name
                         ? register(name, registerOptions)

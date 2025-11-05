@@ -24,6 +24,7 @@ type Props = {
     type: UploadType;
     onUploaded?: (id: string) => void;
     defaultValue?: string;
+    fileAcceptTypes?: string;
 };
 
 function getFileLabel(url: string): string {
@@ -55,6 +56,7 @@ export function FileUploader({
     type,
     onUploaded,
     defaultValue,
+    fileAcceptTypes = "image/*",
 }: Props) {
     const [isUploading, setIsUploading] = React.useState(false);
     const [file, setFile] = React.useState<File | null>();
@@ -114,7 +116,7 @@ export function FileUploader({
     return (
         <div className="flex flex-col gap-6">
             <FileUpload
-                accept="image/*"
+                accept={fileAcceptTypes}
                 maxFiles={1}
                 maxSize={maxSizeInMB * 1024 * 1024}
                 onAccept={(files) => setFile(files?.[0])}

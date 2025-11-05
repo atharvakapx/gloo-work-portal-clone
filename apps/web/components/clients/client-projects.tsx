@@ -13,7 +13,13 @@ export function ClientProjects() {
 
     const { data, isLoading, isError } = useClientProjects(clientId);
 
-    if (isLoading) return <Spinner />;
+    if (isLoading) {
+        return (
+            <div className="flex h-full w-full items-center justify-center">
+                <Spinner />
+            </div>
+        );
+    }
 
     if (isError) return <PageError />;
 

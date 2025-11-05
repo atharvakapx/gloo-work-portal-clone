@@ -43,7 +43,7 @@ export function SelectClient({
     };
 
     const options = (searchResults || []).map((client) => ({
-        label: client.name,
+        label: client.name ?? "Unknown",
         value: client.id,
     }));
 

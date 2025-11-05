@@ -60,3 +60,7 @@ export type GetAllExpensesApiResponse = ApiResponseSuccess<
 export type CreateExpenseApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
+
+export type UpdateExpenseApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;

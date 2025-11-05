@@ -49,7 +49,7 @@ function getCampaignSelect() {
         },
         client: {
             id: clientTable.id,
-            name: clientTable.name,
+            name: clientTable.organizationName,
         },
     };
 }

@@ -38,6 +38,7 @@ function getLeadSelect() {
         companyName: leadTable.companyName,
         projectName: leadTable.projectName,
         companyUrl: leadTable.companyUrl,
+        createdAt: leadTable.createdAt,
         wonAt: leadTable.wonAt,
         confidence: leadTable.confidence,
         contactEmail: leadTable.contactEmail,

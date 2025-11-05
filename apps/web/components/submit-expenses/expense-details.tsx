@@ -152,6 +152,21 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                 label="Payment Date"
                                 value={paymentDate}
                             />
+
+                            <OverviewInfoCard
+                                icon={<CheckCircle size={14} />}
+                                label="Paid"
+                                value={data.isPaid ? "Yes" : "No"}
+                            />
+
+                            {data.paidOn && (
+                                <OverviewInfoCard
+                                    icon={<Calendar size={14} />}
+                                    label="Paid On"
+                                    value={formatDate(data.paidOn)}
+                                />
+                            )}
+
                             <OverviewInfoCard
                                 icon={<Tag size={14} />}
                                 label="Type"
@@ -271,7 +286,8 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                                         <button
                                                             onClick={() =>
                                                                 downloadFile(
-                                                                    fileUrl
+                                                                    fileUrl,
+                                                                    `${data.submittedBy.name}-expense-${item.file.id}`
                                                                 )
                                                             }
                                                             className="bg-secondary text-secondary-foreground hover:bg-secondary/80 flex size-8 cursor-pointer items-center justify-center rounded-lg transition-all"

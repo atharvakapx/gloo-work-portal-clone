@@ -11,14 +11,14 @@ type user = {
 
 export type Password = {
     id: string;
-    category: string;
+    category: string | null;
     accessType: PasswordAccessTypeValue;
     name: string;
     password?: string | null;
     isPasswordRequired: boolean;
     twoFactor?: string | null;
     additionalNote?: string | null;
-    twoFactorDetails?: string | null;
+    twoFactorDetails: string | null;
     url: string;
     username: string;
     createdBy: {
