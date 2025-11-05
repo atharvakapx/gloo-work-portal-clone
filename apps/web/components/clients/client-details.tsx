@@ -159,8 +159,11 @@ export function ClientDetails() {
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {data.additionalLinks.map((link, index) => (
-                                <GlassCard key={index} className="p-4">
-                                    <a
+                                <GlassCard
+                                    key={index}
+                                    className="flex flex-col gap-2 p-4"
+                                >
+                                    <Link
                                         href={
                                             link.link.startsWith("http")
                                                 ? link.link
@@ -172,9 +175,13 @@ export function ClientDetails() {
                                     >
                                         <ExternalLink size={16} />
                                         <span className="truncate">
-                                            {link.description}
+                                            {link.link}
                                         </span>
-                                    </a>
+                                    </Link>
+
+                                    <p className="text-muted-foreground text-sm">
+                                        {link.description}
+                                    </p>
                                 </GlassCard>
                             ))}
                         </div>
