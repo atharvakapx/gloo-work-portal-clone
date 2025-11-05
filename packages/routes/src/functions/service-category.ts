@@ -8,7 +8,7 @@ import { serviceCategoryTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewServiceCategory } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { CreateServiceCategorySchema } from "@gloo-work-portal/validators/service-category";
-import { eq } from "drizzle-orm";
+import { SQL, and, eq } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getServiceCategorySelect() {
@@ -54,11 +54,18 @@ export async function getAllServiceCategories(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildSearchQuery({
+    let defaultWhere = eq(serviceCategoryTable.isDeleted, false);
+
+    const searchWhere = buildSearchQuery({
         table,
         search,
         searchColumns: ["name"],
     });
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
 
     const sortingQuery = buildSortQuery({
         table,
@@ -70,11 +77,11 @@ export async function getAllServiceCategories(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const categories = await query.where(where);
+    const categories = await query.where(defaultWhere);
 
     const totalItemsCount = await getTotalCount({
         table,
-        where,
+        where: defaultWhere,
     });
 
     return {
