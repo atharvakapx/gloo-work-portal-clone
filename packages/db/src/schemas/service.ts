@@ -13,9 +13,6 @@ export const serviceTable = pgTable(
         createdBy: text("created_by")
             .notNull()
             .references(() => users.id),
-        assignedTo: text("assigned_to")
-            .notNull()
-            .references(() => users.id),
         categoryId: text("category_id")
             .notNull()
             .references(() => serviceCategoryTable.id),
@@ -23,10 +20,6 @@ export const serviceTable = pgTable(
         // core fields
         name: text("name").notNull(),
         description: text("description"),
-
-        // hours tracking
-        sHours: numeric("s_hours", { precision: 5, scale: 2 }).notNull(),
-        nsHours: numeric("ns_hours", { precision: 5, scale: 2 }).notNull(),
 
         // costing
         baseCost: numeric("base_cost", { precision: 10, scale: 2 }),
@@ -60,5 +53,31 @@ export const serviceCategoryTable = pgTable(
             "gin",
             sql`to_tsvector('english', ${table.name})`
         ),
+    ]
+);
+
+/**
+ * Service ↔ Users Link Table
+ * (Many-to-Many with hours tracking)
+ */
+export const serviceUsersTable = pgTable(
+    "service_users",
+    {
+        ...getTableTrackingColumns(),
+
+        serviceId: text("service_id")
+            .notNull()
+            .references(() => serviceTable.id),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id),
+
+        // hours tracking (specific to each user)
+        sHours: numeric("s_hours", { precision: 5, scale: 2 }).notNull(),
+        nsHours: numeric("ns_hours", { precision: 5, scale: 2 }).notNull(),
+    },
+    (table) => [
+        // avoid duplicates of the same user-service pair
+        index("service_user_unique_idx").on(table.serviceId, table.userId),
     ]
 );

@@ -1,3 +1,4 @@
+import type { Service } from "@gloo-work-portal/api-types";
 import {
     buildSearchQuery,
     buildSortQuery,
@@ -7,15 +8,16 @@ import { db } from "@gloo-work-portal/db";
 import {
     serviceCategoryTable,
     serviceTable,
+    serviceUsersTable,
     users,
 } from "@gloo-work-portal/db/schemas";
-import type { NewService } from "@gloo-work-portal/db/types";
+import type { NewService, NewServiceUser } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateServiceSchema,
     UpdateServiceSchema,
 } from "@gloo-work-portal/validators/service";
-import { SQL, and, eq } from "drizzle-orm";
+import { SQL, and, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -29,13 +31,7 @@ function getServiceSelect() {
         description: serviceTable.description,
         agencyCost: serviceTable.agencyCost,
         baseCost: serviceTable.baseCost,
-        sHours: serviceTable.sHours,
-        nsHours: serviceTable.nsHours,
 
-        assignedTo: {
-            id: alias(users, "assigned_to").id,
-            name: alias(users, "assigned_to").name,
-        },
         createdBy: {
             id: alias(users, "created_by").id,
             name: alias(users, "created_by").name,
@@ -47,18 +43,19 @@ function getServiceSelect() {
     };
 }
 
+function getServiceUsersSelect() {
+    return {
+        userId: serviceUsersTable.userId,
+        sHours: serviceUsersTable.sHours,
+        nsHours: serviceUsersTable.nsHours,
+    };
+}
+
+// TODO: calculate base and agency cost
 export async function createService(
     data: CreateServiceSchema & { createdBy: string }
 ) {
-    const {
-        name,
-        description,
-        sHours,
-        nsHours,
-        assignedTo,
-        createdBy,
-        categoryId,
-    } = data;
+    const { name, description, assignedUsers, createdBy, categoryId } = data;
 
     const [category] = await db
         .select({ id: serviceCategoryTable.id })
@@ -69,43 +66,49 @@ export async function createService(
         throw new Error("Service category not found!");
     }
 
-    const [user] = await db
+    const userIds = assignedUsers.map((user) => user.userId);
+
+    const usersData = await db
         .select({
             id: users.id,
             baseCostPerHour: users.baseCostPerHour,
             agencyCostPerHour: users.agencyCostPerHour,
         })
         .from(users)
-        .where(eq(users.id, assignedTo));
+        .where(inArray(users.id, userIds));
 
-    if (!user) {
-        throw new Error("User not found!");
+    if (usersData.length !== userIds.length) {
+        throw new Error("One or more users not found!");
     }
 
-    const baseCost = user.baseCostPerHour
-        ? (user.baseCostPerHour * sHours).toFixed(2)
-        : undefined;
+    const service = await db.transaction(async (trx) => {
+        const [service] = await trx
+            .insert(serviceTable)
+            .values({
+                name,
+                description,
+                baseCost: undefined,
+                agencyCost: undefined,
+                createdBy,
+                categoryId,
+            })
+            .returning({
+                id: serviceTable.id,
+            });
 
-    const agencyCost = user.agencyCostPerHour
-        ? (user.agencyCostPerHour * nsHours).toFixed(2)
-        : undefined;
-
-    const [service] = await db
-        .insert(serviceTable)
-        .values({
-            name,
-            description,
-            baseCost,
-            agencyCost,
-            sHours: sHours.toString(),
-            nsHours: nsHours.toString(),
-            assignedTo,
-            createdBy,
-            categoryId,
-        })
-        .returning({
-            id: serviceTable.id,
+        const serviceUsersData: NewServiceUser[] = assignedUsers.map((user) => {
+            return {
+                userId: user.userId,
+                sHours: user.sHours.toString(),
+                nsHours: user.nsHours.toString(),
+                serviceId: service.id,
+            };
         });
+
+        await trx.insert(serviceUsersTable).values(serviceUsersData);
+
+        return service;
+    });
 
     return service;
 }
@@ -113,17 +116,10 @@ export async function createService(
 export async function getAllServices(params: ApiParams) {
     const { sort, search } = params;
 
-    const assignToTable = alias(users, "assigned_to");
-    const createdByTable = alias(users, "created_by");
-
     const query = db
         .select(getServiceSelect())
         .from(serviceTable)
-        .innerJoin(
-            createdByTable,
-            eq(serviceTable.createdBy, createdByTable.id)
-        )
-        .innerJoin(assignToTable, eq(serviceTable.assignedTo, assignToTable.id))
+        .innerJoin(users, eq(serviceTable.createdBy, users.id))
         .innerJoin(
             serviceCategoryTable,
             eq(serviceTable.categoryId, serviceCategoryTable.id)
@@ -161,8 +157,22 @@ export async function getAllServices(params: ApiParams) {
         where: defaultWhere,
     });
 
+    const result: Service[] = [];
+
+    for (const service of services) {
+        const serviceUsers = await db
+            .select(getServiceUsersSelect())
+            .from(serviceUsersTable)
+            .where(eq(serviceUsersTable.serviceId, service.id));
+
+        result.push({
+            ...service,
+            assignedUsers: serviceUsers,
+        });
+    }
+
     return {
-        services,
+        services: result,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount,
@@ -171,17 +181,10 @@ export async function getAllServices(params: ApiParams) {
 }
 
 export async function getServiceById(id: string) {
-    const assignToTable = alias(users, "assigned_to");
-    const createdByTable = alias(users, "created_by");
-
     const [service] = await db
         .select(getServiceSelect())
         .from(serviceTable)
-        .innerJoin(
-            createdByTable,
-            eq(serviceTable.createdBy, createdByTable.id)
-        )
-        .innerJoin(assignToTable, eq(serviceTable.assignedTo, assignToTable.id))
+        .innerJoin(users, eq(serviceTable.createdBy, users.id))
         .innerJoin(
             serviceCategoryTable,
             eq(serviceTable.categoryId, serviceCategoryTable.id)
@@ -192,7 +195,15 @@ export async function getServiceById(id: string) {
         return null;
     }
 
-    return service;
+    const serviceUsers = await db
+        .select(getServiceUsersSelect())
+        .from(serviceUsersTable)
+        .where(eq(serviceUsersTable.serviceId, id));
+
+    return {
+        ...service,
+        assignedUsers: serviceUsers,
+    };
 }
 
 export async function updateService(
@@ -201,9 +212,6 @@ export async function updateService(
     const [existingService] = await db
         .select({
             id: serviceTable.id,
-            assignedTo: serviceTable.assignedTo,
-            nsHours: serviceTable.nsHours,
-            sHours: serviceTable.sHours,
         })
         .from(serviceTable)
         .where(
@@ -214,7 +222,7 @@ export async function updateService(
         throw new Error("Service not found!");
     }
 
-    const { description, name, categoryId, assignedTo, nsHours, sHours } = data;
+    const { description, name, categoryId, assignedUsers } = data;
 
     const serviceData: Partial<NewService> = {};
 
@@ -239,43 +247,46 @@ export async function updateService(
         serviceData.categoryId = categoryId;
     }
 
-    if (assignedTo || nsHours || sHours) {
-        const [user] = await db
+    const serviceUsersData: NewServiceUser[] = [];
+
+    if (assignedUsers) {
+        const userIds = assignedUsers.map((user) => user.userId);
+
+        const usersData = await db
             .select({
                 id: users.id,
-                baseCostPerHour: users.baseCostPerHour,
-                agencyCostPerHour: users.agencyCostPerHour,
             })
             .from(users)
-            .where(eq(users.id, assignedTo ?? existingService.assignedTo));
+            .where(inArray(users.id, userIds));
 
-        if (!user) {
-            throw new Error("User not found!");
+        if (usersData.length !== userIds.length) {
+            throw new Error("One or more users not found!");
         }
 
-        const baseCost = user.baseCostPerHour
-            ? (
-                  user.baseCostPerHour *
-                  (sHours ?? Number(existingService.sHours))
-              ).toFixed(2)
-            : undefined;
-
-        const agencyCost = user.agencyCostPerHour
-            ? (
-                  user.agencyCostPerHour *
-                  (nsHours ?? Number(existingService.nsHours))
-              ).toFixed(2)
-            : undefined;
-
-        serviceData.assignedTo = user.id;
-        serviceData.baseCost = baseCost;
-        serviceData.agencyCost = agencyCost;
+        assignedUsers.forEach((user) => {
+            serviceUsersData.push({
+                userId: user.userId,
+                sHours: user.sHours.toString(),
+                nsHours: user.nsHours.toString(),
+                serviceId: data.id,
+            });
+        });
     }
 
-    await db
-        .update(serviceTable)
-        .set(serviceData)
-        .where(eq(serviceTable.id, data.id));
+    await db.transaction(async (trx) => {
+        await trx
+            .update(serviceTable)
+            .set(serviceData)
+            .where(eq(serviceTable.id, data.id));
+
+        if (serviceUsersData.length > 0) {
+            await trx
+                .delete(serviceUsersTable)
+                .where(eq(serviceUsersTable.serviceId, data.id));
+
+            await trx.insert(serviceUsersTable).values(serviceUsersData);
+        }
+    });
 
     return data.id;
 }

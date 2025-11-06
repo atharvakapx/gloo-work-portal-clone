@@ -1,1 +1,0 @@
-CREATE INDEX "client_organization_name_idx" ON "clients" USING gin (to_tsvector('english', "organization_name"));

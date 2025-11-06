@@ -3,19 +3,19 @@ import type {
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
 
+export type ServiceUser = {
+    userId: string;
+    sHours: string;
+    nsHours: string;
+};
+
 export type Service = {
     id: string;
     name: string;
     description: string | null;
     agencyCost: string | null;
     baseCost: string | null;
-    sHours: string;
-    nsHours: string;
 
-    assignedTo: {
-        id: string;
-        name: string;
-    };
     createdBy: {
         id: string;
         name: string;
@@ -24,6 +24,8 @@ export type Service = {
         id: string;
         name: string;
     };
+
+    assignedUsers: ServiceUser[];
 };
 
 export type CreateServiceApiResponse = ApiResponseSuccess<{
