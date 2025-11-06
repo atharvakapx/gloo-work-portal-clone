@@ -42,14 +42,7 @@ export function AssignedUsersSection() {
                     >
                         <div className="flex items-start justify-between gap-4">
                             {/* User Selection */}
-                            <SelectUser
-                                index={index}
-                                // defaultData={
-                                //     item.userId
-                                //         ? { id: item.userId, name: "" }
-                                //         : undefined
-                                // }
-                            />
+                            <SelectUser index={index} />
 
                             {/* S Hours */}
                             <GlassInputField

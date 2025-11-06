@@ -32,6 +32,14 @@ export function UpdateService({
 
     const methods = useForm<UpdateServiceSchema>({
         resolver: zodResolver(updateServiceSchema),
+        defaultValues: {
+            assignedUsers:
+                defaultData?.assignedUsers?.map((user) => ({
+                    userId: user.userId,
+                    sHours: parseFloat(user.sHours),
+                    nsHours: parseFloat(user.nsHours),
+                })) ?? [],
+        },
     });
 
     useEffect(() => {
