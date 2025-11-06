@@ -14,21 +14,6 @@ export const columns: ColumnDef<Service>[] = [
         cell: ({ row: { original } }) => original.category.name,
     },
     {
-        accessorKey: "assignedTo",
-        header: "Assigned To",
-        cell: ({ row: { original } }) => original.assignedTo.name,
-    },
-    {
-        accessorKey: "sHours",
-        header: "S Hours",
-        cell: ({ row: { original } }) => original.sHours,
-    },
-    {
-        accessorKey: "nsHours",
-        header: "NS Hours",
-        cell: ({ row: { original } }) => original.nsHours,
-    },
-    {
         accessorKey: "baseCost",
         header: "Base Cost",
         cell: ({ row: { original } }) => original.baseCost ?? "-",

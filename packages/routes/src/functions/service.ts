@@ -18,7 +18,6 @@ import type {
     UpdateServiceSchema,
 } from "@gloo-work-portal/validators/service";
 import { SQL, and, eq, inArray } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "createdAt"];
@@ -33,8 +32,8 @@ function getServiceSelect() {
         baseCost: serviceTable.baseCost,
 
         createdBy: {
-            id: alias(users, "created_by").id,
-            name: alias(users, "created_by").name,
+            id: users.id,
+            name: users.name,
         },
         category: {
             id: serviceCategoryTable.id,

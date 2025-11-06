@@ -4,53 +4,55 @@ import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useEffect, useState } from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, type FieldErrors } from "react-hook-form";
 
 export function SelectUser({
     defaultData,
+    index,
 }: {
     defaultData?: SearchUserResult;
+    index: number;
 }) {
     const [query, setQuery] = useState("");
-    const [selected, setSelected] = useState<SearchUserResult | null>(
-        defaultData ?? null
-    );
-
-    const {
-        formState: { errors },
-        setValue,
-    } = useFormContext();
 
     const debouncedQuery = useDebounce(query, 500);
-
     const { data: searchResults, isLoading } = useSearchUsers({
         q: debouncedQuery,
     });
 
+    const {
+        setValue,
+        watch,
+        formState: { errors },
+    } = useFormContext();
+
+    // Watch the current userId in the array
+    const currentUserId = watch(`assignedUsers.${index}.userId`);
+
     useEffect(() => {
         if (defaultData) {
-            setSelected(defaultData);
-            setValue("assignedTo", defaultData.id);
+            setValue(`assignedUsers.${index}.userId`, defaultData.id);
         }
-    }, [defaultData, setValue]);
+    }, [defaultData, index, setValue]);
 
     const handleChange = (selectedId: string) => {
-        const selectedUser = searchResults?.find((c) => c.id === selectedId);
-        setSelected(selectedUser || null);
-        setValue("assignedTo", selectedId);
+        setValue(`assignedUsers.${index}.userId`, selectedId);
     };
 
-    const options = (searchResults || []).map((c) => ({
-        label: c.name,
-        value: c.id,
+    const options = (searchResults || []).map((u) => ({
+        label: u.name,
+        value: u.id,
     }));
 
+    const error = (errors.assignedUsers as FieldErrors[] | undefined)?.[index]
+        ?.userId?.message as string | undefined;
+
     return (
-        <div className="flex w-full flex-col gap-2">
-            <Label htmlFor="assignedTo">Assigned To</Label>
+        <div className="flex w-full flex-col gap-3">
+            <Label>User</Label>
             <Combobox
                 options={options}
-                value={selected?.id || ""}
+                value={currentUserId || ""}
                 onChange={handleChange}
                 onSearchChange={setQuery}
                 searchValue={query}
@@ -58,11 +60,7 @@ export function SelectUser({
                 placeholder="Search users..."
             />
 
-            {errors.assignedTo && (
-                <p className="text-sm text-red-500">
-                    {errors.assignedTo.message as string}
-                </p>
-            )}
+            {error && <p className="text-sm text-red-500">{error}</p>}
         </div>
     );
 }
