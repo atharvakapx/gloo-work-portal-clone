@@ -19,7 +19,17 @@ import type {
     CreateLeadSchema,
     UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
-import { SQL, and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import {
+    SQL,
+    and,
+    desc,
+    eq,
+    ilike,
+    inArray,
+    isNotNull,
+    or,
+    sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -366,6 +376,7 @@ export async function updateLead(
     return data.id;
 }
 
+// TODO: update analytics
 export async function getLeadAnalytics() {
     // 1. Basic aggregates
     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
@@ -379,6 +390,74 @@ export async function getLeadAnalytics() {
         `,
         })
         .from(leadTable);
+
+    // avg close rate (days)
+    const [{ avgCloseRate }] = await db
+        .select({
+            avgCloseRate: sql<number>`
+        AVG(EXTRACT(EPOCH FROM (${leadTable.wonAt} - ${leadTable.createdAt})) / 86400)
+      `,
+        })
+        .from(leadTable)
+        .where(and(eq(leadTable.isDeleted, false), isNotNull(leadTable.wonAt)));
+
+    console.log({ avgCloseRate });
+
+    // total project income
+    const [{ totalProjectIncome }] = await db
+        .select({
+            totalProjectIncome: sql<string>`
+      COALESCE(
+        CAST(SUM(
+          ((${leadTable.estimatedValue} - ${leadTable.estimatedCost}) * (${leadTable.confidence} / 100.0))
+        ) AS numeric(10,2)),
+        0.00
+      )
+    `,
+        })
+        .from(leadTable)
+        .where(
+            and(
+                eq(leadTable.isDeleted, false),
+                eq(leadTable.classification, LEAD_CLASSIFICATION.PROJECT),
+                inArray(leadTable.status, [
+                    LEAD_STATUS.QUALIFIED,
+                    LEAD_STATUS.IN_PROGRESS,
+                    LEAD_STATUS.WITH_CLIENT,
+                ])
+            )
+        );
+
+    // total retainer income
+    const [{ totalRetainerIncome }] = await db
+        .select({
+            totalRetainerIncome: sql<number>`
+      COALESCE(
+        ROUND(
+          SUM(
+            (
+              (${leadTable.estimatedValue} - ${leadTable.estimatedCost})
+              * (${leadTable.confidence} / 100.0)
+            )
+          ),
+          2
+        ),
+        0.00
+      )
+    `,
+        })
+        .from(leadTable)
+        .where(
+            and(
+                eq(leadTable.isDeleted, false),
+                eq(leadTable.classification, LEAD_CLASSIFICATION.RETAINER),
+                inArray(leadTable.status, [
+                    LEAD_STATUS.QUALIFIED,
+                    LEAD_STATUS.IN_PROGRESS,
+                    LEAD_STATUS.WITH_CLIENT,
+                ])
+            )
+        );
 
     // 2. Grouped counts by status
     const statusRows = await db
