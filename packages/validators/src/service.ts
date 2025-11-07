@@ -5,8 +5,8 @@ import { z } from "zod";
  */
 const serviceUserSchema = z.object({
     userId: z.string().trim().min(1, "User is required"),
-    sHours: z.number().min(0, "Standard hours is required"),
-    nsHours: z.number().min(0, "Non-standard hours is required"),
+    sHours: z.number().min(0, "Scoped hours is required"),
+    nsHours: z.number().min(0, "Non-scoped hours is required"),
 });
 
 export const createServiceSchema = z.object({
@@ -16,7 +16,7 @@ export const createServiceSchema = z.object({
 
     assignedUsers: z
         .array(serviceUserSchema)
-        .min(1, "At least one assigned user is required"),
+        .min(1, "At least one user is required"),
 });
 
 export const updateServiceSchema = createServiceSchema.partial();

@@ -7,14 +7,21 @@ export type ServiceUser = {
     userId: string;
     sHours: string;
     nsHours: string;
+    user: {
+        id: string;
+        name: string;
+        baseCostPerHour: number | null;
+        agencyCostPerHour: number | null;
+    };
 };
 
 export type Service = {
     id: string;
     name: string;
     description: string | null;
-    agencyCost: string | null;
-    baseCost: string | null;
+    agencyCost: string;
+    baseCost: string;
+    suggestedCost: string;
 
     createdBy: {
         id: string;

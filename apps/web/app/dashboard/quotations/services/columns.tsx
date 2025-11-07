@@ -19,6 +19,11 @@ export const columns: ColumnDef<Service>[] = [
         cell: ({ row: { original } }) => original.baseCost ?? "-",
     },
     {
+        accessorKey: "suggestedCost",
+        header: "Suggested Cost",
+        cell: ({ row: { original } }) => original.suggestedCost ?? "-",
+    },
+    {
         accessorKey: "agencyCost",
         header: "Agency Cost",
         cell: ({ row: { original } }) => original.agencyCost ?? "-",

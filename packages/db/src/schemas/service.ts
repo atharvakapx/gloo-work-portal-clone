@@ -21,10 +21,6 @@ export const serviceTable = pgTable(
         name: text("name").notNull(),
         description: text("description"),
 
-        // costing
-        baseCost: numeric("base_cost", { precision: 10, scale: 2 }),
-        agencyCost: numeric("agency_cost", { precision: 10, scale: 2 }),
-
         // status
         isDeleted: boolean("is_deleted").notNull().default(false),
     },

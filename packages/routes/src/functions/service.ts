@@ -28,8 +28,6 @@ function getServiceSelect() {
         id: serviceTable.id,
         name: serviceTable.name,
         description: serviceTable.description,
-        agencyCost: serviceTable.agencyCost,
-        baseCost: serviceTable.baseCost,
 
         createdBy: {
             id: users.id,
@@ -47,10 +45,15 @@ function getServiceUsersSelect() {
         userId: serviceUsersTable.userId,
         sHours: serviceUsersTable.sHours,
         nsHours: serviceUsersTable.nsHours,
+        user: {
+            id: users.id,
+            name: users.name,
+            baseCostPerHour: users.baseCostPerHour,
+            agencyCostPerHour: users.agencyCostPerHour,
+        },
     };
 }
 
-// TODO: calculate base and agency cost
 export async function createService(
     data: CreateServiceSchema & { createdBy: string }
 ) {
@@ -86,8 +89,6 @@ export async function createService(
             .values({
                 name,
                 description,
-                baseCost: undefined,
-                agencyCost: undefined,
                 createdBy,
                 categoryId,
             })
@@ -162,11 +163,45 @@ export async function getAllServices(params: ApiParams) {
         const serviceUsers = await db
             .select(getServiceUsersSelect())
             .from(serviceUsersTable)
+            .innerJoin(users, eq(serviceUsersTable.userId, users.id))
             .where(eq(serviceUsersTable.serviceId, service.id));
+
+        const agencyCost = serviceUsers
+            .reduce(
+                (acc, au) =>
+                    acc +
+                    (au.user.agencyCostPerHour ?? 0) *
+                        (Number(au.sHours) + Number(au.nsHours)),
+                0
+            )
+            .toFixed(2);
+
+        const baseCost = serviceUsers
+            .reduce(
+                (acc, au) =>
+                    acc +
+                    (au.user.baseCostPerHour ?? 0) *
+                        (Number(au.sHours) + Number(au.nsHours)),
+                0
+            )
+            .toFixed(2);
+
+        const suggestedCost = serviceUsers
+            .reduce(
+                (acc, au) =>
+                    acc +
+                    ((au.user.agencyCostPerHour ?? 0) * Number(au.sHours) +
+                        (au.user.baseCostPerHour ?? 0) * Number(au.nsHours)),
+                0
+            )
+            .toFixed(2);
 
         result.push({
             ...service,
             assignedUsers: serviceUsers,
+            agencyCost,
+            baseCost,
+            suggestedCost,
         });
     }
 
@@ -197,12 +232,48 @@ export async function getServiceById(id: string) {
     const serviceUsers = await db
         .select(getServiceUsersSelect())
         .from(serviceUsersTable)
+        .innerJoin(users, eq(serviceUsersTable.userId, users.id))
         .where(eq(serviceUsersTable.serviceId, id));
 
-    return {
+    const agencyCost = serviceUsers
+        .reduce(
+            (acc, au) =>
+                acc +
+                (au.user.agencyCostPerHour ?? 0) *
+                    (Number(au.sHours) + Number(au.nsHours)),
+            0
+        )
+        .toFixed(2);
+
+    const baseCost = serviceUsers
+        .reduce(
+            (acc, au) =>
+                acc +
+                (au.user.baseCostPerHour ?? 0) *
+                    (Number(au.sHours) + Number(au.nsHours)),
+            0
+        )
+        .toFixed(2);
+
+    const suggestedCost = serviceUsers
+        .reduce(
+            (acc, au) =>
+                acc +
+                ((au.user.agencyCostPerHour ?? 0) * Number(au.sHours) +
+                    (au.user.baseCostPerHour ?? 0) * Number(au.nsHours)),
+            0
+        )
+        .toFixed(2);
+
+    const result: Service = {
         ...service,
         assignedUsers: serviceUsers,
+        agencyCost,
+        baseCost,
+        suggestedCost,
     };
+
+    return result;
 }
 
 export async function updateService(
