@@ -3,7 +3,9 @@ import { FileText, Package, User } from "lucide-react";
 import { SelectClient } from "../poof/select-client";
 import { SelectProject } from "../poof/select-project";
 import { GlassFormSection } from "../ui/glass";
+import { ExternalCosts } from "./external-costs";
 import { ServicesSection } from "./services-section";
+import { TotalCosts } from "./total-costs";
 
 export function QuotationForm() {
     const { data: session } = useSession();
@@ -39,6 +41,12 @@ export function QuotationForm() {
             >
                 <ServicesSection />
             </GlassFormSection>
+
+            {/* external costs */}
+            <ExternalCosts />
+
+            {/* results */}
+            <TotalCosts />
         </div>
     );
 }
