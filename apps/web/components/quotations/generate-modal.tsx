@@ -1,9 +1,7 @@
 "use client";
 
-import { getClient } from "@/hooks/clients/useClient";
-import { getProject } from "@/hooks/projects/useProject";
 import { useCreateQuotation } from "@/hooks/quotations/useCreateQuotation";
-import type { Service } from "@gloo-work-portal/api-types";
+import type { Client, Project, Service } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
@@ -41,15 +39,35 @@ export function GenerateModal({ className, ...props }: Props) {
                 services,
                 totalExternalCosts,
                 pricingType,
+                client,
+                project,
             } = formData as {
                 clientId?: string;
                 projectId?: string;
                 services?: Service[];
                 totalExternalCosts?: number;
                 pricingType?: PricingType;
+                project?: Project;
+                client?: Client;
             };
 
-            if (!clientId || !projectId || !pricingType) {
+            console.log({
+                clientId,
+                projectId,
+                services,
+                totalExternalCosts,
+                pricingType,
+                client,
+                project,
+            });
+
+            if (
+                !clientId ||
+                !projectId ||
+                !pricingType ||
+                !project ||
+                !client
+            ) {
                 toast.error("Missing required fields");
                 setIsSubmitting(false);
                 return;
@@ -62,18 +80,6 @@ export function GenerateModal({ className, ...props }: Props) {
 
             if (!response.success) {
                 throw new Error(response.message);
-            }
-
-            // Fetch client and project data
-            const [client, project] = await Promise.all([
-                getClient(clientId),
-                getProject(projectId),
-            ]);
-
-            if (!client || !project) {
-                toast.error("Failed to fetch client or project data");
-                setIsSubmitting(false);
-                return;
             }
 
             // Calculate pricing based on selected type
@@ -123,7 +129,7 @@ export function GenerateModal({ className, ...props }: Props) {
             // Download PDF
             const anchor = document.createElement("a");
             anchor.href = url;
-            anchor.download = `quotation-${project.title}-${new Date().toISOString().split("T")[0]}.pdf`;
+            anchor.download = `quotation-${project.title}-${client.organizationName}-${new Date().toISOString().split("T")[0]}.pdf`;
             document.body.appendChild(anchor);
             anchor.click();
             document.body.removeChild(anchor);

@@ -1,5 +1,6 @@
 import type { Client, Project, Service } from "@gloo-work-portal/api-types";
 import { formatNumber } from "@gloo-work-portal/utils/general";
+import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 type PricingType = "base" | "agency" | "recommended";
@@ -262,7 +263,7 @@ export function QuotationPDF({
                     <View style={styles.row}>
                         <Text style={styles.label}>Status:</Text>
                         <Text style={styles.value}>
-                            {project.status.toUpperCase()}
+                            {Capitalize(project.status)}
                         </Text>
                     </View>
                 </View>

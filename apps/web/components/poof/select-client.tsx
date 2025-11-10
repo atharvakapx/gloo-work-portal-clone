@@ -34,6 +34,7 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         if (defaultData) {
             setSelected(defaultData);
             setValue("clientId", defaultData.id);
+            setValue("client", defaultData);
         }
     }, [defaultData, setValue]);
 
@@ -41,6 +42,7 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         const selectedClient = searchResults?.clients.find(
             (client) => client.id === selectedId
         );
+
         setSelected(
             selectedClient
                 ? {
@@ -49,7 +51,9 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
                   }
                 : null
         );
+
         setValue("clientId", selectedId);
+        setValue("client", selectedClient);
     };
 
     const options = (searchResults?.clients || []).map((client) => ({
