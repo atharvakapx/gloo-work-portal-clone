@@ -10,10 +10,10 @@ import { SelectUser } from "./select-user";
 
 // Helper to get field-level errors
 const getItemError = (
-    arrErrors: FieldErrors | undefined,
+    arrErrors: FieldErrors[] | undefined,
     index: number,
     field: string
-) => arrErrors?.[index]?.[field]?.message;
+) => arrErrors?.[index]?.[field]?.message as string | undefined;
 
 export function AssignedUsersSection() {
     const {
@@ -57,7 +57,7 @@ export function AssignedUsersSection() {
                                 registerOptions={{ valueAsNumber: true }}
                                 error={getItemError(
                                     errors.assignedUsers as
-                                        | FieldErrors
+                                        | FieldErrors[]
                                         | undefined,
                                     index,
                                     "sHours"
@@ -77,8 +77,9 @@ export function AssignedUsersSection() {
                                 registerOptions={{ valueAsNumber: true }}
                                 error={getItemError(
                                     errors.assignedUsers as
-                                        | FieldErrors
+                                        | FieldErrors[]
                                         | undefined,
+
                                     index,
                                     "nsHours"
                                 )}

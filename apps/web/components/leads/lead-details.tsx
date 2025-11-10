@@ -19,6 +19,7 @@ import {
     Target,
     TrendingUp,
     User,
+    Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";

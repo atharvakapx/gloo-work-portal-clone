@@ -6,7 +6,6 @@ import { GlassCard, GlassFormSection, GlassInputField } from "../ui/glass";
 
 export function ExternalCosts() {
     const {
-        control,
         register,
         formState: { errors },
         watch,
