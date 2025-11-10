@@ -1,52 +1,99 @@
-import { useSession } from "@/lib/auth";
-import { FileText, Package, User } from "lucide-react";
-import { SelectClient } from "../poof/select-client";
-import { SelectProject } from "../poof/select-project";
-import { GlassFormSection } from "../ui/glass";
-import { ExternalCosts } from "./external-costs";
-import { ServicesSection } from "./services-section";
-import { TotalCosts } from "./total-costs";
+import type { Service } from "@gloo-work-portal/api-types";
+import { formatNumber } from "@gloo-work-portal/utils/general";
+import { DollarSign } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { useFormContext } from "react-hook-form";
+import { GlassFormSection, GlassSelectField } from "../ui/glass";
+
+type PricingType = "base" | "agency" | "recommended";
 
 export function QuotationForm() {
-    const { data: session } = useSession();
+    const { control, formState, watch, setValue } = useFormContext();
+    const services = watch("services") as Service[] | undefined;
+    const selectedServices = useMemo(() => services || [], [services]);
+    const totalExternalCosts = watch("totalExternalCosts", 0) as number;
+
+    // Calculate costs
+    const baseCost = useMemo(
+        () =>
+            selectedServices.reduce(
+                (acc, s) => acc + Number(s.baseCost || 0),
+                0
+            ),
+        [selectedServices]
+    );
+
+    const suggestCost = useMemo(
+        () =>
+            selectedServices.reduce(
+                (acc, s) => acc + Number(s.suggestedCost || 0),
+                0
+            ),
+        [selectedServices]
+    );
+
+    const agencyCost = useMemo(
+        () =>
+            selectedServices.reduce(
+                (acc, s) => acc + Number(s.agencyCost || 0),
+                0
+            ),
+        [selectedServices]
+    );
+
+    // Calculate total prices
+    const baseTotal = baseCost + totalExternalCosts;
+    const suggestTotal = suggestCost + totalExternalCosts;
+    const agencyTotal = agencyCost + totalExternalCosts;
+
+    // Generate options with prices
+    const pricingOptions = useMemo(
+        () => [
+            {
+                value: "base" as PricingType,
+                label: `Minimum Cost - S$ ${formatNumber(baseTotal, true)}`,
+            },
+            {
+                value: "recommended" as PricingType,
+                label: `Suggested Cost - S$ ${formatNumber(suggestTotal, true)}`,
+            },
+            {
+                value: "agency" as PricingType,
+                label: `Agency Rate Cost - S$ ${formatNumber(agencyTotal, true)} (Recommended)`,
+            },
+        ],
+        [baseTotal, agencyTotal, suggestTotal]
+    );
+
+    // Set default value to recommended
+    useEffect(() => {
+        const currentValue = watch("pricingType");
+
+        console.log({ currentValue });
+
+        if (!currentValue) {
+            setValue("pricingType", "agency");
+        }
+    }, [setValue, watch]);
 
     return (
-        <div className="flex flex-col gap-6">
+        <div className="flex w-full flex-col gap-6">
             <GlassFormSection
-                title="Quotation Generator"
-                description={`Submitted by ${session?.user?.name || session?.user?.email}`}
-                icon={<User className="size-5" />}
+                title="Pricing Information"
+                description="Select the pricing type for the quotation."
+                icon={<DollarSign className="size-5" />}
             >
-                <div></div>
+                <GlassSelectField
+                    name="pricingType"
+                    label="Pricing Type"
+                    control={control}
+                    options={pricingOptions}
+                    placeholder="Select pricing type"
+                    required
+                    className="w-full"
+                    error={formState.errors.pricingType?.message as string}
+                />
             </GlassFormSection>
-
-            {/* quotation details */}
-            <GlassFormSection
-                title="Quotation Details"
-                description="Select the project and client."
-                icon={<FileText className="size-5" />}
-            >
-                <div className="grid grid-cols-2 gap-8">
-                    <SelectProject />
-
-                    <SelectClient />
-                </div>
-            </GlassFormSection>
-
-            {/* services */}
-            <GlassFormSection
-                title="Services"
-                description="Select the services you want to add to the quotation."
-                icon={<Package className="size-5" />}
-            >
-                <ServicesSection />
-            </GlassFormSection>
-
-            {/* external costs */}
-            <ExternalCosts />
-
-            {/* results */}
-            <TotalCosts />
         </div>
     );
 }
