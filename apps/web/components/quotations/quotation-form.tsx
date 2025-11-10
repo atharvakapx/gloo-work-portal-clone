@@ -5,7 +5,7 @@ import { useEffect, useMemo } from "react";
 import { useFormContext } from "react-hook-form";
 import { GlassFormSection, GlassSelectField } from "../ui/glass";
 
-type PricingType = "base" | "agency" | "recommended";
+type PricingType = "base" | "agency" | "suggested";
 
 export function QuotationForm() {
     const { control, formState, watch, setValue } = useFormContext();
@@ -54,7 +54,7 @@ export function QuotationForm() {
                 label: `Minimum Cost - S$ ${formatNumber(baseTotal, true)}`,
             },
             {
-                value: "recommended" as PricingType,
+                value: "suggested" as PricingType,
                 label: `Suggested Cost - S$ ${formatNumber(suggestTotal, true)}`,
             },
             {
@@ -68,8 +68,6 @@ export function QuotationForm() {
     // Set default value to recommended
     useEffect(() => {
         const currentValue = watch("pricingType");
-
-        console.log({ currentValue });
 
         if (!currentValue) {
             setValue("pricingType", "agency");

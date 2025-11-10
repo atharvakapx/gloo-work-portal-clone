@@ -15,7 +15,10 @@ export function QuotationGenerator() {
     const { data: session } = useSession();
     const methods = useForm({
         defaultValues: {
-            pricingType: "recommended",
+            pricingType: "agency",
+            clientId: "",
+            projectId: "",
+            services: [],
         },
     });
 

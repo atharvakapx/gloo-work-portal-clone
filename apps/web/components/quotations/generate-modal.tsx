@@ -2,13 +2,15 @@
 
 import { getClient } from "@/hooks/clients/useClient";
 import { getProject } from "@/hooks/projects/useProject";
+import { useCreateQuotation } from "@/hooks/quotations/useCreateQuotation";
 import type { Service } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
-import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { pdf } from "@react-pdf/renderer";
 import { FileText } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { GlassDialogContent } from "../ui/glass";
 import { QuotationForm } from "./quotation-form";
@@ -21,12 +23,18 @@ type Props = React.ComponentProps<"div">;
 export function GenerateModal({ className, ...props }: Props) {
     const [open, setOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const { getValues } = useFormContext();
+    const { getValues, reset, watch } = useFormContext();
+    const { mutateAsync } = useCreateQuotation();
 
     async function onSubmit() {
-        setIsSubmitting(true);
+        const toast = new ToastNotification("create-quotation");
+
         try {
+            setIsSubmitting(true);
+            toast.loading("Creating quotation");
+
             const formData = getValues();
+
             const {
                 clientId,
                 projectId,
@@ -42,17 +50,19 @@ export function GenerateModal({ className, ...props }: Props) {
             };
 
             if (!clientId || !projectId || !pricingType) {
-                // TODO: Show error toast
-                console.error("Missing required fields");
+                toast.error("Missing required fields");
                 setIsSubmitting(false);
                 return;
             }
 
-            // TODO: Add backend logic here to save quotation
-            // - Create quotation record in database
-            // - Link client, project, services, pricing type
-            // - Store external costs and margins
-            // - Generate quotation number/ID
+            const response = await mutateAsync({
+                clientId,
+                projectId,
+            });
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
 
             // Fetch client and project data
             const [client, project] = await Promise.all([
@@ -61,7 +71,7 @@ export function GenerateModal({ className, ...props }: Props) {
             ]);
 
             if (!client || !project) {
-                console.error("Failed to fetch client or project data");
+                toast.error("Failed to fetch client or project data");
                 setIsSubmitting(false);
                 return;
             }
@@ -120,19 +130,35 @@ export function GenerateModal({ className, ...props }: Props) {
             URL.revokeObjectURL(url);
 
             setOpen(false);
+
+            toast.success("Quotation created successfully!");
+            reset();
         } catch (error) {
-            console.error("Error generating quotation:", error);
-            // TODO: Show error toast
+            toast.error("Failed to create quotation", {
+                description: getErrorMessage(error),
+            });
         } finally {
             setIsSubmitting(false);
         }
     }
 
+    const clientId = watch("clientId");
+    const projectId = watch("projectId");
+    const services = watch("services") as Service[] | undefined;
+
+    const isDisabled = useMemo(() => {
+        return !clientId || !projectId || !services || services?.length === 0;
+    }, [clientId, projectId, services]);
+
     return (
         <div className={cn("flex w-full", className)} {...props}>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
-                    <Button type="button" className="w-full">
+                    <Button
+                        type="button"
+                        disabled={isDisabled}
+                        className="w-full"
+                    >
                         Export Quotation
                     </Button>
                 </DialogTrigger>
