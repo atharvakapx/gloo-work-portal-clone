@@ -18,6 +18,7 @@ import { passwordsRoutes } from "./passwords/route";
 import { projectsAccessRoutes } from "./projects/access/route";
 import { projectsRoutes } from "./projects/route";
 import { projectsSubmissionsRoutes } from "./projects/submissions/route";
+import { quotationsRoutes } from "./quotations/route";
 import { serviceCategoriesRoutes } from "./service-categories/route";
 import { servicesRoutes } from "./services/route";
 import { timeEntriesRoutes } from "./time-entries/route";
@@ -91,5 +92,6 @@ v1Routes.route("/", costsRoutes);
 v1Routes.route("/", cashflowRoutes);
 v1Routes.route("/", serviceCategoriesRoutes);
 v1Routes.route("/", servicesRoutes);
+v1Routes.route("/", quotationsRoutes);
 
 export { v1Routes };

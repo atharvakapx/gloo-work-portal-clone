@@ -21,7 +21,8 @@
         "./password-category": "./src/password-category.ts",
         "./cost": "./src/cost.ts",
         "./service": "./src/service.ts",
-        "./service-category": "./src/service-category.ts"
+        "./service-category": "./src/service-category.ts",
+        "./quotation": "./src/quotation.ts"
     },
     "files": [
         "dist"

@@ -1,0 +1,97 @@
+import type {
+    CreateQuotationApiResponse,
+    GetQuotationByIdApiResponse,
+} from "@gloo-work-portal/api-types";
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import { APPS } from "@gloo-work-portal/constants/db";
+import {
+    getErrorApiResponse,
+    getSuccessApiResponse,
+    validateReqBody,
+} from "@gloo-work-portal/utils/api";
+import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
+import { createQuotationSchema } from "@gloo-work-portal/validators/quotation";
+import { Hono } from "hono";
+import { createQuotation, getQuotationById } from "../../functions/quotation";
+import type { HonoVariables } from "../../types";
+import {
+    checkAppAccessOrRejectUnauthorized,
+    checkAuthOrRejectUnauthorized,
+} from "../../utils/auth";
+
+const quotationsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
+    "/quotations"
+);
+
+quotationsRoutes.post(
+    "/",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.QUOTATION_GENERATOR,
+    }),
+    async (c) => {
+        const user = c.get("user");
+
+        const { data, error } = await validateReqBody(
+            c.req,
+            createQuotationSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [quotation, createQuotationError] = await tryCatch(
+            createQuotation({ ...data, createdBy: user.id })
+        );
+
+        if (createQuotationError) {
+            const errorMessage = getErrorMessage(createQuotationError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                quotation,
+                "Quotation created successfully!"
+            ) satisfies CreateQuotationApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+quotationsRoutes.get(
+    "/:id",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.QUOTATION_GENERATOR,
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const quotation = await getQuotationById(id);
+
+        if (!quotation) {
+            return c.json(
+                getErrorApiResponse("Quotation not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                quotation,
+                "Quotation fetched successfully!"
+            ) satisfies GetQuotationByIdApiResponse
+        );
+    }
+);
+
+export { quotationsRoutes };

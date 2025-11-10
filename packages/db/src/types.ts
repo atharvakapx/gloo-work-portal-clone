@@ -2,6 +2,7 @@
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
 import type {
     departmentTable,
+    quotationTable,
     serviceCategoryTable,
     serviceTable,
     serviceUsersTable,
@@ -110,6 +111,9 @@ export type NewUpload = InferInsertModel<typeof uploadTable>;
 
 export type Department = InferSelectModel<typeof departmentTable>;
 export type NewDepartment = InferInsertModel<typeof departmentTable>;
+
+export type Quotation = InferSelectModel<typeof quotationTable>;
+export type NewQuotation = InferInsertModel<typeof quotationTable>;
 
 export type PasswordCategory = InferSelectModel<typeof passwordCategoryTable>;
 export type NewPasswordCategory = InferInsertModel<
