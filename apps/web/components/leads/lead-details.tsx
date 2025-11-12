@@ -23,14 +23,16 @@ import {
     User,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { LeadLogs } from "./lead-logs";
 
 export function LeadDetails() {
     const params = useParams();
+    const searchParams = useSearchParams();
     const leadId = params.leadId as string;
+    const redirectView = searchParams.get("redirectView") ?? "kanban";
 
     const { data, isLoading, isError } = useLead(leadId);
 
@@ -43,7 +45,7 @@ export function LeadDetails() {
     return (
         <div className="mx-auto w-full max-w-6xl space-y-3 px-8 py-10">
             <Button asChild variant="ghost">
-                <Link href="/dashboard/leads?view=table">
+                <Link href={`/dashboard/leads?view=${redirectView}`}>
                     <FaArrowLeftLong className="h-4 w-4" />
                     Back
                 </Link>

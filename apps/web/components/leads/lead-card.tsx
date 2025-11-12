@@ -15,6 +15,7 @@ import {
     TrendingUp,
     User,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { DeleteLead } from "./delete-lead";
 import { UpdateLead } from "./update-lead";
@@ -65,9 +66,12 @@ export default function LeadCard({
                     )}
                 >
                     {/* title */}
-                    <div className="text-foreground mt-0.5 line-clamp-2 text-lg font-bold">
+                    <Link
+                        href={`/dashboard/leads/${lead.id}?redirectView=kanban`}
+                        className="text-foreground mt-0.5 line-clamp-2 text-lg font-bold hover:underline"
+                    >
                         {lead.projectName || "General Lead"}
-                    </div>
+                    </Link>
 
                     {/* DETAILS LAYOUT */}
                     <div className="flex flex-col gap-3">

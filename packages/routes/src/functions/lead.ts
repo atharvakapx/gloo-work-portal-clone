@@ -19,7 +19,17 @@ import type {
     CreateLeadSchema,
     UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
-import { SQL, and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import {
+    SQL,
+    and,
+    desc,
+    eq,
+    ilike,
+    inArray,
+    isNotNull,
+    or,
+    sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -367,44 +377,143 @@ export async function updateLead(
 }
 
 export async function getLeadAnalytics() {
-    // 1. Basic aggregates
+    // 1. Basic aggregates (only non-deleted leads)
     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
         .select({
             totalLeads: sql<number>`COUNT(*)`,
             avgLeadValue: sql<string>`
-            COALESCE(CAST(AVG(${leadTable.estimatedValue}) AS numeric(10,2)), 0)
+            COALESCE(
+              CAST(AVG(CAST(${leadTable.estimatedValue} AS DECIMAL)) AS numeric(10,2)), 
+              0
+            )
           `,
             newBusinessValue: sql<string>`
-          COALESCE(CAST(SUM(${leadTable.estimatedValue} * ${leadTable.confidence} / 100) AS numeric(10,2)), 0)
-        `,
+            COALESCE(
+              CAST(
+                SUM(CAST(${leadTable.estimatedValue} AS DECIMAL) * ${leadTable.confidence} / 100.0) 
+                AS numeric(10,2)
+              ), 
+              0
+            )
+          `,
         })
-        .from(leadTable);
+        .from(leadTable)
+        .where(eq(leadTable.isDeleted, false));
 
-    // 2. Grouped counts by status
+    // avg close rate (days) - Date Lead Entered to Date Lead moved to Won status
+    // Only calculate for leads that have been won
+    const avgCloseRateResult = await db
+        .select({
+            avgCloseRate: sql<string>`
+            AVG(
+              EXTRACT(DAY FROM (${leadTable.wonAt} - ${leadTable.createdAt}))
+            )
+          `,
+        })
+        .from(leadTable)
+        .where(and(eq(leadTable.isDeleted, false), isNotNull(leadTable.wonAt)));
+
+    const avgCloseRate = avgCloseRateResult[0]?.avgCloseRate
+        ? parseFloat(avgCloseRateResult[0].avgCloseRate)
+        : 0;
+
+    // total project income
+    // Formula: [(estimated value - estimated cost) * confidence level / 100]
+    // Only for PROJECT classification with status: QUALIFIED, IN_PROGRESS, WITH_CLIENT
+    const [{ totalProjectIncome }] = await db
+        .select({
+            totalProjectIncome: sql<string>`
+              COALESCE(
+                CAST(
+                  SUM(
+                    (
+                      CAST(COALESCE(${leadTable.estimatedValue}, 0) AS DECIMAL) - 
+                      CAST(COALESCE(${leadTable.estimatedCost}, 0) AS DECIMAL)
+                    ) * (${leadTable.confidence} / 100.0)
+                  ) AS numeric(10,2)
+                ),
+                0.00
+              )
+            `,
+        })
+        .from(leadTable)
+        .where(
+            and(
+                eq(leadTable.isDeleted, false),
+                eq(leadTable.classification, LEAD_CLASSIFICATION.PROJECT),
+                inArray(leadTable.status, [
+                    LEAD_STATUS.QUALIFIED,
+                    LEAD_STATUS.IN_PROGRESS,
+                    LEAD_STATUS.WITH_CLIENT,
+                ])
+            )
+        );
+
+    // total retainer income
+    // Formula: [(estimated value - estimated cost) * confidence level / 100]
+    // Only for RETAINER classification with status: QUALIFIED, IN_PROGRESS, WITH_CLIENT
+    const [{ totalRetainerIncome }] = await db
+        .select({
+            totalRetainerIncome: sql<string>`
+              COALESCE(
+                CAST(
+                  SUM(
+                    (
+                      CAST(COALESCE(${leadTable.estimatedValue}, 0) AS DECIMAL) - 
+                      CAST(COALESCE(${leadTable.estimatedCost}, 0) AS DECIMAL)
+                    ) * (${leadTable.confidence} / 100.0)
+                  ) AS numeric(10,2)
+                ),
+                0.00
+              )
+            `,
+        })
+        .from(leadTable)
+        .where(
+            and(
+                eq(leadTable.isDeleted, false),
+                eq(leadTable.classification, LEAD_CLASSIFICATION.RETAINER),
+                inArray(leadTable.status, [
+                    LEAD_STATUS.QUALIFIED,
+                    LEAD_STATUS.IN_PROGRESS,
+                    LEAD_STATUS.WITH_CLIENT,
+                ])
+            )
+        );
+
+    // 2. Grouped counts by status (only non-deleted leads)
     const statusRows = await db
         .select({
             status: leadTable.status,
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
+        .where(eq(leadTable.isDeleted, false))
         .groupBy(leadTable.status);
 
-    // 3. Grouped counts by classification
+    // 3. Grouped counts by classification (only non-deleted leads)
     const classificationRows = await db
         .select({
             classification: leadTable.classification,
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
+        .where(eq(leadTable.isDeleted, false))
         .groupBy(leadTable.classification);
 
-    // 4. Grouped sums by type
+    // 4. Grouped sums by type (only non-deleted leads)
     const typeRows = await db
         .select({
             type: leadTable.type,
-            value: sql<string>`COALESCE(SUM(${leadTable.estimatedValue}), 0)`,
+            value: sql<string>`
+              COALESCE(
+                CAST(SUM(CAST(${leadTable.estimatedValue} AS DECIMAL)) AS numeric(10,2)), 
+                0
+              )
+            `,
         })
         .from(leadTable)
+        .where(eq(leadTable.isDeleted, false))
         .groupBy(leadTable.type);
 
     // --- Map results with fallbacks ---
@@ -438,6 +547,9 @@ export async function getLeadAnalytics() {
         byStatus,
         classification,
         types,
+        totalProjectIncome,
+        totalRetainerIncome,
+        avgCloseRate,
     } as GetLeadAnalyticsApiResponse["result"];
 }
 

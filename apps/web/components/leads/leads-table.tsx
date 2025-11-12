@@ -45,7 +45,9 @@ export function LeadsTable({ searchInput }: { searchInput: string }) {
                     columns={columns}
                     data={data?.leads ?? []}
                     onRowClick={(lead) =>
-                        router.push(`/dashboard/leads/${lead.id}`)
+                        router.push(
+                            `/dashboard/leads/${lead.id}?redirectView=table`
+                        )
                     }
                 />
             </div>

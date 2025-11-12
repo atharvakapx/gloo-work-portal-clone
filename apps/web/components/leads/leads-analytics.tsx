@@ -18,9 +18,7 @@ function QuickCard({
     return (
         <div className="bg-accent/60 flex w-full flex-col gap-3 rounded-lg p-8 shadow-xl">
             <span className="text-sm font-medium">{label}</span>
-            <span className="text-primary text-3xl font-bold">
-                ${formatNumber(value)}
-            </span>
+            <span className="text-primary text-3xl font-bold">{value}</span>
 
             {subTitle && <span className="mt-3 text-sm">{subTitle}</span>}
         </div>
@@ -39,21 +37,19 @@ export function LeadsAnalytics() {
             {/* quick stats */}
             <div className="grid grid-cols-3 gap-8">
                 <QuickCard
-                    label="New Business value"
-                    value={data.totalLeadsValue}
-                    subTitle="Weighted by confidence level"
+                    label="Average Close Rate"
+                    value={formatNumber(data.avgCloseRate, false)}
+                    subTitle="Days"
                 />
 
                 <QuickCard
-                    label="Total Active Leads"
-                    value={data.avgLeadValue}
-                    subTitle="Across all stages"
+                    label="Total Project Income"
+                    value={`S$ ${formatNumber(data.totalProjectIncome)}`}
                 />
 
                 <QuickCard
-                    label="Average Deal Size"
-                    value={data.avgLeadValue}
-                    subTitle="Based on estimated values"
+                    label="Total Retainer Income"
+                    value={`S$ ${formatNumber(data.totalRetainerIncome)}`}
                 />
             </div>
 
@@ -186,7 +182,7 @@ export function LeadsAnalytics() {
                                             {/* Header row */}
                                             <div className="flex items-center justify-between text-sm">
                                                 <span className="capitalize">
-                                                    {type}
+                                                    {Capitalize(type)}
                                                 </span>
 
                                                 <div className="flex items-center gap-2 font-medium">

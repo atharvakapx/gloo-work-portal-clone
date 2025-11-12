@@ -105,4 +105,7 @@ export type GetLeadAnalyticsApiResponse = ApiResponseSuccess<{
     types: {
         [K in (typeof LEAD_TYPE)[keyof typeof LEAD_TYPE]]: string;
     };
+    totalProjectIncome: string;
+    totalRetainerIncome: string;
+    avgCloseRate: number;
 }>;

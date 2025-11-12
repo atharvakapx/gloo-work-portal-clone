@@ -20,6 +20,10 @@ export default function ExpensesPage() {
         userId: session?.user.id as string,
         limit,
         page,
+        sort: {
+            by: "paymentDate",
+            value: "desc",
+        },
     });
 
     if (isLoading) {
