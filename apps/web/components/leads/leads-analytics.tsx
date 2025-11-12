@@ -37,18 +37,17 @@ export function LeadsAnalytics() {
             {/* quick stats */}
             <div className="grid grid-cols-3 gap-8">
                 <QuickCard
-                    label="Average Close Rate"
+                    label="Average Close Rate (Days)"
                     value={formatNumber(data.avgCloseRate, false)}
-                    subTitle="Days"
                 />
 
                 <QuickCard
-                    label="Total Project Income"
+                    label="Total Project Income Pipeline"
                     value={`S$ ${formatNumber(data.totalProjectIncome)}`}
                 />
 
                 <QuickCard
-                    label="Total Retainer Income"
+                    label="Total Retainer Income Pipeline"
                     value={`S$ ${formatNumber(data.totalRetainerIncome)}`}
                 />
             </div>
