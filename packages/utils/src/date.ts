@@ -20,13 +20,17 @@ export function getNextMonday(date: Date) {
     return addDays(date, daysUntilNextMonday);
 }
 
-export function formatDate(rawDate: Date | number | string) {
+export function formatDate(rawDate: Date | number | string, withTime = false) {
     const date = new Date(rawDate);
 
     return new Intl.DateTimeFormat("en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
+        ...(withTime && {
+            hour: "numeric",
+            minute: "numeric",
+        }),
     }).format(date);
 }
 

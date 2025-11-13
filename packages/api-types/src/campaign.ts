@@ -42,7 +42,7 @@ export type Campaign = {
     };
     client: {
         id: string;
-        name: string;
+        name: string | null;
     };
     file: campaignFile;
 };

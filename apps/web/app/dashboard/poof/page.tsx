@@ -2,7 +2,7 @@
 
 import { CreateCampaign } from "@/components/poof/create-campaign";
 import { RenderCampaign } from "@/components/poof/render-campaign";
-import { useCampaigns } from "@/hooks/campaigns/useCamapaigns";
+import { useCampaigns } from "@/hooks/campaigns/useCampaigns";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 

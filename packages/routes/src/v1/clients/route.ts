@@ -29,7 +29,7 @@ import {
     deleteClient,
     getAllClients,
     getClientById,
-    searchClientsByName,
+    searchClientsByOrganizationName,
     updateClient,
 } from "../../functions/client";
 import type { HonoVariables } from "../../types";
@@ -112,7 +112,7 @@ clientsRoutes.get(
 clientsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
     const q = c.req.query("q") ?? "";
 
-    const clients = await searchClientsByName(q);
+    const clients = await searchClientsByOrganizationName(q);
 
     return c.json(
         getSuccessApiResponse(

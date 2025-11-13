@@ -7,7 +7,7 @@ import { useFormContext } from "react-hook-form";
 
 type ClientType = {
     id: string;
-    name: string;
+    name: string | null;
 };
 
 export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
@@ -46,12 +46,21 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         const selectedClient = searchResults?.clients.find(
             (client) => client.id === selectedId
         );
-        setSelected(selectedClient || null);
+
+        setSelected(
+            selectedClient
+                ? {
+                      id: selectedClient?.id,
+                      name: selectedClient?.organizationName ?? "Unknown",
+                  }
+                : null
+        );
+
         setValue("clientId", selectedId);
     };
 
     const options = (searchResults?.clients || []).map((client) => ({
-        label: client.name,
+        label: client.organizationName ?? "Unknown",
         value: client.id,
     }));
 

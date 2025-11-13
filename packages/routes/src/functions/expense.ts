@@ -76,7 +76,7 @@ export async function getAllExpenses(params: ApiParams) {
     const sortingQuery = buildSortQuery({
         table: expenseTable,
         sort,
-        sortColumns: ["type"],
+        sortColumns: ["type", "paymentDate"],
     });
 
     if (sortingQuery) {
@@ -122,7 +122,7 @@ export async function getAllExpensesOfUser(
     const sortingQuery = buildSortQuery({
         table: expenseTable,
         sort,
-        sortColumns: ["type"],
+        sortColumns: ["type", "paymentDate"],
     });
 
     const query = db
@@ -282,4 +282,32 @@ export async function createExpense(
     });
 
     return expense;
+}
+
+export async function markExpenseAsPaid(id: string) {
+    const [existingExpense] = await db
+        .select({
+            id: expenseTable.id,
+            isPaid: expenseTable.isPaid,
+        })
+        .from(expenseTable)
+        .where(eq(expenseTable.id, id));
+
+    if (!existingExpense) {
+        throw new Error("Expense not found!");
+    }
+
+    if (existingExpense.isPaid) {
+        throw new Error("Expense already marked as paid!");
+    }
+
+    await db
+        .update(expenseTable)
+        .set({
+            isPaid: true,
+            paidOn: new Date(),
+        })
+        .where(eq(expenseTable.id, id));
+
+    return { id };
 }

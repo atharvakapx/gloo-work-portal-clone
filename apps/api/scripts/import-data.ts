@@ -9,7 +9,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type {
-    LeadPriorityValue,
+    LeadClassificationValue,
     LeadStatusValue,
     LeadTypeValue,
 } from "@gloo-work-portal/types/db";
@@ -26,7 +26,7 @@ const __dirname = path.dirname(__filename);
 const excelFilePath = path.join(
     __dirname,
     "data",
-    "gloo_work_portal_data_import_25sep.xlsx"
+    "gloo_work_portal_data_import_24oct.xlsx"
 );
 const logsDir = path.join(__dirname, "logs");
 
@@ -624,8 +624,8 @@ async function importLeads(
                         companyUrl: lead.company_url,
                         contactEmail: lead.contact_email,
                         ownerId: ownerId,
-                        priority:
-                            lead.priority.toLowerCase() as LeadPriorityValue,
+                        classification:
+                            lead.priority.toLowerCase() as LeadClassificationValue,
                         type: lead.type.toLowerCase() as LeadTypeValue,
                         confidence: (lead.confidence || 50) as
                             | 25
@@ -661,7 +661,8 @@ async function importLeads(
                     contactEmail: lead.contact_email,
                     createdBy: adminUserId,
                     ownerId: ownerId,
-                    priority: lead.priority.toLowerCase() as LeadPriorityValue,
+                    classification:
+                        lead.priority.toLowerCase() as LeadClassificationValue,
                     type: lead.type.toLowerCase() as LeadTypeValue,
                     confidence: (lead.confidence || 50) as 25 | 50 | 75 | 100,
                     estimatedValue: lead.estimated_value?.toString(),

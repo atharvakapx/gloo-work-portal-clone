@@ -17,6 +17,10 @@ export default function AllExpensesPage() {
     const { data, isLoading, isError } = useExpenses({
         limit,
         page,
+        sort: {
+            by: "paymentDate",
+            value: "desc",
+        },
     });
 
     if (isLoading) {
@@ -39,7 +43,7 @@ export default function AllExpensesPage() {
 
             <div className="flex h-full w-full flex-1 flex-col justify-between overflow-auto p-8 pt-4">
                 <DataTable
-                    columns={columns}
+                    columns={columns(true)}
                     data={data?.expenses}
                     onRowClick={(data) =>
                         router.push(`/dashboard/expenses/${data.id}`)

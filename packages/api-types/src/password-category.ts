@@ -20,3 +20,7 @@ export type GetAllPasswordCategoriesApiResponse = ApiResponseSuccess<
         passwordCategories: PasswordCategory[];
     }
 >;
+
+export type DeletePasswordCategoryApiResponse = ApiResponseSuccess<{
+    name: string;
+}>;

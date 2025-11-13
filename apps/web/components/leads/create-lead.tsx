@@ -3,7 +3,7 @@
 import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreateLead } from "@/hooks/leads/useCreateLead";
 import {
-    LEAD_PRIORITY,
+    LEAD_CLASSIFICATION,
     LEAD_STATUS,
     LEAD_TYPE,
 } from "@gloo-work-portal/constants/db";
@@ -33,7 +33,7 @@ export function CreateLead({
         resolver: zodResolver(createLeadSchema),
         defaultValues: {
             status: LEAD_STATUS.NEW,
-            priority: LEAD_PRIORITY.LOW,
+            classification: LEAD_CLASSIFICATION.PROJECT,
             type: LEAD_TYPE.PITCH,
             confidence: 50,
             estimatedCost: null,

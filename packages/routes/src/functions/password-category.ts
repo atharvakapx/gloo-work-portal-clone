@@ -81,3 +81,20 @@ export async function getAllPasswordCategories(params: ApiParams) {
         }),
     };
 }
+
+export async function deletePasswordCategory(name: string) {
+    const [existingPasswordCategory] = await db
+        .select({ name: passwordCategoryTable.name })
+        .from(passwordCategoryTable)
+        .where(eq(passwordCategoryTable.name, name));
+
+    if (!existingPasswordCategory) {
+        throw new Error("Password category not found!");
+    }
+
+    await db
+        .delete(passwordCategoryTable)
+        .where(eq(passwordCategoryTable.name, name));
+
+    return name;
+}

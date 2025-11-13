@@ -1,16 +1,17 @@
 import { LeadActionCell } from "@/components/leads/lead-action-cell";
+import { SortableHeader } from "@/components/shared/sortable-header";
 import type { Lead } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { format } from "date-fns";
 import { type ColumnDef } from "@tanstack/react-table";
+import { format } from "date-fns";
 
 export const columns: ColumnDef<Lead>[] = [
     {
         accessorKey: "projectName",
         header: "Project",
         cell: ({ row: { original } }) => (
-            <div className="font-medium">
+            <div className="max-w-40 truncate font-medium">
                 {original.projectName || "General Lead"}
             </div>
         ),
@@ -69,18 +70,18 @@ export const columns: ColumnDef<Lead>[] = [
         ),
     },
     {
-        accessorKey: "priority",
-        header: "Priority",
+        accessorKey: "classification",
+        header: "Classification",
         cell: ({ row: { original } }) => (
             <span
                 className={cn(
                     "rounded-full border px-2 py-0.5 text-xs font-semibold",
-                    original.priority === "high"
+                    original.classification === "project"
                         ? "bg-destructive text-destructive-foreground border-destructive"
                         : "bg-primary text-primary-foreground border-primary"
                 )}
             >
-                {original.priority === "high" ? "High" : "Low"}
+                {Capitalize(original.classification)}
             </span>
         ),
     },
@@ -91,7 +92,9 @@ export const columns: ColumnDef<Lead>[] = [
     },
     {
         accessorKey: "confidence",
-        header: "Confidence",
+        header: () => (
+            <SortableHeader label="Confidence" columnKey="confidence" />
+        ),
         cell: ({ row: { original } }) => (
             <div className="flex items-center gap-2">
                 <div className="bg-muted h-2 w-12 overflow-hidden rounded-full">
@@ -106,7 +109,9 @@ export const columns: ColumnDef<Lead>[] = [
     },
     {
         accessorKey: "estimatedValue",
-        header: "Value",
+        header: () => (
+            <SortableHeader label="Value" columnKey="estimatedValue" />
+        ),
         cell: ({ row: { original } }) =>
             original.estimatedValue
                 ? `$${Number(original.estimatedValue).toLocaleString()}`
@@ -114,7 +119,9 @@ export const columns: ColumnDef<Lead>[] = [
     },
     {
         accessorKey: "estimatedCloseDate",
-        header: "Close Date",
+        header: () => (
+            <SortableHeader label="Close Date" columnKey="estimatedCloseDate" />
+        ),
         cell: ({ row: { original } }) =>
             original.estimatedCloseDate
                 ? format(new Date(original.estimatedCloseDate), "MMM dd, yyyy")

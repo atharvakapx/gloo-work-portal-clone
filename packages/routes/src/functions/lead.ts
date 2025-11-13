@@ -1,12 +1,17 @@
 import type { GetLeadAnalyticsApiResponse } from "@gloo-work-portal/api-types";
 import { buildSortQuery, getTotalCount } from "@gloo-work-portal/api-utils/db";
 import {
-    LEAD_PRIORITY,
+    LEAD_CLASSIFICATION,
     LEAD_STATUS,
     LEAD_TYPE,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { leadTable, uploadTable, users } from "@gloo-work-portal/db/schemas";
+import {
+    leadLogsTable,
+    leadTable,
+    uploadTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
 import type { NewLead } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
@@ -14,11 +19,27 @@ import type {
     CreateLeadSchema,
     UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
-import { SQL, and, eq, ilike, or, sql } from "drizzle-orm";
+import {
+    SQL,
+    and,
+    desc,
+    eq,
+    ilike,
+    inArray,
+    isNotNull,
+    or,
+    sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
+const ALLOWED_SORT_COLUMNS = [
+    "title",
+    "createdAt",
+    "confidence",
+    "estimatedValue",
+    "estimatedCloseDate",
+];
 
 function getLeadSelect() {
     return {
@@ -27,12 +48,14 @@ function getLeadSelect() {
         companyName: leadTable.companyName,
         projectName: leadTable.projectName,
         companyUrl: leadTable.companyUrl,
+        createdAt: leadTable.createdAt,
+        wonAt: leadTable.wonAt,
         confidence: leadTable.confidence,
         contactEmail: leadTable.contactEmail,
         contactName: leadTable.contactName,
         estimatedCloseDate: leadTable.estimatedCloseDate,
         estimatedValue: leadTable.estimatedValue,
-        priority: leadTable.priority,
+        classification: leadTable.classification,
         status: leadTable.status,
         type: leadTable.type,
         estimatedCost: leadTable.estimatedCost,
@@ -53,6 +76,19 @@ function getLeadSelect() {
     };
 }
 
+function getLeadLogSelect() {
+    return {
+        id: leadLogsTable.id,
+        statusFrom: leadLogsTable.statusFrom,
+        statusTo: leadLogsTable.statusTo,
+        createdAt: leadLogsTable.createdAt,
+        changedBy: {
+            id: users.id,
+            name: users.name,
+        },
+    };
+}
+
 export async function createLead(
     data: CreateLeadSchema & { submittedBy: string }
 ) {
@@ -67,7 +103,7 @@ export async function createLead(
 
     const leadData: NewLead = {
         ownerId: data.ownerId,
-        priority: data.priority,
+        classification: data.classification,
         type: data.type,
         contactEmail: data.contactEmail,
         companyName: data.companyName,
@@ -226,6 +262,13 @@ export async function getLeadById(id: string) {
         return null;
     }
 
+    const logs = await db
+        .select(getLeadLogSelect())
+        .from(leadLogsTable)
+        .innerJoin(users, eq(leadLogsTable.changedBy, users.id))
+        .where(eq(leadLogsTable.leadId, id))
+        .orderBy(desc(leadLogsTable.createdAt));
+
     if (!lead.file?.key) {
         return {
             ...lead,
@@ -235,6 +278,7 @@ export async function getLeadById(id: string) {
                 isPublic: null,
                 url: null,
             },
+            logs,
         };
     }
 
@@ -249,10 +293,14 @@ export async function getLeadById(id: string) {
             ...lead.file,
             url: fileUrl,
         },
+        logs,
     };
 }
 
-export async function updateLead(data: UpdateLeadSchema & { id: string }) {
+export async function updateLead(
+    data: UpdateLeadSchema & { id: string },
+    userId: string
+) {
     // Check if lead exists
     const [existingLead] = await db
         .select({ id: leadTable.id })
@@ -263,7 +311,8 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
         throw new Error("Lead not found!");
     }
 
-    const { id, fileId, ...rest } = data;
+    const { id, fileId, status: statusTo, statusFrom, ...rest } = data;
+
     const leadData: Partial<NewLead> = {};
 
     (Object.entries(rest) as [keyof typeof leadData, unknown][]).forEach(
@@ -296,55 +345,175 @@ export async function updateLead(data: UpdateLeadSchema & { id: string }) {
         leadData.estimatedCostFileId = fileId;
     }
 
-    // If no updatable fields are provided, skip DB write
-    if (Object.keys(leadData).length === 0) {
-        throw new Error("No valid fields to update.");
-    }
+    await db.transaction(async (tx) => {
+        if (statusFrom && statusTo && statusFrom !== statusTo) {
+            await tx.insert(leadLogsTable).values({
+                leadId: id,
+                statusFrom,
+                statusTo,
+                changedBy: userId,
+            });
 
-    await db.update(leadTable).set(leadData).where(eq(leadTable.id, id));
+            leadData.status = statusTo;
+
+            // --- Handle auto-logging of Won Date ---
+            if (statusTo === LEAD_STATUS.WON) {
+                leadData.wonAt = new Date(); // auto-log won date
+            } else if (statusFrom === LEAD_STATUS.WON) {
+                // Moved out of Won → clear wonDate
+                leadData.wonAt = null;
+            }
+        }
+
+        // If no updatable fields are provided, skip DB write
+        if (Object.keys(leadData).length === 0) {
+            throw new Error("No valid fields to update.");
+        }
+
+        await db.update(leadTable).set(leadData).where(eq(leadTable.id, id));
+    });
 
     return data.id;
 }
 
 export async function getLeadAnalytics() {
-    // 1. Basic aggregates
+    // 1. Basic aggregates (only non-deleted leads)
     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
         .select({
             totalLeads: sql<number>`COUNT(*)`,
             avgLeadValue: sql<string>`
-            COALESCE(CAST(AVG(${leadTable.estimatedValue}) AS numeric(10,2)), 0)
+            COALESCE(
+              CAST(AVG(CAST(${leadTable.estimatedValue} AS DECIMAL)) AS numeric(10,2)), 
+              0
+            )
           `,
             newBusinessValue: sql<string>`
-          COALESCE(CAST(SUM(${leadTable.estimatedValue} * ${leadTable.confidence} / 100) AS numeric(10,2)), 0)
-        `,
+            COALESCE(
+              CAST(
+                SUM(CAST(${leadTable.estimatedValue} AS DECIMAL) * ${leadTable.confidence} / 100.0) 
+                AS numeric(10,2)
+              ), 
+              0
+            )
+          `,
         })
-        .from(leadTable);
+        .from(leadTable)
+        .where(eq(leadTable.isDeleted, false));
 
-    // 2. Grouped counts by status
+    // avg close rate (days) - Date Lead Entered to Date Lead moved to Won status
+    // Only calculate for leads that have been won
+    const avgCloseRateResult = await db
+        .select({
+            avgCloseRate: sql<string>`
+            AVG(
+              EXTRACT(DAY FROM (${leadTable.wonAt} - ${leadTable.createdAt}))
+            )
+          `,
+        })
+        .from(leadTable)
+        .where(and(eq(leadTable.isDeleted, false), isNotNull(leadTable.wonAt)));
+
+    const avgCloseRate = avgCloseRateResult[0]?.avgCloseRate
+        ? parseFloat(avgCloseRateResult[0].avgCloseRate)
+        : 0;
+
+    // total project income
+    // Formula: [(estimated value - estimated cost) * confidence level / 100]
+    // Only for PROJECT classification with status: QUALIFIED, IN_PROGRESS, WITH_CLIENT
+    const [{ totalProjectIncome }] = await db
+        .select({
+            totalProjectIncome: sql<string>`
+              COALESCE(
+                CAST(
+                  SUM(
+                    (
+                      CAST(COALESCE(${leadTable.estimatedValue}, 0) AS DECIMAL) - 
+                      CAST(COALESCE(${leadTable.estimatedCost}, 0) AS DECIMAL)
+                    ) * (${leadTable.confidence} / 100.0)
+                  ) AS numeric(10,2)
+                ),
+                0.00
+              )
+            `,
+        })
+        .from(leadTable)
+        .where(
+            and(
+                eq(leadTable.isDeleted, false),
+                eq(leadTable.classification, LEAD_CLASSIFICATION.PROJECT),
+                inArray(leadTable.status, [
+                    LEAD_STATUS.QUALIFIED,
+                    LEAD_STATUS.IN_PROGRESS,
+                    LEAD_STATUS.WITH_CLIENT,
+                ])
+            )
+        );
+
+    // total retainer income
+    // Formula: [(estimated value - estimated cost) * confidence level / 100]
+    // Only for RETAINER classification with status: QUALIFIED, IN_PROGRESS, WITH_CLIENT
+    const [{ totalRetainerIncome }] = await db
+        .select({
+            totalRetainerIncome: sql<string>`
+              COALESCE(
+                CAST(
+                  SUM(
+                    (
+                      CAST(COALESCE(${leadTable.estimatedValue}, 0) AS DECIMAL) - 
+                      CAST(COALESCE(${leadTable.estimatedCost}, 0) AS DECIMAL)
+                    ) * (${leadTable.confidence} / 100.0)
+                  ) AS numeric(10,2)
+                ),
+                0.00
+              )
+            `,
+        })
+        .from(leadTable)
+        .where(
+            and(
+                eq(leadTable.isDeleted, false),
+                eq(leadTable.classification, LEAD_CLASSIFICATION.RETAINER),
+                inArray(leadTable.status, [
+                    LEAD_STATUS.QUALIFIED,
+                    LEAD_STATUS.IN_PROGRESS,
+                    LEAD_STATUS.WITH_CLIENT,
+                ])
+            )
+        );
+
+    // 2. Grouped counts by status (only non-deleted leads)
     const statusRows = await db
         .select({
             status: leadTable.status,
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
+        .where(eq(leadTable.isDeleted, false))
         .groupBy(leadTable.status);
 
-    // 3. Grouped counts by priority
-    const priorityRows = await db
+    // 3. Grouped counts by classification (only non-deleted leads)
+    const classificationRows = await db
         .select({
-            priority: leadTable.priority,
+            classification: leadTable.classification,
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
-        .groupBy(leadTable.priority);
+        .where(eq(leadTable.isDeleted, false))
+        .groupBy(leadTable.classification);
 
-    // 4. Grouped sums by type
+    // 4. Grouped sums by type (only non-deleted leads)
     const typeRows = await db
         .select({
             type: leadTable.type,
-            value: sql<string>`COALESCE(SUM(${leadTable.estimatedValue}), 0)`,
+            value: sql<string>`
+              COALESCE(
+                CAST(SUM(CAST(${leadTable.estimatedValue} AS DECIMAL)) AS numeric(10,2)), 
+                0
+              )
+            `,
         })
         .from(leadTable)
+        .where(eq(leadTable.isDeleted, false))
         .groupBy(leadTable.type);
 
     // --- Map results with fallbacks ---
@@ -359,10 +528,10 @@ export async function getLeadAnalytics() {
         byStatus[status] = { totalCount: count, percent };
     });
 
-    const priority: Record<string, number> = {};
-    Object.values(LEAD_PRIORITY).forEach((p) => {
-        const row = priorityRows.find((r) => r.priority === p);
-        priority[p] = row?.count ?? 0;
+    const classification: Record<string, number> = {};
+    Object.values(LEAD_CLASSIFICATION).forEach((p) => {
+        const row = classificationRows.find((r) => r.classification === p);
+        classification[p] = row?.count ?? 0;
     });
 
     const types: Record<string, string> = {};
@@ -376,8 +545,11 @@ export async function getLeadAnalytics() {
         avgLeadValue: avgLeadValue ?? "0.00",
         totalLeadsValue: newBusinessValue ?? "0.00",
         byStatus,
-        priority,
+        classification,
         types,
+        totalProjectIncome,
+        totalRetainerIncome,
+        avgCloseRate,
     } as GetLeadAnalyticsApiResponse["result"];
 }
 

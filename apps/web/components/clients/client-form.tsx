@@ -9,8 +9,10 @@ import { CLIENT_TYPES } from "@gloo-work-portal/constants/db";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { Switch } from "@gloo-work-portal/ui/components/switch";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { FileText, MapPin, Phone, Settings, User } from "lucide-react";
+import { FileText, MapPin, Phone, Settings } from "lucide-react";
 import { Controller, useFormContext } from "react-hook-form";
+import { AdditionalLinks } from "./additional-links";
+import { ClientContacts } from "./client-contacts";
 
 export function ClientForm({ defaultData }: { defaultData?: Client }) {
     const {
@@ -21,85 +23,76 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
 
     return (
         <div className="flex w-full flex-col gap-6">
+            {/* client details */}
             <GlassFormSection
-                title="Basic Information"
-                description="Essential client contact details"
-                icon={<User className="size-5" />}
-            >
-                <div className="grid grid-cols-2 gap-6">
-                    <GlassInputField
-                        name="name"
-                        label="Name"
-                        required
-                        placeholder="Enter client name"
-                        defaultValue={defaultData?.name}
-                        register={register}
-                        error={errors.name?.message as string}
-                    />
-
-                    <GlassInputField
-                        name="email"
-                        label="Email"
-                        type="email"
-                        placeholder="Enter email address"
-                        defaultValue={defaultData?.email ?? ""}
-                        register={register}
-                        error={errors.email?.message as string}
-                    />
-                </div>
-            </GlassFormSection>
-
-            <GlassFormSection
-                title="Client Settings"
+                title="Client Details"
                 description="Configure client type and status"
                 icon={<Settings className="size-5" />}
             >
-                <div className="grid grid-cols-2 gap-6">
-                    <GlassSelectField
-                        name="type"
-                        label="Type"
+                <div className="flex w-full flex-col gap-6">
+                    <GlassInputField
+                        name="organizationName"
+                        label="Organization Name"
+                        placeholder="Enter organization name"
+                        defaultValue={defaultData?.organizationName ?? ""}
+                        register={register}
                         required
-                        placeholder="Select a type"
-                        control={control}
-                        error={errors.type?.message as string}
-                        options={Object.values(CLIENT_TYPES).map((type) => ({
-                            value: type,
-                            label: Capitalize(type),
-                        }))}
+                        error={errors.organizationName?.message as string}
                     />
 
-                    <div className="flex w-full flex-col gap-3">
-                        <Label className="text-card-foreground font-semibold">
-                            Status
-                        </Label>
-                        <div className="bg-card/30 border-border/40 hover:bg-card/50 flex items-center justify-between rounded-lg border p-4 transition-colors">
-                            <Label
-                                htmlFor="isActive"
-                                className="text-sm font-medium"
-                            >
-                                Active Client
+                    <div className="grid grid-cols-2 gap-6">
+                        <GlassSelectField
+                            name="type"
+                            label="Type"
+                            required
+                            placeholder="Select a type"
+                            control={control}
+                            error={errors.type?.message as string}
+                            options={Object.values(CLIENT_TYPES).map(
+                                (type) => ({
+                                    value: type,
+                                    label: Capitalize(type),
+                                })
+                            )}
+                        />
+
+                        <div className="flex w-full flex-col gap-3">
+                            <Label className="text-card-foreground font-semibold">
+                                Status
                             </Label>
-                            <Controller
-                                control={control}
-                                name="isActive"
-                                render={({ field }) => (
-                                    <Switch
-                                        id="isActive"
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                    />
-                                )}
-                            />
+                            <div className="bg-card/30 border-border/40 hover:bg-card/50 flex items-center justify-between rounded-lg border p-4 transition-colors">
+                                <Label
+                                    htmlFor="isActive"
+                                    className="text-sm font-medium"
+                                >
+                                    Active Client
+                                </Label>
+                                <Controller
+                                    control={control}
+                                    name="isActive"
+                                    render={({ field }) => (
+                                        <Switch
+                                            id="isActive"
+                                            checked={field.value}
+                                            onCheckedChange={field.onChange}
+                                        />
+                                    )}
+                                />
+                            </div>
+                            {errors.isActive && (
+                                <p className="text-sm text-red-500">
+                                    {errors.isActive.message as string}
+                                </p>
+                            )}
                         </div>
-                        {errors.isActive && (
-                            <p className="text-sm text-red-500">
-                                {errors.isActive.message as string}
-                            </p>
-                        )}
                     </div>
                 </div>
             </GlassFormSection>
 
+            {/* contacts information */}
+            <ClientContacts />
+
+            {/* contact details */}
             <GlassFormSection
                 title="Contact Details"
                 description="Phone and website information"
@@ -127,6 +120,7 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                 </div>
             </GlassFormSection>
 
+            {/* location */}
             <GlassFormSection
                 title="Location"
                 icon={<MapPin className="size-5" />}
@@ -141,6 +135,7 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                 />
             </GlassFormSection>
 
+            {/* additional information */}
             <GlassFormSection
                 title="Additional Information"
                 icon={<FileText className="size-5" />}
@@ -167,6 +162,9 @@ export function ClientForm({ defaultData }: { defaultData?: Client }) {
                     />
                 </div>
             </GlassFormSection>
+
+            {/* additional links */}
+            <AdditionalLinks />
         </div>
     );
 }

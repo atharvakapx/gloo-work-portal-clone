@@ -43,14 +43,17 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         );
         setSelected(
             selectedClient
-                ? { id: selectedClient.id, name: selectedClient.name }
+                ? {
+                      id: selectedClient.id,
+                      name: selectedClient.organizationName ?? "Unknown",
+                  }
                 : null
         );
         setValue("clientId", selectedId);
     };
 
     const options = (searchResults?.clients || []).map((client) => ({
-        label: client.name,
+        label: client.organizationName ?? "Unknown",
         value: client.id,
     }));
 

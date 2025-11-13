@@ -11,6 +11,9 @@ import { columns } from "../../app/dashboard/leads/columns";
 export function LeadsTable({ searchInput }: { searchInput: string }) {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const sortBy = searchParams.get("sortBy") || "";
+    const sortOrder =
+        (searchParams.get("sortOrder") as "asc" | "desc") || "asc";
     const page = searchParams.get("page") as string;
     const limit = (searchParams.get("limit") as string) ?? undefined;
 
@@ -23,6 +26,7 @@ export function LeadsTable({ searchInput }: { searchInput: string }) {
                   value: searchInput,
               }
             : undefined,
+        sort: { by: sortBy, value: sortOrder },
     });
 
     if (isError) {
@@ -34,14 +38,16 @@ export function LeadsTable({ searchInput }: { searchInput: string }) {
     }
 
     return (
-        <div className="flex h-full w-full flex-1 flex-col justify-between p-8">
+        <div className="flex h-full w-full flex-col justify-between p-8">
             {/* Table */}
             <div className="overflow-auto">
                 <DataTable
                     columns={columns}
                     data={data?.leads ?? []}
                     onRowClick={(lead) =>
-                        router.push(`/dashboard/leads/${lead.id}`)
+                        router.push(
+                            `/dashboard/leads/${lead.id}?redirectView=table`
+                        )
                     }
                 />
             </div>

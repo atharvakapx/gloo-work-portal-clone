@@ -18,9 +18,7 @@ function QuickCard({
     return (
         <div className="bg-accent/60 flex w-full flex-col gap-3 rounded-lg p-8 shadow-xl">
             <span className="text-sm font-medium">{label}</span>
-            <span className="text-primary text-3xl font-bold">
-                ${formatNumber(value)}
-            </span>
+            <span className="text-primary text-3xl font-bold">{value}</span>
 
             {subTitle && <span className="mt-3 text-sm">{subTitle}</span>}
         </div>
@@ -39,21 +37,18 @@ export function LeadsAnalytics() {
             {/* quick stats */}
             <div className="grid grid-cols-3 gap-8">
                 <QuickCard
-                    label="New Business value"
-                    value={data.totalLeadsValue}
-                    subTitle="Weighted by confidence level"
+                    label="Average Close Rate (Days)"
+                    value={formatNumber(data.avgCloseRate, false)}
                 />
 
                 <QuickCard
-                    label="Total Active Leads"
-                    value={data.avgLeadValue}
-                    subTitle="Across all stages"
+                    label="Total Project Income Pipeline"
+                    value={`S$ ${formatNumber(data.totalProjectIncome)}`}
                 />
 
                 <QuickCard
-                    label="Average Deal Size"
-                    value={data.avgLeadValue}
-                    subTitle="Based on estimated values"
+                    label="Total Retainer Income Pipeline"
+                    value={`S$ ${formatNumber(data.totalRetainerIncome)}`}
                 />
             </div>
 
@@ -99,20 +94,20 @@ export function LeadsAnalytics() {
                 </div>
             </div>
 
-            {/* priority | type */}
+            {/* classification | type */}
             <div className="grid grid-cols-2 gap-8">
-                {/* by priority */}
+                {/* by classification */}
                 <div className="bg-accent/60 w-full rounded-lg p-6">
                     <h6 className="text-lg font-semibold">
-                        Priority Breakdown
+                        Classification Breakdown
                     </h6>
 
                     {/* values */}
                     <div className="mt-6 flex flex-col gap-5">
-                        {Object.entries(data.priority).map(
-                            ([priority, count]) => {
+                        {Object.entries(data.classification).map(
+                            ([classification, count]) => {
                                 const total = Object.values(
-                                    data.priority
+                                    data.classification
                                 ).reduce((sum, c) => sum + Number(c), 0);
 
                                 const percent = total
@@ -121,13 +116,13 @@ export function LeadsAnalytics() {
 
                                 return (
                                     <div
-                                        key={priority}
+                                        key={classification}
                                         className="flex flex-col gap-2"
                                     >
                                         {/* Header row */}
                                         <div className="flex items-center justify-between text-sm">
                                             <span className="capitalize">
-                                                {priority}
+                                                {classification}
                                             </span>
 
                                             <div className="flex items-center gap-2 font-medium">
@@ -186,7 +181,7 @@ export function LeadsAnalytics() {
                                             {/* Header row */}
                                             <div className="flex items-center justify-between text-sm">
                                                 <span className="capitalize">
-                                                    {type}
+                                                    {Capitalize(type)}
                                                 </span>
 
                                                 <div className="flex items-center gap-2 font-medium">

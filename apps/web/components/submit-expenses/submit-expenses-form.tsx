@@ -2,7 +2,7 @@
 
 import { GlassCard, GlassFormSection } from "@/components/ui/glass";
 import { useSession } from "@/lib/auth";
-import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
+import { EXPENSE_TYPES, UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
@@ -31,6 +31,7 @@ export function SubmitExpenseForm() {
         control,
         register,
         formState: { errors },
+        watch,
     } = useFormContext();
 
     const { data: session } = useSession();
@@ -39,6 +40,8 @@ export function SubmitExpenseForm() {
         control,
         name: "items", // this will create form.items[0], form.items[1], ...
     });
+
+    const expenseType = watch("type");
 
     function addItemHandler() {
         append({
@@ -62,8 +65,16 @@ export function SubmitExpenseForm() {
             <ExpenseType />
 
             <GlassFormSection
-                title="Reimbursement Date"
-                description="When do you need to be reimbursed?"
+                title={
+                    expenseType === EXPENSE_TYPES.PROJECT
+                        ? "Payment Date"
+                        : "Reimbursement Date"
+                }
+                description={
+                    expenseType === EXPENSE_TYPES.PROJECT
+                        ? "When do you need this payment to be made?"
+                        : "When do you need to be reimbursed?"
+                }
                 icon={<Calendar className="size-5" />}
             >
                 <div className="flex w-full flex-col gap-3">
@@ -71,7 +82,9 @@ export function SubmitExpenseForm() {
                         htmlFor="paymentDate"
                         className="text-card-foreground font-semibold"
                     >
-                        Reimbursement Date *
+                        {expenseType === EXPENSE_TYPES.PROJECT
+                            ? "Payment Date *"
+                            : "Reimbursement Date *"}
                     </Label>
                     <Controller
                         control={control}
@@ -256,6 +269,7 @@ export function SubmitExpenseForm() {
                                                     onUploaded={(id) =>
                                                         field.onChange(id)
                                                     }
+                                                    fileAcceptTypes="image/*,application/pdf"
                                                 />
                                             );
                                         }}
