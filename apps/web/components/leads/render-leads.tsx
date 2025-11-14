@@ -16,6 +16,7 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import type { Lead } from "@gloo-work-portal/api-types";
 import { LEAD_STATUS } from "@gloo-work-portal/constants/db";
+import type { Filter } from "@gloo-work-portal/types/api";
 import type { LeadStatusValue } from "@gloo-work-portal/types/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
@@ -27,8 +28,15 @@ import { useEffect, useState } from "react";
 import LeadCard from "./lead-card";
 import LeadColumn from "./lead-column";
 
-export function RenderLeads() {
-    const { data, isLoading, isError } = useLeads({ noPagination: true });
+type RenderLeadsProps = {
+    filter?: Filter;
+};
+
+export function RenderLeads({ filter }: RenderLeadsProps) {
+    const { data, isLoading, isError } = useLeads({
+        noPagination: true,
+        filter,
+    });
     const [leads, setLeads] = useState<Lead[]>([]);
     const [activeLead, setActiveLead] = useState<Lead | null>(null);
     const { mutateAsync } = useUpdateLead();

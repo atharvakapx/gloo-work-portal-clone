@@ -1,6 +1,7 @@
 "use client";
 
 import { useLeadsAnalytics } from "@/hooks/leads/useLeadsAnalytics";
+import type { Filter } from "@gloo-work-portal/types/api";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { formatNumber } from "@gloo-work-portal/utils/general";
@@ -25,8 +26,12 @@ function QuickCard({
     );
 }
 
-export function LeadsAnalytics() {
-    const { data, isLoading, isError } = useLeadsAnalytics();
+type LeadsAnalyticsProps = {
+    filter?: Filter;
+};
+
+export function LeadsAnalytics({ filter }: LeadsAnalyticsProps) {
+    const { data, isLoading, isError } = useLeadsAnalytics({ filter });
 
     if (isLoading) return <PageLoading />;
     if (isError) return <PageError />;

@@ -2,13 +2,20 @@
 
 import { PaginationControls } from "@/components/ui/PaginationControls";
 import { useLeads } from "@/hooks/leads/useLeads";
+import type { Filter } from "@gloo-work-portal/types/api";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { useRouter, useSearchParams } from "next/navigation";
 import { columns } from "../../app/dashboard/leads/columns";
 
-export function LeadsTable({ searchInput }: { searchInput: string }) {
+export function LeadsTable({
+    searchInput,
+    filter,
+}: {
+    searchInput: string;
+    filter?: Filter;
+}) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const sortBy = searchParams.get("sortBy") || "";
@@ -27,6 +34,7 @@ export function LeadsTable({ searchInput }: { searchInput: string }) {
               }
             : undefined,
         sort: { by: sortBy, value: sortOrder },
+        filter,
     });
 
     if (isError) {
