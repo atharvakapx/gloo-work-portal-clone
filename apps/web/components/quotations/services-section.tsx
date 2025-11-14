@@ -70,7 +70,7 @@ export function ServicesSection() {
 
                         {/* users */}
                         <div className="text-muted-foreground flex flex-col items-start gap-2">
-                            {service.assignedUsers.map((user) => (
+                            {service?.assignedUsers?.map((user) => (
                                 <div
                                     key={user.userId}
                                     className="border-border flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"
