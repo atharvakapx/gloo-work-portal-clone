@@ -5,6 +5,7 @@ import {
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
 import {
+    NOTIFICATION_TYPES,
     PASSWORD_ACCESS_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
@@ -18,6 +19,7 @@ import type {
     NewPassword,
     NewPasswordAccess,
 } from "@gloo-work-portal/db/types";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import { decrypt, encrypt } from "@gloo-work-portal/utils/password";
 import type {
@@ -138,6 +140,41 @@ export async function createPassword(
 
         return newPassword;
     });
+
+    // Send notifications based on access type
+    if (accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_ALL) {
+        // Notify all active users except creator
+        const allUsers = await db
+            .select({ id: users.id })
+            .from(users)
+            .where(eq(users.isDeleted, false));
+
+        const userIds = allUsers
+            .map((u) => u.id)
+            .filter((id) => id !== createdBy);
+
+        if (userIds.length > 0) {
+            await notificationService.sendToUsers(userIds, {
+                type: NOTIFICATION_TYPES.PASSWORDS.PASSWORD_SHARED,
+                title: "New Password Shared",
+                description: `A new password "${name}" has been shared with everyone`,
+                link: `/dashboard/password-manager`,
+                priority: "medium",
+            });
+        }
+    } else if (
+        accessType === PASSWORD_ACCESS_TYPES.SHARED_TO_USERS &&
+        sharedWithUsers
+    ) {
+        // Notify specific users
+        await notificationService.sendToUsers(sharedWithUsers, {
+            type: NOTIFICATION_TYPES.PASSWORDS.PASSWORD_ACCESS_GRANTED,
+            title: "Password Access Granted",
+            description: `You have been granted access to password "${name}"`,
+            link: `/dashboard/password-manager`,
+            priority: "medium",
+        });
+    }
 
     return newPassword;
 }

@@ -205,8 +205,39 @@ export const NOTIFICATION_CHANNELS = {
 } as const;
 
 export const NOTIFICATION_TYPES = {
+    USERS: {
+        NEW_USER_CREATED: "new_user_created",
+    },
+    PROJECTS: {
+        PROJECT_CREATED: "project_created",
+        TEAM_MEMBER_ADDED: "team_member_added",
+        TEAM_MEMBER_REMOVED: "team_member_removed",
+        PROJECT_STATUS_CHANGED: "project_status_changed",
+    },
+    PASSWORDS: {
+        PASSWORD_SHARED: "password_shared",
+        PASSWORD_UPDATED: "password_updated",
+        PASSWORD_ACCESS_GRANTED: "password_access_granted",
+    },
     EXPENSES: {
         NEW_EXPENSE_SUBMISSION: "new_expense_submission",
         EXPENSE_MARKED_AS_PAID: "expense_marked_as_paid",
+        EXPENSE_APPROVED: "expense_approved",
+    },
+    COSTS: {
+        COST_ADDED: "cost_added",
+        COST_RENEWAL_REMINDER: "cost_renewal_reminder",
+    },
+    LEADS: {
+        LEAD_ASSIGNED: "lead_assigned",
+        LEAD_STATUS_CHANGED: "lead_status_changed",
+    },
+    CAMPAIGNS: {
+        CAMPAIGN_CREATED: "campaign_created",
+        CAMPAIGN_STATUS_CHANGED: "campaign_status_changed",
+    },
+    TIME_ENTRIES: {
+        TIME_ENTRY_APPROVED: "time_entry_approved",
+        TIME_ENTRY_REJECTED: "time_entry_rejected",
     },
 } as const;
