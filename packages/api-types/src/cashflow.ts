@@ -18,6 +18,9 @@ export type CashflowPeriodSummary = {
 export type CashflowCurrentMonthDetails = {
     month: string;
     revenue: number;
+    expenses: number; // From expense table
+    costs: number; // From cost table (monthly converted)
+    campaignSpend: number; // From campaigns spentAmount
     totalCosts: number; // expenses + costs + campaignSpend
     netCashflow: number;
 };

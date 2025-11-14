@@ -123,13 +123,90 @@ export async function getCashflowStats() {
         last12Months: sumNet(12),
     };
 
-    // ---------- CURRENT MONTH DETAILS ----------
-    const latest = monthlyTrend[monthlyTrend.length - 1];
+    // ---------- CURRENT MONTH DETAILS (with breakdown) ----------
+    const currentMonthDate = months[months.length - 1];
+    const { start, end, label } = currentMonthDate;
+
+    // Get current month revenue
+    const currentCampaigns = await db
+        .select({
+            billedAmount: campaignTable.billedAmount,
+            spentAmount: campaignTable.spentAmount,
+        })
+        .from(campaignTable)
+        .where(
+            and(
+                eq(campaignTable.isDeleted, false),
+                eq(campaignTable.billingStatus, BILLING_STATUS.PAID),
+                between(
+                    campaignTable.endDate,
+                    start.toISOString(),
+                    end.toISOString()
+                )
+            )
+        );
+
+    const currentRevenue = currentCampaigns.reduce(
+        (sum, c) => sum + Number(c.billedAmount),
+        0
+    );
+    const currentCampaignSpend = currentCampaigns.reduce(
+        (sum, c) => sum + Number(c.spentAmount),
+        0
+    );
+
+    // Get current month expenses
+    const [{ currentExpenses }] = await db
+        .select({
+            currentExpenses: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
+        })
+        .from(expenseTable)
+        .where(
+            and(
+                eq(expenseTable.isPaid, true),
+                between(expenseTable.paidOn, start, end)
+            )
+        );
+
+    // Get current month costs
+    const currentCostsList = await db
+        .select({
+            totalCosts: costTable.totalCost,
+            renewalType: costTable.renewalType,
+        })
+        .from(costTable)
+        .where(
+            and(
+                eq(costTable.isDeleted, false),
+                between(
+                    costTable.renewalDate,
+                    start.toISOString(),
+                    end.toISOString()
+                )
+            )
+        );
+
+    const currentCosts = currentCostsList.reduce((sum, c) => {
+        let monthlyCost = Number(c.totalCosts);
+        // Convert annual to monthly
+        if (c.renewalType === RENEWAL_TYPES.ANNUAL) {
+            monthlyCost /= 12;
+        }
+        return sum + monthlyCost;
+    }, 0);
+
+    const currentTotalCosts =
+        currentCosts + currentCampaignSpend + Number(currentExpenses);
+    const currentNetCashflow = currentRevenue - currentTotalCosts;
+
     const currentMonth: CashflowCurrentMonthDetails = {
-        month: latest.month,
-        revenue: latest.revenue,
-        totalCosts: latest.totalCosts,
-        netCashflow: latest.netCashflow,
+        month: label,
+        revenue: currentRevenue,
+        expenses: Number(currentExpenses),
+        costs: currentCosts,
+        campaignSpend: currentCampaignSpend,
+        totalCosts: currentTotalCosts,
+        netCashflow: currentNetCashflow,
     };
 
     return {
