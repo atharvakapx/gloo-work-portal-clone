@@ -17,7 +17,7 @@ export function QuotationForm() {
     const { control, formState, watch, setValue } = useFormContext();
     const services = watch("services") as Service[] | undefined;
     const project = watch("project") as Project | undefined;
-    const { data: client } = useClient(project?.client.id ?? "");
+    const { data: client } = useClient(project?.client?.id ?? "");
     const selectedServices = useMemo(() => services || [], [services]);
     const totalExternalCosts = watch("totalExternalCosts", 0) as number;
 
@@ -82,6 +82,12 @@ export function QuotationForm() {
         }
     }, [setValue, watch]);
 
+    useEffect(() => {
+        if (client) {
+            setValue("client", client);
+        }
+    }, [client, setValue]);
+
     return (
         <div className="flex w-full flex-col gap-6">
             {/* Client Information */}
@@ -94,7 +100,7 @@ export function QuotationForm() {
                     <GlassInputField
                         label="Organization Name"
                         placeholder="Enter organization name"
-                        defaultValue={client?.organizationName ?? "Unknown"}
+                        defaultValue={client?.organizationName ?? "N/A"}
                         disabled
                     />
 
@@ -103,14 +109,14 @@ export function QuotationForm() {
                         placeholder="Enter primary contact"
                         defaultValue={
                             client?.clientContacts?.find((c) => c.isPrimary)
-                                ?.name ?? "Unknown"
+                                ?.name ?? "N/A"
                         }
                         disabled
                     />
 
                     <GlassInputField
-                        label="Start Date"
-                        placeholder="Enter start date"
+                        label="Phone Number"
+                        placeholder="Enter phone number"
                         defaultValue={client?.phone ?? "N/A"}
                         disabled
                     />
