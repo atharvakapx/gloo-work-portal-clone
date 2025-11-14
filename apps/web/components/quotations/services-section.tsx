@@ -77,8 +77,18 @@ export function ServicesSection() {
                                 >
                                     <h4>{user.user.name}</h4>
                                     <div className="bg-accent/50 flex items-center gap-3 rounded-lg px-3 py-1 text-xs">
-                                        <span>S Hours: {user.sHours}</span>
-                                        <span>NS Hours: {user.nsHours}</span>
+                                        <span>
+                                            S Hours:{" "}
+                                            {formatNumber(user.sHours, true, 1)}
+                                        </span>
+                                        <span>
+                                            NS Hours:{" "}
+                                            {formatNumber(
+                                                user.nsHours,
+                                                true,
+                                                1
+                                            )}
+                                        </span>
                                     </div>
                                 </div>
                             ))}

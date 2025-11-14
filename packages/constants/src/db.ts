@@ -212,3 +212,9 @@ export const NOTIFICATION_TYPES = {
         EXPENSE_MARKED_AS_PAID: "expense_marked_as_paid",
     },
 } as const;
+
+export const QUOTATION_PRICING_TYPES = {
+    MINIMUM: "minimum",
+    SUGGESTED: "suggested",
+    AGENCY: "agency",
+} as const;
