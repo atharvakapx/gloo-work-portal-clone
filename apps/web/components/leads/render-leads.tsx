@@ -147,7 +147,7 @@ export function RenderLeads() {
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
         >
-            <div className="flex h-[70dvh] gap-8 pr-8">
+            <div className="flex h-[70vh] gap-8 pr-8">
                 {statusGroups.map(({ key, label, leads }) => (
                     <LeadColumn
                         key={key}
