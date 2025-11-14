@@ -1,4 +1,5 @@
 import type { Client, Project, Service } from "@gloo-work-portal/api-types";
+import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import { DollarSign, FolderOpen, User2 } from "lucide-react";
@@ -11,8 +12,6 @@ import {
     GlassTextareaField,
 } from "../ui/glass";
 
-type PricingType = "base" | "agency" | "suggested";
-
 export function QuotationForm() {
     const { control, formState, watch, setValue } = useFormContext();
     const services = watch("services") as Service[] | undefined;
@@ -22,7 +21,7 @@ export function QuotationForm() {
     const totalExternalCosts = watch("totalExternalCosts", 0) as number;
 
     // Calculate costs
-    const baseCost = useMemo(
+    const minimumCost = useMemo(
         () =>
             selectedServices.reduce(
                 (acc, s) => acc + Number(s.baseCost || 0),
@@ -31,7 +30,7 @@ export function QuotationForm() {
         [selectedServices]
     );
 
-    const suggestCost = useMemo(
+    const suggestedCost = useMemo(
         () =>
             selectedServices.reduce(
                 (acc, s) => acc + Number(s.suggestedCost || 0),
@@ -50,35 +49,35 @@ export function QuotationForm() {
     );
 
     // Calculate total prices
-    const baseTotal = baseCost + totalExternalCosts;
-    const suggestTotal = suggestCost + totalExternalCosts;
+    const minimumTotal = minimumCost + totalExternalCosts;
+    const suggestedTotal = suggestedCost + totalExternalCosts;
     const agencyTotal = agencyCost + totalExternalCosts;
 
     // Generate options with prices
     const pricingOptions = useMemo(
         () => [
             {
-                value: "base" as PricingType,
-                label: `Minimum Cost - S$ ${formatNumber(baseTotal, true)}`,
+                value: QUOTATION_PRICING_TYPES.MINIMUM,
+                label: `Minimum Cost - S$ ${formatNumber(minimumTotal, true)}`,
             },
             {
-                value: "suggested" as PricingType,
-                label: `Suggested Cost - S$ ${formatNumber(suggestTotal, true)}`,
+                value: QUOTATION_PRICING_TYPES.SUGGESTED,
+                label: `Suggested Cost - S$ ${formatNumber(suggestedTotal, true)}`,
             },
             {
-                value: "agency" as PricingType,
+                value: QUOTATION_PRICING_TYPES.AGENCY,
                 label: `Agency Rate Cost - S$ ${formatNumber(agencyTotal, true)} (Recommended)`,
             },
         ],
-        [baseTotal, agencyTotal, suggestTotal]
+        [minimumTotal, agencyTotal, suggestedTotal]
     );
 
-    // Set default value to recommended
+    // Set default value to recommended (agency)
     useEffect(() => {
         const currentValue = watch("pricingType");
 
         if (!currentValue) {
-            setValue("pricingType", "agency");
+            setValue("pricingType", QUOTATION_PRICING_TYPES.AGENCY);
         }
     }, [setValue, watch]);
 

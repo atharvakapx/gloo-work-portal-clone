@@ -1,6 +1,7 @@
 "use client";
 
 import { useSession } from "@/lib/auth";
+import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
 import { FileText, Package, User } from "lucide-react";
 import { FormProvider, useForm } from "react-hook-form";
 import { SelectClient } from "../poof/select-client";
@@ -15,7 +16,7 @@ export function QuotationGenerator() {
     const { data: session } = useSession();
     const methods = useForm({
         defaultValues: {
-            pricingType: "agency",
+            pricingType: QUOTATION_PRICING_TYPES.AGENCY,
             clientId: "",
             projectId: "",
             services: [],

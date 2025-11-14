@@ -1,15 +1,15 @@
 import type { Client, Project, Service } from "@gloo-work-portal/api-types";
+import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
+import type { QuotationPricingTypeValue } from "@gloo-work-portal/types/db";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-
-type PricingType = "base" | "agency" | "recommended";
 
 type QuotationPDFProps = {
     client: Client;
     project: Project;
     services: Service[];
-    pricingType: PricingType;
+    pricingType: QuotationPricingTypeValue;
     totalPrice: number;
     totalExternalCosts: number;
 };
@@ -146,13 +146,16 @@ export function QuotationPDF({
         day: "numeric",
     });
 
-    const getServiceCost = (service: Service, type: PricingType): number => {
+    const getServiceCost = (
+        service: Service,
+        type: QuotationPricingTypeValue
+    ): number => {
         switch (type) {
-            case "base":
+            case QUOTATION_PRICING_TYPES.MINIMUM:
                 return Number(service.baseCost || 0);
-            case "agency":
+            case QUOTATION_PRICING_TYPES.AGENCY:
                 return Number(service.agencyCost || 0);
-            case "recommended":
+            case QUOTATION_PRICING_TYPES.SUGGESTED:
                 return Number(service.suggestedCost || 0);
             default:
                 return 0;

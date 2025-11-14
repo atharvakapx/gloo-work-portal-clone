@@ -2,6 +2,8 @@
 
 import { useCreateQuotation } from "@/hooks/quotations/useCreateQuotation";
 import type { Client, Project, Service } from "@gloo-work-portal/api-types";
+import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
+import type { QuotationPricingTypeValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
@@ -13,8 +15,6 @@ import { useFormContext } from "react-hook-form";
 import { GlassDialogContent } from "../ui/glass";
 import { QuotationForm } from "./quotation-form";
 import { QuotationPDF } from "./quotation-pdf";
-
-type PricingType = "base" | "agency" | "recommended";
 
 type Props = React.ComponentProps<"div">;
 
@@ -46,49 +46,32 @@ export function GenerateModal({ className, ...props }: Props) {
                 projectId?: string;
                 services?: Service[];
                 totalExternalCosts?: number;
-                pricingType?: PricingType;
+                pricingType?: QuotationPricingTypeValue;
                 project?: Project;
                 client?: Client;
             };
-
-            console.log({
-                clientId,
-                projectId,
-                services,
-                totalExternalCosts,
-                pricingType,
-                client,
-                project,
-            });
 
             if (
                 !clientId ||
                 !projectId ||
                 !pricingType ||
                 !project ||
-                !client
+                !client ||
+                !services ||
+                services.length === 0
             ) {
                 toast.error("Missing required fields");
                 setIsSubmitting(false);
                 return;
             }
 
-            const response = await mutateAsync({
-                clientId,
-                projectId,
-            });
-
-            if (!response.success) {
-                throw new Error(response.message);
-            }
-
             // Calculate pricing based on selected type
-            const selectedServices = (services || []) as Service[];
-            const baseCost = selectedServices.reduce(
+            const selectedServices = services as Service[];
+            const minimumCost = selectedServices.reduce(
                 (acc, s) => acc + Number(s.baseCost || 0),
                 0
             );
-            const suggestCost = selectedServices.reduce(
+            const suggestedCost = selectedServices.reduce(
                 (acc, s) => acc + Number(s.suggestedCost || 0),
                 0
             );
@@ -97,18 +80,35 @@ export function GenerateModal({ className, ...props }: Props) {
                 0
             );
 
-            let totalPrice = 0;
+            let totalCost = 0;
 
             switch (pricingType) {
-                case "base":
-                    totalPrice = (totalExternalCosts || 0) + baseCost;
+                case QUOTATION_PRICING_TYPES.MINIMUM:
+                    totalCost = (totalExternalCosts || 0) + minimumCost;
                     break;
-                case "agency":
-                    totalPrice = (totalExternalCosts || 0) + agencyCost;
+                case QUOTATION_PRICING_TYPES.AGENCY:
+                    totalCost = (totalExternalCosts || 0) + agencyCost;
                     break;
-                case "recommended":
-                    totalPrice = (totalExternalCosts || 0) + suggestCost;
+                case QUOTATION_PRICING_TYPES.SUGGESTED:
+                    totalCost = (totalExternalCosts || 0) + suggestedCost;
                     break;
+            }
+
+            // Prepare data according to Zod schema
+            const quotationData = {
+                projectId,
+                services: selectedServices.map((service) => ({
+                    serviceId: service.id,
+                })),
+                totalCost,
+                totalExternalCosts: totalExternalCosts || undefined,
+                pricingType,
+            };
+
+            const response = await mutateAsync(quotationData);
+
+            if (!response.success) {
+                throw new Error(response.message);
             }
 
             // Generate PDF
@@ -118,7 +118,7 @@ export function GenerateModal({ className, ...props }: Props) {
                     project={project}
                     services={selectedServices}
                     pricingType={pricingType}
-                    totalPrice={totalPrice}
+                    totalPrice={totalCost}
                     totalExternalCosts={totalExternalCosts || 0}
                 />
             );
