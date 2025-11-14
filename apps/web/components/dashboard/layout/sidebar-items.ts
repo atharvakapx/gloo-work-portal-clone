@@ -163,6 +163,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         appKey: APPS.QUOTATION_GENERATOR,
         items: [
             {
+                title: "View",
+                url: "/",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+            {
                 title: "Generate",
                 url: "/generate",
                 requiredLevel: APP_ACCESS_TYPES.USER,

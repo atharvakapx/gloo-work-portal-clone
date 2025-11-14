@@ -1,17 +1,26 @@
+import type { Quotation } from "@gloo-work-portal/api-types";
+import { buildSortQuery, getTotalCount } from "@gloo-work-portal/api-utils/db";
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
     projectTable,
     quotationServiceTable,
     quotationTable,
+    serviceTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type {
     NewQuotation,
     NewQuotationService,
 } from "@gloo-work-portal/db/types";
+import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { CreateQuotationSchema } from "@gloo-work-portal/validators/quotation";
 import { eq } from "drizzle-orm";
+import { getPaginationMetadata } from "../utils/pagination";
+
+function getQuotationServiceSelect() {
+    return { id: serviceTable.id, name: serviceTable.name };
+}
 
 function getQuotationSelect() {
     return {
@@ -88,4 +97,57 @@ export async function getQuotationById(id: string) {
         .where(eq(quotationTable.id, id));
 
     return quotation;
+}
+
+export async function getAllQuotations(params: ApiParams) {
+    const { sort } = params;
+
+    const query = db
+        .select(getQuotationSelect())
+        .from(quotationTable)
+        .innerJoin(projectTable, eq(quotationTable.projectId, projectTable.id))
+        .innerJoin(clientTable, eq(quotationTable.clientId, clientTable.id))
+        .innerJoin(users, eq(quotationTable.createdBy, users.id));
+
+    const sortingQuery = buildSortQuery({
+        table: quotationTable,
+        sort,
+        sortColumns: ["createdAt", "totalCost", "totalExternalCosts"],
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const rawQuotations = await query;
+
+    const totalItemsCount = await getTotalCount({
+        table: quotationTable,
+    });
+
+    const quotations: Quotation[] = [];
+
+    for (const quotation of rawQuotations) {
+        const services = await db
+            .select(getQuotationServiceSelect())
+            .from(quotationServiceTable)
+            .innerJoin(
+                serviceTable,
+                eq(quotationServiceTable.serviceId, serviceTable.id)
+            )
+            .where(eq(quotationServiceTable.quotationId, quotation.id));
+
+        quotations.push({
+            ...quotation,
+            services: services,
+        });
+    }
+
+    return {
+        quotations,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
+    };
 }

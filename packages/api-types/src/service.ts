@@ -32,7 +32,7 @@ export type Service = {
         name: string;
     };
 
-    assignedUsers: ServiceUser[];
+    assignedUsers?: ServiceUser[];
 };
 
 export type CreateServiceApiResponse = ApiResponseSuccess<{

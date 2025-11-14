@@ -1,18 +1,24 @@
 import type {
     CreateQuotationApiResponse,
+    GetAllQuotationsApiResponse,
     GetQuotationByIdApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS } from "@gloo-work-portal/constants/db";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
+    getRequestParams,
     getSuccessApiResponse,
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { createQuotationSchema } from "@gloo-work-portal/validators/quotation";
 import { Hono } from "hono";
-import { createQuotation, getQuotationById } from "../../functions/quotation";
+import {
+    createQuotation,
+    getAllQuotations,
+    getQuotationById,
+} from "../../functions/quotation";
 import type { HonoVariables } from "../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
@@ -63,6 +69,27 @@ quotationsRoutes.post(
                 "Quotation created successfully!"
             ) satisfies CreateQuotationApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+quotationsRoutes.get(
+    "/",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.QUOTATION_GENERATOR,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const params = getRequestParams(c.req);
+
+        const quotations = await getAllQuotations(params);
+
+        return c.json(
+            getSuccessApiResponse(
+                quotations,
+                "All quotations fetched successfully!"
+            ) satisfies GetAllQuotationsApiResponse
         );
     }
 );
