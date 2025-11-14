@@ -145,13 +145,12 @@ export function GenerateModal({ className, ...props }: Props) {
         }
     }
 
-    const clientId = watch("clientId");
     const projectId = watch("projectId");
     const services = watch("services") as Service[] | undefined;
 
     const isDisabled = useMemo(() => {
-        return !clientId || !projectId || !services || services?.length === 0;
-    }, [clientId, projectId, services]);
+        return !projectId || !services || services?.length === 0;
+    }, [projectId, services]);
 
     return (
         <div className={cn("flex w-full", className)} {...props}>
