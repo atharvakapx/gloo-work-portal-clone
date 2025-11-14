@@ -130,7 +130,7 @@ export function LeadsFilter({ value, onChange }: LeadFilterProps) {
                                 </Button>
                             )}
                         </div>
-                        <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
                             {Object.values(LEAD_STATUS).map((val) => (
                                 <div
                                     key={val}
@@ -176,7 +176,7 @@ export function LeadsFilter({ value, onChange }: LeadFilterProps) {
                                 </Button>
                             )}
                         </div>
-                        <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
                             {Object.values(LEAD_CLASSIFICATION).map((val) => (
                                 <div
                                     key={val}
@@ -222,7 +222,7 @@ export function LeadsFilter({ value, onChange }: LeadFilterProps) {
                                 </Button>
                             )}
                         </div>
-                        <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
                             {Object.values(LEAD_TYPE).map((val) => (
                                 <div
                                     key={val}
@@ -268,7 +268,7 @@ export function LeadsFilter({ value, onChange }: LeadFilterProps) {
                                 </Button>
                             )}
                         </div>
-                        <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
                             {CONFIDENCE_VALUES.map((conf) => (
                                 <div
                                     key={conf}

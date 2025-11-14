@@ -24,7 +24,15 @@ export default function LeadsPage() {
     const [searchInput, setSearchInput] = useState("");
     const debouncedSearchInput = useDebounce(searchInput, 250);
 
-    const [dateRange, setDateRange] = useState<{
+    const [creationDateRange, setCreationDateRange] = useState<{
+        from: Date | undefined;
+        to: Date | undefined;
+    }>({
+        from: undefined,
+        to: undefined,
+    });
+
+    const [closeDateRange, setCloseDateRange] = useState<{
         from: Date | undefined;
         to: Date | undefined;
     }>({
@@ -39,25 +47,45 @@ export default function LeadsPage() {
         confidence: [],
     });
 
-    // Build filter object combining date range and field filters
+    // Build filter object combining date ranges and field filters
     const filter: Filter | undefined = useMemo(() => {
         const conditions = [];
 
-        // Add date range conditions
-        if (dateRange.from) {
+        // Add creation date range conditions
+        if (creationDateRange.from) {
             conditions.push({
                 field: "createdAt",
                 operator: "gte" as const,
-                value: dateRange.from.toISOString(),
+                value: creationDateRange.from.toISOString(),
             });
         }
 
-        if (dateRange.to) {
+        if (creationDateRange.to) {
             // Add one day to include the entire end date
-            const toDate = new Date(dateRange.to);
+            const toDate = new Date(creationDateRange.to);
             toDate.setDate(toDate.getDate() + 1);
             conditions.push({
                 field: "createdAt",
+                operator: "lt" as const,
+                value: toDate.toISOString(),
+            });
+        }
+
+        // Add estimated close date range conditions
+        if (closeDateRange.from) {
+            conditions.push({
+                field: "estimatedCloseDate",
+                operator: "gte" as const,
+                value: closeDateRange.from.toISOString(),
+            });
+        }
+
+        if (closeDateRange.to) {
+            // Add one day to include the entire end date
+            const toDate = new Date(closeDateRange.to);
+            toDate.setDate(toDate.getDate() + 1);
+            conditions.push({
+                field: "estimatedCloseDate",
                 operator: "lt" as const,
                 value: toDate.toISOString(),
             });
@@ -105,7 +133,7 @@ export default function LeadsPage() {
             conditions,
             logic: "and" as const,
         };
-    }, [dateRange, fieldFilters]);
+    }, [creationDateRange, closeDateRange, fieldFilters]);
 
     return (
         <>
@@ -129,9 +157,15 @@ export default function LeadsPage() {
                         />
 
                         <DateRangeFilter
-                            value={dateRange}
-                            onChange={setDateRange}
-                            placeholder="Filter by creation date"
+                            value={creationDateRange}
+                            onChange={setCreationDateRange}
+                            placeholder="Creation date"
+                        />
+
+                        <DateRangeFilter
+                            value={closeDateRange}
+                            onChange={setCloseDateRange}
+                            placeholder="Est. close date"
                         />
 
                         {view === "table" && (

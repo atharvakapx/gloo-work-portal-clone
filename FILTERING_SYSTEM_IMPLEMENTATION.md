@@ -196,8 +196,10 @@ type LeadFilterProps = {
 **Leads Page (`apps/web/app/dashboard/leads/page.tsx`)**
 
 - Added `LeadsFilter` component for filtering by status, classification, type, and confidence
-- Added `DateRangeFilter` component for date range filtering
-- Manages both field filters and date range state
+- Added two `DateRangeFilter` components:
+    - **Creation Date**: Filters by `createdAt` field
+    - **Estimated Close Date**: Filters by `estimatedCloseDate` field
+- Manages field filters and both date range states independently
 - Combines all filters into a single Filter object with AND logic
 - Passes combined filter to both table and kanban views
 - All filters are visible in both kanban and table views
@@ -214,10 +216,12 @@ type LeadFilterProps = {
 
 **Analytics Page (`apps/web/app/dashboard/leads/analytics/page.tsx`)**
 
-- Added `DateRangeFilter` component in header
-- Manages date range state independently from leads page
-- Converts date range to Filter object
-- Passes filter to `LeadsAnalytics` component
+- Added two `DateRangeFilter` components in header:
+    - **Creation Date**: Filters by `createdAt` field
+    - **Estimated Close Date**: Filters by `estimatedCloseDate` field
+- Manages both date range states independently from leads page
+- Converts both date ranges to a single Filter object with AND logic
+- Passes combined filter to `LeadsAnalytics` component
 
 **Analytics Component (`apps/web/components/leads/leads-analytics.tsx`)**
 
@@ -273,12 +277,12 @@ const filter: Filter = {
 };
 ```
 
-**Combined Date and Field Filters:**
+**Combined Date Ranges and Field Filters:**
 
 ```typescript
 const filter: Filter = {
     conditions: [
-        // Date range
+        // Creation date range
         {
             field: "createdAt",
             operator: "gte",
@@ -288,6 +292,17 @@ const filter: Filter = {
             field: "createdAt",
             operator: "lt",
             value: "2024-12-31T23:59:59.999Z",
+        },
+        // Estimated close date range
+        {
+            field: "estimatedCloseDate",
+            operator: "gte",
+            value: "2024-03-01T00:00:00.000Z",
+        },
+        {
+            field: "estimatedCloseDate",
+            operator: "lt",
+            value: "2024-06-30T23:59:59.999Z",
         },
         // Field filters
         { field: "status", operator: "in", value: ["qualified", "won"] },
@@ -329,14 +344,15 @@ GET /lead/analytics?filter={"conditions":[
 
 The filtering system is designed to be easily extended:
 
-1. **Additional Date Fields**: Add date range filters for `wonAt` or `estimatedCloseDate`
+1. **Additional Date Fields**: Add date range filter for `wonAt` (won date)
 2. **Value Range Filters**: Add sliders for estimated value and cost ranges
 3. **Saved Filters**: Allow users to save and reuse common filter combinations
 4. **Default Filters**: Set default filters (e.g., current year) to improve performance
-5. **Quick Filters**: Add preset buttons like "This Month", "Last Quarter", "High Value Leads", etc.
+5. **Quick Filters**: Add preset buttons like "This Month", "This Quarter", "High Value Leads", "Closing Soon", etc.
 6. **Owner Filter**: Add ability to filter by lead owner
 7. **Export Filtered Data**: Allow exporting leads based on current filter criteria
 8. **Filter Presets**: Create and share filter templates within teams
+9. **Filter Combinations**: Add ability to save and name specific filter combinations for quick access
 
 ## Testing Recommendations
 
