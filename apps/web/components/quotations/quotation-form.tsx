@@ -1,4 +1,5 @@
-import type { Client, Project, Service } from "@gloo-work-portal/api-types";
+import { useClient } from "@/hooks/clients/useClient";
+import type { Project, Service } from "@gloo-work-portal/api-types";
 import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
@@ -16,7 +17,7 @@ export function QuotationForm() {
     const { control, formState, watch, setValue } = useFormContext();
     const services = watch("services") as Service[] | undefined;
     const project = watch("project") as Project | undefined;
-    const client = watch("client") as Client | undefined;
+    const { data: client } = useClient(project?.client.id ?? "");
     const selectedServices = useMemo(() => services || [], [services]);
     const totalExternalCosts = watch("totalExternalCosts", 0) as number;
 

@@ -4,7 +4,6 @@ import { useSession } from "@/lib/auth";
 import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
 import { FileText, Package, User } from "lucide-react";
 import { FormProvider, useForm } from "react-hook-form";
-import { SelectClient } from "../poof/select-client";
 import { SelectProject } from "../poof/select-project";
 import { GlassFormSection } from "../ui/glass";
 import { ExternalCosts } from "./external-costs";
@@ -17,7 +16,6 @@ export function QuotationGenerator() {
     const methods = useForm({
         defaultValues: {
             pricingType: QUOTATION_PRICING_TYPES.AGENCY,
-            clientId: "",
             projectId: "",
             services: [],
         },
@@ -39,14 +37,10 @@ export function QuotationGenerator() {
                         {/* quotation details */}
                         <GlassFormSection
                             title="Quotation Details"
-                            description="Select the project and client."
+                            description="Select the project."
                             icon={<FileText className="size-5" />}
                         >
-                            <div className="grid grid-cols-2 gap-8">
-                                <SelectProject />
-
-                                <SelectClient />
-                            </div>
+                            <SelectProject />
                         </GlassFormSection>
 
                         {/* services */}

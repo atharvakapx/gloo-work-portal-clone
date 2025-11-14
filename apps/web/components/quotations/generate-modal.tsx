@@ -34,7 +34,6 @@ export function GenerateModal({ className, ...props }: Props) {
             const formData = getValues();
 
             const {
-                clientId,
                 projectId,
                 services,
                 totalExternalCosts,
@@ -42,7 +41,6 @@ export function GenerateModal({ className, ...props }: Props) {
                 client,
                 project,
             } = formData as {
-                clientId?: string;
                 projectId?: string;
                 services?: Service[];
                 totalExternalCosts?: number;
@@ -52,7 +50,6 @@ export function GenerateModal({ className, ...props }: Props) {
             };
 
             if (
-                !clientId ||
                 !projectId ||
                 !pricingType ||
                 !project ||
