@@ -193,7 +193,6 @@ export function LeadDetails() {
                                 />
                             )}
                         </div>
-                        ¦
                     </div>
 
                     {/* Financial & Timeline Information */}

@@ -1,5 +1,9 @@
 import type { GetLeadAnalyticsApiResponse } from "@gloo-work-portal/api-types";
-import { buildSortQuery, getTotalCount } from "@gloo-work-portal/api-utils/db";
+import {
+    buildFilterQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
 import {
     LEAD_CLASSIFICATION,
     LEAD_STATUS,
@@ -19,7 +23,17 @@ import type {
     CreateLeadSchema,
     UpdateLeadSchema,
 } from "@gloo-work-portal/validators/lead";
-import { SQL, and, desc, eq, ilike, or, sql } from "drizzle-orm";
+import {
+    SQL,
+    and,
+    desc,
+    eq,
+    ilike,
+    inArray,
+    isNotNull,
+    or,
+    sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -29,6 +43,18 @@ const ALLOWED_SORT_COLUMNS = [
     "confidence",
     "estimatedValue",
     "estimatedCloseDate",
+];
+
+const ALLOWED_FILTER_COLUMNS = [
+    "createdAt",
+    "wonAt",
+    "estimatedCloseDate",
+    "status",
+    "classification",
+    "type",
+    "confidence",
+    "estimatedValue",
+    "estimatedCost",
 ];
 
 function getLeadSelect() {
@@ -143,7 +169,7 @@ export async function createLead(
 }
 
 export async function getAllLeads(params: ApiParams) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     const ownerTable = alias(users, "owner");
     const createdByTable = alias(users, "created_by");
@@ -183,9 +209,20 @@ export async function getAllLeads(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    // If there's a search filter, combine with AND
+    // Build filter query
+    const filterWhere = buildFilterQuery({
+        table: leadTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
+    // Combine all where conditions with AND
     if (searchWhere) {
         defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
     }
 
     const leads = await query.where(defaultWhere);
@@ -366,45 +403,165 @@ export async function updateLead(
     return data.id;
 }
 
-export async function getLeadAnalytics() {
-    // 1. Basic aggregates
+export async function getLeadAnalytics(params?: ApiParams) {
+    // Build base where condition
+    let baseWhere = eq(leadTable.isDeleted, false);
+
+    // Apply filters if provided
+    if (params?.filter) {
+        const filterWhere = buildFilterQuery({
+            table: leadTable,
+            filter: params.filter,
+            filterColumns: ALLOWED_FILTER_COLUMNS,
+        });
+
+        if (filterWhere) {
+            baseWhere = and(baseWhere, filterWhere) as SQL<unknown>;
+        }
+    }
+
+    // 1. Basic aggregates (only non-deleted leads)
     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
         .select({
             totalLeads: sql<number>`COUNT(*)`,
             avgLeadValue: sql<string>`
-            COALESCE(CAST(AVG(${leadTable.estimatedValue}) AS numeric(10,2)), 0)
+            COALESCE(
+              CAST(AVG(CAST(${leadTable.estimatedValue} AS DECIMAL)) AS numeric(10,2)), 
+              0
+            )
           `,
             newBusinessValue: sql<string>`
-          COALESCE(CAST(SUM(${leadTable.estimatedValue} * ${leadTable.confidence} / 100) AS numeric(10,2)), 0)
-        `,
+            COALESCE(
+              CAST(
+                SUM(CAST(${leadTable.estimatedValue} AS DECIMAL) * ${leadTable.confidence} / 100.0) 
+                AS numeric(10,2)
+              ), 
+              0
+            )
+          `,
         })
-        .from(leadTable);
+        .from(leadTable)
+        .where(baseWhere);
 
-    // 2. Grouped counts by status
+    // avg close rate (days) - Date Lead Entered to Date Lead moved to Won status
+    // Only calculate for leads that have been won
+    const avgCloseRateWhere = and(
+        baseWhere,
+        isNotNull(leadTable.wonAt)
+    ) as SQL<unknown>;
+
+    const avgCloseRateResult = await db
+        .select({
+            avgCloseRate: sql<string>`
+            AVG(
+              EXTRACT(DAY FROM (${leadTable.wonAt} - ${leadTable.createdAt}))
+            )
+          `,
+        })
+        .from(leadTable)
+        .where(avgCloseRateWhere);
+
+    const avgCloseRate = avgCloseRateResult[0]?.avgCloseRate
+        ? parseFloat(avgCloseRateResult[0].avgCloseRate)
+        : 0;
+
+    // total project income
+    // Formula: [(estimated value - estimated cost) * confidence level / 100]
+    // Only for PROJECT classification with status: QUALIFIED, IN_PROGRESS, WITH_CLIENT
+    const projectIncomeWhere = and(
+        baseWhere,
+        eq(leadTable.classification, LEAD_CLASSIFICATION.PROJECT),
+        inArray(leadTable.status, [
+            LEAD_STATUS.QUALIFIED,
+            LEAD_STATUS.IN_PROGRESS,
+            LEAD_STATUS.WITH_CLIENT,
+        ])
+    ) as SQL<unknown>;
+
+    const [{ totalProjectIncome }] = await db
+        .select({
+            totalProjectIncome: sql<string>`
+              COALESCE(
+                CAST(
+                  SUM(
+                    (
+                      CAST(COALESCE(${leadTable.estimatedValue}, 0) AS DECIMAL) - 
+                      CAST(COALESCE(${leadTable.estimatedCost}, 0) AS DECIMAL)
+                    ) * (${leadTable.confidence} / 100.0)
+                  ) AS numeric(10,2)
+                ),
+                0.00
+              )
+            `,
+        })
+        .from(leadTable)
+        .where(projectIncomeWhere);
+
+    // total retainer income
+    // Formula: [(estimated value - estimated cost) * confidence level / 100]
+    // Only for RETAINER classification with status: QUALIFIED, IN_PROGRESS, WITH_CLIENT
+    const retainerIncomeWhere = and(
+        baseWhere,
+        eq(leadTable.classification, LEAD_CLASSIFICATION.RETAINER),
+        inArray(leadTable.status, [
+            LEAD_STATUS.QUALIFIED,
+            LEAD_STATUS.IN_PROGRESS,
+            LEAD_STATUS.WITH_CLIENT,
+        ])
+    ) as SQL<unknown>;
+
+    const [{ totalRetainerIncome }] = await db
+        .select({
+            totalRetainerIncome: sql<string>`
+              COALESCE(
+                CAST(
+                  SUM(
+                    (
+                      CAST(COALESCE(${leadTable.estimatedValue}, 0) AS DECIMAL) - 
+                      CAST(COALESCE(${leadTable.estimatedCost}, 0) AS DECIMAL)
+                    ) * (${leadTable.confidence} / 100.0)
+                  ) AS numeric(10,2)
+                ),
+                0.00
+              )
+            `,
+        })
+        .from(leadTable)
+        .where(retainerIncomeWhere);
+
+    // 2. Grouped counts by status (only non-deleted leads)
     const statusRows = await db
         .select({
             status: leadTable.status,
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
+        .where(baseWhere)
         .groupBy(leadTable.status);
 
-    // 3. Grouped counts by classification
+    // 3. Grouped counts by classification (only non-deleted leads)
     const classificationRows = await db
         .select({
             classification: leadTable.classification,
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
+        .where(baseWhere)
         .groupBy(leadTable.classification);
 
-    // 4. Grouped sums by type
+    // 4. Grouped sums by type (only non-deleted leads)
     const typeRows = await db
         .select({
             type: leadTable.type,
-            value: sql<string>`COALESCE(SUM(${leadTable.estimatedValue}), 0)`,
+            value: sql<string>`
+              COALESCE(
+                CAST(SUM(CAST(${leadTable.estimatedValue} AS DECIMAL)) AS numeric(10,2)), 
+                0
+              )
+            `,
         })
         .from(leadTable)
+        .where(baseWhere)
         .groupBy(leadTable.type);
 
     // --- Map results with fallbacks ---
@@ -438,6 +595,9 @@ export async function getLeadAnalytics() {
         byStatus,
         classification,
         types,
+        totalProjectIncome,
+        totalRetainerIncome,
+        avgCloseRate,
     } as GetLeadAnalyticsApiResponse["result"];
 }
 
