@@ -73,12 +73,41 @@ export function getRequestParams(req: HonoRequest): ApiParams {
         value: sortValue === "asc" || sortValue === "desc" ? sortValue : "desc",
     };
 
+    // Extract filter params (JSON encoded)
+    let filter: ApiParams["filter"];
+    const filterParam = query["filter"];
+    if (filterParam) {
+        try {
+            const parsed = JSON.parse(filterParam);
+            // Validate the structure
+            if (
+                parsed &&
+                typeof parsed === "object" &&
+                Array.isArray(parsed.conditions) &&
+                parsed.conditions.every(
+                    (c: unknown) =>
+                        typeof c === "object" &&
+                        c !== null &&
+                        "field" in c &&
+                        "operator" in c &&
+                        "value" in c
+                )
+            ) {
+                filter = parsed;
+            }
+        } catch {
+            // Invalid JSON, ignore filter
+            filter = undefined;
+        }
+    }
+
     return {
         page,
         limit,
         offset,
         search,
         sort,
+        filter,
     };
 }
 
