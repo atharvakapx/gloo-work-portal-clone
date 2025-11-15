@@ -38,7 +38,10 @@ export async function getUserNotifications(userId: string) {
         .where(
             and(
                 eq(notificationRecipientTable.userId, userId),
-                eq(notificationRecipientTable.channel, "in_app")
+                eq(
+                    notificationRecipientTable.channel,
+                    NOTIFICATION_CHANNELS.IN_APP
+                )
             )
         )
         .orderBy(desc(notificationTable.createdAt))
