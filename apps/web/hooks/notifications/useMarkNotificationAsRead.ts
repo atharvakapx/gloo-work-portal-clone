@@ -21,9 +21,9 @@ export function useMarkNotificationAsRead() {
 
     return useMutation({
         mutationFn: (data: Data) => markNotificationAsRead(data),
-        onSuccess: (_, variables) => {
+        onSuccess: () => {
             queryClient.invalidateQueries({
-                queryKey: ["user-notifications", variables.userId],
+                queryKey: ["user-notifications"],
             });
         },
     });
