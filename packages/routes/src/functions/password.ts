@@ -158,7 +158,7 @@ export async function createPassword(
                 type: NOTIFICATION_TYPES.PASSWORDS.PASSWORD_SHARED,
                 title: "New Password Shared",
                 description: `A new password "${name}" has been shared with everyone`,
-                link: `/dashboard/password-manager`,
+                link: `http://gloo.work/dashboard/password-manager`,
                 priority: "medium",
             });
         }
@@ -171,7 +171,7 @@ export async function createPassword(
             type: NOTIFICATION_TYPES.PASSWORDS.PASSWORD_ACCESS_GRANTED,
             title: "Password Access Granted",
             description: `You have been granted access to password "${name}"`,
-            link: `/dashboard/password-manager`,
+            link: `http://gloo.work/dashboard/password-manager`,
             priority: "medium",
         });
     }

@@ -170,11 +170,12 @@ export async function createLead(
     // Notify the owner if they're not the creator
     if (data.ownerId !== data.submittedBy) {
         const leadTitle = data.projectName || data.companyName || "A lead";
+
         await notificationService.sendToUser(data.ownerId, {
             type: NOTIFICATION_TYPES.LEADS.LEAD_ASSIGNED,
             title: "Lead Assigned to You",
-            description: `Lead "${leadTitle}" has been assigned to you`,
-            link: `/dashboard/leads`,
+            description: `Lead "${leadTitle}" has been assigned to you.`,
+            link: `http://gloo.work/dashboard/leads`,
             priority: "high",
         });
     }
