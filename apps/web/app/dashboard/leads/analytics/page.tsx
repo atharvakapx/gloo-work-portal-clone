@@ -85,12 +85,12 @@ export default function LeadsAnalyticsPage() {
                     <DateRangeFilter
                         value={creationDateRange}
                         onChange={setCreationDateRange}
-                        placeholder="Creation date"
+                        placeholder="Creation Date"
                     />
                     <DateRangeFilter
                         value={closeDateRange}
                         onChange={setCloseDateRange}
-                        placeholder="Est. close date"
+                        placeholder="Close Date"
                     />
                 </div>
             </div>
