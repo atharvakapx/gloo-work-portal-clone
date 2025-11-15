@@ -1,18 +1,21 @@
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import type { HonoVariables } from "@gloo-work-portal/routes/types";
+import { v1Routes } from "@gloo-work-portal/routes/v1";
+import {
+    getQueueService,
+    initializeQueue,
+} from "@gloo-work-portal/services/queue";
+import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { logger as loggerMiddleware } from "hono/logger";
 import { poweredBy } from "hono/powered-by";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { timing } from "hono/timing";
 import { trimTrailingSlash } from "hono/trailing-slash";
-
-import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { API_ENV } from "@gloo-work-portal/env/api";
-import type { HonoVariables } from "@gloo-work-portal/routes/types";
-import { v1Routes } from "@gloo-work-portal/routes/v1";
-import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
-import { cors } from "hono/cors";
 
 const CORS_ORIGINS =
     process.env.NODE_ENV === "production"
@@ -55,6 +58,14 @@ app.route("/v1", v1Routes);
 process.on("SIGINT", async () => {
     console.log("\n🛑 Shutting down gracefully...");
 
+    try {
+        const queue = getQueueService();
+        await queue.shutdown();
+        console.log("📋 Queue service stopped");
+    } catch (error) {
+        console.error("❌ Error stopping queue service:", error);
+    }
+
     console.log("👋 Goodbye!");
     process.exit(0);
 });
@@ -69,6 +80,11 @@ process.on("SIGTERM", async () => {
 async function startServers() {
     try {
         console.log("🚀 Starting Glow Work Portal API Server...");
+
+        // Initialize queue service for job queuing (worker runs separately)
+        console.log("📋 Initializing queue service...");
+        await initializeQueue();
+        console.log("✅ Queue service initialized (producer mode)");
 
         // Start HTTP server
         serve(

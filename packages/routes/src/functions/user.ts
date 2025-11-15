@@ -138,11 +138,12 @@ export async function createUser(data: CreateUserSchema) {
         return user;
     });
 
-    await notificationService.sendToUser(user.id, {
+    await notificationService.sendToEmails([email], {
         title: "Welcome to Gloo Work Portal!",
         type: NOTIFICATION_TYPES.USERS.NEW_USER_CREATED,
         description: `You have been added to the Gloo Work Portal.`,
         priority: "high",
+        channels: ["email"],
     });
 
     return user;
