@@ -99,9 +99,13 @@ export function formatTimeAgo(date: Date | string): string {
     const now = new Date();
     const dateObj = new Date(date);
 
-    const diffInSeconds = Math.floor(
-        (now.getTime() - dateObj.getTime()) / 1000
-    );
+    const diffInMilliseconds = now.getTime() - dateObj.getTime();
+    const diffInSeconds = Math.floor(diffInMilliseconds / 1000);
+
+    // Handle future dates
+    if (diffInSeconds < 0) {
+        return "just now";
+    }
 
     if (diffInSeconds < 60) {
         return "just now";

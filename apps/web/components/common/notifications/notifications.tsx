@@ -1,7 +1,6 @@
 "use client";
 
 import { useMarkAllNotificationsAsRead } from "@/hooks/notifications/useMarkAllNotificationsAsRead";
-import { useMarkNotificationAsRead } from "@/hooks/notifications/useMarkNotificationAsRead";
 import { useUserNotifications } from "@/hooks/users/useUserNotifications";
 import { useSession } from "@/lib/auth";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -26,30 +25,32 @@ export function Notifications() {
         userId || ""
     );
 
-    // Mutations
-    const { mutateAsync: markAsReadMutation } = useMarkNotificationAsRead();
-    const { mutateAsync: markAllAsReadMutation } =
-        useMarkAllNotificationsAsRead();
+    const { mutateAsync } = useMarkAllNotificationsAsRead();
 
     // Calculate unread count
     const unreadCount = notifications.filter(
         (n) => n.status === "delivered"
     ).length;
 
-    const handleMarkAsRead = (notificationId: string) => {
-        if (!userId) return;
-        markAsReadMutation({ userId, notificationId });
-    };
-
     // Auto mark all as read when opening the popover
-    const handleOpenChange = (open: boolean) => {
+    async function handleOpenChange(open: boolean) {
         setIsOpen(open);
 
         // Mark all as read when opening if there are unread notifications
-        if (open && userId && unreadCount > 0) {
-            markAllAsReadMutation(userId);
+        if (!open || !userId || unreadCount <= 0) {
+            return;
         }
-    };
+
+        try {
+            const response = await mutateAsync(userId);
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+        } catch (error) {
+            console.error("Failed to mark all notifications as read", error);
+        }
+    }
 
     if (!userId) return null;
 
@@ -80,10 +81,7 @@ export function Notifications() {
                         <PageLoading />
                     </div>
                 ) : (
-                    <NotificationList
-                        notifications={notifications}
-                        onMarkAsRead={handleMarkAsRead}
-                    />
+                    <NotificationList notifications={notifications} />
                 )}
             </PopoverContent>
         </Popover>

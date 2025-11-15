@@ -5,22 +5,15 @@ import { NotificationIcon } from "./notification-icon";
 
 type NotificationItemProps = {
     notification: Notification;
-    onMarkAsRead: (id: string) => void;
 };
 
-export function NotificationItem({
-    notification,
-    onMarkAsRead,
-}: NotificationItemProps) {
+export function NotificationItem({ notification }: NotificationItemProps) {
     const isUnread = notification.status === "delivered";
 
     return (
         <button
             type="button"
             onClick={() => {
-                if (isUnread) {
-                    onMarkAsRead(notification.id);
-                }
                 if (notification.link) {
                     window.location.href = notification.link;
                 }

@@ -5,13 +5,9 @@ import { NotificationItem } from "./notification-item";
 
 type NotificationListProps = {
     notifications: Notification[];
-    onMarkAsRead: (id: string) => void;
 };
 
-export function NotificationList({
-    notifications,
-    onMarkAsRead,
-}: NotificationListProps) {
+export function NotificationList({ notifications }: NotificationListProps) {
     if (notifications.length === 0) {
         return (
             <div className="flex h-[420px] flex-col items-center justify-center">
@@ -30,7 +26,6 @@ export function NotificationList({
                     <NotificationItem
                         key={notification.id}
                         notification={notification}
-                        onMarkAsRead={onMarkAsRead}
                     />
                 ))}
             </div>

@@ -1,3 +1,4 @@
+import { NOTIFICATION_CHANNELS } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     notificationRecipientTable,
@@ -13,7 +14,7 @@ function getNotificationSelect() {
         status: notificationRecipientTable.status,
         channel: notificationRecipientTable.channel,
         readAt: notificationRecipientTable.readAt,
-        createdAt: notificationRecipientTable.createdAt,
+        createdAt: notificationTable.createdAt, // Use notification's createdAt, not recipient's
 
         // Notification content
         notificationId: notificationTable.id,
@@ -40,7 +41,7 @@ export async function getUserNotifications(userId: string) {
                 eq(notificationRecipientTable.channel, "in_app")
             )
         )
-        .orderBy(desc(notificationRecipientTable.createdAt))
+        .orderBy(desc(notificationTable.createdAt))
         .limit(50); // Limit to last 50 notifications
 
     return notifications;
@@ -56,13 +57,15 @@ export async function markNotificationAsRead(
         .set({
             status: "read",
             readAt: new Date(),
-            updatedAt: new Date(),
         })
         .where(
             and(
                 eq(notificationRecipientTable.id, notificationId),
                 eq(notificationRecipientTable.userId, userId),
-                eq(notificationRecipientTable.channel, "in_app")
+                eq(
+                    notificationRecipientTable.channel,
+                    NOTIFICATION_CHANNELS.IN_APP
+                )
             )
         )
         .returning();
@@ -77,12 +80,14 @@ export async function markAllNotificationsAsRead(userId: string) {
         .set({
             status: "read",
             readAt: new Date(),
-            updatedAt: new Date(),
         })
         .where(
             and(
                 eq(notificationRecipientTable.userId, userId),
-                eq(notificationRecipientTable.channel, "in_app"),
+                eq(
+                    notificationRecipientTable.channel,
+                    NOTIFICATION_CHANNELS.IN_APP
+                ),
                 eq(notificationRecipientTable.status, "delivered")
             )
         )
@@ -99,7 +104,10 @@ export async function getUnreadNotificationCount(userId: string) {
         .where(
             and(
                 eq(notificationRecipientTable.userId, userId),
-                eq(notificationRecipientTable.channel, "in_app"),
+                eq(
+                    notificationRecipientTable.channel,
+                    NOTIFICATION_CHANNELS.IN_APP
+                ),
                 eq(notificationRecipientTable.status, "delivered")
             )
         );
