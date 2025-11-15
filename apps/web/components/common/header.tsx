@@ -5,7 +5,7 @@ import { ThemeToggle } from "@gloo-work-portal/ui/components/theme-toggle";
 import logoImg from "@gloo-work-portal/ui/icons/logo.svg";
 import Image from "next/image";
 import Link from "next/link";
-import { Notifications } from "./notifications";
+import { Notifications } from "./notifications/notifications";
 
 export function Header() {
     const { data } = useSession();

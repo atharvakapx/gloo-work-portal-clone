@@ -5,6 +5,7 @@ export * from "./cost.ts";
 export * from "./department.ts";
 export * from "./expense.ts";
 export * from "./lead.ts";
+export * from "./notification.ts";
 export * from "./password-category.ts";
 export * from "./password.ts";
 export * from "./project-submission.ts";
