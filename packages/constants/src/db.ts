@@ -207,6 +207,9 @@ export const NOTIFICATION_CHANNELS = {
 } as const;
 
 export const NOTIFICATION_TYPES = {
+    CLIENTS: {
+        CLIENT_CREATED: "client_created",
+    },
     USERS: {
         NEW_USER_CREATED: "new_user_created",
     },

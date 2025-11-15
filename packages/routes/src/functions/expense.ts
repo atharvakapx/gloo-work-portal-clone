@@ -307,8 +307,8 @@ export async function createExpense(
     if (adminUserIds.length > 0) {
         await notificationService.sendToUsers(adminUserIds, {
             type: NOTIFICATION_TYPES.EXPENSES.NEW_EXPENSE_SUBMISSION,
-            title: "New Expense Submitted",
-            description: `${submitter?.name || "A user"} submitted an expense of S$ ${formatNumber(totalAmount, true)} for review`,
+            title: "Expense Awaiting Approval",
+            description: `${submitter?.name || "A team member"} submitted an expense of S$ ${formatNumber(totalAmount, true)} for your review.`,
             link: `http://gloo.work/dashboard/expenses/all`,
             priority: "high",
         });
@@ -349,7 +349,7 @@ export async function markExpenseAsPaid(id: string) {
         type: NOTIFICATION_TYPES.EXPENSES.EXPENSE_MARKED_AS_PAID,
         title: "Expense Approved & Paid",
         description: `Your expense of S$ ${formatNumber(Number(existingExpense.totalAmount), true)} has been approved and marked as paid`,
-        link: `/dashboard/expenses`,
+        link: `http://gloo.work/dashboard/expenses`,
         priority: "high",
     });
 

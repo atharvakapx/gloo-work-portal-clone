@@ -4,6 +4,7 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
+import { NOTIFICATION_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     clientContactsTable,
@@ -11,6 +12,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewClient } from "@gloo-work-portal/db/types";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateClientSchema,
@@ -80,6 +82,17 @@ export async function createClient(
         await tx.insert(clientContactsTable).values(clientContacts);
 
         return client;
+    });
+
+    const clientEmails = data.clientContacts
+        .map((c) => c.email)
+        .filter((email): email is string => Boolean(email));
+
+    await notificationService.sendToEmails(clientEmails, {
+        title: "Your Organization Has Been Registered with Gloo",
+        type: NOTIFICATION_TYPES.CLIENTS.CLIENT_CREATED,
+        description: `You’ve been listed as a contact for ${data.organizationName}. Gloo has set up your organization in our system as part of our onboarding process.`,
+        priority: "high",
     });
 
     return client;
