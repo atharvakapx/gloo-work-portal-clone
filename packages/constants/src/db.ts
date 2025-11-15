@@ -23,6 +23,8 @@ export const DB_ID_PREFIXES = {
     NOTIFICATION_RECIPIENT: "ntr",
     DEPARTMENT: "dpt",
     QUOTATION: "qtn",
+    SERVICE: "srv",
+    SERVICE_CATEGORY: "scg",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -240,4 +242,10 @@ export const NOTIFICATION_TYPES = {
         TIME_ENTRY_APPROVED: "time_entry_approved",
         TIME_ENTRY_REJECTED: "time_entry_rejected",
     },
+} as const;
+
+export const QUOTATION_PRICING_TYPES = {
+    MINIMUM: "minimum",
+    SUGGESTED: "suggested",
+    AGENCY: "agency",
 } as const;

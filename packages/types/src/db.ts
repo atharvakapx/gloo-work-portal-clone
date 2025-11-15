@@ -1,6 +1,7 @@
 import {
     DB_ID_PREFIXES,
     LEAD_CLASSIFICATION,
+    QUOTATION_PRICING_TYPES,
     TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
     TIME_RECURRENCE_FREQUENCIES,
@@ -116,3 +117,7 @@ export type NotificationType = keyof typeof NOTIFICATION_TYPES;
 export type NotificationTypeValue = {
     [K in keyof typeof NOTIFICATION_TYPES]: (typeof NOTIFICATION_TYPES)[K][keyof (typeof NOTIFICATION_TYPES)[K]];
 }[keyof typeof NOTIFICATION_TYPES];
+
+export type QuotationPricingType = keyof typeof QUOTATION_PRICING_TYPES;
+export type QuotationPricingTypeValue =
+    (typeof QUOTATION_PRICING_TYPES)[QuotationPricingType];

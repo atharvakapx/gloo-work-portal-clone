@@ -1,6 +1,6 @@
 {
-    "id": "5cf25f37-b15c-4b1f-83f7-df75441ddab3",
-    "prevId": "16bfc9eb-4f94-4897-882b-0ad6dd2b9856",
+    "id": "3bd6fbc2-2280-4c93-b4a4-fda7fe1db34f",
+    "prevId": "060350f1-eabc-4d47-9ada-055145c7492e",
     "version": "7",
     "dialect": "postgresql",
     "tables": {
@@ -442,83 +442,6 @@
             "checkConstraints": {},
             "isRLSEnabled": false
         },
-        "public.client_contacts": {
-            "name": "client_contacts",
-            "schema": "",
-            "columns": {
-                "created_at": {
-                    "name": "created_at",
-                    "type": "timestamp",
-                    "primaryKey": false,
-                    "notNull": true,
-                    "default": "now()"
-                },
-                "updated_at": {
-                    "name": "updated_at",
-                    "type": "timestamp",
-                    "primaryKey": false,
-                    "notNull": false
-                },
-                "client_id": {
-                    "name": "client_id",
-                    "type": "text",
-                    "primaryKey": false,
-                    "notNull": true
-                },
-                "name": {
-                    "name": "name",
-                    "type": "text",
-                    "primaryKey": false,
-                    "notNull": true
-                },
-                "email": {
-                    "name": "email",
-                    "type": "text",
-                    "primaryKey": false,
-                    "notNull": false
-                },
-                "is_primary": {
-                    "name": "is_primary",
-                    "type": "boolean",
-                    "primaryKey": false,
-                    "notNull": true,
-                    "default": false
-                }
-            },
-            "indexes": {
-                "client_contact_name_idx": {
-                    "name": "client_contact_name_idx",
-                    "columns": [
-                        {
-                            "expression": "to_tsvector('english', \"name\")",
-                            "asc": true,
-                            "isExpression": true,
-                            "nulls": "last"
-                        }
-                    ],
-                    "isUnique": false,
-                    "concurrently": false,
-                    "method": "gin",
-                    "with": {}
-                }
-            },
-            "foreignKeys": {
-                "client_contacts_client_id_clients_id_fk": {
-                    "name": "client_contacts_client_id_clients_id_fk",
-                    "tableFrom": "client_contacts",
-                    "tableTo": "clients",
-                    "columnsFrom": ["client_id"],
-                    "columnsTo": ["id"],
-                    "onDelete": "no action",
-                    "onUpdate": "no action"
-                }
-            },
-            "compositePrimaryKeys": {},
-            "uniqueConstraints": {},
-            "policies": {},
-            "checkConstraints": {},
-            "isRLSEnabled": false
-        },
         "public.clients": {
             "name": "clients",
             "schema": "",
@@ -554,6 +477,12 @@
                     "primaryKey": false,
                     "notNull": true
                 },
+                "name": {
+                    "name": "name",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true
+                },
                 "description": {
                     "name": "description",
                     "type": "text",
@@ -579,6 +508,12 @@
                     "primaryKey": false,
                     "notNull": false
                 },
+                "email": {
+                    "name": "email",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": false
+                },
                 "website": {
                     "name": "website",
                     "type": "text",
@@ -597,16 +532,25 @@
                     "primaryKey": false,
                     "notNull": true,
                     "default": false
-                },
-                "additional_links": {
-                    "name": "additional_links",
-                    "type": "jsonb",
-                    "primaryKey": false,
-                    "notNull": false,
-                    "default": "'[]'::jsonb"
                 }
             },
-            "indexes": {},
+            "indexes": {
+                "client_name_idx": {
+                    "name": "client_name_idx",
+                    "columns": [
+                        {
+                            "expression": "to_tsvector('english', \"name\")",
+                            "asc": true,
+                            "isExpression": true,
+                            "nulls": "last"
+                        }
+                    ],
+                    "isUnique": false,
+                    "concurrently": false,
+                    "method": "gin",
+                    "with": {}
+                }
+            },
             "foreignKeys": {
                 "clients_created_by_users_id_fk": {
                     "name": "clients_created_by_users_id_fk",
@@ -2713,6 +2657,226 @@
                     "tableFrom": "quotations",
                     "tableTo": "projects",
                     "columnsFrom": ["project_id"],
+                    "columnsTo": ["id"],
+                    "onDelete": "no action",
+                    "onUpdate": "no action"
+                }
+            },
+            "compositePrimaryKeys": {},
+            "uniqueConstraints": {},
+            "policies": {},
+            "checkConstraints": {},
+            "isRLSEnabled": false
+        },
+        "public.service_categories": {
+            "name": "service_categories",
+            "schema": "",
+            "columns": {
+                "id": {
+                    "name": "id",
+                    "type": "text",
+                    "primaryKey": true,
+                    "notNull": true
+                },
+                "created_at": {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "default": "now()"
+                },
+                "updated_at": {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "primaryKey": false,
+                    "notNull": false
+                },
+                "name": {
+                    "name": "name",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "description": {
+                    "name": "description",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": false
+                },
+                "created_by": {
+                    "name": "created_by",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "is_deleted": {
+                    "name": "is_deleted",
+                    "type": "boolean",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "default": false
+                }
+            },
+            "indexes": {
+                "service_category_name_idx": {
+                    "name": "service_category_name_idx",
+                    "columns": [
+                        {
+                            "expression": "to_tsvector('english', \"name\")",
+                            "asc": true,
+                            "isExpression": true,
+                            "nulls": "last"
+                        }
+                    ],
+                    "isUnique": false,
+                    "concurrently": false,
+                    "method": "gin",
+                    "with": {}
+                }
+            },
+            "foreignKeys": {
+                "service_categories_created_by_users_id_fk": {
+                    "name": "service_categories_created_by_users_id_fk",
+                    "tableFrom": "service_categories",
+                    "tableTo": "users",
+                    "columnsFrom": ["created_by"],
+                    "columnsTo": ["id"],
+                    "onDelete": "no action",
+                    "onUpdate": "no action"
+                }
+            },
+            "compositePrimaryKeys": {},
+            "uniqueConstraints": {},
+            "policies": {},
+            "checkConstraints": {},
+            "isRLSEnabled": false
+        },
+        "public.services": {
+            "name": "services",
+            "schema": "",
+            "columns": {
+                "id": {
+                    "name": "id",
+                    "type": "text",
+                    "primaryKey": true,
+                    "notNull": true
+                },
+                "created_at": {
+                    "name": "created_at",
+                    "type": "timestamp",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "default": "now()"
+                },
+                "updated_at": {
+                    "name": "updated_at",
+                    "type": "timestamp",
+                    "primaryKey": false,
+                    "notNull": false
+                },
+                "created_by": {
+                    "name": "created_by",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "assigned_to": {
+                    "name": "assigned_to",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "category_id": {
+                    "name": "category_id",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "name": {
+                    "name": "name",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "description": {
+                    "name": "description",
+                    "type": "text",
+                    "primaryKey": false,
+                    "notNull": false
+                },
+                "s_hours": {
+                    "name": "s_hours",
+                    "type": "numeric(5, 2)",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "ns_hours": {
+                    "name": "ns_hours",
+                    "type": "numeric(5, 2)",
+                    "primaryKey": false,
+                    "notNull": true
+                },
+                "base_cost": {
+                    "name": "base_cost",
+                    "type": "numeric(10, 2)",
+                    "primaryKey": false,
+                    "notNull": false
+                },
+                "agency_cost": {
+                    "name": "agency_cost",
+                    "type": "numeric(10, 2)",
+                    "primaryKey": false,
+                    "notNull": false
+                },
+                "is_deleted": {
+                    "name": "is_deleted",
+                    "type": "boolean",
+                    "primaryKey": false,
+                    "notNull": true,
+                    "default": false
+                }
+            },
+            "indexes": {
+                "service_name_idx": {
+                    "name": "service_name_idx",
+                    "columns": [
+                        {
+                            "expression": "to_tsvector('english', \"name\")",
+                            "asc": true,
+                            "isExpression": true,
+                            "nulls": "last"
+                        }
+                    ],
+                    "isUnique": false,
+                    "concurrently": false,
+                    "method": "gin",
+                    "with": {}
+                }
+            },
+            "foreignKeys": {
+                "services_created_by_users_id_fk": {
+                    "name": "services_created_by_users_id_fk",
+                    "tableFrom": "services",
+                    "tableTo": "users",
+                    "columnsFrom": ["created_by"],
+                    "columnsTo": ["id"],
+                    "onDelete": "no action",
+                    "onUpdate": "no action"
+                },
+                "services_assigned_to_users_id_fk": {
+                    "name": "services_assigned_to_users_id_fk",
+                    "tableFrom": "services",
+                    "tableTo": "users",
+                    "columnsFrom": ["assigned_to"],
+                    "columnsTo": ["id"],
+                    "onDelete": "no action",
+                    "onUpdate": "no action"
+                },
+                "services_category_id_service_categories_id_fk": {
+                    "name": "services_category_id_service_categories_id_fk",
+                    "tableFrom": "services",
+                    "tableTo": "service_categories",
+                    "columnsFrom": ["category_id"],
                     "columnsTo": ["id"],
                     "onDelete": "no action",
                     "onUpdate": "no action"

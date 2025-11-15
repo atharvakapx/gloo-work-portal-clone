@@ -1,6 +1,14 @@
 // INFO: If no allowed roles, all users get access.
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
-import type { clientContactsTable, departmentTable } from "./schemas";
+import type {
+    clientContactsTable,
+    departmentTable,
+    quotationServiceTable,
+    quotationTable,
+    serviceCategoryTable,
+    serviceTable,
+    serviceUsersTable,
+} from "./schemas";
 import { appAccessTable } from "./schemas/access";
 import { accounts, sessions, users, verifications } from "./schemas/auth";
 import { clientTable } from "./schemas/client";
@@ -106,7 +114,24 @@ export type NewUpload = InferInsertModel<typeof uploadTable>;
 export type Department = InferSelectModel<typeof departmentTable>;
 export type NewDepartment = InferInsertModel<typeof departmentTable>;
 
+export type Quotation = InferSelectModel<typeof quotationTable>;
+export type NewQuotation = InferInsertModel<typeof quotationTable>;
+
+export type QuotationService = InferSelectModel<typeof quotationServiceTable>;
+export type NewQuotationService = InferInsertModel<
+    typeof quotationServiceTable
+>;
+
 export type PasswordCategory = InferSelectModel<typeof passwordCategoryTable>;
 export type NewPasswordCategory = InferInsertModel<
     typeof passwordCategoryTable
 >;
+
+export type ServiceCategory = InferSelectModel<typeof serviceCategoryTable>;
+export type NewServiceCategory = InferInsertModel<typeof serviceCategoryTable>;
+
+export type Service = InferSelectModel<typeof serviceTable>;
+export type NewService = InferInsertModel<typeof serviceTable>;
+
+export type ServiceUser = InferSelectModel<typeof serviceUsersTable>;
+export type NewServiceUser = InferInsertModel<typeof serviceUsersTable>;

@@ -125,9 +125,9 @@ clientsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
 clientsRoutes.get(
     "/:id",
     checkAuthOrRejectUnauthorized(),
-    checkAppAccessOrRejectUnauthorized({
-        appName: APPS.CLIENT_MANAGER,
-    }),
+    // checkAppAccessOrRejectUnauthorized({
+    // appName: APPS.CLIENT_MANAGER,
+    // }),
     async (c) => {
         const { id } = c.req.param();
 
