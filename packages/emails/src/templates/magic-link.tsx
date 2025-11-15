@@ -39,7 +39,10 @@ export function MagicLinkEmail({ url }: MagicLinkEmailProps): React.ReactNode {
                     <Section style={{ padding: "20px 40px 0px 40px" }}>
                         <Text style={s.text}>
                             Click on this{" "}
-                            <Link style={s.link} href={url}>
+                            <Link
+                                style={{ ...s.link, fontWeight: 600 }}
+                                href={url}
+                            >
                                 Link
                             </Link>{" "}
                             to access your Gloo Work Portal account
