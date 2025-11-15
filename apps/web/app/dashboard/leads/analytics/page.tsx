@@ -111,7 +111,7 @@ export default function LeadsAnalyticsPage() {
                 <h1 className="text-4xl font-semibold">Analytics</h1>
 
                 {/* Date Filters */}
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex flex-wrap items-center justify-end gap-3">
                     <DateRangeFilter
                         value={creationDateRange}
                         onChange={setCreationDateRange}
