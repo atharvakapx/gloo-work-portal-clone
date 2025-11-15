@@ -90,10 +90,7 @@ export default function LeadColumn({ id, title, leads }: LeadColumnProps) {
 
             <div
                 ref={scrollRef}
-                className={cn(
-                    "flex min-h-20 flex-1 flex-col gap-3", // min-h-20 ensures there's always drop area
-                    isDragging ? "overflow-visible" : "overflow-y-auto"
-                )}
+                className="flex min-h-20 flex-1 flex-col gap-3 overflow-y-auto"
             >
                 {leads.map((lead) => (
                     <LeadCard key={lead.id} lead={lead} />
@@ -103,7 +100,7 @@ export default function LeadColumn({ id, title, leads }: LeadColumnProps) {
                 {leads.length > 0 && (
                     <div
                         className={cn(
-                            "min-h-16 flex-1 rounded-lg transition-all duration-200",
+                            "min-h-16 rounded-lg transition-all duration-200",
                             isOver &&
                                 "bg-primary/10 border-primary/30 border-2 border-dashed"
                         )}

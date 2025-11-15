@@ -1,5 +1,9 @@
 import type { GetLeadAnalyticsApiResponse } from "@gloo-work-portal/api-types";
-import { buildSortQuery, getTotalCount } from "@gloo-work-portal/api-utils/db";
+import {
+    buildFilterQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
 import {
     LEAD_CLASSIFICATION,
     LEAD_STATUS,
@@ -39,6 +43,18 @@ const ALLOWED_SORT_COLUMNS = [
     "confidence",
     "estimatedValue",
     "estimatedCloseDate",
+];
+
+const ALLOWED_FILTER_COLUMNS = [
+    "createdAt",
+    "wonAt",
+    "estimatedCloseDate",
+    "status",
+    "classification",
+    "type",
+    "confidence",
+    "estimatedValue",
+    "estimatedCost",
 ];
 
 function getLeadSelect() {
@@ -153,7 +169,7 @@ export async function createLead(
 }
 
 export async function getAllLeads(params: ApiParams) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     const ownerTable = alias(users, "owner");
     const createdByTable = alias(users, "created_by");
@@ -193,9 +209,20 @@ export async function getAllLeads(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    // If there's a search filter, combine with AND
+    // Build filter query
+    const filterWhere = buildFilterQuery({
+        table: leadTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
+    // Combine all where conditions with AND
     if (searchWhere) {
         defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
     }
 
     const leads = await query.where(defaultWhere);
@@ -376,7 +403,23 @@ export async function updateLead(
     return data.id;
 }
 
-export async function getLeadAnalytics() {
+export async function getLeadAnalytics(params?: ApiParams) {
+    // Build base where condition
+    let baseWhere = eq(leadTable.isDeleted, false);
+
+    // Apply filters if provided
+    if (params?.filter) {
+        const filterWhere = buildFilterQuery({
+            table: leadTable,
+            filter: params.filter,
+            filterColumns: ALLOWED_FILTER_COLUMNS,
+        });
+
+        if (filterWhere) {
+            baseWhere = and(baseWhere, filterWhere) as SQL<unknown>;
+        }
+    }
+
     // 1. Basic aggregates (only non-deleted leads)
     const [{ totalLeads, avgLeadValue, newBusinessValue }] = await db
         .select({
@@ -398,10 +441,15 @@ export async function getLeadAnalytics() {
           `,
         })
         .from(leadTable)
-        .where(eq(leadTable.isDeleted, false));
+        .where(baseWhere);
 
     // avg close rate (days) - Date Lead Entered to Date Lead moved to Won status
     // Only calculate for leads that have been won
+    const avgCloseRateWhere = and(
+        baseWhere,
+        isNotNull(leadTable.wonAt)
+    ) as SQL<unknown>;
+
     const avgCloseRateResult = await db
         .select({
             avgCloseRate: sql<string>`
@@ -411,7 +459,7 @@ export async function getLeadAnalytics() {
           `,
         })
         .from(leadTable)
-        .where(and(eq(leadTable.isDeleted, false), isNotNull(leadTable.wonAt)));
+        .where(avgCloseRateWhere);
 
     const avgCloseRate = avgCloseRateResult[0]?.avgCloseRate
         ? parseFloat(avgCloseRateResult[0].avgCloseRate)
@@ -420,6 +468,16 @@ export async function getLeadAnalytics() {
     // total project income
     // Formula: [(estimated value - estimated cost) * confidence level / 100]
     // Only for PROJECT classification with status: QUALIFIED, IN_PROGRESS, WITH_CLIENT
+    const projectIncomeWhere = and(
+        baseWhere,
+        eq(leadTable.classification, LEAD_CLASSIFICATION.PROJECT),
+        inArray(leadTable.status, [
+            LEAD_STATUS.QUALIFIED,
+            LEAD_STATUS.IN_PROGRESS,
+            LEAD_STATUS.WITH_CLIENT,
+        ])
+    ) as SQL<unknown>;
+
     const [{ totalProjectIncome }] = await db
         .select({
             totalProjectIncome: sql<string>`
@@ -437,21 +495,21 @@ export async function getLeadAnalytics() {
             `,
         })
         .from(leadTable)
-        .where(
-            and(
-                eq(leadTable.isDeleted, false),
-                eq(leadTable.classification, LEAD_CLASSIFICATION.PROJECT),
-                inArray(leadTable.status, [
-                    LEAD_STATUS.QUALIFIED,
-                    LEAD_STATUS.IN_PROGRESS,
-                    LEAD_STATUS.WITH_CLIENT,
-                ])
-            )
-        );
+        .where(projectIncomeWhere);
 
     // total retainer income
     // Formula: [(estimated value - estimated cost) * confidence level / 100]
     // Only for RETAINER classification with status: QUALIFIED, IN_PROGRESS, WITH_CLIENT
+    const retainerIncomeWhere = and(
+        baseWhere,
+        eq(leadTable.classification, LEAD_CLASSIFICATION.RETAINER),
+        inArray(leadTable.status, [
+            LEAD_STATUS.QUALIFIED,
+            LEAD_STATUS.IN_PROGRESS,
+            LEAD_STATUS.WITH_CLIENT,
+        ])
+    ) as SQL<unknown>;
+
     const [{ totalRetainerIncome }] = await db
         .select({
             totalRetainerIncome: sql<string>`
@@ -469,17 +527,7 @@ export async function getLeadAnalytics() {
             `,
         })
         .from(leadTable)
-        .where(
-            and(
-                eq(leadTable.isDeleted, false),
-                eq(leadTable.classification, LEAD_CLASSIFICATION.RETAINER),
-                inArray(leadTable.status, [
-                    LEAD_STATUS.QUALIFIED,
-                    LEAD_STATUS.IN_PROGRESS,
-                    LEAD_STATUS.WITH_CLIENT,
-                ])
-            )
-        );
+        .where(retainerIncomeWhere);
 
     // 2. Grouped counts by status (only non-deleted leads)
     const statusRows = await db
@@ -488,7 +536,7 @@ export async function getLeadAnalytics() {
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
-        .where(eq(leadTable.isDeleted, false))
+        .where(baseWhere)
         .groupBy(leadTable.status);
 
     // 3. Grouped counts by classification (only non-deleted leads)
@@ -498,7 +546,7 @@ export async function getLeadAnalytics() {
             count: sql<number>`COUNT(*)`,
         })
         .from(leadTable)
-        .where(eq(leadTable.isDeleted, false))
+        .where(baseWhere)
         .groupBy(leadTable.classification);
 
     // 4. Grouped sums by type (only non-deleted leads)
@@ -513,7 +561,7 @@ export async function getLeadAnalytics() {
             `,
         })
         .from(leadTable)
-        .where(eq(leadTable.isDeleted, false))
+        .where(baseWhere)
         .groupBy(leadTable.type);
 
     // --- Map results with fallbacks ---
@@ -521,10 +569,14 @@ export async function getLeadAnalytics() {
         {};
     Object.values(LEAD_STATUS).forEach((status) => {
         const row = statusRows.find((s) => s.status === status);
+
         const count = row?.count ?? 0;
-        const percent = totalLeads
-            ? ((count / totalLeads) * 100).toFixed(2)
-            : "0.00";
+
+        const percent =
+            totalLeads && totalLeads > 0
+                ? ((count / totalLeads) * 100).toFixed(2)
+                : "0.00";
+
         byStatus[status] = { totalCount: count, percent };
     });
 
