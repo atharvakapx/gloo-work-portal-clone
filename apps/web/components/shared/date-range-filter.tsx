@@ -36,13 +36,13 @@ export function DateRangeFilter({
     const hasValue = value.from || value.to;
 
     return (
-        <div className="flex shrink-0 items-center gap-2 pr-2">
+        <div className="flex shrink-0 items-center gap-2">
             <Popover open={isOpen} onOpenChange={setIsOpen}>
                 <PopoverTrigger asChild>
                     <Button
                         variant="outline"
                         data-empty={!hasValue}
-                        className="data-[empty=true]:text-muted-foreground w-full max-w-[280px] justify-start text-left font-normal"
+                        className="w-full max-w-[280px] justify-start text-left font-normal"
                     >
                         <CalendarIcon className="mr-2 size-4" />
                         {value.from ? (
@@ -83,7 +83,12 @@ export function DateRangeFilter({
             </Popover>
 
             {hasValue && (
-                <Button variant="ghost" size="icon" onClick={handleClear}>
+                <Button
+                    className="-translate-x-11"
+                    variant="ghost"
+                    size="icon"
+                    onClick={handleClear}
+                >
                     <X className="size-4" />
                 </Button>
             )}

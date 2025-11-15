@@ -22,7 +22,15 @@ export default function LeadsAnalyticsPage() {
         to: undefined,
     });
 
-    // Build filter object based on both date ranges
+    const [wonDateRange, setWonDateRange] = useState<{
+        from: Date | undefined;
+        to: Date | undefined;
+    }>({
+        from: undefined,
+        to: undefined,
+    });
+
+    // Build filter object based on all date ranges
     const filter: Filter | undefined = useMemo(() => {
         const conditions = [];
 
@@ -66,6 +74,26 @@ export default function LeadsAnalyticsPage() {
             });
         }
 
+        // Add won date range conditions
+        if (wonDateRange.from) {
+            conditions.push({
+                field: "wonAt",
+                operator: "gte" as const,
+                value: wonDateRange.from.toISOString(),
+            });
+        }
+
+        if (wonDateRange.to) {
+            // Add one day to include the entire end date
+            const toDate = new Date(wonDateRange.to);
+            toDate.setDate(toDate.getDate() + 1);
+            conditions.push({
+                field: "wonAt",
+                operator: "lt" as const,
+                value: toDate.toISOString(),
+            });
+        }
+
         // Only return filter if there are conditions
         if (conditions.length === 0) {
             return undefined;
@@ -75,22 +103,29 @@ export default function LeadsAnalyticsPage() {
             conditions,
             logic: "and" as const,
         };
-    }, [creationDateRange, closeDateRange]);
+    }, [creationDateRange, closeDateRange, wonDateRange]);
 
     return (
         <>
-            <div className="bg-background border-border sticky top-0 z-50 flex w-full shrink-0 justify-between border-b p-8">
+            <div className="bg-background border-border sticky top-0 z-50 flex w-full shrink-0 items-center justify-between gap-4 border-b p-8">
                 <h1 className="text-4xl font-semibold">Analytics</h1>
-                <div className="flex items-center gap-3">
+
+                {/* Date Filters */}
+                <div className="flex flex-wrap items-center justify-end gap-3">
                     <DateRangeFilter
                         value={creationDateRange}
                         onChange={setCreationDateRange}
-                        placeholder="Creation date"
+                        placeholder="Creation Date"
                     />
                     <DateRangeFilter
                         value={closeDateRange}
                         onChange={setCloseDateRange}
-                        placeholder="Est. close date"
+                        placeholder="Close Date"
+                    />
+                    <DateRangeFilter
+                        value={wonDateRange}
+                        onChange={setWonDateRange}
+                        placeholder="Won Date"
                     />
                 </div>
             </div>

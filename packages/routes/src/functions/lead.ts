@@ -569,10 +569,14 @@ export async function getLeadAnalytics(params?: ApiParams) {
         {};
     Object.values(LEAD_STATUS).forEach((status) => {
         const row = statusRows.find((s) => s.status === status);
+
         const count = row?.count ?? 0;
-        const percent = totalLeads
-            ? ((count / totalLeads) * 100).toFixed(2)
-            : "0.00";
+
+        const percent =
+            totalLeads && totalLeads > 0
+                ? ((count / totalLeads) * 100).toFixed(2)
+                : "0.00";
+
         byStatus[status] = { totalCount: count, percent };
     });
 
