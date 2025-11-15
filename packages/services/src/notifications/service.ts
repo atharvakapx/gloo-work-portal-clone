@@ -2,6 +2,7 @@ import { db } from "@gloo-work-portal/db";
 import {
     notificationRecipientTable,
     notificationTable,
+    users,
 } from "@gloo-work-portal/db/schemas";
 import type {
     NotificationChannelValue,
@@ -9,7 +10,7 @@ import type {
 } from "@gloo-work-portal/types/db";
 
 import { generateUniqueId } from "@gloo-work-portal/utils/general";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { getQueueService } from "../queue";
 import { NOTIFICATION_CONFIG, NOTIFICATION_PRIORITY } from "./constants";
 import { validateNotificationData } from "./validation";
@@ -40,15 +41,26 @@ export class NotificationService {
 
     // Send notification to a single user
     async sendToUser(userId: string, options: SendNotificationOptions) {
-        return this.send([{ userId }], options);
+        // Fetch user details from database
+        const userDetails = await this.fetchUserDetails([userId]);
+
+        if (userDetails.length === 0) {
+            throw new Error(`User not found: ${userId}`);
+        }
+
+        return this.send(userDetails, options);
     }
 
     // Send notification to multiple users
     async sendToUsers(userIds: string[], options: SendNotificationOptions) {
-        return this.send(
-            userIds.map((userId) => ({ userId })),
-            options
-        );
+        // Fetch user details from database
+        const userDetails = await this.fetchUserDetails(userIds);
+
+        if (userDetails.length === 0) {
+            throw new Error("No valid users found");
+        }
+
+        return this.send(userDetails, options);
     }
 
     // Send notification to email addresses (external recipients)
@@ -57,6 +69,26 @@ export class NotificationService {
             emails.map((email) => ({ email })),
             options
         );
+    }
+
+    // Fetch user details from database
+    private async fetchUserDetails(
+        userIds: string[]
+    ): Promise<NotificationRecipient[]> {
+        const usersData = await db
+            .select({
+                id: users.id,
+                email: users.email,
+                discordUsername: users.discordUsername,
+            })
+            .from(users)
+            .where(inArray(users.id, userIds));
+
+        return usersData.map((user) => ({
+            userId: user.id,
+            email: user.email,
+            discordUserId: user.discordUsername || undefined,
+        }));
     }
 
     // Main send method
@@ -251,7 +283,7 @@ export class NotificationService {
         return transactionResult.result;
     }
 
-    // Get enabled channels for recipients
+    // Get enabled channels for a specific recipient
     private getEnabledChannels(
         recipients: NotificationRecipient[],
         _notificationType: NotificationTypeValue,
@@ -321,10 +353,12 @@ export class NotificationService {
     }
 
     async sendBatch(userIds: string[], options: SendNotificationOptions) {
-        return this.send(
-            userIds.map((userId) => ({ userId })),
-            options
-        );
+        // Fetch user details from database
+        const userDetails = await this.fetchUserDetails(userIds);
+        if (userDetails.length === 0) {
+            throw new Error("No valid users found");
+        }
+        return this.send(userDetails, options);
     }
 }
 
