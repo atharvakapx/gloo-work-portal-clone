@@ -309,7 +309,7 @@ export async function createExpense(
             type: NOTIFICATION_TYPES.EXPENSES.NEW_EXPENSE_SUBMISSION,
             title: "New Expense Submitted",
             description: `${submitter?.name || "A user"} submitted an expense of S$ ${formatNumber(totalAmount, true)} for review`,
-            link: `/dashboard/expenses`,
+            link: `http://gloo.work/dashboard/expenses/all`,
             priority: "high",
         });
     }
