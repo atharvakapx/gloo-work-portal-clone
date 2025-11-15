@@ -66,14 +66,12 @@ export type GetAllUsersApiResponse = ApiResponseSuccess<
     }
 >;
 
-export type GetUserNotificationsApiResponse = ApiResponseSuccess<
-    ApiPaginationMetadata & {
-        notifications: Notification[];
-    }
->;
-
 export type GetUserByIdApiResponse = ApiResponseSuccess<User>;
 
 export type UpdateUserAccessApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
+
+export type GetUserNotificationsApiResponse = ApiResponseSuccess<
+    Notification[]
+>;

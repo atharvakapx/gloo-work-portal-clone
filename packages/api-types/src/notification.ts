@@ -20,11 +20,6 @@ export type Notification = {
     metadata: Record<string, unknown> | null;
 };
 
-// API Response Types
-export type GetUserNotificationsApiResponse = ApiResponseSuccess<
-    Notification[]
->;
-
 export type MarkNotificationAsReadApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
