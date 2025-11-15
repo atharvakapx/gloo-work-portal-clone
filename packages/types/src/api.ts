@@ -22,12 +22,37 @@ export type Sort = {
     value: "asc" | "desc";
 };
 
+export type FilterOperator =
+    | "eq"
+    | "ne"
+    | "gt"
+    | "gte"
+    | "lt"
+    | "lte"
+    | "between"
+    | "in"
+    | "notIn"
+    | "like"
+    | "ilike";
+
+export type FilterCondition = {
+    field: string;
+    operator: FilterOperator;
+    value: string | number | boolean | (string | number)[];
+};
+
+export type Filter = {
+    conditions: FilterCondition[];
+    logic?: "and" | "or";
+};
+
 export type ApiParams = {
     page: number;
     limit: number;
     offset: number;
     search?: Search;
     sort: Sort;
+    filter?: Filter;
 };
 
 export type ApiPaginationParams = {
