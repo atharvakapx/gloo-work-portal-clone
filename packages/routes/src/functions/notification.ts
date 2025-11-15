@@ -14,7 +14,7 @@ function getNotificationSelect() {
         status: notificationRecipientTable.status,
         channel: notificationRecipientTable.channel,
         readAt: notificationRecipientTable.readAt,
-        createdAt: notificationTable.createdAt, // Use notification's createdAt, not recipient's
+        createdAt: notificationRecipientTable.createdAt,
 
         // Notification content
         notificationId: notificationTable.id,
