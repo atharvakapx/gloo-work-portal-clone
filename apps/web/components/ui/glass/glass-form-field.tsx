@@ -13,6 +13,7 @@ interface BaseFormFieldProps {
     description?: string;
     className?: string;
     children?: ReactNode;
+    disabled?: boolean;
 }
 
 interface GlassInputFieldProps extends BaseFormFieldProps {
@@ -59,6 +60,7 @@ export function GlassInputField({
     min,
     max,
     register,
+    disabled = false,
     registerOptions,
     ...props
 }: GlassInputFieldProps) {
@@ -91,6 +93,7 @@ export function GlassInputField({
                     min={min}
                     max={max}
                     id={name}
+                    disabled={disabled}
                     className={cn(glassMorphInputClasses, prefix && "pl-8")}
                     {...(register && name
                         ? register(name, registerOptions)
@@ -116,6 +119,7 @@ export function GlassTextareaField({
     rows = 4,
     maxHeight = "max-h-40",
     register,
+    disabled = false,
     ...props
 }: GlassTextareaFieldProps) {
     return (
@@ -135,6 +139,7 @@ export function GlassTextareaField({
                 defaultValue={defaultValue}
                 rows={rows}
                 className={cn(glassMorphInputClasses, maxHeight)}
+                disabled={disabled}
                 {...(register && name ? register(name) : {})}
                 {...props}
             />

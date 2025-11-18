@@ -1,1 +1,0 @@
-ALTER TABLE "passwords" ADD CONSTRAINT "passwords_category_password_categories_name_fk" FOREIGN KEY ("category") REFERENCES "public"."password_categories"("name") ON DELETE set null ON UPDATE no action;
