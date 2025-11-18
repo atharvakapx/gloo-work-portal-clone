@@ -15,6 +15,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
@@ -108,7 +109,7 @@ export async function createProject(
         type: NOTIFICATION_TYPES.PROJECTS.PROJECT_CREATED,
         title: "Project Created Successfully",
         description: `Your project "${title}" has been created successfully`,
-        link: `/dashboard/projects/${project.id}`,
+        link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${project.id}`,
         priority: "high",
     });
 
@@ -517,7 +518,7 @@ export async function updateProjectAccess(
             type: NOTIFICATION_TYPES.PROJECTS.TEAM_MEMBER_REMOVED,
             title: "Removed from Project",
             description: `You have been removed from project "${projectDetails.title}"`,
-            link: `/dashboard/projects`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/projects`,
             priority: "medium",
         });
     }
@@ -529,7 +530,7 @@ export async function updateProjectAccess(
             type: NOTIFICATION_TYPES.PROJECTS.TEAM_MEMBER_ADDED,
             title: "Added to Project",
             description: `You have been added to project "${projectDetails.title}"`,
-            link: `/dashboard/projects/${projectId}`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
             priority: "high",
         });
     }

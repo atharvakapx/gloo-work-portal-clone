@@ -24,6 +24,7 @@ import {
     uploadTable,
 } from "@gloo-work-portal/db/schemas";
 import type { NewCampaign } from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
@@ -149,7 +150,7 @@ export async function createCampaign(data: CreateCampaignSchema) {
             type: NOTIFICATION_TYPES.CAMPAIGNS.CAMPAIGN_CREATED,
             title: "New Campaign Created",
             description: `A new campaign with billed amount S$ ${formatNumber(data.billedAmount, true)} has been created`,
-            link: `/dashboard/cashflow/campaigns`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/cashflow/campaigns`,
             priority: "medium",
         });
     }
@@ -396,7 +397,7 @@ export async function updateCampaign(
                 type: NOTIFICATION_TYPES.CAMPAIGNS.CAMPAIGN_STATUS_CHANGED,
                 title: "Campaign Status Updated",
                 description: `Campaign status changed from ${existingCampaign.status} to ${data.status}`,
-                link: `/dashboard/cashflow/campaigns`,
+                link: `${API_ENV.WEBAPP_URL}/dashboard/cashflow/campaigns`,
                 priority: "medium",
             });
         }

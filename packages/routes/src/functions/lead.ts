@@ -18,6 +18,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewLead } from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
@@ -175,7 +176,7 @@ export async function createLead(
             type: NOTIFICATION_TYPES.LEADS.LEAD_ASSIGNED,
             title: "Lead Assigned to You",
             description: `Lead "${leadTitle}" has been assigned to you.`,
-            link: `http://gloo.work/dashboard/leads`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/leads`,
             priority: "high",
         });
     }
@@ -431,7 +432,7 @@ export async function updateLead(
             type: NOTIFICATION_TYPES.LEADS.LEAD_ASSIGNED,
             title: "Lead Assigned to You",
             description: `Lead "${leadTitle}" has been assigned to you`,
-            link: `/dashboard/leads`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/leads`,
             priority: "high",
         });
     }
@@ -447,7 +448,7 @@ export async function updateLead(
             type: NOTIFICATION_TYPES.LEADS.LEAD_STATUS_CHANGED,
             title: "Lead Status Updated",
             description: `Lead "${leadTitle}" status changed from ${statusFrom} to ${statusTo}`,
-            link: `/dashboard/leads`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/leads`,
             priority: "medium",
         });
     }

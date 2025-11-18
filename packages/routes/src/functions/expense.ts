@@ -19,6 +19,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewExpenseItem } from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
@@ -309,7 +310,7 @@ export async function createExpense(
             type: NOTIFICATION_TYPES.EXPENSES.NEW_EXPENSE_SUBMISSION,
             title: "Expense Awaiting Approval",
             description: `${submitter?.name || "A team member"} submitted an expense of S$ ${formatNumber(totalAmount, true)} for your review.`,
-            link: `http://gloo.work/dashboard/expenses/all`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/expenses/all`,
             priority: "high",
         });
     }
@@ -349,7 +350,7 @@ export async function markExpenseAsPaid(id: string) {
         type: NOTIFICATION_TYPES.EXPENSES.EXPENSE_MARKED_AS_PAID,
         title: "Expense Approved & Paid",
         description: `Your expense of S$ ${formatNumber(Number(existingExpense.totalAmount), true)} has been approved and marked as paid`,
-        link: `http://gloo.work/dashboard/expenses`,
+        link: `${API_ENV.WEBAPP_URL}/dashboard/expenses`,
         priority: "high",
     });
 

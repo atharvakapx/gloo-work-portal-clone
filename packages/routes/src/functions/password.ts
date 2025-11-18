@@ -19,6 +19,7 @@ import type {
     NewPassword,
     NewPasswordAccess,
 } from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import { decrypt, encrypt } from "@gloo-work-portal/utils/password";
@@ -158,7 +159,7 @@ export async function createPassword(
                 type: NOTIFICATION_TYPES.PASSWORDS.PASSWORD_SHARED,
                 title: "New Password Shared",
                 description: `A new password "${name}" has been shared with everyone`,
-                link: `http://gloo.work/dashboard/password-manager`,
+                link: `${API_ENV.WEBAPP_URL}/dashboard/password-manager`,
                 priority: "medium",
             });
         }
@@ -171,7 +172,7 @@ export async function createPassword(
             type: NOTIFICATION_TYPES.PASSWORDS.PASSWORD_ACCESS_GRANTED,
             title: "Password Access Granted",
             description: `You have been granted access to password "${name}"`,
-            link: `http://gloo.work/dashboard/password-manager`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/password-manager`,
             priority: "medium",
         });
     }
