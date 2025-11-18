@@ -2,23 +2,44 @@
 
 import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
 import { useProjects } from "@/hooks/projects/useProjects";
+import type { Filter } from "@gloo-work-portal/types/api";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 import { RenderProjectGrid } from "./render-project-grid";
 import { RenderProjectList } from "./render-project-list";
 
 export function ProjectsPage({
     searchInput,
     viewMode = "grid",
+    filter: additionalFilter,
 }: {
     searchInput: string;
     viewMode?: "grid" | "list";
+    filter?: Filter;
 }) {
     const params = useSearchParams();
     const statusFilter = (params.get("status") ??
         "active") as ProjectStatusValue;
+
+    // Merge status filter with additional filters
+    const combinedFilter: Filter = useMemo(() => {
+        const conditions: Filter["conditions"] = [
+            { field: "status", operator: "eq", value: statusFilter },
+        ];
+
+        // Add additional filter conditions if provided
+        if (additionalFilter?.conditions) {
+            conditions.push(...additionalFilter.conditions);
+        }
+
+        return {
+            conditions,
+            logic: "and",
+        };
+    }, [statusFilter, additionalFilter]);
 
     const {
         data,
@@ -32,11 +53,7 @@ export function ProjectsPage({
             by: "title",
             value: searchInput,
         },
-        filter: {
-            conditions: [
-                { field: "status", operator: "eq", value: statusFilter },
-            ],
-        },
+        filter: combinedFilter,
         sort: {
             by: "updatedAt",
             value: "desc",

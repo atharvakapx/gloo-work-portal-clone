@@ -28,9 +28,15 @@ import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/pro
 import { SQL, and, eq, inArray, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "updatedAt"];
+const ALLOWED_SORT_COLUMNS = [
+    "title",
+    "createdAt",
+    "updatedAt",
+    "startDate",
+    "endDate",
+];
 const ALLOWED_SEARCH_COLUMNS = ["title"];
-const ALLOWED_FILTER_COLUMNS = ["status"];
+const ALLOWED_FILTER_COLUMNS = ["status", "clientId", "startDate", "endDate"];
 
 function getProjectSelect() {
     return {

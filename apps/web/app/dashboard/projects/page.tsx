@@ -31,8 +31,18 @@ export default function ProjectsPage() {
         <>
             <div className="bg-background/95 border-border sticky top-0 z-50 w-full shrink-0 border-b backdrop-blur-sm">
                 {/* Title */}
-                <div className="flex w-full justify-between p-8 pb-4">
+                <div className="flex w-full items-center justify-between p-8 pb-4">
                     <h1 className="text-4xl font-semibold">Projects</h1>
+
+                    <div className="flex w-full max-w-80 items-center gap-2">
+                        <Search size={20} className="translate-x-10" />
+                        <Input
+                            value={input}
+                            onChange={(e) => setInput(e.target.value)}
+                            className="w-full pl-10"
+                            placeholder="Search by title"
+                        />
+                    </div>
                 </div>
 
                 {/* Tabs and Search */}
@@ -43,16 +53,6 @@ export default function ProjectsPage() {
                             onStatusChange={setStatusTab}
                         />
                         <ViewToggle view={view} onViewChange={setView} />
-                    </div>
-
-                    <div className="flex w-full max-w-80 items-center gap-2">
-                        <Search size={20} className="translate-x-10" />
-                        <Input
-                            value={input}
-                            onChange={(e) => setInput(e.target.value)}
-                            className="w-full pl-10"
-                            placeholder="Search by title"
-                        />
                     </div>
                 </div>
             </div>
