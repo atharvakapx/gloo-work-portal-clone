@@ -2,6 +2,7 @@
 
 import { ProjectsPage } from "@/components/projects/projects-page";
 import { StatusToggle } from "@/components/projects/status-toggle";
+import { ViewToggle } from "@/components/projects/view-toggle";
 import { type ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
@@ -9,8 +10,14 @@ import { Search } from "lucide-react";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 import { useState } from "react";
 
+type ViewType = "grid" | "list";
+
 export default function AllProjectsPage() {
     const [input, setInput] = useState("");
+    const [view, setView] = useQueryState(
+        "view",
+        parseAsStringEnum<ViewType>(["grid", "list"]).withDefault("grid")
+    );
     const [statusTab, setStatusTab] = useQueryState(
         "status",
         parseAsStringEnum<ProjectStatusValue>([
@@ -31,10 +38,13 @@ export default function AllProjectsPage() {
 
                 {/* Tabs and Search */}
                 <div className="flex w-full items-center justify-between px-8 pb-6">
-                    <StatusToggle
-                        status={statusTab}
-                        onStatusChange={setStatusTab}
-                    />
+                    <div className="flex items-center gap-3">
+                        <StatusToggle
+                            status={statusTab}
+                            onStatusChange={setStatusTab}
+                        />
+                        <ViewToggle view={view} onViewChange={setView} />
+                    </div>
 
                     <div className="flex w-full max-w-80 items-center gap-2">
                         <Search size={20} className="translate-x-10" />
@@ -48,7 +58,7 @@ export default function AllProjectsPage() {
                 </div>
             </div>
 
-            <ProjectsPage searchInput={debouncedInput} />
+            <ProjectsPage searchInput={debouncedInput} viewMode={view} />
         </>
     );
 }

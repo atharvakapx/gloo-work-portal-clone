@@ -19,7 +19,7 @@ import { DeleteProject } from "./delete-project";
 import { ProjectAccess } from "./project-access";
 import { UpdateProject } from "./update-project";
 
-export function RenderProject({
+export function RenderProjectList({
     project,
     canEdit,
 }: {

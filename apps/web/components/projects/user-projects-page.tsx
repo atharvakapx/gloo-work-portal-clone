@@ -11,9 +11,16 @@ import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
-import { RenderProject } from "./render-project";
+import { RenderProjectGrid } from "./render-project-grid";
+import { RenderProjectList } from "./render-project-list";
 
-export function UserProjectsPage({ searchInput }: { searchInput: string }) {
+export function UserProjectsPage({
+    searchInput,
+    viewMode = "grid",
+}: {
+    searchInput: string;
+    viewMode?: "grid" | "list";
+}) {
     const { data: session } = useSession();
     const { data: user } = useUser(session?.user.id as string);
     const params = useSearchParams();
@@ -77,18 +84,27 @@ export function UserProjectsPage({ searchInput }: { searchInput: string }) {
             [] as (typeof data.pages)[0]["projects"]
         );
 
+    const ViewComponent =
+        viewMode === "grid" ? RenderProjectGrid : RenderProjectList;
+
     return (
         <div className="p-8">
             {isLoading ? (
                 <PageLoading />
             ) : (
                 <div className="flex-1 overflow-auto">
-                    <div className="flex w-full flex-col gap-6">
+                    <div
+                        className={
+                            viewMode === "grid"
+                                ? "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                                : "flex w-full flex-col gap-6"
+                        }
+                    >
                         {allProjects?.map((p) => (
-                            <RenderProject
-                                canEdit={hasAccess}
+                            <ViewComponent
                                 key={p.id}
                                 project={p}
+                                canEdit={hasAccess}
                             />
                         ))}
                     </div>
