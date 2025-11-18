@@ -30,6 +30,10 @@ export function ProjectsPage({ searchInput }: { searchInput: string }) {
                 { field: "status", operator: "eq", value: statusFilter },
             ],
         },
+        sort: {
+            by: "updatedAt",
+            value: "desc",
+        },
     });
 
     const { ref } = useInfiniteScrollTrigger({

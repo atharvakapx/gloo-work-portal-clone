@@ -27,7 +27,7 @@ import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/pro
 import { SQL, and, eq, inArray, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
+const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "updatedAt"];
 const ALLOWED_SEARCH_COLUMNS = ["title"];
 const ALLOWED_FILTER_COLUMNS = ["status"];
 
@@ -452,6 +452,7 @@ export async function updateProjectAccess(
         string,
         { accessType: string; noOfHours: number }
     >();
+
     for (const entry of existingAccessList) {
         existingMap.set(entry.userId, {
             accessType: entry.accessType,
