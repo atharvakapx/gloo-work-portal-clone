@@ -1,10 +1,18 @@
+"use client";
+
 import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
 import { useProjects } from "@/hooks/projects/useProjects";
+import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import { useSearchParams } from "next/navigation";
 import { RenderProject } from "./render-project";
 
 export function ProjectsPage({ searchInput }: { searchInput: string }) {
+    const params = useSearchParams();
+    const statusFilter = (params.get("status") ??
+        "active") as ProjectStatusValue;
+
     const {
         data,
         isLoading,
@@ -17,6 +25,11 @@ export function ProjectsPage({ searchInput }: { searchInput: string }) {
             by: "title",
             value: searchInput,
         },
+        filter: {
+            conditions: [
+                { field: "status", operator: "eq", value: statusFilter },
+            ],
+        },
     });
 
     const { ref } = useInfiniteScrollTrigger({
@@ -27,7 +40,7 @@ export function ProjectsPage({ searchInput }: { searchInput: string }) {
         return <PageError />;
     }
 
-    // flatten the pages and deduplicate by password id
+    // flatten the pages, deduplicate, and filter by status
     const allProjects = data?.pages
         .flatMap((page) => page.projects)
         .reduce(

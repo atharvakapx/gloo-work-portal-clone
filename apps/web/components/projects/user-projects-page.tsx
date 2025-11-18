@@ -6,14 +6,19 @@ import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
 import { hasAppAccess } from "@/lib/mapAppAccesses";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { RenderProject } from "./render-project";
 
 export function UserProjectsPage({ searchInput }: { searchInput: string }) {
     const { data: session } = useSession();
     const { data: user } = useUser(session?.user.id as string);
+    const params = useSearchParams();
+    const statusFilter = (params.get("status") ??
+        "active") as ProjectStatusValue;
 
     const hasAccess = useMemo(() => {
         return hasAppAccess({
@@ -36,6 +41,11 @@ export function UserProjectsPage({ searchInput }: { searchInput: string }) {
             by: "title",
             value: searchInput,
         },
+        filter: {
+            conditions: [
+                { field: "status", operator: "eq", value: statusFilter },
+            ],
+        },
     });
 
     const { ref } = useInfiniteScrollTrigger({
@@ -50,7 +60,7 @@ export function UserProjectsPage({ searchInput }: { searchInput: string }) {
         return null;
     }
 
-    // flatten the pages and deduplicate by password id
+    // flatten the pages, deduplicate, and filter by status
     const allProjects = data?.pages
         .flatMap((page) => page.projects)
         .reduce(

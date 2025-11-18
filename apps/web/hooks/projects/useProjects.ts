@@ -1,6 +1,6 @@
 import { apiInstance } from "@/lib/api";
 import type { GetAllProjectsApiResponse } from "@gloo-work-portal/api-types";
-import type { Search, Sort } from "@gloo-work-portal/types/api";
+import type { Filter, Search, Sort } from "@gloo-work-portal/types/api";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
 type Params = {
@@ -8,6 +8,7 @@ type Params = {
     page?: string;
     search?: Search;
     sort?: Sort;
+    filter?: Filter;
 };
 
 export async function getAllProjects(params?: Params) {
@@ -29,6 +30,10 @@ export async function getAllProjects(params?: Params) {
     if (params?.sort?.by && params.sort?.value) {
         searchParams.append("sort.by", params.sort.by);
         searchParams.append("sort.value", params.sort.value);
+    }
+
+    if (params?.filter) {
+        searchParams.append("filter", JSON.stringify(params.filter));
     }
 
     const url = `/projects?${searchParams.toString()}`;

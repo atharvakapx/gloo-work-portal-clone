@@ -1,4 +1,5 @@
 import {
+    buildFilterQuery,
     buildSearchQuery,
     buildSortQuery,
     getTotalCount,
@@ -28,6 +29,7 @@ import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
 const ALLOWED_SEARCH_COLUMNS = ["title"];
+const ALLOWED_FILTER_COLUMNS = ["status"];
 
 function getProjectSelect() {
     return {
@@ -119,7 +121,7 @@ export async function getAllProjectsOfClient(
     params: ApiParams,
     { clientId }: { clientId: string }
 ) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     let defaultWhere = and(
         eq(projectTable.clientId, clientId),
@@ -140,6 +142,12 @@ export async function getAllProjectsOfClient(
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
 
+    const filterWhere = buildFilterQuery({
+        table: projectTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
     const sortingQuery = buildSortQuery({
         table: projectTable,
         sort,
@@ -148,6 +156,10 @@ export async function getAllProjectsOfClient(
 
     if (sortingQuery) {
         query.orderBy(sortingQuery);
+    }
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
     }
 
     if (where) {
@@ -186,12 +198,18 @@ export async function getAllProjectsOfUser(
     params: ApiParams,
     { userId }: { userId: string }
 ) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     const searchWhere = buildSearchQuery({
         table: projectTable,
         search,
         searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    const filterWhere = buildFilterQuery({
+        table: projectTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
     });
 
     // Combine "user is creator" OR "user is team member"
@@ -212,6 +230,10 @@ export async function getAllProjectsOfUser(
     // If there's a search filter, combine with AND
     if (searchWhere) {
         defaultWhere = and(defaultWhere, searchWhere);
+    }
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere);
     }
 
     //  Sorting
@@ -263,7 +285,7 @@ export async function getAllProjectsOfUser(
 }
 
 export async function getAllProjects(params: ApiParams) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     const query = db
         .select(getProjectSelect())
@@ -284,6 +306,16 @@ export async function getAllProjects(params: ApiParams) {
     // If there's a search filter, combine with AND
     if (searchWhere) {
         defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    const filterWhere = buildFilterQuery({
+        table: projectTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
     }
 
     const sortingQuery = buildSortQuery({
