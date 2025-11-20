@@ -63,7 +63,7 @@ export const taskAssigneeTable = pgTable(
         ...getTableTrackingColumns(),
         taskId: text("task_id")
             .notNull()
-            .references(() => TaskTable.id),
+            .references(() => taskTable.id),
         userId: text("user_id")
             .notNull()
             .references(() => users.id),
