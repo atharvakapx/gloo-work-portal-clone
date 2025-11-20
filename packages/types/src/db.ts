@@ -2,6 +2,7 @@ import {
     DB_ID_PREFIXES,
     LEAD_CLASSIFICATION,
     QUOTATION_PRICING_TYPES,
+    TASK_STATUS,
     TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
     TIME_RECURRENCE_FREQUENCIES,
@@ -56,6 +57,9 @@ export type ProjectAccessTypeValue =
 
 export type ProjectStatus = keyof typeof PROJECT_STATUS;
 export type ProjectStatusValue = (typeof PROJECT_STATUS)[ProjectStatus];
+
+export type TaskStatus = keyof typeof TASK_STATUS;
+export type TaskStatusValue = (typeof TASK_STATUS)[TaskStatus];
 
 export type LeadStatus = keyof typeof LEAD_STATUS;
 export type LeadStatusValue = (typeof LEAD_STATUS)[LeadStatus];

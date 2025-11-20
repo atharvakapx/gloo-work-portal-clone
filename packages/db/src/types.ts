@@ -8,6 +8,8 @@ import type {
     serviceCategoryTable,
     serviceTable,
     serviceUsersTable,
+    taskAssigneeTable,
+    taskTable,
 } from "./schemas";
 import { appAccessTable } from "./schemas/access";
 import { accounts, sessions, users, verifications } from "./schemas/auth";
@@ -135,3 +137,9 @@ export type NewService = InferInsertModel<typeof serviceTable>;
 
 export type ServiceUser = InferSelectModel<typeof serviceUsersTable>;
 export type NewServiceUser = InferInsertModel<typeof serviceUsersTable>;
+
+export type Task = InferSelectModel<typeof taskTable>;
+export type NewTask = InferInsertModel<typeof taskTable>;
+
+export type TaskAssignee = InferSelectModel<typeof taskAssigneeTable>;
+export type NewTaskAssignee = InferInsertModel<typeof taskAssigneeTable>;

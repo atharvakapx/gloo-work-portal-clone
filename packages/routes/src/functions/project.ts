@@ -13,6 +13,7 @@ import {
     clientTable,
     projectAccessTable,
     projectTable,
+    taskTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
@@ -25,7 +26,7 @@ import type {
     UpdateProjectSchema,
 } from "@gloo-work-portal/validators/project";
 import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/project-access";
-import { SQL, and, eq, inArray, or, sql } from "drizzle-orm";
+import { SQL, and, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = [
@@ -207,11 +208,13 @@ export async function getAllProjectsOfUser(
 ) {
     const { sort, search, filter } = params;
 
-    const searchWhere = buildSearchQuery({
-        table: projectTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
-    });
+    // Build custom multi-field search for project title and task title
+    const searchWhere = search?.value
+        ? or(
+              ilike(projectTable.title, `%${search.value}%`),
+              ilike(taskTable.title, `%${search.value}%`)
+          )
+        : undefined;
 
     const filterWhere = buildFilterQuery({
         table: projectTable,
@@ -304,11 +307,13 @@ export async function getAllProjects(params: ApiParams) {
 
     let defaultWhere = eq(projectTable.isDeleted, false);
 
-    const searchWhere = buildSearchQuery({
-        table: projectTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
-    });
+    // Build custom multi-field search for project title and task title
+    const searchWhere = search?.value
+        ? or(
+              ilike(projectTable.title, `%${search.value}%`),
+              ilike(taskTable.title, `%${search.value}%`)
+          )
+        : undefined;
 
     // If there's a search filter, combine with AND
     if (searchWhere) {

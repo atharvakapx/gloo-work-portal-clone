@@ -25,6 +25,7 @@ export const DB_ID_PREFIXES = {
     QUOTATION: "qtn",
     SERVICE: "srv",
     SERVICE_CATEGORY: "scg",
+    PROJECT_TASK: "ptk",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -94,6 +95,16 @@ export const APPS = {
 export const PROJECT_STATUS = {
     ACTIVE: "active",
     COMPLETED: "completed",
+} as const;
+
+export const TASK_STATUS = {
+    NEW: "new",
+    IN_PROGRESS: "in_progress",
+    FOR_REVIEW: "for_review",
+    FOR_REVISION: "for_revision",
+    ON_HOLD: "on_hold",
+    DELAYED: "delayed",
+    CLOSED: "closed",
 } as const;
 
 export const LEAD_STATUS = {
@@ -244,6 +255,10 @@ export const NOTIFICATION_TYPES = {
     TIME_ENTRIES: {
         TIME_ENTRY_APPROVED: "time_entry_approved",
         TIME_ENTRY_REJECTED: "time_entry_rejected",
+    },
+    TASKS: {
+        TASK_ASSIGNED: "task_assigned",
+        TASK_STATUS_CHANGED: "task_status_changed",
     },
 } as const;
 
