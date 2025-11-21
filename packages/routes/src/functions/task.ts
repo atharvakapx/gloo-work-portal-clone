@@ -1,4 +1,4 @@
-import type { User } from "@gloo-work-portal/api-types";
+import type { Task, User } from "@gloo-work-portal/api-types";
 import {
     buildFilterQuery,
     buildSearchQuery,
@@ -63,7 +63,10 @@ function getTaskAssigneeSelect() {
 }
 
 export async function createTask(
-    data: CreateTaskSchema & { submittedBy: User }
+    data: CreateTaskSchema & {
+        submittedBy: Pick<User, "id" | "name">;
+        projectId: string;
+    }
 ) {
     const {
         startDate,
@@ -249,7 +252,7 @@ export async function getTasksByProjectId(
 
     const tasks = await query.where(defaultWhere);
 
-    const result = [];
+    const result: Task[] = [];
 
     for (const task of tasks) {
         const assignees = await db
@@ -258,7 +261,7 @@ export async function getTasksByProjectId(
             .innerJoin(users, eq(users.id, taskAssigneeTable.userId))
             .where(eq(taskAssigneeTable.taskId, task.id));
 
-        result.push({ ...task, assignees });
+        result.push({ ...task, assignees: assignees });
     }
 
     const totalItemsCount = await getTotalCount({
@@ -267,7 +270,7 @@ export async function getTasksByProjectId(
     });
 
     return {
-        projects: result,
+        tasks: result,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount,
@@ -513,5 +516,5 @@ export async function updateTask(data: UpdateTaskSchema & { id: string }) {
         }
     }
 
-    return data.id;
+    return { id: data.id };
 }

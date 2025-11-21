@@ -6,7 +6,6 @@ import {
 import { z } from "zod";
 
 export const createTaskSchema = z.object({
-    projectId: z.string().trim().min(1, "Project ID is required"),
     parentTaskId: z.string().trim().optional(),
     title: z.string().trim().min(1, "Title is required"),
     description: z.string().trim().optional(),

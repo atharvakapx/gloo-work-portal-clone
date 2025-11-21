@@ -14,6 +14,7 @@ export * from "./quotation.ts";
 export * from "./search.ts";
 export * from "./service-category.ts";
 export * from "./service.ts";
+export * from "./task.ts";
 export * from "./time-entry.ts";
 export * from "./upload.ts";
 export * from "./user.ts";

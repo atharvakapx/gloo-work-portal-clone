@@ -6,6 +6,7 @@ import type {
     ProjectAccessTypeValue,
     ProjectStatusValue,
 } from "@gloo-work-portal/types/db";
+import type { Task } from "./task.ts";
 
 export type SearchProjectResult = {
     id: string;
@@ -65,4 +66,10 @@ export type UpdateProjectAccessApiResponse = ApiResponseSuccess<{
 
 export type GetSearchProjectsApiResponse = ApiResponseSuccess<
     SearchProjectResult[]
+>;
+
+export type GetProjectTasksApiResponse = ApiResponseSuccess<
+    ApiPaginationMetadata & {
+        tasks: Task[];
+    }
 >;
