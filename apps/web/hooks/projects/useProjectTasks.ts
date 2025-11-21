@@ -10,16 +10,20 @@ type Params = {
     sort?: Sort;
     filter?: Filter;
     projectId: string;
+    noPagination?: boolean;
 };
 
 export async function getAllProjectTasks(params: Params) {
     const searchParams = new URLSearchParams();
 
-    if (params?.limit) {
+    if (params?.noPagination) {
+        // Set limit to 0 to disable pagination for kanban view
+        searchParams.append("limit", "0");
+    } else if (params?.limit) {
         searchParams.append("limit", params.limit);
     }
 
-    if (params?.page) {
+    if (params?.page && !params?.noPagination) {
         searchParams.append("page", params.page);
     }
 
@@ -31,6 +35,10 @@ export async function getAllProjectTasks(params: Params) {
     if (params?.sort?.by && params.sort?.value) {
         searchParams.append("sort.by", params.sort.by);
         searchParams.append("sort.value", params.sort.value);
+    }
+
+    if (params?.filter) {
+        searchParams.append("filter", JSON.stringify(params.filter));
     }
 
     const url = `/projects/${params.projectId}/tasks?${searchParams.toString()}`;

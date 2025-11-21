@@ -16,6 +16,8 @@ export type Task = {
     isUrgent: boolean | null;
     additionalLinks: { description: string; link: string }[] | null;
     parentTaskId: string | null;
+    projectId: string;
+    createdAt: Date;
 
     assignees?: Assignee[];
     createdBy: {

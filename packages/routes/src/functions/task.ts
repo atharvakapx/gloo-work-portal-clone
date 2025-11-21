@@ -44,6 +44,8 @@ function getTaskSelect() {
         startDate: taskTable.startDate,
         dueDate: taskTable.dueDate,
         status: taskTable.status,
+        projectId: taskTable.projectId,
+        createdAt: taskTable.createdAt,
         isUrgent: taskTable.isUrgent,
         additionalLinks: taskTable.additionalLinks,
         parentTaskId: taskTable.parentTaskId,

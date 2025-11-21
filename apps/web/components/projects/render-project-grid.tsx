@@ -7,6 +7,7 @@ import {
     CheckCircle,
     Clock,
     Key,
+    ListTodo,
     Pencil,
     PlayCircle,
     Tag,
@@ -154,40 +155,55 @@ export function RenderProjectGrid({
                     )}
 
                     {/* Action Buttons */}
-                    {canEdit && (
-                        <div className="border-border mt-auto flex items-center gap-2 border-t pt-4">
+                    <div className="border-border mt-auto flex items-center gap-2 border-t pt-4">
+                        <Link
+                            href={`/dashboard/projects/${project.id}/tasks`}
+                            className="flex-1"
+                            onClick={(e) => e.stopPropagation()}
+                        >
                             <button
                                 type="button"
-                                className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setOpenUpdate(true);
-                                }}
-                                aria-label="Edit project"
+                                className="hover:bg-muted text-muted-foreground hover:text-foreground w-full rounded-lg p-2 transition-colors duration-200"
+                                aria-label="View tasks"
                             >
-                                <Pencil className="mx-auto h-4 w-4" />
+                                <ListTodo className="mx-auto h-4 w-4" />
                             </button>
-                            <button
-                                type="button"
-                                className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
-                                onClick={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setOpenAccess(true);
-                                }}
-                                aria-label="Manage project access"
-                            >
-                                <Key className="mx-auto h-4 w-4" />
-                            </button>
-                            <div
-                                className="flex-1"
-                                onClick={(e) => e.stopPropagation()}
-                            >
-                                <DeleteProject id={project.id} />
-                            </div>
-                        </div>
-                    )}
+                        </Link>
+                        {canEdit && (
+                            <>
+                                <button
+                                    type="button"
+                                    className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setOpenUpdate(true);
+                                    }}
+                                    aria-label="Edit project"
+                                >
+                                    <Pencil className="mx-auto h-4 w-4" />
+                                </button>
+                                <button
+                                    type="button"
+                                    className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
+                                    onClick={(e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        setOpenAccess(true);
+                                    }}
+                                    aria-label="Manage project access"
+                                >
+                                    <Key className="mx-auto h-4 w-4" />
+                                </button>
+                                <div
+                                    className="flex-1"
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <DeleteProject id={project.id} />
+                                </div>
+                            </>
+                        )}
+                    </div>
                 </div>
             </div>
 

@@ -7,6 +7,7 @@ import {
     CheckCircle,
     Clock,
     Key,
+    ListTodo,
     Pencil,
     PlayCircle,
     Tag,
@@ -73,6 +74,18 @@ export function RenderProjectList({
                             {getStatusIcon(project.status)}
                             <span>{project.status}</span>
                         </div>
+                        <Link
+                            href={`/dashboard/projects/${project.id}/tasks`}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <button
+                                type="button"
+                                className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
+                                aria-label="View tasks"
+                            >
+                                <ListTodo className="h-4 w-4" />
+                            </button>
+                        </Link>
                         {canEdit && (
                             <>
                                 <button

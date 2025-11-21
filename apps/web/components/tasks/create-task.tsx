@@ -1,0 +1,92 @@
+"use client";
+
+import { GlassDialogContent } from "@/components/ui/glass";
+import { useCreateProjectTask } from "@/hooks/projects/useCreateProjectTask";
+import { Button } from "@gloo-work-portal/ui/components/button";
+import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import {
+    createTaskSchema,
+    type CreateTaskSchema,
+} from "@gloo-work-portal/validators/task";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckSquare, Plus } from "lucide-react";
+import { useState } from "react";
+import { FormProvider, useForm } from "react-hook-form";
+import { TaskForm } from "./task-form";
+
+type Props = React.ComponentProps<"div"> & {
+    projectId: string;
+};
+
+export function CreateTask({ projectId, className, ...props }: Props) {
+    const [open, setOpen] = useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const { mutateAsync } = useCreateProjectTask();
+
+    const methods = useForm({
+        resolver: zodResolver(createTaskSchema),
+        defaultValues: {
+            additionalLinks: [],
+            assignees: [],
+            isUrgent: false,
+        },
+    });
+
+    async function onSubmit(data: CreateTaskSchema) {
+        const toast = new ToastNotification("create-task");
+
+        try {
+            setIsSubmitting(true);
+            toast.loading("Creating task");
+
+            const response = await mutateAsync({
+                ...data,
+                projectId,
+            });
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Task created successfully!");
+            methods.reset();
+            setOpen(false);
+        } catch (error) {
+            toast.error("Failed to create task", {
+                description: getErrorMessage(error),
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
+    }
+
+    return (
+        <div className={cn("flex", className)} {...props}>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                    <Button variant="outline" type="button">
+                        <Plus className="mr-2 size-4" /> Add Task
+                    </Button>
+                </DialogTrigger>
+
+                {open && (
+                    <FormProvider {...methods}>
+                        <GlassDialogContent
+                            title="Add New Task"
+                            icon={<CheckSquare className="size-5" />}
+                            maxWidth="4xl"
+                            onCancel={() => setOpen(false)}
+                            onSubmit={methods.handleSubmit(onSubmit)}
+                            submitText="Create Task"
+                            isSubmitting={isSubmitting}
+                        >
+                            <TaskForm projectId={projectId} />
+                        </GlassDialogContent>
+                    </FormProvider>
+                )}
+            </Dialog>
+        </div>
+    );
+}
