@@ -59,8 +59,7 @@ export default function TaskCard({
                     {/* Title with Urgent Indicator */}
                     <div className="flex items-start gap-2">
                         <Link
-                            // href={`/dashboard/projects/${projectId}?taskId=${task.id}`}
-                            href={"#"}
+                            href={`/dashboard/projects/${task.projectId}/tasks/${task.id}`}
                             className="text-foreground mt-0.5 line-clamp-2 text-lg font-bold hover:underline"
                         >
                             {task.title}

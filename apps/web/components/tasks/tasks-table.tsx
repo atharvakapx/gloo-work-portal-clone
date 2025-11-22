@@ -55,11 +55,11 @@ export function TasksTable({
                 <DataTable
                     columns={columns}
                     data={data?.tasks ?? []}
-                    // onRowClick={(task) =>
-                    //     router.push(
-                    //         `/dashboard/projects/${projectId}?taskId=${task.id}&redirectView=table`
-                    //     )
-                    // }
+                    onRowClick={(task) =>
+                        router.push(
+                            `/dashboard/projects/${projectId}/tasks/${task.id}`
+                        )
+                    }
                 />
             </div>
 

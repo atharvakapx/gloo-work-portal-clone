@@ -1,3 +1,5 @@
+"use client";
+
 import { columns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -6,9 +8,11 @@ import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { CheckSquare, Kanban } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CreateTask } from "../tasks/create-task";
 
 export function TasksSection({ projectId }: { projectId: string }) {
+    const router = useRouter();
     const { data, isLoading, isError } = useProjectTasks({
         projectId,
         limit: "20",
@@ -60,11 +64,11 @@ export function TasksSection({ projectId }: { projectId: string }) {
                     <DataTable
                         columns={columns}
                         data={data?.tasks ?? []}
-                        // onRowClick={(task) =>
-                        //     router.push(
-                        //         `/dashboard/projects/${projectId}?taskId=${task.id}&redirectView=table`
-                        //     )
-                        // }
+                        onRowClick={(task) =>
+                            router.push(
+                                `/dashboard/projects/${projectId}/tasks/${task.id}`
+                            )
+                        }
                     />
                 </div>
             </div>
