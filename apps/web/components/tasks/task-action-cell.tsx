@@ -6,8 +6,6 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@gloo-work-portal/ui/components/dropdown-menu";
 import { MoreVertical, Pencil } from "lucide-react";
@@ -30,8 +28,6 @@ export function TaskActionCell({ task }: TaskActionCellProps) {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => setOpenUpdate(true)}>
                         <Pencil className="mr-2 h-4 w-4" />
                         Edit Task

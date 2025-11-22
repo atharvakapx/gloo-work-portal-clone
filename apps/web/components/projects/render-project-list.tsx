@@ -1,3 +1,5 @@
+"use client";
+
 import type { Project } from "@gloo-work-portal/api-types";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
@@ -15,6 +17,7 @@ import {
     Users,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import React, { useState } from "react";
 import { DeleteProject } from "./delete-project";
 import { ProjectAccess } from "./project-access";
@@ -27,6 +30,9 @@ export function RenderProjectList({
     project: Project;
     canEdit: boolean;
 }) {
+    const searchParams = useSearchParams();
+    const status = searchParams.get("status");
+
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openAccess, setOpenAccess] = useState(false);
 
@@ -58,7 +64,7 @@ export function RenderProjectList({
                 {/* Header with Title, Status, and Actions */}
                 <div className="bg-muted flex items-center justify-between p-6">
                     <Link
-                        href={`/dashboard/projects/${project.id}`}
+                        href={`/dashboard/projects/${project.id}?redirectView=list${status ? `&status=${status}` : ""}`}
                         className="min-w-0 flex-grow"
                     >
                         <h3 className="text-foreground truncate text-xl font-bold">

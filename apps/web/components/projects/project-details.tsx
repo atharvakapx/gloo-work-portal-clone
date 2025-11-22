@@ -2,6 +2,7 @@
 
 import { useProject } from "@/hooks/projects/useProject";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
+import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { formatDate } from "@gloo-work-portal/utils/date";
@@ -14,13 +15,19 @@ import {
     User,
     Users,
 } from "lucide-react";
-import { useParams } from "next/navigation";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
+import { FaArrowLeftLong } from "react-icons/fa6";
 import { SubmissionsSection } from "./submissions-section";
 import { TasksSection } from "./tasks-section";
 
 export function ProjectDetails() {
     const params = useParams();
+    const searchParams = useSearchParams();
+    const redirectView = searchParams.get("redirectView") ?? "grid";
+    const status = searchParams.get("status");
+
     const projectId = params.projectId as string;
     const { data: project, isLoading, isError } = useProject(projectId);
 
@@ -60,7 +67,16 @@ export function ProjectDetails() {
     };
 
     return (
-        <div className="mx-auto w-full max-w-6xl space-y-10 px-8 py-10">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-8 py-10">
+            <Button asChild variant="ghost">
+                <Link
+                    href={`/dashboard/projects?view=${redirectView}${status ? `&status=${status}` : ""}`}
+                >
+                    <FaArrowLeftLong className="h-4 w-4" />
+                    Back to Projects
+                </Link>
+            </Button>
+
             {/* --- Project Details Section --- */}
             <div className="bg-card border-border overflow-hidden rounded-xl border shadow-md">
                 {/* Project Header (Variant 2 style) */}

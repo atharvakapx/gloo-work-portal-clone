@@ -4,8 +4,9 @@ import { Button } from "@gloo-work-portal/ui/components/button";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Spinner } from "@gloo-work-portal/ui/components/spinner";
-import { CheckSquare, Kanban, Plus } from "lucide-react";
+import { CheckSquare, Kanban } from "lucide-react";
 import Link from "next/link";
+import { CreateTask } from "../tasks/create-task";
 
 export function TasksSection({ projectId }: { projectId: string }) {
     const { data, isLoading, isError } = useProjectTasks({
@@ -49,13 +50,7 @@ export function TasksSection({ projectId }: { projectId: string }) {
                         </Button>
                     </Link>
 
-                    <Button
-                        variant="outline"
-                        className="bg-primary text-primary-foreground hover:bg-primary/90"
-                    >
-                        <Plus className="mr-2 h-4 w-4" />
-                        Add Task
-                    </Button>
+                    <CreateTask projectId={projectId} />
                 </div>
             </div>
 

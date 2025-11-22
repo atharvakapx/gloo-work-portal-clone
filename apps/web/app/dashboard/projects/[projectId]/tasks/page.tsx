@@ -4,12 +4,15 @@ import { CreateTask } from "@/components/tasks/create-task";
 import { RenderTasks } from "@/components/tasks/render-tasks";
 import { TaskViewToggle } from "@/components/tasks/task-view-toggle";
 import { TasksTable } from "@/components/tasks/tasks-table";
+import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { Search } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { parseAsStringEnum, useQueryState } from "nuqs";
 import { useState } from "react";
+import { FaArrowLeftLong } from "react-icons/fa6";
 
 type ViewType = "kanban" | "table";
 
@@ -28,8 +31,15 @@ export default function ProjectTasksPage() {
     return (
         <>
             <div className="bg-background/95 border-border sticky top-0 z-50 w-full shrink-0 border-b backdrop-blur-sm">
+                <Button asChild variant="ghost" className="m-4">
+                    <Link href={`/dashboard/projects/${projectId}`}>
+                        <FaArrowLeftLong className="h-4 w-4" />
+                        Back to Project
+                    </Link>
+                </Button>
+
                 {/* Title and Add Button */}
-                <div className="flex w-full justify-between p-8 pb-4">
+                <div className="flex w-full justify-between p-8 py-4">
                     <h1 className="text-4xl font-semibold">Tasks</h1>
                     <div className="flex items-center gap-4">
                         <CreateTask projectId={projectId} />
