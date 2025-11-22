@@ -2,6 +2,7 @@
 
 import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreateProjectTask } from "@/hooks/projects/useCreateProjectTask";
+import { TASK_STATUS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
@@ -31,6 +32,7 @@ export function CreateTask({ projectId, className, ...props }: Props) {
             additionalLinks: [],
             assignees: [],
             isUrgent: false,
+            status: TASK_STATUS.NEW,
         },
     });
 

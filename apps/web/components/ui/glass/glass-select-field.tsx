@@ -33,7 +33,8 @@ interface GlassSelectFieldProps {
 }
 
 const glassMorphSelectClasses = {
-    trigger: "bg-card/30 border-border/40 hover:bg-card/50 transition-colors",
+    trigger:
+        "bg-card/30 border-border/40 w-full hover:bg-card/50 transition-colors",
     content: "bg-card/90 backdrop-blur-lg border-border/50",
     item: "hover:bg-primary/10",
 };
@@ -56,7 +57,7 @@ export function GlassSelectField({
     // If control is provided, use Controller for React Hook Form integration
     if (control && name) {
         return (
-            <div className={cn("flex flex-col gap-3", className)}>
+            <div className={cn("flex w-full flex-col gap-3", className)}>
                 <Label className="text-card-foreground font-semibold">
                     {label}
                     {required && <span className="ml-1 text-red-500">*</span>}
@@ -104,7 +105,7 @@ export function GlassSelectField({
 
     // Fallback to basic Select when no control is provided
     return (
-        <div className={cn("flex flex-col gap-3", className)}>
+        <div className={cn("flex w-full flex-col gap-3", className)}>
             <Label className="text-card-foreground font-semibold">
                 {label}
                 {required && <span className="ml-1 text-red-500">*</span>}
