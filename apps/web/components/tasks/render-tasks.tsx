@@ -39,6 +39,7 @@ export function RenderTasks({ projectId, filter }: RenderTasksProps) {
         noPagination: true,
         filter,
     });
+
     const [tasks, setTasks] = useState<Task[]>([]);
     const [activeTask, setActiveTask] = useState<Task | null>(null);
     const { mutateAsync } = useUpdateTask();

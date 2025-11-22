@@ -6,14 +6,7 @@ import type { Task } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDate } from "@gloo-work-portal/utils/date";
-import {
-    AlertCircle,
-    Calendar,
-    CheckSquare,
-    Pencil,
-    User,
-    Users,
-} from "lucide-react";
+import { Calendar, CheckSquare, Pencil, User, Users } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { UpdateTask } from "./update-task";
@@ -44,7 +37,7 @@ export default function TaskCard({
     };
 
     // Count subtasks (for future implementation)
-    const subtaskCount = 0; // TODO: Add when subtask endpoint is ready
+    const subtaskCount = 1; // TODO: Add when subtask endpoint is ready
 
     return (
         <>
@@ -75,12 +68,6 @@ export default function TaskCard({
                         >
                             {task.title}
                         </Link>
-                        {task.isUrgent && (
-                            <AlertCircle
-                                size={18}
-                                className="text-destructive mt-1 flex-shrink-0"
-                            />
-                        )}
                     </div>
 
                     {/* DETAILS LAYOUT */}
@@ -110,31 +97,17 @@ export default function TaskCard({
                         )}
 
                         {/* Assignees */}
-                        {task.assignees && task.assignees.length > 0 && (
+                        {task.assignees && (
                             <div className="flex items-center gap-2 text-sm">
                                 <Users
                                     size={16}
                                     className="text-muted-foreground flex-shrink-0"
                                 />
+
                                 <div className="flex -space-x-1">
                                     {task.assignees
-                                        .slice(0, 3)
-                                        .map((assignee) => (
-                                            <div
-                                                key={assignee.id}
-                                                className="bg-primary text-primary-foreground border-card flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold"
-                                                title={assignee.name}
-                                            >
-                                                {assignee.name
-                                                    .substring(0, 2)
-                                                    .toUpperCase()}
-                                            </div>
-                                        ))}
-                                    {task.assignees.length > 3 && (
-                                        <div className="bg-muted text-muted-foreground border-card flex h-6 w-6 items-center justify-center rounded-full border-2 text-xs font-semibold">
-                                            +{task.assignees.length - 3}
-                                        </div>
-                                    )}
+                                        .map((a) => a.name)
+                                        .join(", ")}
                                 </div>
                             </div>
                         )}
@@ -153,20 +126,25 @@ export default function TaskCard({
                         )}
                     </div>
 
-                    {/* FOOTER: Action buttons */}
-                    {!isDragOverlay && (
-                        <div className="mt-2 flex h-6 items-center justify-end">
-                            <Button
-                                size="icon"
-                                variant="ghost"
-                                className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
-                                onPointerDown={stopDrag}
-                                onClick={() => setOpenUpdate(true)}
-                            >
-                                <Pencil className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    )}
+                    {/* FOOTER: Priority Badge | Action buttons */}
+                    <div className="mt-2 flex h-6 items-center justify-between">
+                        {task.isUrgent ? <UrgentBadge /> : <div />}
+
+                        {/* Action Button - Only show when not drag overlay */}
+                        {!isDragOverlay && (
+                            <div className="flex gap-1">
+                                <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
+                                    onPointerDown={stopDrag}
+                                    onClick={() => setOpenUpdate(true)}
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        )}
+                    </div>
                 </div>
             </div>
 
@@ -176,5 +154,13 @@ export default function TaskCard({
                 setOpen={(v) => setOpenUpdate(v)}
             />
         </>
+    );
+}
+
+function UrgentBadge() {
+    return (
+        <span className="bg-destructive text-destructive-foreground border-destructive rounded-full border px-2 py-0.5 text-xs font-semibold">
+            Urgent
+        </span>
     );
 }

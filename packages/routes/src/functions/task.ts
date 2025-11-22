@@ -211,9 +211,12 @@ export async function getTasksByProjectId(
     const query = db
         .select(getTaskSelect())
         .from(taskTable)
-        .innerJoin(users, eq(taskTable.createdBy, users.id))
-        .limit(params.limit)
-        .offset(params.offset);
+        .innerJoin(users, eq(taskTable.createdBy, users.id));
+
+    // Apply pagination only if limit > 0 (use limit=0 to get all results for kanban)
+    if (params.limit && params.limit > 0) {
+        query.limit(params.limit).offset(params.offset);
+    }
 
     let defaultWhere = and(
         eq(taskTable.isDeleted, false),

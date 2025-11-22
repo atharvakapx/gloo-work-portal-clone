@@ -63,7 +63,7 @@ export function AddSubmission({ project, className, ...props }: Props) {
     }
 
     return (
-        <div className={cn("flex w-full justify-end", className)} {...props}>
+        <div className={cn("flex justify-end", className)} {...props}>
             <FormProvider {...methods}>
                 <Dialog>
                     <DialogTrigger asChild>

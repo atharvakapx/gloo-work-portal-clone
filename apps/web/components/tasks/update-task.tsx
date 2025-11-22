@@ -57,6 +57,7 @@ export function UpdateTask({
     }, [defaultData, open, methods]);
 
     async function onSubmit(data: UpdateTaskSchema) {
+        console.log("onSubmit", data);
         const toast = new ToastNotification("update-task");
 
         // Normalize undefined/null to empty string for consistent comparison
@@ -103,6 +104,8 @@ export function UpdateTask({
                 }
             }
         }
+
+        console.log({ updatedFields });
 
         // If nothing changed, notify and exit
         if (Object.keys(updatedFields).length === 0) {
@@ -151,8 +154,8 @@ export function UpdateTask({
                         isSubmitting={isSubmitting}
                     >
                         <TaskForm
-                            defaultData={defaultData}
                             projectId={defaultData.projectId}
+                            defaultData={defaultData}
                         />
                     </GlassDialogContent>
                 </Dialog>
