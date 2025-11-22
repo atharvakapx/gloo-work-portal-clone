@@ -40,7 +40,7 @@ export default function ProjectsPage() {
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
                             className="w-full pl-10"
-                            placeholder="Search by title"
+                            placeholder="Search by title, task or subtask"
                         />
                     </div>
                 </div>

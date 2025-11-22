@@ -36,9 +36,6 @@ export default function TaskCard({
         e.stopPropagation();
     };
 
-    // Count subtasks (for future implementation)
-    const subtaskCount = 1; // TODO: Add when subtask endpoint is ready
-
     return (
         <>
             <div
@@ -113,14 +110,17 @@ export default function TaskCard({
                         )}
 
                         {/* Subtasks Count */}
-                        {subtaskCount > 0 && (
+                        {task.subtaskCount > 0 && (
                             <div className="flex items-center gap-2 text-sm">
                                 <CheckSquare
                                     size={16}
                                     className="text-muted-foreground flex-shrink-0"
                                 />
                                 <span className="text-foreground font-medium">
-                                    {subtaskCount} subtasks
+                                    {task.subtaskCount}{" "}
+                                    {task.subtaskCount > 1
+                                        ? "subtasks"
+                                        : "subtask"}
                                 </span>
                             </div>
                         )}

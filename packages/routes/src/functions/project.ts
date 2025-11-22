@@ -26,7 +26,7 @@ import type {
     UpdateProjectSchema,
 } from "@gloo-work-portal/validators/project";
 import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/project-access";
-import { SQL, and, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { SQL, and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = [
@@ -258,6 +258,7 @@ export async function getAllProjectsOfUser(
         .from(projectTable)
         .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
         .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
         .where(defaultWhere)
         .limit(params.limit)
         .offset(params.offset);
@@ -267,6 +268,8 @@ export async function getAllProjectsOfUser(
     }
 
     const projects = await query;
+
+    console.log(projects);
 
     const result = [];
 
@@ -280,16 +283,17 @@ export async function getAllProjectsOfUser(
         result.push({ ...project, team });
     }
 
-    const totalProjectsCount = await getTotalCount({
-        table: projectTable,
-        where: defaultWhere,
-    });
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: count(projectTable.id) })
+        .from(projectTable)
+        .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
+        .where(defaultWhere);
 
     return {
         projects: result,
         ...getPaginationMetadata({
             paginationParams: params,
-            totalItemsCount: totalProjectsCount,
+            totalItemsCount,
         }),
     };
 }
@@ -302,6 +306,7 @@ export async function getAllProjects(params: ApiParams) {
         .from(projectTable)
         .innerJoin(users, eq(projectTable.createdBy, users.id))
         .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
         .limit(params.limit)
         .offset(params.offset);
 
@@ -354,16 +359,17 @@ export async function getAllProjects(params: ApiParams) {
         result.push({ ...project, team });
     }
 
-    const totalProjectsCount = await getTotalCount({
-        table: projectTable,
-        where: defaultWhere,
-    });
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: count(projectTable.id) })
+        .from(projectTable)
+        .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
+        .where(defaultWhere);
 
     return {
         projects: result,
         ...getPaginationMetadata({
             paginationParams: params,
-            totalItemsCount: totalProjectsCount,
+            totalItemsCount,
         }),
     };
 }

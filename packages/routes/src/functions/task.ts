@@ -29,7 +29,7 @@ import type {
     CreateTaskSchema,
     UpdateTaskSchema,
 } from "@gloo-work-portal/validators/task";
-import { SQL, and, eq, inArray } from "drizzle-orm";
+import { SQL, and, eq, inArray, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "startDate", "dueDate"];
@@ -49,6 +49,15 @@ function getTaskSelect() {
         isUrgent: taskTable.isUrgent,
         additionalLinks: taskTable.additionalLinks,
         parentTaskId: taskTable.parentTaskId,
+        subtaskCount: sql<number>`
+            COALESCE(
+                (SELECT COUNT(*) 
+                 FROM ${taskTable} AS subtasks 
+                 WHERE subtasks.parent_task_id = ${taskTable.id} 
+                 AND subtasks.is_deleted = false),
+                0
+            )
+        `.as("subtask_count"),
 
         createdBy: {
             id: users.id,
