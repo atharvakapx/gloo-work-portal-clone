@@ -34,6 +34,16 @@ export function formatDate(rawDate: Date | number | string, withTime = false) {
     }).format(date);
 }
 
+export function formatDateShort(rawDate: Date | number | string) {
+    const date = new Date(rawDate);
+
+    return new Intl.DateTimeFormat("en-US", {
+        year: "2-digit",
+        month: "short",
+        day: "numeric",
+    }).format(date);
+}
+
 export function toUTCDateOnlyISOString(date: Date): string {
     return new Date(
         Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())

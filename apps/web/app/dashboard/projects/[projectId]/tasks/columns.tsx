@@ -2,7 +2,7 @@ import { SortableHeader } from "@/components/shared/sortable-header";
 import { TaskActionCell } from "@/components/tasks/task-action-cell";
 import type { Task } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { formatDate } from "@gloo-work-portal/utils/date";
+import { formatDateShort } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { type ColumnDef } from "@tanstack/react-table";
 import { AlertCircle } from "lucide-react";
@@ -19,7 +19,10 @@ export const columns: ColumnDef<Task>[] = [
                         className="text-destructive flex-shrink-0"
                     />
                 )}
-                <span className="max-w-40 truncate font-medium">
+                <span
+                    className="max-w-sm truncate font-medium"
+                    title={original.title}
+                >
                     {original.title}
                 </span>
             </div>
@@ -73,18 +76,25 @@ export const columns: ColumnDef<Task>[] = [
             );
         },
     },
-    {
-        accessorKey: "startDate",
-        header: () => (
-            <SortableHeader label="Start Date" columnKey="startDate" />
-        ),
-        cell: ({ row: { original } }) => formatDate(original.startDate),
-    },
+    // {
+    //     accessorKey: "startDate",
+    //     header: () => (
+    //         <SortableHeader label="Start Date" columnKey="startDate" />
+    //     ),
+    //     cell: ({ row: { original } }) => (
+    //         <span className="text-sm">
+    //             {formatDateShort(original.startDate)}
+    //         </span>
+    //     ),
+    // },
     {
         accessorKey: "dueDate",
         header: () => <SortableHeader label="Due Date" columnKey="dueDate" />,
-        cell: ({ row: { original } }) =>
-            original.dueDate ? formatDate(original.dueDate) : "N/A",
+        cell: ({ row: { original } }) => (
+            <span className="text-sm">
+                {original.dueDate ? formatDateShort(original.dueDate) : "N/A"}
+            </span>
+        ),
     },
     {
         id: "action",
