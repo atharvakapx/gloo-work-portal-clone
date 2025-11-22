@@ -89,7 +89,6 @@ projectsSubmissionsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PROJECT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const projectId = c.req.param("projectId");
