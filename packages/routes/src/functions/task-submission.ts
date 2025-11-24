@@ -1,7 +1,6 @@
 import type { TaskSubmission } from "@gloo-work-portal/api-types";
 import { db } from "@gloo-work-portal/db";
 import {
-    taskAssigneeTable,
     taskSubmissionFilesTable,
     taskSubmissionTable,
     taskTable,
@@ -11,7 +10,7 @@ import {
 import type { NewTaskSubmission } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { CreateTaskSubmissionSchema } from "@gloo-work-portal/validators/task-submission";
-import { and, desc, eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 function getSubmissionSelect() {
@@ -54,23 +53,6 @@ export async function createTaskSubmission(
 
     if (!existingTask) {
         throw new Error(`Task with ID "${taskId}" not found.`);
-    }
-
-    // Check if the responder is assigned to the task
-    const [responderAccess] = await db
-        .select({ userId: taskAssigneeTable.userId })
-        .from(taskAssigneeTable)
-        .where(
-            and(
-                eq(taskAssigneeTable.taskId, taskId),
-                eq(taskAssigneeTable.userId, responseBy)
-            )
-        );
-
-    if (!responderAccess) {
-        throw new Error(
-            `User "${responseBy}" is not assigned to task "${taskId}".`
-        );
     }
 
     const submissionData: NewTaskSubmission = {
