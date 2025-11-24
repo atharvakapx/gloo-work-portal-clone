@@ -15,7 +15,6 @@ import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { formatTimeAgo } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Loader2, MessageSquarePlus, MoreHorizontal } from "lucide-react";
-import "react-quill-new/dist/quill.snow.css";
 
 type NotesPanelProps = {
     notes: TaskNote[];
