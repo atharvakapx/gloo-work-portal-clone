@@ -6,7 +6,7 @@ import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
-import { BookOpenCheck, Clock, Paperclip } from "lucide-react";
+import { BookOpenCheck, Clock, Paperclip, Plus } from "lucide-react";
 
 const SCROLL_AREA =
     "max-h-60 overflow-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden";
@@ -28,7 +28,10 @@ export function TaskSubmissionsPanel({
                 <h3 className="text-foreground text-lg font-semibold">
                     Submissions
                 </h3>
-                <Button onClick={onAddSubmission}>Add Submission</Button>
+                <Button variant={"outline"} onClick={onAddSubmission}>
+                    <Plus className="mr-2 size-4" />
+                    Add Submission
+                </Button>
             </div>
 
             <div className={`space-y-4 ${SCROLL_AREA}`}>

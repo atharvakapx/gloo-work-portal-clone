@@ -14,7 +14,7 @@ import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { formatTimeAgo } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import { Loader2, MessageSquarePlus, MoreHorizontal } from "lucide-react";
+import { Loader2, MoreHorizontal, Plus } from "lucide-react";
 
 type NotesPanelProps = {
     notes: TaskNote[];
@@ -60,8 +60,8 @@ export function NotesPanel({
         <GlassCard className="space-y-5">
             <div className="flex items-center justify-between gap-2">
                 <h3 className="text-foreground text-lg font-semibold">Notes</h3>
-                <Button onClick={onAddNote} size="sm">
-                    <MessageSquarePlus className="mr-2 size-4" />
+                <Button variant={"outline"} onClick={onAddNote} size="sm">
+                    <Plus className="mr-2 size-4" />
                     Add Note
                 </Button>
             </div>
