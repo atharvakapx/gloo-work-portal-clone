@@ -1,6 +1,8 @@
-import {
+import type {
     CreateTaskNoteApiResponse,
-    type GetTaskNotesApiResponse,
+    DeleteTaskNoteApiResponse,
+    GetTaskNotesApiResponse,
+    UpdateTaskNoteApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";

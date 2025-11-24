@@ -19,7 +19,7 @@ export function TaskDetailsLayout({ task, project }: TaskDetailsLayoutProps) {
 
             {/* Right Panel - Activity Feed */}
             <div className="w-1/3">
-                <ActivityFeed task={task} />
+                <ActivityFeed task={task} project={project} />
             </div>
         </div>
     );

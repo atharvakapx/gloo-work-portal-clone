@@ -1,0 +1,43 @@
+.rich-text-editor {
+    border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--card) 85%, transparent);
+    box-shadow: var(--shadow-sm);
+}
+
+.rich-text-editor .ql-toolbar.ql-snow {
+    border: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+    border-radius: 1rem 1rem 0 0;
+    background: color-mix(in srgb, var(--sidebar) 85%, transparent);
+    color: var(--foreground);
+}
+
+.rich-text-editor .ql-container.ql-snow {
+    border: none;
+    border-radius: 0 0 1rem 1rem;
+    font-size: 0.95rem;
+    min-height: 220px;
+    background: color-mix(in srgb, var(--card) 90%, transparent);
+    color: var(--foreground);
+}
+
+.rich-text-editor .ql-editor {
+    min-height: 200px;
+}
+
+.rich-text-editor .ql-snow .ql-stroke {
+    stroke: color-mix(in srgb, var(--foreground) 80%, transparent);
+}
+
+.rich-text-editor .ql-snow .ql-fill {
+    fill: color-mix(in srgb, var(--foreground) 80%, transparent);
+}
+
+.rich-text-editor .ql-snow .ql-picker {
+    color: var(--foreground);
+}
+
+.rich-text-editor .ql-editor::placeholder {
+    color: color-mix(in srgb, var(--muted-foreground) 80%, transparent);
+}

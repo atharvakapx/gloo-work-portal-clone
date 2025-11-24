@@ -1,103 +1,95 @@
 "use client";
 
-import type { Task } from "@gloo-work-portal/api-types";
+import { CreateTask } from "@/components/tasks/create-task";
+import { useTaskLogs } from "@/hooks/task-logs/useTaskLogs";
+import { useTaskNotes } from "@/hooks/task-notes/useTaskNotes";
+import { useTaskSubmissions } from "@/hooks/task-submissions/useTaskSubmissions";
+import type { Project, Task, TaskNote } from "@gloo-work-portal/api-types";
 import { useState } from "react";
-import { ActivityInput } from "./activity-input";
-import { ActivityItem } from "./activity-item";
+import { NoteDialog } from "./note-dialog";
+import { NotesPanel } from "./notes-panel";
+import { RequestResponseDialog } from "./request-response-dialog";
+import { StatusTimeline } from "./status-timeline";
+import { TaskSubmissionsPanel } from "./task-submissions-panel";
 
 type ActivityFeedProps = {
     task: Task;
+    project: Project;
 };
 
-export function ActivityFeed({ task }: ActivityFeedProps) {
-    // TODO: Fetch real activities from API
-    const [activities, setActivities] = useState<Activity[]>([
-        {
-            id: "1",
-            type: "note",
-            user: { id: "1", name: "Ryan K." },
-            timestamp: new Date("2024-07-07T10:40:00"),
-            content: "Additional feedback from client",
-            attachments: [],
-            replies: [],
-        },
-        {
-            id: "2",
-            type: "status_change",
-            user: { id: "1", name: "Ryan K." },
-            timestamp: new Date("2024-07-07T10:47:00"),
-            content: "Changed status from For Review to For Revision",
-            fromStatus: "for_review",
-            toStatus: "for_revision",
-            replies: [],
-        },
-        {
-            id: "3",
-            type: "response_request",
-            user: { id: "1", name: "Ryan K." },
-            timestamp: new Date("2024-07-07T10:47:00"),
-            content:
-                "To include an additional product with the product we'll launch ultra mystifying LOL mixed image here",
-            assignedTo: { id: "2", name: "Sarah M." },
-            replies: [
-                {
-                    id: "3-1",
-                    user: { id: "2", name: "Sarah M." },
-                    timestamp: new Date("2024-07-07T11:30:00"),
-                    content:
-                        "I'll review this and get back to you by end of day.",
-                },
-            ],
-        },
-    ]);
+export function ActivityFeed({ task, project }: ActivityFeedProps) {
+    const [isNoteDialogOpen, setIsNoteDialogOpen] = useState(false);
+    const [selectedNote, setSelectedNote] = useState<TaskNote | null>(null);
+    const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
 
-    const handleAddActivity = (
-        type: ActivityType,
-        content: string,
-        assignedTo?: { id: string; name: string }
-    ) => {
-        const newActivity: Activity = {
-            id: Date.now().toString(),
-            type,
-            user: { id: "current-user", name: "Current User" },
-            timestamp: new Date(),
-            content,
-            assignedTo,
-            replies: [],
-        };
+    const { data: logsResult, isLoading: logsLoading } = useTaskLogs(
+        { taskId: task.id },
+        Boolean(task.id)
+    );
+    const logs = logsResult?.logs ?? [];
 
-        setActivities([newActivity, ...activities]);
+    const { data: notesResult, isLoading: notesLoading } = useTaskNotes(
+        { taskId: task.id },
+        Boolean(task.id)
+    );
+    const notes = notesResult ?? [];
 
-        // TODO: Send to API and trigger notifications for response_request and subtask
+    const { data: submissionsResult, isLoading: submissionsLoading } =
+        useTaskSubmissions({ taskId: task.id }, Boolean(task.id));
+    const submissions = submissionsResult ?? [];
+
+    const handleAddNote = () => {
+        setSelectedNote(null);
+        setIsNoteDialogOpen(true);
+    };
+
+    const handleEditNote = (note: TaskNote) => {
+        setSelectedNote(note);
+        setIsNoteDialogOpen(true);
     };
 
     return (
-        <div className="bg-muted/20 flex h-full flex-col">
-            {/* Header */}
-            <div className="border-border bg-background border-b p-4">
+        <section className="h-full space-y-4 overflow-y-auto p-4">
+            <div className="flex items-center justify-between">
                 <h2 className="text-foreground text-lg font-semibold">
                     Activity
                 </h2>
-                <p className="text-muted-foreground text-sm">
-                    Collaborate and track progress
-                </p>
+                <CreateTask
+                    projectId={task.projectId}
+                    parentTaskId={task.id}
+                    triggerText="Add Subtask"
+                />
             </div>
 
-            {/* Activity Stream */}
-            <div className="flex-1 space-y-4 overflow-y-auto p-4">
-                {activities.length === 0 ? (
-                    <div className="text-muted-foreground flex h-full items-center justify-center text-center text-sm">
-                        No activity yet. Start the conversation!
-                    </div>
-                ) : (
-                    activities.map((activity) => (
-                        <ActivityItem key={activity.id} activity={activity} />
-                    ))
-                )}
-            </div>
+            <StatusTimeline logs={logs} isLoading={logsLoading} />
 
-            {/* Input Area */}
-            <ActivityInput onSubmit={handleAddActivity} />
-        </div>
+            <NotesPanel
+                notes={notes}
+                isLoading={notesLoading}
+                onAddNote={handleAddNote}
+                onEditNote={handleEditNote}
+                taskId={task.id}
+            />
+
+            <TaskSubmissionsPanel
+                submissions={submissions}
+                isLoading={submissionsLoading}
+                onAddSubmission={() => setIsRequestDialogOpen(true)}
+            />
+
+            <NoteDialog
+                open={isNoteDialogOpen}
+                note={selectedNote}
+                taskId={task.id}
+                onClose={() => setIsNoteDialogOpen(false)}
+            />
+
+            <RequestResponseDialog
+                open={isRequestDialogOpen}
+                taskId={task.id}
+                project={project}
+                onClose={() => setIsRequestDialogOpen(false)}
+            />
+        </section>
     );
 }
