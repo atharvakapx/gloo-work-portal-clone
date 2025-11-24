@@ -1,11 +1,13 @@
 "use client";
 
+import { TextEditor } from "@/components/text-editor/text-editor";
+import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
 import type { Task } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
-import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
+import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import type { UpdateTaskSchema } from "@gloo-work-portal/validators/task";
 import DOMPurify from "dompurify";
-import { Bold, Italic, List, ListOrdered } from "lucide-react";
 import { useState } from "react";
 
 type TaskInstructionsEditorProps = {
@@ -14,33 +16,43 @@ type TaskInstructionsEditorProps = {
 
 export function TaskInstructionsEditor({ task }: TaskInstructionsEditorProps) {
     const [isEditing, setIsEditing] = useState(false);
-    const initialHTML = task.description || "";
+    const [description, setDescription] = useState(task.description || "");
+    const { mutateAsync, isPending } = useUpdateTask();
 
-    const editor = useEditor({
-        extensions: [StarterKit],
-        content: initialHTML,
-        immediatelyRender: false,
-    });
+    async function onSubmit() {
+        const toast = new ToastNotification("update-task");
 
-    const handleSave = async () => {
-        const html = editor?.getHTML() || "";
+        try {
+            const payload: Partial<UpdateTaskSchema> & { id: string } = {
+                id: task.id,
+                description,
+            };
 
-        console.log(html);
+            toast.loading("Updating task");
 
-        // TODO: SEND API CALL HERE
-        // await api.tasks.update({ id: task.id, description: html });
+            const response = await mutateAsync(payload);
 
-        setIsEditing(false);
-    };
+            if (!response.success) {
+                throw new Error(response.message);
+            }
 
-    if (!editor) return null;
+            toast.success("Task updated successfully!");
+            setIsEditing(false);
+        } catch (error) {
+            toast.error("Failed to update task", {
+                description: getErrorMessage(error),
+            });
+
+            setDescription(task.description || "");
+        }
+    }
 
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold">Task Instructions</h2>
 
-                {!isEditing && (
+                {!isEditing ? (
                     <Button
                         variant="outline"
                         size="sm"
@@ -48,90 +60,35 @@ export function TaskInstructionsEditor({ task }: TaskInstructionsEditorProps) {
                     >
                         Edit
                     </Button>
+                ) : (
+                    <Button
+                        variant="default"
+                        size="sm"
+                        isLoading={isPending}
+                        onClick={onSubmit}
+                    >
+                        Save
+                    </Button>
                 )}
             </div>
 
             <div className="rounded-lg border">
-                {isEditing && (
-                    <div className="flex gap-1 border-b p-2">
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                                editor.chain().focus().toggleBold().run()
-                            }
-                        >
-                            <Bold size={16} />
-                        </Button>
-
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                                editor.chain().focus().toggleItalic().run()
-                            }
-                        >
-                            <Italic size={16} />
-                        </Button>
-
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                                editor.chain().focus().toggleBulletList().run()
-                            }
-                        >
-                            <List size={16} />
-                        </Button>
-
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() =>
-                                editor.chain().focus().toggleOrderedList().run()
-                            }
-                        >
-                            <ListOrdered size={16} />
-                        </Button>
-                    </div>
-                )}
-
                 <div className="p-4">
                     {isEditing ? (
-                        <>
-                            <EditorContent
-                                editor={editor}
-                                className="min-h-[200px]"
-                            />
-
-                            <div className="mt-4 flex justify-end gap-2">
-                                <Button
-                                    variant="outline"
-                                    onClick={() => {
-                                        editor.commands.setContent(initialHTML);
-                                        setIsEditing(false);
-                                    }}
-                                >
-                                    Cancel
-                                </Button>
-
-                                <Button onClick={handleSave}>Save</Button>
-                            </div>
-                        </>
+                        <TextEditor
+                            value={description}
+                            onChange={setDescription}
+                        />
                     ) : (
                         <div
                             className="prose prose-sm min-h-[100px] max-w-none"
                             dangerouslySetInnerHTML={{
-                                __html: DOMPurify.sanitize(initialHTML),
+                                __html: DOMPurify.sanitize(description),
                             }}
                         />
                     )}
                 </div>
             </div>
-
-            <p className="text-muted-foreground text-xs">
-                💡 You can format text, add bullet points, and more.
-            </p>
         </div>
     );
 }
