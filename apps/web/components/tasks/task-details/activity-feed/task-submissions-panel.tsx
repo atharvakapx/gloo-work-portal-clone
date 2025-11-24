@@ -6,7 +6,7 @@ import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
-import { BookOpenCheck, Clock, Paperclip, Plus } from "lucide-react";
+import { Clock, Paperclip, Plus } from "lucide-react";
 
 const SCROLL_AREA =
     "max-h-60 overflow-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden";
@@ -105,10 +105,6 @@ function SubmissionCard({ submission }: { submission: TaskSubmission }) {
                         {formatDateShort(submission.responseDeadline)}
                     </span>
                 )}
-                <span className="flex items-center gap-1">
-                    <BookOpenCheck className="size-3.5" />
-                    Will appear in assignee dashboards
-                </span>
             </div>
 
             {hasAttachment && (
@@ -120,7 +116,7 @@ function SubmissionCard({ submission }: { submission: TaskSubmission }) {
                         className="border-border text-foreground hover:bg-muted flex items-center gap-2 rounded-full border px-3 py-1 text-xs"
                     >
                         <Paperclip className="size-3.5" />
-                        {attachment?.key?.split("/").pop() ?? "Attachment"}
+                        Attachment
                     </a>
                 </div>
             )}
