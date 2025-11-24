@@ -38,8 +38,8 @@ export function TaskForm({
                 <div className="grid grid-cols-2 gap-6">
                     {/* Title */}
                     <GlassInputField
-                        label="Task Title"
-                        placeholder="Enter task title"
+                        label="Title"
+                        placeholder="Enter title"
                         defaultValue={defaultData?.title}
                         register={register}
                         error={errors.title?.message as string}

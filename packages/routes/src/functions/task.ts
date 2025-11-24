@@ -29,7 +29,7 @@ import type {
     CreateTaskSchema,
     UpdateTaskSchema,
 } from "@gloo-work-portal/validators/task";
-import { SQL, and, eq, inArray, sql } from "drizzle-orm";
+import { SQL, and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "startDate", "dueDate"];
@@ -229,7 +229,8 @@ export async function getTasksByProjectId(
 
     let defaultWhere = and(
         eq(taskTable.isDeleted, false),
-        eq(taskTable.projectId, projectId)
+        eq(taskTable.projectId, projectId),
+        isNull(taskTable.parentTaskId)
     );
 
     // build search query
@@ -303,13 +304,39 @@ export async function getTaskById(id: string) {
         return null;
     }
 
+    // Fetch main task assignees
     const assignees = await db
         .select(getTaskAssigneeSelect())
         .from(taskAssigneeTable)
         .innerJoin(users, eq(users.id, taskAssigneeTable.userId))
         .where(eq(taskAssigneeTable.taskId, task.id));
 
-    const result = { ...task, assignees };
+    // Fetch direct subtasks (1-level deep only)
+    const subtasks = await db
+        .select(getTaskSelect())
+        .from(taskTable)
+        .innerJoin(users, eq(taskTable.createdBy, users.id))
+        .where(
+            and(
+                eq(taskTable.parentTaskId, task.id),
+                eq(taskTable.isDeleted, false)
+            )
+        );
+
+    // Fetch assignees for all subtasks
+    const subtasksWithAssignees = await Promise.all(
+        subtasks.map(async (subtask) => {
+            const subtaskAssignees = await db
+                .select(getTaskAssigneeSelect())
+                .from(taskAssigneeTable)
+                .innerJoin(users, eq(users.id, taskAssigneeTable.userId))
+                .where(eq(taskAssigneeTable.taskId, subtask.id));
+
+            return { ...subtask, assignees: subtaskAssignees };
+        })
+    );
+
+    const result = { ...task, assignees, subtasks: subtasksWithAssignees };
 
     return result;
 }

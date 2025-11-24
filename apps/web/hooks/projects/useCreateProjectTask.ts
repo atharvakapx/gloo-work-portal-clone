@@ -24,6 +24,9 @@ export const useCreateProjectTask = () => {
             await queryClient.invalidateQueries({
                 queryKey: ["project-tasks"],
             });
+            await queryClient.invalidateQueries({
+                queryKey: ["tasks"],
+            });
         },
     });
 };

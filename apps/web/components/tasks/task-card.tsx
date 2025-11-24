@@ -109,7 +109,7 @@ export default function TaskCard({
                         )}
 
                         {/* Subtasks Count */}
-                        {task.subtaskCount > 0 && (
+                        {task.subtaskCount && (
                             <div className="flex items-center gap-2 text-sm">
                                 <CheckSquare
                                     size={16}

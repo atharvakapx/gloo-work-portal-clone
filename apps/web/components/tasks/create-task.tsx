@@ -19,9 +19,17 @@ import { TaskForm } from "./task-form";
 
 type Props = React.ComponentProps<"div"> & {
     projectId: string;
+    parentTaskId?: string; // Optional: for creating subtasks
+    triggerText?: string; // Optional: custom button text
 };
 
-export function CreateTask({ projectId, className, ...props }: Props) {
+export function CreateTask({
+    projectId,
+    parentTaskId,
+    triggerText = "Add Task",
+    className,
+    ...props
+}: Props) {
     const [open, setOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const { mutateAsync } = useCreateProjectTask();
@@ -33,26 +41,34 @@ export function CreateTask({ projectId, className, ...props }: Props) {
             assignees: [],
             isUrgent: false,
             status: TASK_STATUS.NEW,
+            parentTaskId: parentTaskId || undefined,
         },
     });
 
     async function onSubmit(data: CreateTaskSchema) {
-        const toast = new ToastNotification("create-task");
+        const toast = new ToastNotification(
+            parentTaskId ? "create-subtask" : "create-task"
+        );
 
         try {
             setIsSubmitting(true);
-            toast.loading("Creating task");
+            toast.loading(parentTaskId ? "Creating subtask" : "Creating task");
 
             const response = await mutateAsync({
                 ...data,
                 projectId,
+                parentTaskId: parentTaskId || undefined,
             });
 
             if (!response.success) {
                 throw new Error(response.message);
             }
 
-            toast.success("Task created successfully!");
+            toast.success(
+                parentTaskId
+                    ? "Subtask created successfully!"
+                    : "Task created successfully!"
+            );
             methods.reset();
             setOpen(false);
         } catch (error) {
@@ -69,19 +85,25 @@ export function CreateTask({ projectId, className, ...props }: Props) {
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger asChild>
                     <Button variant="outline" type="button">
-                        <Plus className="mr-2 size-4" /> Add Task
+                        <Plus className="mr-2 size-4" /> {triggerText}
                     </Button>
                 </DialogTrigger>
 
                 {open && (
                     <FormProvider {...methods}>
                         <GlassDialogContent
-                            title="Add New Task"
+                            title={
+                                parentTaskId
+                                    ? "Add New Subtask"
+                                    : "Add New Task"
+                            }
                             icon={<CheckSquare className="size-5" />}
                             maxWidth="4xl"
                             onCancel={() => setOpen(false)}
                             onSubmit={methods.handleSubmit(onSubmit)}
-                            submitText="Create Task"
+                            submitText={
+                                parentTaskId ? "Create Subtask" : "Create Task"
+                            }
                             isSubmitting={isSubmitting}
                         >
                             <TaskForm projectId={projectId} />

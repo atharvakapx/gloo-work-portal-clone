@@ -1,4 +1,7 @@
-import type { UpdateTaskApiResponse } from "@gloo-work-portal/api-types";
+import type {
+    GetTaskByIdApiResponse,
+    UpdateTaskApiResponse,
+} from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { APPS } from "@gloo-work-portal/constants/db";
 import {
@@ -9,7 +12,7 @@ import {
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { updateTaskSchema } from "@gloo-work-portal/validators/task";
 import { Hono } from "hono";
-import { updateTask } from "../../functions/task";
+import { getTaskById, updateTask } from "../../functions/task";
 import type { HonoVariables } from "../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
@@ -54,7 +57,35 @@ tasksRoutes.patch(
                 task,
                 "Task updated successfully!"
             ) satisfies UpdateTaskApiResponse,
-            API_RESPONSE_STATUS_CODES.CREATED
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+tasksRoutes.get(
+    "/:id",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
+    async (c) => {
+        const id = c.req.param("id");
+
+        const task = await getTaskById(id);
+
+        if (!task) {
+            return c.json(
+                getErrorApiResponse("Task not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                task,
+                "Task fetched successfully!"
+            ) satisfies GetTaskByIdApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );

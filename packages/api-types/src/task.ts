@@ -18,13 +18,15 @@ export type Task = {
     parentTaskId: string | null;
     projectId: string;
     createdAt: Date;
-    subtaskCount: number;
+    subtaskCount?: number;
 
     assignees?: Assignee[];
     createdBy: {
         id: string;
         name: string;
     };
+
+    subtasks?: Task[];
 };
 
 export type CreateTaskApiResponse = ApiResponseSuccess<{
@@ -34,3 +36,5 @@ export type CreateTaskApiResponse = ApiResponseSuccess<{
 export type UpdateTaskApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
+
+export type GetTaskByIdApiResponse = ApiResponseSuccess<Task>;

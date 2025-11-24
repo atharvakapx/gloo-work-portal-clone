@@ -9,7 +9,7 @@ export const createTaskSchema = z.object({
     parentTaskId: z.string().trim().optional().nullable(),
     title: z.string().trim().min(1, "Title is required"),
     description: z.string().trim().optional(),
-    isUrgent: z.boolean().default(false),
+    isUrgent: z.boolean().optional(),
     status: z.enum(Object.values(TASK_STATUS)),
     startDate: z
         .string()
