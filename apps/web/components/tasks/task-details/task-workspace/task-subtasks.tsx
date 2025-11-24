@@ -166,9 +166,11 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
                                     <Button
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() =>
-                                            setEditingSubtask(subtask)
-                                        }
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            e.preventDefault();
+                                            setEditingSubtask(subtask);
+                                        }}
                                         className="opacity-0 transition-opacity group-hover:opacity-100"
                                     >
                                         <Edit size={14} />
