@@ -17,7 +17,7 @@ export function TaskDetailsLayout({ task, project }: TaskDetailsLayoutProps) {
                 <TaskWorkspace task={task} project={project} />
             </div>
 
-            {/* Right Panel - Activity Feed (35%) */}
+            {/* Right Panel - Activity Feed */}
             <div className="w-1/3">
                 <ActivityFeed task={task} />
             </div>

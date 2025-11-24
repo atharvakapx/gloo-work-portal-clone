@@ -4,11 +4,10 @@ import type { Task } from "@gloo-work-portal/api-types";
 import { useState } from "react";
 import { ActivityInput } from "./activity-input";
 import { ActivityItem } from "./activity-item";
-import type { Activity, ActivityType } from "./activity-types";
 
-interface ActivityFeedProps {
+type ActivityFeedProps = {
     task: Task;
-}
+};
 
 export function ActivityFeed({ task }: ActivityFeedProps) {
     // TODO: Fetch real activities from API
