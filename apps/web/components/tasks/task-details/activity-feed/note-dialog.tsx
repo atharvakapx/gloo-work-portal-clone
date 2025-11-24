@@ -1,5 +1,6 @@
 "use client";
 
+import { TextEditor } from "@/components/text-editor/text-editor";
 import { GlassDialogContent, GlassFormSection } from "@/components/ui/glass";
 import { useCreateTaskNote } from "@/hooks/task-notes/useCreateTaskNote";
 import { useUpdateTaskNote } from "@/hooks/task-notes/useUpdateTaskNote";
@@ -10,7 +11,6 @@ import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import DOMPurify from "dompurify";
 import { FileText } from "lucide-react";
 import { useEffect, useState } from "react";
-import { RichTextEditor } from "./rich-text-editor";
 
 type NoteDialogProps = {
     open: boolean;
@@ -101,10 +101,10 @@ export function NoteDialog({ open, note, taskId, onClose }: NoteDialogProps) {
                         title="Compose a rich note"
                         description="Use formatting, highlights, and spacing to keep context crystal clear."
                     >
-                        <RichTextEditor
+                        <TextEditor
                             value={value}
                             onChange={setValue}
-                            placeholder="Capture decisions, blockers, or inspirations..."
+                            placeholder="Add a note..."
                         />
                     </GlassFormSection>
                 </GlassDialogContent>

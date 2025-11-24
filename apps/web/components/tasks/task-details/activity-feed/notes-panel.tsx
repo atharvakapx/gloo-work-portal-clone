@@ -14,9 +14,8 @@ import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { formatTimeAgo } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import DOMPurify from "dompurify";
 import { Loader2, MessageSquarePlus, MoreHorizontal } from "lucide-react";
-import { useMemo } from "react";
+import "react-quill-new/dist/quill.snow.css";
 
 type NotesPanelProps = {
     notes: TaskNote[];
@@ -117,11 +116,6 @@ function NoteCard({
     onDelete: () => void;
     isDeleting: boolean;
 }) {
-    const sanitized = useMemo(
-        () => ({ __html: DOMPurify.sanitize(note.content) }),
-        [note.content]
-    );
-
     return (
         <article className="border-border/60 bg-card/60 group rounded-2xl border p-4 shadow-sm backdrop-blur">
             <div className="flex items-start justify-between gap-3">
@@ -160,9 +154,10 @@ function NoteCard({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
+
             <div
-                className="prose prose-sm text-foreground prose-headings:text-foreground prose-strong:text-foreground prose-a:text-primary dark:prose-invert mt-3 max-w-none"
-                dangerouslySetInnerHTML={sanitized}
+                className="tiptap"
+                dangerouslySetInnerHTML={{ __html: note.content }}
             />
         </article>
     );
