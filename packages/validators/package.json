@@ -23,7 +23,9 @@
         "./service": "./src/service.ts",
         "./service-category": "./src/service-category.ts",
         "./quotation": "./src/quotation.ts",
-        "./task": "./src/task.ts"
+        "./task": "./src/task.ts",
+        "./task-note": "./src/task-note.ts",
+        "./task-submission": "./src/task-submission.ts"
     },
     "files": [
         "dist"

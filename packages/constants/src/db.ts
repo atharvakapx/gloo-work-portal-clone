@@ -26,6 +26,9 @@ export const DB_ID_PREFIXES = {
     SERVICE: "srv",
     SERVICE_CATEGORY: "scg",
     PROJECT_TASK: "ptk",
+    TASK_LOG: "tlg",
+    TASK_NOTE: "tnt",
+    TASK_SUBMISSION: "tsb",
 } as const;
 
 export const EXPENSE_TYPES = {

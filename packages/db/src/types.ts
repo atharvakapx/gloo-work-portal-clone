@@ -9,6 +9,10 @@ import type {
     serviceTable,
     serviceUsersTable,
     taskAssigneeTable,
+    taskLogsTable,
+    taskNotesTable,
+    taskSubmissionFilesTable,
+    taskSubmissionTable,
     taskTable,
 } from "./schemas";
 import { appAccessTable } from "./schemas/access";
@@ -143,3 +147,19 @@ export type NewTask = InferInsertModel<typeof taskTable>;
 
 export type TaskAssignee = InferSelectModel<typeof taskAssigneeTable>;
 export type NewTaskAssignee = InferInsertModel<typeof taskAssigneeTable>;
+
+export type TaskLog = InferSelectModel<typeof taskLogsTable>;
+export type NewTaskLog = InferInsertModel<typeof taskLogsTable>;
+
+export type TaskNote = InferSelectModel<typeof taskNotesTable>;
+export type NewTaskNote = InferInsertModel<typeof taskNotesTable>;
+
+export type TaskSubmission = InferSelectModel<typeof taskSubmissionTable>;
+export type NewTaskSubmission = InferInsertModel<typeof taskSubmissionTable>;
+
+export type TaskSubmissionFile = InferSelectModel<
+    typeof taskSubmissionFilesTable
+>;
+export type NewTaskSubmissionFile = InferInsertModel<
+    typeof taskSubmissionFilesTable
+>;

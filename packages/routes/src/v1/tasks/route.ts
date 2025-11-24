@@ -40,7 +40,7 @@ tasksRoutes.patch(
         }
 
         const [task, updateTaskError] = await tryCatch(
-            updateTask({ ...data, id })
+            updateTask({ ...data, id, userId: c.get("user").id })
         );
 
         if (updateTaskError) {

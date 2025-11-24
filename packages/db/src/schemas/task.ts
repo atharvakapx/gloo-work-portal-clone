@@ -14,6 +14,7 @@ import {
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { projectTable } from "./project";
+import { uploadTable } from "./upload";
 
 export const taskTable = pgTable(
     "tasks",
@@ -72,6 +73,65 @@ export const taskAssigneeTable = pgTable(
         primaryKey({
             columns: [table.taskId, table.userId],
             name: "task_assignee_pk",
+        }),
+    ]
+);
+
+export const taskLogsTable = pgTable("task_logs", {
+    id: getTableIdColumnType("TASK_LOG"),
+    ...getTableTrackingColumns(),
+    taskId: text("task_id")
+        .notNull()
+        .references(() => taskTable.id),
+    statusFrom: text("status_from").notNull().$type<TaskStatusValue>(),
+    statusTo: text("status_to").notNull().$type<TaskStatusValue>(),
+    changedBy: text("changed_by")
+        .notNull()
+        .references(() => users.id),
+});
+
+export const taskNotesTable = pgTable("task_notes", {
+    id: getTableIdColumnType("TASK_NOTE"),
+    ...getTableTrackingColumns(),
+    taskId: text("task_id")
+        .notNull()
+        .references(() => taskTable.id),
+    content: text("content").notNull(),
+    createdBy: text("created_by")
+        .notNull()
+        .references(() => users.id),
+    isDeleted: boolean("is_deleted").notNull().default(false),
+});
+
+export const taskSubmissionTable = pgTable("task_submissions", {
+    id: getTableIdColumnType("TASK_SUBMISSION"),
+    ...getTableTrackingColumns(),
+    taskId: text("task_id")
+        .notNull()
+        .references(() => taskTable.id),
+    submittedBy: text("submitted_by")
+        .notNull()
+        .references(() => users.id),
+    responseBy: text("response_by").references(() => users.id),
+    description: text("description"),
+    responseDeadline: date("response_deadline"),
+});
+
+export const taskSubmissionFilesTable = pgTable(
+    "task_submission_files",
+    {
+        ...getTableTrackingColumns(),
+        taskSubmissionId: text("task_submission_id")
+            .notNull()
+            .references(() => taskSubmissionTable.id),
+        fileId: text("file_id")
+            .notNull()
+            .references(() => uploadTable.id),
+    },
+    (table) => [
+        primaryKey({
+            columns: [table.taskSubmissionId, table.fileId],
+            name: "task_submission_file_pk",
         }),
     ]
 );

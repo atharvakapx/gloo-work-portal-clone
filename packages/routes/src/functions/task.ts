@@ -14,6 +14,7 @@ import {
     projectAccessTable,
     projectTable,
     taskAssigneeTable,
+    taskLogsTable,
     taskTable,
     users,
 } from "@gloo-work-portal/db/schemas";
@@ -341,13 +342,16 @@ export async function getTaskById(id: string) {
     return result;
 }
 
-export async function updateTask(data: UpdateTaskSchema & { id: string }) {
+export async function updateTask(
+    data: UpdateTaskSchema & { id: string; userId?: string }
+) {
     const [existingTask] = await db
         .select({
             id: taskTable.id,
             projectId: taskTable.projectId,
             isUrgent: taskTable.isUrgent,
             title: taskTable.title,
+            status: taskTable.status,
         })
         .from(taskTable)
         .where(and(eq(taskTable.id, data.id), eq(taskTable.isDeleted, false)));
@@ -365,7 +369,12 @@ export async function updateTask(data: UpdateTaskSchema & { id: string }) {
         additionalLinks,
         isUrgent,
         assignees,
+        userId,
     } = data;
+
+    // Track status change
+    const statusFrom = existingTask.status;
+    const statusTo = status;
 
     // Build taskData object with only provided fields (PATCH behavior)
     const taskData: Partial<NewTask> = {};
@@ -412,6 +421,16 @@ export async function updateTask(data: UpdateTaskSchema & { id: string }) {
     let taskBecameUrgent = false;
 
     await db.transaction(async (trx) => {
+        // Log status change if status has changed
+        if (statusFrom && statusTo && statusFrom !== statusTo && userId) {
+            await trx.insert(taskLogsTable).values({
+                taskId: data.id,
+                statusFrom,
+                statusTo,
+                changedBy: userId,
+            });
+        }
+
         // Update task fields if any
         if (Object.keys(taskData).length > 0) {
             await trx
