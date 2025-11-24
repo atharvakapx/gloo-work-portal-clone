@@ -1,6 +1,9 @@
-import { CreateTaskNoteApiResponse } from "@gloo-work-portal/api-types";
+import {
+    CreateTaskNoteApiResponse,
+    type GetTaskNotesApiResponse,
+} from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getSuccessApiResponse,
@@ -101,7 +104,7 @@ taskNotesRoutes.get(
 
         return c.json(
             getSuccessApiResponse(
-                { notes },
+                notes,
                 "Task notes fetched successfully!"
             ) satisfies GetTaskNotesApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS

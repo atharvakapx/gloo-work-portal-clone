@@ -5,7 +5,7 @@ export type TaskNote = {
     taskId: string;
     content: string;
     createdAt: Date;
-    updatedAt: Date;
+    updatedAt: Date | null;
     createdBy: {
         id: string;
         name: string;
@@ -16,9 +16,7 @@ export type CreateTaskNoteApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 
-export type GetTaskNotesApiResponse = ApiResponseSuccess<{
-    notes: TaskNote[];
-}>;
+export type GetTaskNotesApiResponse = ApiResponseSuccess<TaskNote[]>;
 
 export type UpdateTaskNoteApiResponse = ApiResponseSuccess<{
     id: string;
