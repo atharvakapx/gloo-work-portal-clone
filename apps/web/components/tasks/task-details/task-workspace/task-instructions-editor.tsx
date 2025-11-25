@@ -50,7 +50,7 @@ export function TaskInstructionsEditor({ task }: TaskInstructionsEditorProps) {
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Task Instructions</h2>
+                <h2 className="text-lg font-semibold">Task Description</h2>
 
                 {!isEditing ? (
                     <Button

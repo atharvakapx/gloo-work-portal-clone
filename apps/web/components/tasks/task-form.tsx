@@ -7,12 +7,12 @@ import { Label } from "@gloo-work-portal/ui/components/label";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Controller, useFormContext } from "react-hook-form";
+import { TextEditor } from "../text-editor/text-editor";
 import {
     GlassDateField,
     GlassFormSection,
     GlassInputField,
     GlassSelectField,
-    GlassTextareaField,
 } from "../ui/glass";
 
 export function TaskForm({
@@ -26,7 +26,10 @@ export function TaskForm({
         formState: { errors },
         control,
         setValue,
+        watch,
     } = useFormContext();
+
+    const description = watch("description", defaultData?.description ?? "");
 
     return (
         <div className="flex flex-col gap-6">
@@ -138,13 +141,13 @@ export function TaskForm({
 
             {/* description */}
             <GlassFormSection>
-                <GlassTextareaField
-                    label="Description"
-                    placeholder="Enter task description"
-                    defaultValue={defaultData?.description ?? ""}
-                    register={register}
-                    error={errors.description?.message as string}
-                    name="description"
+                <Label className="mb-2" htmlFor="description">
+                    Description
+                </Label>
+
+                <TextEditor
+                    value={description}
+                    onChange={(value) => setValue("description", value)}
                 />
             </GlassFormSection>
 
