@@ -1,0 +1,2 @@
+ALTER TABLE "time_entries" ADD COLUMN "task_id" text;--> statement-breakpoint
+ALTER TABLE "time_entries" ADD CONSTRAINT "time_entries_task_id_tasks_id_fk" FOREIGN KEY ("task_id") REFERENCES "public"."tasks"("id") ON DELETE no action ON UPDATE no action;
