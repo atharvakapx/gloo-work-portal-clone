@@ -56,7 +56,7 @@ export function CreateTimeEntry({
         resolver: zodResolver(createTimeEntrySchema),
         defaultValues: {
             status: TIME_ENTRY_STATUS.DRAFT,
-            type: TIME_ENTRY_TYPES.TASK,
+            type: TIME_ENTRY_TYPES.MEETING,
             category: TIME_ENTRY_CATEGORIES.RETAINERS,
             allDay: selectInfo?.allDay,
             date: formatDateOnly(selectInfo.start), // YYYY-MM-DD

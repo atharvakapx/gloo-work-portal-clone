@@ -8,6 +8,7 @@ import {
 import {
     NOTIFICATION_TYPES,
     PROJECT_ACCESS_TYPES,
+    TASK_STATUS,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -30,7 +31,7 @@ import type {
     CreateTaskSchema,
     UpdateTaskSchema,
 } from "@gloo-work-portal/validators/task";
-import { SQL, and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { SQL, and, count, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "startDate", "dueDate"];
@@ -577,4 +578,80 @@ export async function updateTask(
     }
 
     return { id: data.id };
+}
+
+type Data = { userId: string; projectId: string };
+
+export async function getUserProjectTasks(
+    params: ApiParams,
+    { userId, projectId }: Data
+) {
+    const { sort, search, filter } = params;
+
+    let defaultWhere = and(
+        eq(taskTable.projectId, projectId),
+        eq(taskTable.isDeleted, false),
+        ne(taskTable.status, TASK_STATUS.CLOSED),
+        or(
+            eq(taskTable.createdBy, userId),
+            eq(taskAssigneeTable.userId, userId)
+        )
+    );
+
+    const query = db
+        .select(getTaskSelect())
+        .from(taskTable)
+        .innerJoin(users, eq(taskTable.createdBy, users.id))
+        .leftJoin(
+            taskAssigneeTable,
+            eq(taskTable.id, taskAssigneeTable.taskId)
+        );
+
+    // build search query
+    const searchWhere = buildSearchQuery({
+        table: taskTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    const filterWhere = buildFilterQuery({
+        table: taskTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
+    }
+
+    const sortingQuery = buildSortQuery({
+        table: taskTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const tasks = await query.where(defaultWhere);
+
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: count(taskTable.id) })
+        .from(taskTable)
+        .leftJoin(taskAssigneeTable, eq(taskTable.id, taskAssigneeTable.taskId))
+        .where(defaultWhere);
+
+    return {
+        tasks,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
+    };
 }
