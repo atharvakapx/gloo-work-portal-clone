@@ -17,6 +17,7 @@ import {
     taskAssigneeTable,
     taskLogsTable,
     taskTable,
+    timeEntryTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type {
@@ -60,6 +61,13 @@ function getTaskSelect() {
                 0
             )
         `.as("subtask_count"),
+        totalTimeMinutes: sql<number | null>`
+            (
+                SELECT SUM((${timeEntryTable.durationInHours}::float8) * 60)
+                FROM ${timeEntryTable}
+                WHERE ${timeEntryTable.taskId} = ${taskTable.id}
+            )
+        `.as("total_time_minutes"),
 
         createdBy: {
             id: users.id,

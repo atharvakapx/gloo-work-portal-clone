@@ -13,6 +13,31 @@ import { AlertTriangle, Calendar, Clock, Edit, Zap } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
+const formatMinutesToLabel = (minutes: number | null | undefined) => {
+    if (minutes === null || minutes === undefined) {
+        return null;
+    }
+
+    const roundedMinutes = Math.round(minutes);
+
+    if (roundedMinutes <= 0) {
+        return null;
+    }
+
+    const hours = Math.floor(roundedMinutes / 60);
+    const remainingMinutes = roundedMinutes % 60;
+
+    if (hours > 0 && remainingMinutes > 0) {
+        return `${hours}h ${remainingMinutes}m`;
+    }
+
+    if (hours > 0) {
+        return `${hours}h`;
+    }
+
+    return `${remainingMinutes}m`;
+};
+
 type TaskSubtasksProps = {
     task: Task;
 };
@@ -61,123 +86,137 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
 
                     {/* Subtask Rows */}
                     <div className="divide-border divide-y">
-                        {task.subtasks?.map((subtask) => (
-                            <Link
-                                key={subtask.id}
-                                href={`/dashboard/projects/${task.projectId}/tasks/${subtask.id}`}
-                                className={cn(
-                                    "hover:bg-muted/30 group relative grid grid-cols-12 gap-4 px-4 py-3 transition-colors",
-                                    subtask.isUrgent &&
-                                        "bg-destructive/5 hover:bg-destructive/10"
-                                )}
-                            >
-                                {/* Urgent indicator */}
-                                {subtask.isUrgent && (
-                                    <div className="bg-destructive absolute inset-y-0 left-0 w-1" />
-                                )}
+                        {task.subtasks?.map((subtask) => {
+                            const timeLabel = formatMinutesToLabel(
+                                subtask.totalTimeMinutes
+                            );
 
-                                {/* Title with urgent icon */}
-                                <div className="col-span-4 flex items-center gap-2">
+                            return (
+                                <Link
+                                    key={subtask.id}
+                                    href={`/dashboard/projects/${task.projectId}/tasks/${subtask.id}`}
+                                    className={cn(
+                                        "hover:bg-muted/30 group relative grid grid-cols-12 gap-4 px-4 py-3 transition-colors",
+                                        subtask.isUrgent &&
+                                            "bg-destructive/5 hover:bg-destructive/10"
+                                    )}
+                                >
+                                    {/* Urgent indicator */}
                                     {subtask.isUrgent && (
-                                        <div title="Urgent Task">
-                                            <Zap
-                                                size={16}
-                                                className="text-destructive flex-shrink-0 animate-pulse"
-                                            />
-                                        </div>
+                                        <div className="bg-destructive absolute inset-y-0 left-0 w-1" />
                                     )}
-                                    <span
-                                        className={cn(
-                                            "line-clamp-2 break-words",
-                                            subtask.status ===
-                                                TASK_STATUS.CLOSED
-                                                ? "text-muted-foreground line-through"
-                                                : "text-foreground font-medium"
+
+                                    {/* Title with urgent icon */}
+                                    <div className="col-span-4 flex items-center gap-2">
+                                        {subtask.isUrgent && (
+                                            <div title="Urgent Task">
+                                                <Zap
+                                                    size={16}
+                                                    className="text-destructive flex-shrink-0 animate-pulse"
+                                                />
+                                            </div>
                                         )}
-                                        title={subtask.title}
-                                    >
-                                        {subtask.title}
-                                    </span>
-                                </div>
-
-                                {/* Status */}
-                                <div className="col-span-2 flex items-center">
-                                    <span
-                                        className={cn(
-                                            "rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                                            getTaskStatusClass(subtask.status)
-                                        )}
-                                    >
-                                        {Capitalize(subtask.status)}
-                                    </span>
-                                </div>
-
-                                {/* Assignees */}
-                                <div className="col-span-2 flex items-center">
-                                    {subtask.assignees?.length ? (
-                                        <div className="flex">
-                                            {subtask.assignees.length > 1
-                                                ? `${subtask.assignees.length} assignees`
-                                                : `${subtask.assignees.length} assignee`}
-                                        </div>
-                                    ) : (
-                                        <span className="text-muted-foreground text-sm">
-                                            Unassigned
+                                        <span
+                                            className={cn(
+                                                "line-clamp-2 break-words",
+                                                subtask.status ===
+                                                    TASK_STATUS.CLOSED
+                                                    ? "text-muted-foreground line-through"
+                                                    : "text-foreground font-medium"
+                                            )}
+                                            title={subtask.title}
+                                        >
+                                            {subtask.title}
                                         </span>
-                                    )}
-                                </div>
-
-                                {/* Due Date */}
-                                <div className="col-span-2 flex items-center text-sm">
-                                    {subtask.dueDate ? (
-                                        <div className="flex items-center gap-1.5">
-                                            <Calendar
-                                                size={14}
-                                                className="text-muted-foreground"
-                                            />
-                                            <span>
-                                                {formatDateShort(
-                                                    subtask.dueDate
-                                                )}
-                                            </span>
-                                        </div>
-                                    ) : (
-                                        <span className="text-muted-foreground">
-                                            Not set
-                                        </span>
-                                    )}
-                                </div>
-
-                                {/* Time Estimate - TODO: Integrate with Time Manager */}
-                                <div className="col-span-1 flex items-center">
-                                    <div
-                                        className="flex items-center gap-1"
-                                        title="Time Manager integration pending"
-                                    >
-                                        <AlertTriangle
-                                            size={14}
-                                            className="text-orange-500"
-                                        />
                                     </div>
-                                </div>
 
-                                {/* Actions */}
-                                <div className="col-span-1 flex items-center justify-end">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            e.preventDefault();
-                                            setEditingSubtask(subtask);
-                                        }}
-                                        className="opacity-0 transition-opacity group-hover:opacity-100"
-                                    >
-                                        <Edit size={14} />
-                                    </Button>
-                                </div>
-                            </Link>
-                        ))}
+                                    {/* Status */}
+                                    <div className="col-span-2 flex items-center">
+                                        <span
+                                            className={cn(
+                                                "rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                                                getTaskStatusClass(
+                                                    subtask.status
+                                                )
+                                            )}
+                                        >
+                                            {Capitalize(subtask.status)}
+                                        </span>
+                                    </div>
+
+                                    {/* Assignees */}
+                                    <div className="col-span-2 flex items-center">
+                                        {subtask.assignees?.length ? (
+                                            <div className="flex">
+                                                {subtask.assignees.length > 1
+                                                    ? `${subtask.assignees.length} assignees`
+                                                    : `${subtask.assignees.length} assignee`}
+                                            </div>
+                                        ) : (
+                                            <span className="text-muted-foreground text-sm">
+                                                Unassigned
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Due Date */}
+                                    <div className="col-span-2 flex items-center text-sm">
+                                        {subtask.dueDate ? (
+                                            <div className="flex items-center gap-1.5">
+                                                <Calendar
+                                                    size={14}
+                                                    className="text-muted-foreground"
+                                                />
+                                                <span>
+                                                    {formatDateShort(
+                                                        subtask.dueDate
+                                                    )}
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            <span className="text-muted-foreground">
+                                                Not set
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* Time Planned */}
+                                    <div className="col-span-1 flex items-center">
+                                        {timeLabel ? (
+                                            <div className="text-foreground flex items-center gap-1 text-sm">
+                                                <span>{timeLabel}</span>
+                                            </div>
+                                        ) : (
+                                            <div
+                                                className="flex items-center gap-1 text-xs text-orange-600"
+                                                title="Not yet scheduled in Time Manager"
+                                            >
+                                                <AlertTriangle
+                                                    size={14}
+                                                    className="text-orange-500"
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* Actions */}
+                                    <div className="col-span-1 flex items-center justify-end">
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                e.preventDefault();
+                                                setEditingSubtask(subtask);
+                                            }}
+                                            className="opacity-0 transition-opacity group-hover:opacity-100"
+                                        >
+                                            <Edit size={14} />
+                                        </Button>
+                                    </div>
+                                </Link>
+                            );
+                        })}
                     </div>
                 </div>
             ) : (
@@ -208,15 +247,15 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
                         className="mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400"
                     />
                     <p className="text-xs text-blue-800 dark:text-blue-200">
-                        <strong>Time Manager Integration:</strong> Time
-                        estimates are auto-pulled from Time Manager. The warning
-                        icon{" "}
+                        <strong>Time Manager Integration:</strong> This section
+                        shows the total time planned for each subtask. The
+                        warning icon{" "}
                         <AlertTriangle
                             size={12}
                             className="inline text-orange-500"
                         />{" "}
-                        indicates subtasks not yet plotted in the
-                        assignee&apos;s calendar.
+                        highlights subtasks that have not been plotted in Time
+                        Manager yet.
                     </p>
                 </div>
             )}

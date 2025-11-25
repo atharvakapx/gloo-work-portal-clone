@@ -19,6 +19,7 @@ export type Task = {
     projectId: string;
     createdAt: Date;
     subtaskCount?: number;
+    totalTimeMinutes?: number | null;
 
     assignees?: Assignee[];
     createdBy: {
