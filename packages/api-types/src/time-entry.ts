@@ -40,6 +40,10 @@ export type TimeEntry = {
         id: string;
         name: string | null;
     } | null;
+    task: {
+        id: string;
+        title: string;
+    } | null;
 };
 
 export type CreateTimeEntryApiResponse = ApiResponseSuccess<{

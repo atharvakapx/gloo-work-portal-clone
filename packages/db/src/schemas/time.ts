@@ -15,6 +15,7 @@ import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
 import { projectTable } from "./project";
+import { taskTable } from "./task";
 
 export const timeEntryTypeEnum = pgEnum("time_entry_type", [
     "time_block",
@@ -71,6 +72,7 @@ export const timeEntryTable = pgTable(
         // Project/Client associations
         clientId: text("client_id").references(() => clientTable.id),
         projectId: text("project_id").references(() => projectTable.id),
+        taskId: text("task_id").references(() => taskTable.id),
 
         // Time details
         date: date("date").notNull(),

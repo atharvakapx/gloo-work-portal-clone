@@ -8,6 +8,7 @@ import {
     clientTable,
     projectTable,
     recurrencePatternTable,
+    taskTable,
     timeEntryTable,
     users,
 } from "@gloo-work-portal/db/schemas";
@@ -53,6 +54,10 @@ function getTimeEntrySelect() {
         client: {
             id: clientTable.id,
             name: clientTable.organizationName ?? "Unknown",
+        },
+        task: {
+            id: taskTable.id,
+            title: taskTable.title,
         },
     };
 }
@@ -118,6 +123,7 @@ export async function createTimeEntry(
         meetingUrl: data.meetingUrl,
         projectId: data.projectId,
         isRecurrenceException: data.isRecurrenceException,
+        taskId: data.taskId,
     };
 
     const [timeEntry] = await db
@@ -169,6 +175,7 @@ export async function getAllTimeEntriesOfUser(
         )
         .leftJoin(projectTable, eq(timeEntryTable.projectId, projectTable.id))
         .leftJoin(clientTable, eq(timeEntryTable.clientId, clientTable.id))
+        .leftJoin(taskTable, eq(timeEntryTable.taskId, taskTable.id))
         .leftJoin(
             recurrencePatternTable,
             eq(timeEntryTable.recurrencePatternId, recurrencePatternTable.id)
@@ -245,6 +252,10 @@ export async function updateTimeEntry(
         }
 
         entryData.projectId = data.projectId;
+    }
+
+    if (data.taskId) {
+        entryData.taskId = data.taskId;
     }
 
     // Time

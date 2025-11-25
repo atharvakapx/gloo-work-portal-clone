@@ -46,6 +46,7 @@ export const createTimeEntrySchema = z
         // Project/Client associations
         clientId: z.string().optional(),
         projectId: z.string().optional(),
+        taskId: z.string().optional().nullable(),
 
         // Time details
         date: isoDateString,
