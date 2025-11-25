@@ -103,7 +103,8 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
                         )}
                     </div>
 
-                    <SelectTask />
+                    {/* task */}
+                    <SelectTask defaultData={defaultData?.task ?? undefined} />
 
                     {/* status */}
                     <div className="flex w-full flex-col gap-2">

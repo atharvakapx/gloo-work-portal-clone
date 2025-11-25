@@ -19,7 +19,7 @@ type TaskType = {
     title: string;
 };
 
-export function SelectTask() {
+export function SelectTask({ defaultData }: { defaultData?: TaskType }) {
     const { data: session } = useSession();
     const {
         watch,
@@ -28,7 +28,9 @@ export function SelectTask() {
     } = useFormContext();
 
     const [query, setQuery] = useState("");
-    const [selected, setSelected] = useState<TaskType | null>(null);
+    const [selected, setSelected] = useState<TaskType | null>(
+        defaultData ?? null
+    );
 
     const projectId = (watch("projectId") ?? "") as string;
     const type = watch("type") as TimeEntryTypeValue;
