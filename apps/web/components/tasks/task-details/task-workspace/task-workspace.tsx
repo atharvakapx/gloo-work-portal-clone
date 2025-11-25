@@ -1,6 +1,7 @@
 "use client";
 
 import type { Project, Task } from "@gloo-work-portal/api-types";
+import { AdditionalLinks } from "./additional-links";
 import { TaskHeader } from "./task-header";
 import { TaskInstructionsEditor } from "./task-instructions-editor";
 import { TaskMetadata } from "./task-metadata";
@@ -24,6 +25,9 @@ export function TaskWorkspace({ task, project }: TaskWorkspaceProps) {
 
                     {/* Task Instructions - Rich Text Editor */}
                     <TaskInstructionsEditor task={task} />
+
+                    {/* additional links */}
+                    <AdditionalLinks task={task} />
 
                     {/* Subtasks Module */}
                     <TaskSubtasks task={task} />
