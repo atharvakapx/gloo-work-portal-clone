@@ -19,7 +19,9 @@
         "S3_PUBLIC_URL",
         "NEXT_PUBLIC_API_URL",
         "DISCORD_WEBHOOK_URL",
-        "WORKER_CONCURRENCY"
+        "WORKER_CONCURRENCY",
+        "NEXT_PUBLIC_BASE_URL",
+        "NEXT_PUBLIC_GOOGLE_CLIENT_ID"
     ],
     "tasks": {
         "build": {
