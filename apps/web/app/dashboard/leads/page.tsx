@@ -24,20 +24,23 @@ export default function LeadsPage() {
     const [searchInput, setSearchInput] = useState("");
     const debouncedSearchInput = useDebounce(searchInput, 250);
 
+    const currentYearStart = new Date(new Date().getFullYear(), 0, 1);
+    const currentYearEnd = new Date(new Date().getFullYear(), 11, 31);
+
     const [creationDateRange, setCreationDateRange] = useState<{
         from: Date | undefined;
         to: Date | undefined;
     }>({
-        from: undefined,
-        to: undefined,
+        from: currentYearStart,
+        to: currentYearEnd,
     });
 
     const [closeDateRange, setCloseDateRange] = useState<{
         from: Date | undefined;
         to: Date | undefined;
     }>({
-        from: undefined,
-        to: undefined,
+        from: currentYearStart,
+        to: currentYearEnd,
     });
 
     const [fieldFilters, setFieldFilters] = useState<LeadFilters>({

@@ -6,6 +6,7 @@ import type { Lead } from "@gloo-work-portal/api-types";
 import type { LeadClassificationValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { formatNumber } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import {
     Briefcase,
@@ -127,7 +128,7 @@ export default function LeadCard({
                             />
                             <span className="text-foreground font-medium">
                                 {lead.estimatedValue
-                                    ? `$${Number(lead.estimatedValue).toLocaleString()}`
+                                    ? `$${formatNumber(Number(lead.estimatedValue) - Number(lead.estimatedCost))}`
                                     : "N/A"}
                             </span>
                         </div>
