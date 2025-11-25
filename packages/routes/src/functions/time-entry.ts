@@ -20,6 +20,7 @@ import type {
 import { SQL, and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
+import { getBusyTimeFromGoogleCalendar } from "./calendar";
 
 function getTimeEntrySelect() {
     return {
@@ -172,15 +173,15 @@ export async function getAllTimeEntriesOfUser(
             recurrencePatternTable,
             eq(timeEntryTable.recurrencePatternId, recurrencePatternTable.id)
         )
-        .where(defaultWhere)
-        .limit(params.limit)
-        .offset(params.offset);
+        .where(defaultWhere);
 
     if (sortingQuery) {
         query.orderBy(sortingQuery);
     }
 
-    const entries = await query;
+    const timeEntries = await query;
+
+    const calendarBusySlots = await getBusyTimeFromGoogleCalendar(userId);
 
     const totalProjectsCount = await getTotalCount({
         table: timeEntryTable,
@@ -188,7 +189,8 @@ export async function getAllTimeEntriesOfUser(
     });
 
     return {
-        entries,
+        entries: timeEntries,
+        calendarBusySlots,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount: totalProjectsCount,

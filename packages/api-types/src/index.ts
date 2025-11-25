@@ -1,3 +1,4 @@
+export * from "./calendar.ts";
 export * from "./campaign.ts";
 export * from "./cashflow.ts";
 export * from "./client.ts";

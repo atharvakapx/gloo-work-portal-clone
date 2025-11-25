@@ -7,6 +7,7 @@ import type {
     TimeEntryStatusValue,
     TimeEntryTypeValue,
 } from "@gloo-work-portal/types/db";
+import type { CalendarBusyTime } from "./calendar.ts";
 
 export type TimeEntry = {
     id: string;
@@ -56,5 +57,6 @@ export type DeleteTimeEntryApiResponse = ApiResponseSuccess<{
 export type GetAllTimeEntriesApiResponse = ApiResponseSuccess<
     ApiPaginationMetadata & {
         entries: TimeEntry[];
+        calendarBusySlots: CalendarBusyTime[];
     }
 >;

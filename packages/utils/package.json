@@ -9,7 +9,8 @@
         "./date": "./src/date.ts",
         "./string": "./src/string.ts",
         "./password": "./src/password.ts",
-        "./db": "./src/db.ts"
+        "./db": "./src/db.ts",
+        "./encryption": "./src/encryption.ts"
     },
     "files": [
         "dist"

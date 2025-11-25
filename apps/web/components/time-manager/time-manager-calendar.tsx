@@ -41,7 +41,10 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         null
     );
 
-    const calendarEvents = transformToFullCalendarEvents(data?.entries ?? []);
+    const calendarEvents = transformToFullCalendarEvents(
+        data?.entries ?? [],
+        data?.calendarBusySlots ?? []
+    );
 
     useEffect(() => {
         if (!calendarRef.current) return;
@@ -130,6 +133,10 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
     }
 
     function eventClickHandler(info: EventClickArg) {
+        if (info.event.extendedProps.type === "busy-slot") {
+            return;
+        }
+
         const timeEntry = info.event.extendedProps.timeEntry as TimeEntry;
         setClickedEvent(timeEntry);
         setViewModalOpen(true);

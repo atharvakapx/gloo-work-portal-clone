@@ -3,6 +3,7 @@ import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
 import type { HonoVariables } from "../types";
 import { authRoutes } from "./auth/route";
+import { calendarGoogleRoutes } from "./calendar/google/route";
 import { campaignStatsRoutes } from "./campaign/analytics/route";
 import { campaignsRoutes } from "./campaign/route";
 import { cashflowRoutes } from "./cashflow/route";
@@ -105,5 +106,6 @@ v1Routes.route("/", tasksRoutes);
 v1Routes.route("/", taskNotesRoutes);
 v1Routes.route("/", taskSubmissionsRoutes);
 v1Routes.route("/", taskLogsRoutes);
+v1Routes.route("/", calendarGoogleRoutes);
 
 export { v1Routes };

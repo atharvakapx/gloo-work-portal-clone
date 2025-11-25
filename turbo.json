@@ -21,7 +21,9 @@
         "DISCORD_WEBHOOK_URL",
         "WORKER_CONCURRENCY",
         "NEXT_PUBLIC_BASE_URL",
-        "NEXT_PUBLIC_GOOGLE_CLIENT_ID"
+        "NEXT_PUBLIC_GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET"
     ],
     "tasks": {
         "build": {

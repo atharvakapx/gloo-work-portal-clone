@@ -71,7 +71,7 @@ export const createTimeEntrySchema = z
 
         // Visual/UX
         color: z.string().optional(),
-        isHighPriority: z.boolean().default(false),
+        isHighPriority: z.boolean().optional(),
 
         // Location
         location: z.string().optional(),

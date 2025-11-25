@@ -23,14 +23,9 @@ export function SelectProject({ defaultData }: { defaultData?: ProjectType }) {
 
     const debouncedQuery = useDebounce(query, 500); // Debounce search
 
-    const shouldFetch = debouncedQuery.length >= 2;
-
-    const { data: searchResults, isLoading } = useSearchProjects(
-        {
-            q: query,
-        },
-        shouldFetch
-    );
+    const { data: searchResults, isLoading } = useSearchProjects({
+        q: debouncedQuery,
+    });
 
     useEffect(() => {
         if (defaultData) {

@@ -25,7 +25,8 @@
         "./quotation": "./src/quotation.ts",
         "./task": "./src/task.ts",
         "./task-note": "./src/task-note.ts",
-        "./task-submission": "./src/task-submission.ts"
+        "./task-submission": "./src/task-submission.ts",
+        "./calendar": "./src/calendar.ts"
     },
     "files": [
         "dist"
