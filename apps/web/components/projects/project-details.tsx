@@ -1,6 +1,7 @@
 "use client";
 
 import { useProject } from "@/hooks/projects/useProject";
+import type { ProjectAccess } from "@gloo-work-portal/api-types";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -172,7 +173,7 @@ export function ProjectDetails() {
                                                 size={12}
                                                 className="text-muted-foreground"
                                             />
-                                            {member.noOfHours} hrs
+                                            {formatAccessHours(member)}
                                         </span>
                                     </div>
                                 ))}
@@ -212,4 +213,24 @@ function DetailItem({
             </span>
         </div>
     );
+}
+
+function formatAccessHours(member: ProjectAccess) {
+    const sHours = Number(member.sHours ?? "0");
+    const nsHours = Number(member.nsHours ?? "0");
+    const parts: string[] = [];
+
+    if (sHours > 0) {
+        parts.push(`${sHours}h S`);
+    }
+
+    if (nsHours > 0) {
+        parts.push(`${nsHours}h NS`);
+    }
+
+    if (parts.length === 0) {
+        return "0h";
+    }
+
+    return parts.join(" / ");
 }

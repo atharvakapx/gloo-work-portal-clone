@@ -147,7 +147,7 @@ export function RenderProjectGrid({
                                                 size={10}
                                                 className="text-muted-foreground"
                                             />
-                                            {member.noOfHours}h
+                                            {formatAccessHours(member)}
                                         </span>
                                     </div>
                                 ))}
@@ -229,4 +229,24 @@ export function RenderProjectGrid({
             </div>
         </>
     );
+}
+
+function formatAccessHours(member: Project["team"][number]) {
+    const sHours = Number(member.sHours ?? "0");
+    const nsHours = Number(member.nsHours ?? "0");
+    const parts: string[] = [];
+
+    if (sHours > 0) {
+        parts.push(`${sHours}h S`);
+    }
+
+    if (nsHours > 0) {
+        parts.push(`${nsHours}h NS`);
+    }
+
+    if (parts.length === 0) {
+        return "0h";
+    }
+
+    return parts.join(" / ");
 }

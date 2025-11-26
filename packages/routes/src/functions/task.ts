@@ -189,7 +189,8 @@ export async function createTask(
                         projectId,
                         userId,
                         accessType: PROJECT_ACCESS_TYPES.EDITOR,
-                        noOfHours: "0",
+                        sHours: "0",
+                        nsHours: "0",
                     }));
 
                 await trx.insert(projectAccessTable).values(projectAccessData);
@@ -520,7 +521,8 @@ export async function updateTask(
                             projectId: existingTask.projectId,
                             userId,
                             accessType: PROJECT_ACCESS_TYPES.EDITOR,
-                            noOfHours: "0",
+                            sHours: "0",
+                            nsHours: "0",
                         }));
 
                     await trx

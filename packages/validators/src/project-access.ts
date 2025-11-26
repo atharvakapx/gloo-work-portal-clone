@@ -10,7 +10,8 @@ export const createProjectAccessSchema = z
                     accessType: z
                         .enum(Object.values(PROJECT_ACCESS_TYPES))
                         .optional(),
-                    noOfHours: z.number(),
+                    sHours: z.number().min(0, "S hours must be 0 or greater"),
+                    nsHours: z.number().min(0, "NS hours must be 0 or greater"),
                     access: z.boolean(),
                 })
             )
