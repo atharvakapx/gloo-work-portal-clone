@@ -73,7 +73,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
 
             {/* Access Items */}
             <div className="flex flex-col gap-8">
-                {visibleFields.map((item, index) => {
+                {visibleFields.map((item) => {
                     const realIndex = fields.findIndex((f) => f.id === item.id);
 
                     return (
