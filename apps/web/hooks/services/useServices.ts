@@ -8,12 +8,16 @@ type Params = {
     page?: string;
     search?: Search;
     sort?: Sort;
+    noPagination?: boolean;
 };
 
 export async function getAllServices(params?: Params) {
     const searchParams = new URLSearchParams();
 
-    if (params?.limit) {
+    if (params?.noPagination) {
+        // Set limit to 0 to get all services
+        searchParams.append("limit", "0");
+    } else if (params?.limit) {
         searchParams.append("limit", params.limit);
     }
 

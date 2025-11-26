@@ -8,7 +8,10 @@ import { useFormContext } from "react-hook-form";
 import { GlassCard } from "../ui/glass";
 
 export function ServicesSection() {
-    const { data, isLoading, isError } = useServices();
+    const { data, isLoading, isError } = useServices({
+        noPagination: true,
+    });
+
     const { watch, setValue } = useFormContext();
 
     const selectedServices = (watch("services") as Service[]) || [];

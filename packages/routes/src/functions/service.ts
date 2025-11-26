@@ -131,9 +131,12 @@ export async function getAllServices(params: ApiParams) {
         .innerJoin(
             serviceCategoryTable,
             eq(serviceTable.categoryId, serviceCategoryTable.id)
-        )
-        .limit(params.limit)
-        .offset(params.offset);
+        );
+
+    // Apply pagination only if limit > 0 (use limit=0 to get all results )
+    if (params.limit && params.limit > 0) {
+        query.limit(params.limit).offset(params.offset);
+    }
 
     let defaultWhere = eq(serviceTable.isDeleted, false);
 
