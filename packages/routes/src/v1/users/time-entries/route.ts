@@ -1,4 +1,7 @@
-import { type GetAllTimeEntriesApiResponse } from "@gloo-work-portal/api-types";
+import {
+    type GetAllTimeEntriesApiResponse,
+    type GetUserTasksForTimeManagerApiResponse,
+} from "@gloo-work-portal/api-types";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getRequestParams,
@@ -53,7 +56,10 @@ usersTimeEntriesRoutes.get(
         });
 
         return c.json(
-            getSuccessApiResponse(tasks, "User tasks fetched successfully!")
+            getSuccessApiResponse(
+                tasks,
+                "User tasks fetched successfully!"
+            ) satisfies GetUserTasksForTimeManagerApiResponse
         );
     }
 );

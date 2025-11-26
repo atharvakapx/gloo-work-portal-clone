@@ -7,11 +7,12 @@ import type {
     DateSelectArg,
     EventClickArg,
     EventDropArg,
-    EventResizeArg,
     EventSourceInput,
 } from "@fullcalendar/core/index.js";
 import dayGridPlugin from "@fullcalendar/daygrid";
-import interactionPlugin from "@fullcalendar/interaction";
+import interactionPlugin, {
+    type EventResizeDoneArg,
+} from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
@@ -141,7 +142,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         await updateTimeEntryFromEvent(event, timeEntry);
     }
 
-    async function eventResizeHandler(info: EventResizeArg) {
+    async function eventResizeHandler(info: EventResizeDoneArg) {
         const { event } = info;
         const timeEntry = event.extendedProps.timeEntry as TimeEntry;
         await updateTimeEntryFromEvent(event, timeEntry);

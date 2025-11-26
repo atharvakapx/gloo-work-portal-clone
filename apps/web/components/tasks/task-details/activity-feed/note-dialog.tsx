@@ -101,11 +101,7 @@ export function NoteDialog({ open, note, taskId, onClose }: NoteDialogProps) {
                         title="Compose a rich note"
                         description="Use formatting, highlights, and spacing to keep context crystal clear."
                     >
-                        <TextEditor
-                            value={value}
-                            onChange={setValue}
-                            placeholder="Add a note..."
-                        />
+                        <TextEditor value={value} onChange={setValue} />
                     </GlassFormSection>
                 </GlassDialogContent>
             )}

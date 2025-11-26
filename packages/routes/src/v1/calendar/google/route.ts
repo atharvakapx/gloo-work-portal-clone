@@ -1,4 +1,4 @@
-import type { CreateCampaignApiResponse } from "@gloo-work-portal/api-types";
+import type { ConnectGoogleCalendarApiResponse } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { APPS } from "@gloo-work-portal/constants/db";
 import {
@@ -39,7 +39,7 @@ calendarGoogleRoutes.post(
             );
         }
 
-        const [connected, connectError] = await tryCatch(
+        const [, connectError] = await tryCatch(
             connectGoogleCalendar({ ...data, userId: c.get("user").id })
         );
 
@@ -54,9 +54,9 @@ calendarGoogleRoutes.post(
 
         return c.json(
             getSuccessApiResponse(
-                connected,
+                { connected: true },
                 "Google Calendar connected successfully!"
-            ) satisfies CreateCampaignApiResponse,
+            ) satisfies ConnectGoogleCalendarApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

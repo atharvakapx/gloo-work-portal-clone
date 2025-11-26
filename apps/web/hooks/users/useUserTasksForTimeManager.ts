@@ -1,6 +1,5 @@
 import { apiInstance } from "@/lib/api";
-import type { Task } from "@gloo-work-portal/api-types";
-import type { ApiResponseSuccess } from "@gloo-work-portal/types/api";
+import type { GetUserTasksForTimeManagerApiResponse } from "@gloo-work-portal/api-types";
 import { useQuery } from "@tanstack/react-query";
 
 type Params = {

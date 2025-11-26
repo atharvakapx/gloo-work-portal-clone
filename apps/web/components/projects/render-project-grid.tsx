@@ -1,6 +1,9 @@
 "use client";
 
-import type { Project } from "@gloo-work-portal/api-types";
+import type {
+    Project,
+    ProjectAccess as ProjectAccessType,
+} from "@gloo-work-portal/api-types";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import {
@@ -231,7 +234,7 @@ export function RenderProjectGrid({
     );
 }
 
-function formatAccessHours(member: Project["team"][number]) {
+function formatAccessHours(member: ProjectAccessType) {
     const sHours = Number(member.sHours ?? "0");
     const nsHours = Number(member.nsHours ?? "0");
     const parts: string[] = [];

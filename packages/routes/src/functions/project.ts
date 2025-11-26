@@ -1,3 +1,4 @@
+import type { Project } from "@gloo-work-portal/api-types";
 import {
     buildFilterQuery,
     buildSearchQuery,
@@ -187,7 +188,7 @@ export async function getAllProjectsOfClient(
 
     const projects = await query.where(defaultWhere);
 
-    const result = [];
+    const result: Project[] = [];
 
     for (const project of projects) {
         const team = await db
@@ -492,8 +493,8 @@ export async function updateProjectAccess(
     for (const entry of existingAccessList) {
         existingMap.set(entry.userId, {
             accessType: entry.accessType,
-            sHours: parseFloat(entry.sHours),
-            nsHours: parseFloat(entry.nsHours),
+            sHours: parseFloat(entry.sHours ?? "0"),
+            nsHours: parseFloat(entry.nsHours ?? "0"),
         });
     }
 

@@ -16,8 +16,8 @@ export type SearchProjectResult = {
 export type ProjectAccess = {
     projectId: string;
     accessType: ProjectAccessTypeValue;
-    sHours: string;
-    nsHours: string;
+    sHours: string | null;
+    nsHours: string | null;
     user: {
         id: string;
         name: string;
