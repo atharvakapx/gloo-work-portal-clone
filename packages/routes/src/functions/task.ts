@@ -32,7 +32,19 @@ import type {
     CreateTaskSchema,
     UpdateTaskSchema,
 } from "@gloo-work-portal/validators/task";
-import { SQL, and, count, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import {
+    SQL,
+    and,
+    asc,
+    count,
+    desc,
+    eq,
+    inArray,
+    isNull,
+    ne,
+    or,
+    sql,
+} from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "startDate", "dueDate"];
@@ -272,8 +284,23 @@ export async function getTasksByProjectId(
         sortColumns: ALLOWED_SORT_COLUMNS,
     });
 
+    const dueDateOrdering = sql`
+        COALESCE(${taskTable.dueDate}, '9999-12-31'::timestamp)
+    `;
+
     if (sortingQuery) {
-        query.orderBy(sortingQuery);
+        query.orderBy(
+            sortingQuery,
+            desc(taskTable.isUrgent),
+            dueDateOrdering,
+            asc(taskTable.createdAt)
+        );
+    } else {
+        query.orderBy(
+            desc(taskTable.isUrgent),
+            dueDateOrdering,
+            asc(taskTable.createdAt)
+        );
     }
 
     const tasks = await query.where(defaultWhere);

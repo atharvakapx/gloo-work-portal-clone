@@ -3,6 +3,7 @@
 import { columns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
 import { PaginationControls } from "@/components/ui/PaginationControls";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
+import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
 import type { Filter } from "@gloo-work-portal/types/api";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -48,13 +49,15 @@ export function TasksTable({
         return <PageLoading />;
     }
 
+    const sortedTasks = sortTasksByUrgencyAndDueDate(data?.tasks ?? []);
+
     return (
         <div className="flex h-full w-full flex-col justify-between p-8">
             {/* Table */}
             <div className="overflow-auto">
                 <DataTable
                     columns={columns}
-                    data={data?.tasks ?? []}
+                    data={sortedTasks}
                     onRowClick={(task) =>
                         router.push(
                             `/dashboard/projects/${projectId}/tasks/${task.id}`

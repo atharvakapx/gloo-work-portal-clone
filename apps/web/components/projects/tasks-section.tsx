@@ -2,6 +2,7 @@
 
 import { columns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
+import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -29,6 +30,8 @@ export function TasksSection({ projectId }: { projectId: string }) {
     if (isError) {
         return <PageError />;
     }
+
+    const sortedTasks = sortTasksByUrgencyAndDueDate(data?.tasks ?? []);
 
     return (
         <div className="bg-card border-border space-y-8 rounded-xl border p-6 shadow-sm">
@@ -63,7 +66,7 @@ export function TasksSection({ projectId }: { projectId: string }) {
                 <div className="overflow-auto">
                     <DataTable
                         columns={columns}
-                        data={data?.tasks ?? []}
+                        data={sortedTasks}
                         onRowClick={(task) =>
                             router.push(
                                 `/dashboard/projects/${projectId}/tasks/${task.id}`
