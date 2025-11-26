@@ -140,6 +140,8 @@ export function UpdateTask({
         }
     }
 
+    console.log(methods.formState.errors);
+
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>
             <FormProvider {...methods}>

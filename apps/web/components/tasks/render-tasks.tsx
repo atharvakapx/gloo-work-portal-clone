@@ -66,11 +66,40 @@ export function RenderTasks({ projectId, filter }: RenderTasksProps) {
     if (isError) return <PageError />;
     if (!tasks) return null;
 
+    const sortTasksByUrgencyAndDueDate = (taskList: Task[]) => {
+        return [...taskList].sort((taskA, taskB) => {
+            const aIsUrgent = Boolean(taskA.isUrgent);
+            const bIsUrgent = Boolean(taskB.isUrgent);
+
+            if (aIsUrgent !== bIsUrgent) {
+                return aIsUrgent ? -1 : 1;
+            }
+
+            const aDueDate = taskA.dueDate
+                ? new Date(taskA.dueDate).getTime()
+                : Number.POSITIVE_INFINITY;
+            const bDueDate = taskB.dueDate
+                ? new Date(taskB.dueDate).getTime()
+                : Number.POSITIVE_INFINITY;
+
+            if (aDueDate !== bDueDate) {
+                return aDueDate - bDueDate;
+            }
+
+            const aCreated = new Date(taskA.createdAt).getTime();
+            const bCreated = new Date(taskB.createdAt).getTime();
+
+            return aCreated - bCreated;
+        });
+    };
+
     // Group tasks by status
     const statusGroups = Object.entries(TASK_STATUS).map(([key, value]) => ({
         key,
         label: Capitalize(value),
-        tasks: tasks.filter((task) => task.status === value),
+        tasks: sortTasksByUrgencyAndDueDate(
+            tasks.filter((task) => task.status === value)
+        ),
     }));
 
     function handleDragStart(event: DragStartEvent) {
