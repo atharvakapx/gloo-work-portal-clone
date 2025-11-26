@@ -94,3 +94,48 @@ export function formatToLocalDateString(date: Date): string {
 export function normalizeToLocalDateInputString(dateStr: string): string {
     return dateStr.split("T")[0]; // Avoids constructing a Date object
 }
+
+export function formatTimeAgo(date: Date | string): string {
+    const now = new Date();
+    const dateObj = new Date(date);
+
+    const diffInMilliseconds = now.getTime() - dateObj.getTime();
+    const diffInSeconds = Math.floor(diffInMilliseconds / 1000);
+
+    // Handle future dates
+    if (diffInSeconds < 0) {
+        return "just now";
+    }
+
+    if (diffInSeconds < 60) {
+        return "just now";
+    }
+
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) {
+        return `${diffInMinutes}m ago`;
+    }
+
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) {
+        return `${diffInHours}h ago`;
+    }
+
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 7) {
+        return `${diffInDays}d ago`;
+    }
+
+    const diffInWeeks = Math.floor(diffInDays / 7);
+    if (diffInWeeks < 4) {
+        return `${diffInWeeks}w ago`;
+    }
+
+    const diffInMonths = Math.floor(diffInDays / 30);
+    if (diffInMonths < 12) {
+        return `${diffInMonths}mo ago`;
+    }
+
+    const diffInYears = Math.floor(diffInDays / 365);
+    return `${diffInYears}y ago`;
+}

@@ -114,8 +114,9 @@ export type NotificationChannelValue =
     (typeof NOTIFICATION_CHANNELS)[NotificationChannel];
 
 export type NotificationType = keyof typeof NOTIFICATION_TYPES;
-export type NotificationTypeValue =
-    (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES][keyof (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES]];
+export type NotificationTypeValue = {
+    [K in keyof typeof NOTIFICATION_TYPES]: (typeof NOTIFICATION_TYPES)[K][keyof (typeof NOTIFICATION_TYPES)[K]];
+}[keyof typeof NOTIFICATION_TYPES];
 
 export type QuotationPricingType = keyof typeof QUOTATION_PRICING_TYPES;
 export type QuotationPricingTypeValue =

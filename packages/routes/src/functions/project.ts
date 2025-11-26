@@ -3,7 +3,10 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
-import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
+import {
+    NOTIFICATION_TYPES,
+    PROJECT_STATUS,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
@@ -12,6 +15,8 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import type {
@@ -98,6 +103,15 @@ export async function createProject(
         .returning({
             id: projectTable.id,
         });
+
+    // Notify creator about successful project creation
+    await notificationService.sendToUser(submittedBy, {
+        type: NOTIFICATION_TYPES.PROJECTS.PROJECT_CREATED,
+        title: "Project Created Successfully",
+        description: `Your project "${title}" has been created successfully`,
+        link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${project.id}`,
+        priority: "high",
+    });
 
     return project;
 }
@@ -491,6 +505,35 @@ export async function updateProjectAccess(
                 );
         }
     });
+
+    // Get project details for notifications
+    const [projectDetails] = await db
+        .select({ title: projectTable.title })
+        .from(projectTable)
+        .where(eq(projectTable.id, projectId));
+
+    // Notify removed team members
+    if (toRevoke.length > 0 && projectDetails) {
+        await notificationService.sendToUsers(toRevoke, {
+            type: NOTIFICATION_TYPES.PROJECTS.TEAM_MEMBER_REMOVED,
+            title: "Removed from Project",
+            description: `You have been removed from project "${projectDetails.title}"`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/projects`,
+            priority: "medium",
+        });
+    }
+
+    // Notify newly added team members
+    if (toInsert.length > 0 && projectDetails) {
+        const newMemberIds = toInsert.map((item) => item.userId);
+        await notificationService.sendToUsers(newMemberIds, {
+            type: NOTIFICATION_TYPES.PROJECTS.TEAM_MEMBER_ADDED,
+            title: "Added to Project",
+            description: `You have been added to project "${projectDetails.title}"`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
+            priority: "high",
+        });
+    }
 
     return projectId;
 }

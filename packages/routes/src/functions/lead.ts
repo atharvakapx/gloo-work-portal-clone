@@ -8,6 +8,7 @@ import {
     LEAD_CLASSIFICATION,
     LEAD_STATUS,
     LEAD_TYPE,
+    NOTIFICATION_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -17,6 +18,8 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewLead } from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
@@ -164,6 +167,19 @@ export async function createLead(
     const [lead] = await db.insert(leadTable).values(leadData).returning({
         id: leadTable.id,
     });
+
+    // Notify the owner if they're not the creator
+    if (data.ownerId !== data.submittedBy) {
+        const leadTitle = data.projectName || data.companyName || "A lead";
+
+        await notificationService.sendToUser(data.ownerId, {
+            type: NOTIFICATION_TYPES.LEADS.LEAD_ASSIGNED,
+            title: "Lead Assigned to You",
+            description: `Lead "${leadTitle}" has been assigned to you.`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/leads`,
+            priority: "high",
+        });
+    }
 
     return lead;
 }
@@ -328,9 +344,15 @@ export async function updateLead(
     data: UpdateLeadSchema & { id: string },
     userId: string
 ) {
-    // Check if lead exists
+    // Check if lead exists and get current data
     const [existingLead] = await db
-        .select({ id: leadTable.id })
+        .select({
+            id: leadTable.id,
+            ownerId: leadTable.ownerId,
+            status: leadTable.status,
+            projectName: leadTable.projectName,
+            companyName: leadTable.companyName,
+        })
         .from(leadTable)
         .where(and(eq(leadTable.id, data.id), eq(leadTable.isDeleted, false)));
 
@@ -399,6 +421,37 @@ export async function updateLead(
 
         await db.update(leadTable).set(leadData).where(eq(leadTable.id, id));
     });
+
+    // Send notifications for important changes
+    const leadTitle =
+        existingLead.projectName || existingLead.companyName || "A lead";
+
+    // Notify if owner changed
+    if (data.ownerId && data.ownerId !== existingLead.ownerId) {
+        await notificationService.sendToUser(data.ownerId, {
+            type: NOTIFICATION_TYPES.LEADS.LEAD_ASSIGNED,
+            title: "Lead Assigned to You",
+            description: `Lead "${leadTitle}" has been assigned to you`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/leads`,
+            priority: "high",
+        });
+    }
+
+    // Notify owner if status changed
+    if (
+        statusFrom &&
+        statusTo &&
+        statusFrom !== statusTo &&
+        existingLead.ownerId
+    ) {
+        await notificationService.sendToUser(existingLead.ownerId, {
+            type: NOTIFICATION_TYPES.LEADS.LEAD_STATUS_CHANGED,
+            title: "Lead Status Updated",
+            description: `Lead "${leadTitle}" status changed from ${statusFrom} to ${statusTo}`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/leads`,
+            priority: "medium",
+        });
+    }
 
     return data.id;
 }

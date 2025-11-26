@@ -3,7 +3,10 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
-import { UPLOAD_STATUSES } from "@gloo-work-portal/constants/db";
+import {
+    NOTIFICATION_TYPES,
+    UPLOAD_STATUSES,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     appAccessTable,
@@ -13,6 +16,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewUser } from "@gloo-work-portal/db/types";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
@@ -132,6 +136,13 @@ export async function createUser(data: CreateUserSchema) {
         });
 
         return user;
+    });
+
+    await notificationService.sendToUser(user.id, {
+        title: "Welcome to Gloo Work Portal!",
+        type: NOTIFICATION_TYPES.USERS.NEW_USER_CREATED,
+        description: `You have been added to the Gloo Work Portal.`,
+        priority: "high",
     });
 
     return user;

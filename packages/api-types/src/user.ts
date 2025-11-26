@@ -7,6 +7,7 @@ import type {
     AppValue,
     UserTypeValue,
 } from "@gloo-work-portal/types/db";
+import type { Notification } from "./notification.ts";
 
 export type UserImage =
     | {
@@ -70,3 +71,7 @@ export type GetUserByIdApiResponse = ApiResponseSuccess<User>;
 export type UpdateUserAccessApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
+
+export type GetUserNotificationsApiResponse = ApiResponseSuccess<
+    Notification[]
+>;

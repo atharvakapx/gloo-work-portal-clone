@@ -8,11 +8,15 @@ import {
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
 import {
+    APPS,
+    APP_ACCESS_TYPES,
     BILLING_STATUS,
     CAMPAIGN_STATUS,
+    NOTIFICATION_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
+    appAccessTable,
     campaignFileTable,
     campaignTable,
     clientTable,
@@ -20,13 +24,16 @@ import {
     uploadTable,
 } from "@gloo-work-portal/db/schemas";
 import type { NewCampaign } from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
+import { formatNumber } from "@gloo-work-portal/utils/general";
 import type {
     CreateCampaignSchema,
     UpdateCampaignSchema,
 } from "@gloo-work-portal/validators/campaign";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["status", "startDate", "endDate", "createdAt"];
@@ -124,6 +131,29 @@ export async function createCampaign(data: CreateCampaignSchema) {
 
         return campaign;
     });
+
+    // Notify admins about new campaign creation
+    const adminAccessList = await db
+        .select({ userId: appAccessTable.userId })
+        .from(appAccessTable)
+        .where(
+            and(
+                eq(appAccessTable.app, APPS.CASHFLOW_MANAGER),
+                eq(appAccessTable.accessType, APP_ACCESS_TYPES.ADMIN)
+            )
+        );
+
+    const adminUserIds = adminAccessList.map((a) => a.userId);
+
+    if (adminUserIds.length > 0) {
+        await notificationService.sendToUsers(adminUserIds, {
+            type: NOTIFICATION_TYPES.CAMPAIGNS.CAMPAIGN_CREATED,
+            title: "New Campaign Created",
+            description: `A new campaign with billed amount S$ ${formatNumber(data.billedAmount, true)} has been created`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/cashflow/campaigns`,
+            priority: "medium",
+        });
+    }
 
     return campaign;
 }
@@ -265,9 +295,13 @@ export async function getCampaignById(campaignId: string) {
 export async function updateCampaign(
     data: UpdateCampaignSchema & { id: string }
 ) {
-    // Check if campaign exists
+    // Check if campaign exists and get current status
     const [existingCampaign] = await db
-        .select({ id: campaignTable.id })
+        .select({
+            id: campaignTable.id,
+            status: campaignTable.status,
+            billedAmount: campaignTable.billedAmount,
+        })
         .from(campaignTable)
         .where(eq(campaignTable.id, data.id));
 
@@ -343,6 +377,31 @@ export async function updateCampaign(
             .set(campaignData)
             .where(eq(campaignTable.id, data.id));
     });
+
+    // Notify admins if status changed
+    if (data.status && data.status !== existingCampaign.status) {
+        const adminAccessList = await db
+            .select({ userId: appAccessTable.userId })
+            .from(appAccessTable)
+            .where(
+                and(
+                    eq(appAccessTable.app, APPS.CASHFLOW_MANAGER),
+                    eq(appAccessTable.accessType, APP_ACCESS_TYPES.ADMIN)
+                )
+            );
+
+        const adminUserIds = adminAccessList.map((a) => a.userId);
+
+        if (adminUserIds.length > 0) {
+            await notificationService.sendToUsers(adminUserIds, {
+                type: NOTIFICATION_TYPES.CAMPAIGNS.CAMPAIGN_STATUS_CHANGED,
+                title: "Campaign Status Updated",
+                description: `Campaign status changed from ${existingCampaign.status} to ${data.status}`,
+                link: `${API_ENV.WEBAPP_URL}/dashboard/cashflow/campaigns`,
+                priority: "medium",
+            });
+        }
+    }
 
     return data.id;
 }
