@@ -2,6 +2,7 @@ import {
     DB_ID_PREFIXES,
     LEAD_CLASSIFICATION,
     QUOTATION_PRICING_TYPES,
+    QUOTATION_STATUS,
     TASK_STATUS,
     TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
@@ -125,3 +126,6 @@ export type NotificationTypeValue = {
 export type QuotationPricingType = keyof typeof QUOTATION_PRICING_TYPES;
 export type QuotationPricingTypeValue =
     (typeof QUOTATION_PRICING_TYPES)[QuotationPricingType];
+
+export type QuotationStatus = keyof typeof QUOTATION_STATUS;
+export type QuotationStatusValue = (typeof QUOTATION_STATUS)[QuotationStatus];

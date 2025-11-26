@@ -13,6 +13,12 @@ export type ServiceUser = {
         baseCostPerHour: number | null;
         agencyCostPerHour: number | null;
     };
+    department?: {
+        id: string | null;
+        name: string | null;
+        baseRatePerHour: number | null;
+        agencyRatePerHour: number | null;
+    };
 };
 
 export type Service = {

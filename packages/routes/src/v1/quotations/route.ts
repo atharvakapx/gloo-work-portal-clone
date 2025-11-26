@@ -2,6 +2,7 @@ import type {
     CreateQuotationApiResponse,
     GetAllQuotationsApiResponse,
     GetQuotationByIdApiResponse,
+    UpdateQuotationApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
@@ -12,12 +13,16 @@ import {
     validateReqBody,
 } from "@gloo-work-portal/utils/api";
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
-import { createQuotationSchema } from "@gloo-work-portal/validators/quotation";
+import {
+    createQuotationSchema,
+    updateQuotationSchema,
+} from "@gloo-work-portal/validators/quotation";
 import { Hono } from "hono";
 import {
     createQuotation,
     getAllQuotations,
     getQuotationById,
+    updateQuotation,
 } from "../../functions/quotation";
 import type { HonoVariables } from "../../types";
 import {
@@ -90,6 +95,48 @@ quotationsRoutes.get(
                 quotations,
                 "All quotations fetched successfully!"
             ) satisfies GetAllQuotationsApiResponse
+        );
+    }
+);
+
+quotationsRoutes.patch(
+    "/:id",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.QUOTATION_GENERATOR,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const { data, error } = await validateReqBody(
+            c.req,
+            updateQuotationSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [result, statusError] = await tryCatch(updateQuotation(id, data));
+
+        if (statusError) {
+            const errorMessage = getErrorMessage(statusError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Quotation updated successfully!"
+            ) satisfies UpdateQuotationApiResponse
         );
     }
 );

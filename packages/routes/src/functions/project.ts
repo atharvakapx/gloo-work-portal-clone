@@ -26,7 +26,17 @@ import type {
     UpdateProjectSchema,
 } from "@gloo-work-portal/validators/project";
 import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/project-access";
-import { SQL, and, count, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import {
+    SQL,
+    and,
+    count,
+    countDistinct,
+    eq,
+    ilike,
+    inArray,
+    or,
+    sql,
+} from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = [
@@ -306,19 +316,26 @@ export async function getAllProjects(params: ApiParams) {
         .from(projectTable)
         .innerJoin(users, eq(projectTable.createdBy, users.id))
         .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
-        .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
         .limit(params.limit)
         .offset(params.offset);
 
     let defaultWhere = eq(projectTable.isDeleted, false);
 
-    // Build custom multi-field search for project title and task title
-    const searchWhere = search?.value
-        ? or(
-              ilike(projectTable.title, `%${search.value}%`),
-              ilike(taskTable.title, `%${search.value}%`)
-          )
-        : undefined;
+    // Build search condition without joining tasks
+    let searchWhere = undefined;
+
+    if (search?.value) {
+        searchWhere = or(
+            ilike(projectTable.title, `%${search.value}%`),
+            inArray(
+                projectTable.id,
+                db
+                    .select({ id: taskTable.projectId })
+                    .from(taskTable)
+                    .where(ilike(taskTable.title, `%${search.value}%`))
+            )
+        );
+    }
 
     // If there's a search filter, combine with AND
     if (searchWhere) {
@@ -360,9 +377,8 @@ export async function getAllProjects(params: ApiParams) {
     }
 
     const [{ totalItemsCount }] = await db
-        .select({ totalItemsCount: count(projectTable.id) })
+        .select({ totalItemsCount: countDistinct(projectTable.id) })
         .from(projectTable)
-        .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
         .where(defaultWhere);
 
     return {

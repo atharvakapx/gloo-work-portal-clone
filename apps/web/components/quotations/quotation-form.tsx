@@ -17,9 +17,31 @@ export function QuotationForm() {
     const { control, formState, watch, setValue } = useFormContext();
     const services = watch("services") as Service[] | undefined;
     const project = watch("project") as Project | undefined;
-    const { data: client } = useClient(project?.client?.id ?? "");
+    const clientId = project?.client?.id;
+    const { data: client, isLoading: isClientLoading } = useClient(
+        clientId ?? "",
+        !!clientId
+    );
     const selectedServices = useMemo(() => services || [], [services]);
     const totalExternalCosts = watch("totalExternalCosts", 0) as number;
+    const hasClientSelection = Boolean(clientId);
+
+    const clientFieldPlaceholder = useMemo(() => {
+        if (!hasClientSelection) {
+            return "Select a project to load client info";
+        }
+
+        if (isClientLoading) {
+            return "Fetching client info...";
+        }
+
+        return "Information not provided";
+    }, [hasClientSelection, isClientLoading]);
+
+    const primaryContact = useMemo(
+        () => client?.clientContacts?.find((c) => c.isPrimary),
+        [client]
+    );
 
     // Calculate costs
     const minimumCost = useMemo(
@@ -99,39 +121,36 @@ export function QuotationForm() {
                 <div className="grid grid-cols-2 gap-6">
                     <GlassInputField
                         label="Organization Name"
-                        placeholder="Enter organization name"
-                        defaultValue={client?.organizationName ?? "N/A"}
+                        placeholder={clientFieldPlaceholder}
+                        value={client?.organizationName ?? ""}
                         disabled
                     />
 
                     <GlassInputField
                         label="Primary Contact"
-                        placeholder="Enter primary contact"
-                        defaultValue={
-                            client?.clientContacts?.find((c) => c.isPrimary)
-                                ?.name ?? "N/A"
-                        }
+                        placeholder={clientFieldPlaceholder}
+                        value={primaryContact?.name ?? ""}
                         disabled
                     />
 
                     <GlassInputField
                         label="Phone Number"
-                        placeholder="Enter phone number"
-                        defaultValue={client?.phone ?? "N/A"}
+                        placeholder={clientFieldPlaceholder}
+                        value={client?.phone ?? ""}
                         disabled
                     />
 
                     <GlassInputField
                         label="Website"
-                        placeholder="Enter website"
-                        defaultValue={client?.website ?? "N/A"}
+                        placeholder={clientFieldPlaceholder}
+                        value={client?.website ?? ""}
                         disabled
                     />
 
                     <GlassTextareaField
                         label="Address"
-                        placeholder="Enter address"
-                        defaultValue={client?.address ?? "N/A"}
+                        placeholder={clientFieldPlaceholder}
+                        value={client?.address ?? ""}
                         disabled
                     />
                 </div>

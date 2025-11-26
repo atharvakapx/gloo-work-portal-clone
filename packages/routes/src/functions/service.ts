@@ -6,6 +6,8 @@ import {
 } from "@gloo-work-portal/api-utils/db";
 import { db } from "@gloo-work-portal/db";
 import {
+    departmentTable,
+    departmentUserTable,
     serviceCategoryTable,
     serviceTable,
     serviceUsersTable,
@@ -50,6 +52,12 @@ function getServiceUsersSelect() {
             name: users.name,
             baseCostPerHour: users.baseCostPerHour,
             agencyCostPerHour: users.agencyCostPerHour,
+        },
+        department: {
+            id: departmentTable.id,
+            name: departmentTable.name,
+            baseRatePerHour: departmentTable.baseRatePerHour,
+            agencyRatePerHour: departmentTable.agencyRatePerHour,
         },
     };
 }
@@ -160,38 +168,93 @@ export async function getAllServices(params: ApiParams) {
     const result: Service[] = [];
 
     for (const service of services) {
-        const serviceUsers = await db
+        const rawServiceUsers = await db
             .select(getServiceUsersSelect())
             .from(serviceUsersTable)
             .innerJoin(users, eq(serviceUsersTable.userId, users.id))
+            .leftJoin(
+                departmentUserTable,
+                eq(departmentUserTable.userId, users.id)
+            )
+            .leftJoin(
+                departmentTable,
+                eq(departmentTable.id, departmentUserTable.departmentId)
+            )
             .where(eq(serviceUsersTable.serviceId, service.id));
 
+        const serviceUsers = rawServiceUsers.map((serviceUser) => ({
+            ...serviceUser,
+            department:
+                serviceUser.department && serviceUser.department.id
+                    ? serviceUser.department
+                    : undefined,
+        }));
+
+        const getAgencyRate = (au: (typeof serviceUsers)[number]) => {
+            const userRate =
+                au.user.agencyCostPerHour !== null &&
+                au.user.agencyCostPerHour !== undefined
+                    ? Number(au.user.agencyCostPerHour)
+                    : null;
+
+            if (userRate !== null && userRate > 0) {
+                return userRate;
+            }
+
+            const deptRate =
+                au.department?.agencyRatePerHour !== null &&
+                au.department?.agencyRatePerHour !== undefined
+                    ? Number(au.department.agencyRatePerHour)
+                    : null;
+
+            if (deptRate !== null && deptRate > 0) {
+                return deptRate;
+            }
+
+            return 0;
+        };
+
+        const getBaseRate = (au: (typeof serviceUsers)[number]) => {
+            const userRate =
+                au.user.baseCostPerHour !== null &&
+                au.user.baseCostPerHour !== undefined
+                    ? Number(au.user.baseCostPerHour)
+                    : null;
+
+            if (userRate !== null && userRate > 0) {
+                return userRate;
+            }
+
+            const deptRate =
+                au.department?.baseRatePerHour !== null &&
+                au.department?.baseRatePerHour !== undefined
+                    ? Number(au.department.baseRatePerHour)
+                    : null;
+
+            if (deptRate !== null && deptRate > 0) {
+                return deptRate;
+            }
+
+            return 0;
+        };
+
+        const totalHours = (au: (typeof serviceUsers)[number]) =>
+            Number(au.sHours) + Number(au.nsHours);
+
         const agencyCost = serviceUsers
-            .reduce(
-                (acc, au) =>
-                    acc +
-                    (au.user.agencyCostPerHour ?? 0) *
-                        (Number(au.sHours) + Number(au.nsHours)),
-                0
-            )
+            .reduce((acc, au) => acc + getAgencyRate(au) * totalHours(au), 0)
             .toFixed(2);
 
         const baseCost = serviceUsers
-            .reduce(
-                (acc, au) =>
-                    acc +
-                    (au.user.baseCostPerHour ?? 0) *
-                        (Number(au.sHours) + Number(au.nsHours)),
-                0
-            )
+            .reduce((acc, au) => acc + getBaseRate(au) * totalHours(au), 0)
             .toFixed(2);
 
         const suggestedCost = serviceUsers
             .reduce(
                 (acc, au) =>
                     acc +
-                    ((au.user.agencyCostPerHour ?? 0) * Number(au.sHours) +
-                        (au.user.baseCostPerHour ?? 0) * Number(au.nsHours)),
+                    getAgencyRate(au) * Number(au.sHours) +
+                    getBaseRate(au) * Number(au.nsHours),
                 0
             )
             .toFixed(2);

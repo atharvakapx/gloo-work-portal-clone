@@ -270,3 +270,9 @@ export const QUOTATION_PRICING_TYPES = {
     SUGGESTED: "suggested",
     AGENCY: "agency",
 } as const;
+
+export const QUOTATION_STATUS = {
+    PENDING: "pending",
+    APPROVED: "approved",
+    REJECTED: "rejected",
+} as const;

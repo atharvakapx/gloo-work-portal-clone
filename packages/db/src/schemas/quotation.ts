@@ -1,5 +1,11 @@
-import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
-import type { QuotationPricingTypeValue } from "@gloo-work-portal/types/db";
+import {
+    QUOTATION_PRICING_TYPES,
+    QUOTATION_STATUS,
+} from "@gloo-work-portal/constants/db";
+import type {
+    QuotationPricingTypeValue,
+    QuotationStatusValue,
+} from "@gloo-work-portal/types/db";
 import { numeric, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -32,6 +38,10 @@ export const quotationTable = pgTable("quotations", {
         .notNull()
         .$type<QuotationPricingTypeValue>()
         .default(QUOTATION_PRICING_TYPES.SUGGESTED),
+    status: text("status")
+        .notNull()
+        .$type<QuotationStatusValue>()
+        .default(QUOTATION_STATUS.PENDING),
 });
 
 export const quotationServiceTable = pgTable(
