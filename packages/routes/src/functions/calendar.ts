@@ -64,6 +64,31 @@ const makeFreeBusyRequest = async (token: string, email: string) => {
     );
 };
 
+async function clearGoogleCalendarTokens(userId: string) {
+    // Only update if tokens exist (DB optimization)
+    const [user] = await db
+        .select({
+            googleAccessToken: users.googleAccessToken,
+            googleRefreshToken: users.googleRefreshToken,
+        })
+        .from(users)
+        .where(eq(users.id, userId));
+
+    // If tokens are already null/missing, don't update (optimization)
+    if (!user || (!user.googleAccessToken && !user.googleRefreshToken)) {
+        return;
+    }
+
+    // Clear tokens from DB
+    await db
+        .update(users)
+        .set({
+            googleAccessToken: null,
+            googleRefreshToken: null,
+        })
+        .where(eq(users.id, userId));
+}
+
 export async function getBusyTimeFromGoogleCalendar(userId: string) {
     // Fetch user tokens from DB
     const [user] = await db
@@ -90,8 +115,13 @@ export async function getBusyTimeFromGoogleCalendar(userId: string) {
             (res.data.calendars[user.email]?.busy as CalendarBusyTime[]) || []
         );
     } catch (err) {
+        // Check if error is due to invalid/revoked tokens (401 or 400)
+        const isTokenError =
+            err instanceof AxiosError &&
+            (err.response?.status === 401 || err.response?.status === 400);
+
         // If token expired or invalid, try refresh
-        if (err instanceof AxiosError && err.response?.status === 401) {
+        if (isTokenError && err.response?.status === 401) {
             try {
                 const tokenResponse = await axios.post(
                     "https://oauth2.googleapis.com/token",
@@ -105,7 +135,7 @@ export async function getBusyTimeFromGoogleCalendar(userId: string) {
 
                 accessToken = tokenResponse.data.access_token;
 
-                //  Save new access token to DB
+                // Save new access token to DB
                 await db
                     .update(users)
                     .set({ googleAccessToken: encryptKey(accessToken) })
@@ -117,11 +147,29 @@ export async function getBusyTimeFromGoogleCalendar(userId: string) {
                     (res.data.calendars[user.email]
                         ?.busy as CalendarBusyTime[]) || []
                 );
-            } catch (err: unknown) {
-                console.error(err);
-                // Refresh failed, return empty array
+            } catch (refreshErr: unknown) {
+                console.error(
+                    "Google Calendar token refresh failed:",
+                    refreshErr
+                );
+
+                // If refresh also fails with 401/400, tokens are invalid
+                const isRefreshTokenError =
+                    refreshErr instanceof AxiosError &&
+                    (refreshErr.response?.status === 401 ||
+                        refreshErr.response?.status === 400);
+
+                if (isRefreshTokenError) {
+                    await clearGoogleCalendarTokens(userId);
+                }
+
                 return [];
             }
+        }
+
+        // If initial request failed with 401/400, tokens are invalid
+        if (isTokenError) {
+            await clearGoogleCalendarTokens(userId);
         }
 
         // Any other error → return empty array

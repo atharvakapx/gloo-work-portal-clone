@@ -38,6 +38,7 @@ export type User = {
     name: string;
     title: string | null;
     image: UserImage;
+    hasGoogleCalendar?: boolean;
     appAccesses?: {
         accessType: AppAccessTypeValue;
         app: AppValue;

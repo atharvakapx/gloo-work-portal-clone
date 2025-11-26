@@ -14,9 +14,10 @@ export async function getUser(userId?: string) {
     return responseData.result;
 }
 
-export function useUser(userId: string) {
+export function useUser(userId: string, enabled = true) {
     return useQuery({
         queryKey: ["users", { userId }],
         queryFn: () => getUser(userId),
+        enabled: enabled && !!userId,
     });
 }

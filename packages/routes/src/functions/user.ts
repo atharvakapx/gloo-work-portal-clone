@@ -41,6 +41,14 @@ function getUserSelect() {
         phone: users.phone,
         name: users.name,
         title: users.title,
+        hasGoogleCalendar: sql<boolean>`(
+            CASE 
+                WHEN ${users.googleAccessToken} IS NOT NULL 
+                AND ${users.googleRefreshToken} IS NOT NULL 
+                THEN true 
+                ELSE false 
+            END
+        )`.as("has_google_calendar"),
         image: {
             id: uploadTable.id,
             key: uploadTable.key,
