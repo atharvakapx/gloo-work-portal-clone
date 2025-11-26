@@ -115,6 +115,7 @@ export const taskSubmissionTable = pgTable("task_submissions", {
     responseBy: text("response_by").references(() => users.id),
     description: text("description"),
     responseDeadline: date("response_deadline"),
+    isRead: boolean("is_read").notNull().default(false),
 });
 
 export const taskSubmissionFilesTable = pgTable(

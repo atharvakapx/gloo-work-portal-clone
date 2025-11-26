@@ -9,12 +9,13 @@ export type TaskSubmission = {
     responseBy: {
         id: string;
         name: string;
-    };
+    } | null;
     submittedBy: {
         id: string;
         name: string;
     };
     attachment: submissionAttachment;
+    isRead: boolean;
 };
 
 export type CreateTaskSubmissionApiResponse = ApiResponseSuccess<{

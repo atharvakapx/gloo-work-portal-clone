@@ -692,3 +692,63 @@ export async function getUserProjectTasks(
         }),
     };
 }
+
+export async function getUserTasksForTimeManager({
+    userId,
+}: {
+    userId: string;
+}) {
+    // Get all tasks assigned to or created by the user
+    const allTasks = await db
+        .select(getTaskSelect())
+        .from(taskTable)
+        .innerJoin(users, eq(taskTable.createdBy, users.id))
+        .leftJoin(taskAssigneeTable, eq(taskTable.id, taskAssigneeTable.taskId))
+        .where(
+            and(
+                eq(taskTable.isDeleted, false),
+                ne(taskTable.status, TASK_STATUS.CLOSED),
+                or(
+                    eq(taskTable.createdBy, userId),
+                    eq(taskAssigneeTable.userId, userId)
+                )
+            )
+        )
+        .orderBy(desc(taskTable.isUrgent), asc(taskTable.dueDate));
+
+    const result: Task[] = [];
+
+    for (const task of allTasks) {
+        const assignees = await db
+            .select(getTaskAssigneeSelect())
+            .from(taskAssigneeTable)
+            .innerJoin(users, eq(taskAssigneeTable.userId, users.id))
+            .where(eq(taskAssigneeTable.taskId, task.id));
+
+        result.push({ ...task, assignees });
+    }
+
+    // Separate scheduled vs unscheduled tasks
+    // A task is scheduled if it has at least one time entry
+    const scheduledTaskIds = new Set(
+        (
+            await db
+                .selectDistinct({ taskId: timeEntryTable.taskId })
+                .from(timeEntryTable)
+                .where(
+                    and(
+                        eq(timeEntryTable.userId, userId),
+                        sql`${timeEntryTable.taskId} IS NOT NULL`
+                    )
+                )
+        ).map((t) => t.taskId)
+    );
+
+    const scheduled = result.filter((task) => scheduledTaskIds.has(task.id));
+    const unscheduled = result.filter((task) => !scheduledTaskIds.has(task.id));
+
+    return {
+        scheduled,
+        unscheduled,
+    };
+}

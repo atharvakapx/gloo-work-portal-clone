@@ -7,6 +7,7 @@ import type {
     DateSelectArg,
     EventClickArg,
     EventDropArg,
+    EventResizeArg,
     EventSourceInput,
 } from "@fullcalendar/core/index.js";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -24,6 +25,7 @@ import {
 } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import type { UpdateTimeEntrySchema } from "@gloo-work-portal/validators/time-entry";
+import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { CreateTimeEntry } from "./create-time-entry";
 import { UpdateTimeEntry } from "./update-time-entry";
@@ -32,6 +34,8 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
     const { data, isLoading, isError } = useUserTimeEntries({ userId });
     const { mutateAsync } = useUpdateTimeEntry();
     const calendarRef = useRef<FullCalendar | null>(null);
+    const { theme, resolvedTheme } = useTheme();
+    const isDarkMode = resolvedTheme === "dark" || theme === "dark";
 
     const [open, setOpen] = useState(false);
     const [clickedEvent, setClickedEvent] = useState<null | TimeEntry>(null);
@@ -43,7 +47,8 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
 
     const calendarEvents = transformToFullCalendarEvents(
         data?.entries ?? [],
-        data?.calendarBusySlots ?? []
+        data?.calendarBusySlots ?? [],
+        isDarkMode
     );
 
     useEffect(() => {
@@ -90,13 +95,11 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         setSelectedInfo(null);
     }
 
-    async function eventDropHandler(info: EventDropArg) {
+    async function updateTimeEntryFromEvent(
+        event: { start: Date | null; end: Date | null; allDay?: boolean },
+        timeEntry: TimeEntry
+    ) {
         const toast = new ToastNotification("update-time-entry");
-
-        const { event } = info;
-        const timeEntry = event.extendedProps.timeEntry as TimeEntry;
-
-        console.log({ event: event.start });
 
         let timeDiffInHours = undefined;
 
@@ -130,6 +133,18 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                 description: getErrorMessage(error),
             });
         }
+    }
+
+    async function eventDropHandler(info: EventDropArg) {
+        const { event } = info;
+        const timeEntry = event.extendedProps.timeEntry as TimeEntry;
+        await updateTimeEntryFromEvent(event, timeEntry);
+    }
+
+    async function eventResizeHandler(info: EventResizeArg) {
+        const { event } = info;
+        const timeEntry = event.extendedProps.timeEntry as TimeEntry;
+        await updateTimeEntryFromEvent(event, timeEntry);
     }
 
     function eventClickHandler(info: EventClickArg) {
@@ -177,10 +192,21 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                     selectMirror={true}
                     dayMaxEvents={true}
                     weekends={true}
+                    slotDuration="00:15:00"
+                    slotLabelInterval="00:15:00"
+                    slotMinTime="00:00:00"
+                    slotMaxTime="24:00:00"
+                    eventResizableFromStart={true}
+                    eventResize={eventResizeHandler}
                     initialEvents={calendarEvents}
                     eventClick={eventClickHandler}
                     select={handleDateSelect}
                     eventDrop={eventDropHandler}
+                    slotLabelFormat={{
+                        hour: "numeric",
+                        minute: "2-digit",
+                        hour12: true,
+                    }}
                 />
             </div>
         </>

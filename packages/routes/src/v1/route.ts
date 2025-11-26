@@ -34,6 +34,7 @@ import { usersExpensesRoutes } from "./users/expenses/route";
 import { usersNotificationsRoutes } from "./users/notifications/route";
 import { usersPasswordsRoutes } from "./users/passwords/route";
 import { usersProjectsRoutes } from "./users/projects/route";
+import { userResponseRequestsRoutes } from "./users/response-requests/route";
 import { usersRoutes } from "./users/route";
 import { usersTimeEntriesRoutes } from "./users/time-entries/route";
 
@@ -94,6 +95,7 @@ v1Routes.route("/", campaignStatsRoutes);
 v1Routes.route("/", departmentsRoutes);
 v1Routes.route("/", timeEntriesRoutes);
 v1Routes.route("/", usersTimeEntriesRoutes);
+v1Routes.route("/", userResponseRequestsRoutes);
 v1Routes.route("/", passwordCategoriesRoutes);
 v1Routes.route("/", costsRoutes);
 v1Routes.route("/", cashflowRoutes);

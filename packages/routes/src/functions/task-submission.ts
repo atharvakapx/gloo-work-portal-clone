@@ -10,7 +10,7 @@ import {
 import type { NewTaskSubmission } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { CreateTaskSubmissionSchema } from "@gloo-work-portal/validators/task-submission";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 
 function getSubmissionSelect() {
@@ -19,6 +19,7 @@ function getSubmissionSelect() {
         description: taskSubmissionTable.description,
         taskId: taskSubmissionTable.taskId,
         responseDeadline: taskSubmissionTable.responseDeadline,
+        isRead: taskSubmissionTable.isRead,
         responseBy: {
             id: alias(users, "response_by").id,
             name: alias(users, "response_by").name,
@@ -119,7 +120,7 @@ export async function getAllSubmissionsOfTask({ taskId }: { taskId: string }) {
             submittedByTable,
             eq(taskSubmissionTable.submittedBy, submittedByTable.id)
         )
-        .innerJoin(
+        .leftJoin(
             responseByTable,
             eq(taskSubmissionTable.responseBy, responseByTable.id)
         )
@@ -173,4 +174,102 @@ export async function getAllSubmissionsOfTask({ taskId }: { taskId: string }) {
     }
 
     return result;
+}
+
+export async function getPendingResponseRequests({
+    userId,
+}: {
+    userId: string;
+}) {
+    const responseByTable = alias(users, "response_by");
+    const submittedByTable = alias(users, "submitted_by");
+
+    const submissions = await db
+        .select(getSubmissionSelect())
+        .from(taskSubmissionTable)
+        .innerJoin(
+            submittedByTable,
+            eq(taskSubmissionTable.submittedBy, submittedByTable.id)
+        )
+        .leftJoin(
+            responseByTable,
+            eq(taskSubmissionTable.responseBy, responseByTable.id)
+        )
+        .where(
+            and(
+                eq(taskSubmissionTable.responseBy, userId),
+                eq(taskSubmissionTable.isRead, false)
+            )
+        )
+        .orderBy(desc(taskSubmissionTable.createdAt));
+
+    const result: TaskSubmission[] = [];
+
+    for (const submission of submissions) {
+        const [file] = await db
+            .select({
+                id: uploadTable.id,
+                key: uploadTable.key,
+                isPublic: uploadTable.isPublic,
+            })
+            .from(taskSubmissionFilesTable)
+            .innerJoin(
+                uploadTable,
+                eq(uploadTable.id, taskSubmissionFilesTable.fileId)
+            )
+            .where(
+                eq(taskSubmissionFilesTable.taskSubmissionId, submission.id)
+            );
+
+        if (!file || !file.key) {
+            result.push({
+                ...submission,
+                attachment: {
+                    id: null,
+                    key: null,
+                    isPublic: null,
+                    url: null,
+                },
+            });
+
+            continue;
+        }
+
+        const url = await storage.getFileUrl({
+            key: file.key,
+            isPublic: file.isPublic,
+        });
+
+        result.push({
+            ...submission,
+            attachment: {
+                url,
+                ...file,
+            },
+        });
+    }
+
+    return result;
+}
+
+export async function markTaskSubmissionAsRead({
+    submissionId,
+}: {
+    submissionId: string;
+}) {
+    const [submission] = await db
+        .select({ id: taskSubmissionTable.id })
+        .from(taskSubmissionTable)
+        .where(eq(taskSubmissionTable.id, submissionId));
+
+    if (!submission) {
+        throw new Error("Task submission not found!");
+    }
+
+    await db
+        .update(taskSubmissionTable)
+        .set({ isRead: true })
+        .where(eq(taskSubmissionTable.id, submissionId));
+
+    return { id: submissionId };
 }
