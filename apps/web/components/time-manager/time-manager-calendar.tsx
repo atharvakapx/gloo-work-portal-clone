@@ -177,7 +177,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                 />
             )}
 
-            <div className="p-8">
+            <div className="">
                 <FullCalendar
                     ref={calendarRef}
                     plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
