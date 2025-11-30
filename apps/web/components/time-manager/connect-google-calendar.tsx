@@ -27,9 +27,11 @@ export function ConnectGoogleCalendar() {
     }, [userId, queryClient]);
 
     function handleConnectGoogle() {
+        const redirectUri = `${window.location.origin}/dashboard/connect-calendar/google`;
+
         const params = new URLSearchParams({
             client_id: WEB_ENV.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
-            redirect_uri: `${WEB_ENV.NEXT_PUBLIC_BASE_URL}/dashboard/connect-calendar/google`,
+            redirect_uri: redirectUri,
             response_type: "code",
             scope: "https://www.googleapis.com/auth/calendar.readonly",
             access_type: "offline", // important to get refresh token
