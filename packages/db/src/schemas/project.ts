@@ -59,9 +59,8 @@ export const projectAccessTable = pgTable(
         accessType: text("access_type")
             .notNull()
             .$type<ProjectAccessTypeValue>(),
-        noOfHours: numeric("no_of_hours", { precision: 5, scale: 2 })
-            .notNull()
-            .default("0"),
+        sHours: numeric("s_hours", { precision: 5, scale: 2 }).default("0"),
+        nsHours: numeric("ns_hours", { precision: 5, scale: 2 }).default("0"),
     },
     (table) => [
         primaryKey({

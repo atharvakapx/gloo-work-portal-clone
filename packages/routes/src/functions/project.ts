@@ -1,4 +1,6 @@
+import type { Project } from "@gloo-work-portal/api-types";
 import {
+    buildFilterQuery,
     buildSearchQuery,
     buildSortQuery,
     getTotalCount,
@@ -12,6 +14,7 @@ import {
     clientTable,
     projectAccessTable,
     projectTable,
+    taskTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
@@ -24,11 +27,28 @@ import type {
     UpdateProjectSchema,
 } from "@gloo-work-portal/validators/project";
 import type { CreateProjectAccessSchema } from "@gloo-work-portal/validators/project-access";
-import { SQL, and, eq, inArray, or, sql } from "drizzle-orm";
+import {
+    SQL,
+    and,
+    count,
+    countDistinct,
+    eq,
+    ilike,
+    inArray,
+    or,
+    sql,
+} from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = ["title", "createdAt"];
+const ALLOWED_SORT_COLUMNS = [
+    "title",
+    "createdAt",
+    "updatedAt",
+    "startDate",
+    "endDate",
+];
 const ALLOWED_SEARCH_COLUMNS = ["title"];
+const ALLOWED_FILTER_COLUMNS = ["status", "clientId", "startDate", "endDate"];
 
 function getProjectSelect() {
     return {
@@ -52,7 +72,8 @@ function getProjectSelect() {
 function getProjectAccessSelect() {
     return {
         projectId: projectAccessTable.projectId,
-        noOfHours: projectAccessTable.noOfHours,
+        sHours: projectAccessTable.sHours,
+        nsHours: projectAccessTable.nsHours,
         accessType: projectAccessTable.accessType,
         user: {
             id: users.id,
@@ -120,7 +141,7 @@ export async function getAllProjectsOfClient(
     params: ApiParams,
     { clientId }: { clientId: string }
 ) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     let defaultWhere = and(
         eq(projectTable.clientId, clientId),
@@ -141,6 +162,12 @@ export async function getAllProjectsOfClient(
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
 
+    const filterWhere = buildFilterQuery({
+        table: projectTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
     const sortingQuery = buildSortQuery({
         table: projectTable,
         sort,
@@ -151,13 +178,17 @@ export async function getAllProjectsOfClient(
         query.orderBy(sortingQuery);
     }
 
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
+    }
+
     if (where) {
         defaultWhere = and(defaultWhere, where) as SQL<unknown>;
     }
 
     const projects = await query.where(defaultWhere);
 
-    const result = [];
+    const result: Project[] = [];
 
     for (const project of projects) {
         const team = await db
@@ -187,12 +218,20 @@ export async function getAllProjectsOfUser(
     params: ApiParams,
     { userId }: { userId: string }
 ) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
-    const searchWhere = buildSearchQuery({
+    // Build custom multi-field search for project title and task title
+    const searchWhere = search?.value
+        ? or(
+              ilike(projectTable.title, `%${search.value}%`),
+              ilike(taskTable.title, `%${search.value}%`)
+          )
+        : undefined;
+
+    const filterWhere = buildFilterQuery({
         table: projectTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
     });
 
     // Combine "user is creator" OR "user is team member"
@@ -215,6 +254,10 @@ export async function getAllProjectsOfUser(
         defaultWhere = and(defaultWhere, searchWhere);
     }
 
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere);
+    }
+
     //  Sorting
     const sortingQuery = buildSortQuery({
         table: projectTable,
@@ -227,6 +270,7 @@ export async function getAllProjectsOfUser(
         .from(projectTable)
         .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
         .innerJoin(users, eq(projectTable.createdBy, users.id))
+        .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
         .where(defaultWhere)
         .limit(params.limit)
         .offset(params.offset);
@@ -236,6 +280,8 @@ export async function getAllProjectsOfUser(
     }
 
     const projects = await query;
+
+    console.log(projects);
 
     const result = [];
 
@@ -249,22 +295,23 @@ export async function getAllProjectsOfUser(
         result.push({ ...project, team });
     }
 
-    const totalProjectsCount = await getTotalCount({
-        table: projectTable,
-        where: defaultWhere,
-    });
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: count(projectTable.id) })
+        .from(projectTable)
+        .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
+        .where(defaultWhere);
 
     return {
         projects: result,
         ...getPaginationMetadata({
             paginationParams: params,
-            totalItemsCount: totalProjectsCount,
+            totalItemsCount,
         }),
     };
 }
 
 export async function getAllProjects(params: ApiParams) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     const query = db
         .select(getProjectSelect())
@@ -276,15 +323,35 @@ export async function getAllProjects(params: ApiParams) {
 
     let defaultWhere = eq(projectTable.isDeleted, false);
 
-    const searchWhere = buildSearchQuery({
-        table: projectTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
-    });
+    // Build search condition without joining tasks
+    let searchWhere = undefined;
+
+    if (search?.value) {
+        searchWhere = or(
+            ilike(projectTable.title, `%${search.value}%`),
+            inArray(
+                projectTable.id,
+                db
+                    .select({ id: taskTable.projectId })
+                    .from(taskTable)
+                    .where(ilike(taskTable.title, `%${search.value}%`))
+            )
+        );
+    }
 
     // If there's a search filter, combine with AND
     if (searchWhere) {
         defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    const filterWhere = buildFilterQuery({
+        table: projectTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
     }
 
     const sortingQuery = buildSortQuery({
@@ -311,16 +378,16 @@ export async function getAllProjects(params: ApiParams) {
         result.push({ ...project, team });
     }
 
-    const totalProjectsCount = await getTotalCount({
-        table: projectTable,
-        where: defaultWhere,
-    });
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: countDistinct(projectTable.id) })
+        .from(projectTable)
+        .where(defaultWhere);
 
     return {
         projects: result,
         ...getPaginationMetadata({
             paginationParams: params,
-            totalItemsCount: totalProjectsCount,
+            totalItemsCount,
         }),
     };
 }
@@ -411,20 +478,23 @@ export async function updateProjectAccess(
         .select({
             userId: projectAccessTable.userId,
             accessType: projectAccessTable.accessType,
-            noOfHours: projectAccessTable.noOfHours,
+            sHours: projectAccessTable.sHours,
+            nsHours: projectAccessTable.nsHours,
         })
         .from(projectAccessTable)
         .where(eq(projectAccessTable.projectId, projectId));
 
-    // Map of existing: key = userId, value = { accessType, noOfHours }
+    // Map of existing: key = userId, value = { accessType, sHours, nsHours }
     const existingMap = new Map<
         string,
-        { accessType: string; noOfHours: number }
+        { accessType: string; sHours: number; nsHours: number }
     >();
+
     for (const entry of existingAccessList) {
         existingMap.set(entry.userId, {
             accessType: entry.accessType,
-            noOfHours: parseFloat(entry.noOfHours),
+            sHours: parseFloat(entry.sHours ?? "0"),
+            nsHours: parseFloat(entry.nsHours ?? "0"),
         });
     }
 
@@ -432,13 +502,16 @@ export async function updateProjectAccess(
     const toUpdate: {
         userId: string;
         accessType: ProjectAccessTypeValue;
-        noOfHours: number;
+        sHours: number;
+        nsHours: number;
     }[] = [];
     const toInsert: NewProjectAccess[] = [];
     const toRevoke: string[] = [];
 
     for (const item of items) {
         const existing = existingMap.get(item.userId);
+        const normalizedSHours = Number(item.sHours) || 0;
+        const normalizedNsHours = Number(item.nsHours) || 0;
 
         // If user should no longer have access
         if (!item.access) {
@@ -454,7 +527,8 @@ export async function updateProjectAccess(
                 userId: item.userId,
                 projectId,
                 accessType: item.accessType!,
-                noOfHours: item.noOfHours.toFixed(2),
+                sHours: normalizedSHours.toFixed(2),
+                nsHours: normalizedNsHours.toFixed(2),
             });
             continue;
         }
@@ -462,13 +536,15 @@ export async function updateProjectAccess(
         // If changed → update
         const hasChanged =
             existing.accessType !== item.accessType ||
-            existing.noOfHours !== item.noOfHours;
+            existing.sHours !== normalizedSHours ||
+            existing.nsHours !== normalizedNsHours;
 
         if (hasChanged) {
             toUpdate.push({
                 userId: item.userId,
                 accessType: item.accessType!,
-                noOfHours: item.noOfHours,
+                sHours: normalizedSHours,
+                nsHours: normalizedNsHours,
             });
         }
     }
@@ -493,14 +569,18 @@ export async function updateProjectAccess(
         }
 
         // Batch update (still N UPDATEs but fewer)
-        for (const { userId, accessType, noOfHours } of toUpdate) {
+        for (const { userId, accessType, sHours, nsHours } of toUpdate) {
             await tx
                 .update(projectAccessTable)
-                .set({ accessType, noOfHours: noOfHours.toFixed(2) })
+                .set({
+                    accessType,
+                    sHours: sHours.toFixed(2),
+                    nsHours: nsHours.toFixed(2),
+                })
                 .where(
                     and(
                         eq(projectAccessTable.userId, userId),
-                        eq(projectAccessTable.userId, userId)
+                        eq(projectAccessTable.projectId, projectId)
                     )
                 );
         }

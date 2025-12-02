@@ -12,5 +12,6 @@ export * from "./poof";
 export * from "./project";
 export * from "./quotation";
 export * from "./service";
+export * from "./task";
 export * from "./time";
 export * from "./upload";

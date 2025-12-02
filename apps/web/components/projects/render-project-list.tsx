@@ -1,4 +1,9 @@
-import type { Project } from "@gloo-work-portal/api-types";
+"use client";
+
+import type {
+    Project,
+    ProjectAccess as ProjectAccessType,
+} from "@gloo-work-portal/api-types";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import {
@@ -7,6 +12,7 @@ import {
     CheckCircle,
     Clock,
     Key,
+    ListTodo,
     Pencil,
     PlayCircle,
     Tag,
@@ -14,18 +20,22 @@ import {
     Users,
 } from "lucide-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import React, { useState } from "react";
 import { DeleteProject } from "./delete-project";
 import { ProjectAccess } from "./project-access";
 import { UpdateProject } from "./update-project";
 
-export function RenderProject({
+export function RenderProjectList({
     project,
     canEdit,
 }: {
     project: Project;
     canEdit: boolean;
 }) {
+    const searchParams = useSearchParams();
+    const status = searchParams.get("status");
+
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openAccess, setOpenAccess] = useState(false);
 
@@ -57,7 +67,7 @@ export function RenderProject({
                 {/* Header with Title, Status, and Actions */}
                 <div className="bg-muted flex items-center justify-between p-6">
                     <Link
-                        href={`/dashboard/projects/${project.id}`}
+                        href={`/dashboard/projects/${project.id}?redirectView=list${status ? `&status=${status}` : ""}`}
                         className="min-w-0 flex-grow"
                     >
                         <h3 className="text-foreground truncate text-xl font-bold">
@@ -73,6 +83,18 @@ export function RenderProject({
                             {getStatusIcon(project.status)}
                             <span>{project.status}</span>
                         </div>
+                        <Link
+                            href={`/dashboard/projects/${project.id}/tasks`}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <button
+                                type="button"
+                                className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
+                                aria-label="View tasks"
+                            >
+                                <ListTodo className="h-4 w-4" />
+                            </button>
+                        </Link>
                         {canEdit && (
                             <>
                                 <button
@@ -185,7 +207,7 @@ export function RenderProject({
                                                 size={12}
                                                 className="text-muted-foreground"
                                             />
-                                            {member.noOfHours} hrs
+                                            {formatAccessHours(member)}
                                         </span>
                                     </div>
                                 ))}
@@ -233,4 +255,24 @@ function DetailItem({
             </span>
         </div>
     );
+}
+
+function formatAccessHours(member: ProjectAccessType) {
+    const sHours = Number(member.sHours ?? "0");
+    const nsHours = Number(member.nsHours ?? "0");
+    const parts: string[] = [];
+
+    if (sHours > 0) {
+        parts.push(`${sHours}h S`);
+    }
+
+    if (nsHours > 0) {
+        parts.push(`${nsHours}h NS`);
+    }
+
+    if (parts.length === 0) {
+        return "0h";
+    }
+
+    return parts.join(" / ");
 }

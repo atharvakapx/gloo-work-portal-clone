@@ -23,6 +23,7 @@ import { Controller, useFormContext } from "react-hook-form";
 import { GlassFormSection } from "../ui/glass";
 import { AddNotes } from "./add-notes";
 import { SelectCategory } from "./select-category";
+import { SelectTask } from "./select-task";
 import { TimeDetails } from "./time-details";
 
 export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
@@ -102,6 +103,9 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
                         )}
                     </div>
 
+                    {/* task */}
+                    <SelectTask defaultData={defaultData?.task ?? undefined} />
+
                     {/* status */}
                     <div className="flex w-full flex-col gap-2">
                         <Label htmlFor="type">Status *</Label>
@@ -144,10 +148,6 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
                             </p>
                         )}
                     </div>
-
-                    {/* timezone */}
-
-                    {/* all day flag */}
 
                     {/* priority */}
                     <div className="flex flex-col gap-2">

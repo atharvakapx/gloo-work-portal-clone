@@ -1,3 +1,4 @@
+export * from "./calendar.ts";
 export * from "./campaign.ts";
 export * from "./cashflow.ts";
 export * from "./client.ts";
@@ -14,6 +15,10 @@ export * from "./quotation.ts";
 export * from "./search.ts";
 export * from "./service-category.ts";
 export * from "./service.ts";
+export * from "./task-log.ts";
+export * from "./task-note.ts";
+export * from "./task-submission.ts";
+export * from "./task.ts";
 export * from "./time-entry.ts";
 export * from "./upload.ts";
 export * from "./user.ts";

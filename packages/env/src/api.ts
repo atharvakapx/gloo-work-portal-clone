@@ -16,6 +16,8 @@ const apiEnvSchema = z.object({
     ENCRYPTION_SECRET: z.string(),
     WEBAPP_URL: z.string(),
     DISCORD_WEBHOOK_URL: z.string().optional(),
+    GOOGLE_CLIENT_ID: z.string(),
+    GOOGLE_CLIENT_SECRET: z.string(),
 });
 
 const parsed = apiEnvSchema.safeParse(process.env);

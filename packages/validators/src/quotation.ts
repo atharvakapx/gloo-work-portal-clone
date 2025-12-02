@@ -1,4 +1,7 @@
-import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    QUOTATION_PRICING_TYPES,
+    QUOTATION_STATUS,
+} from "@gloo-work-portal/constants/db";
 import { z } from "zod";
 
 export const createQuotationSchema = z.object({
@@ -13,6 +16,7 @@ export const createQuotationSchema = z.object({
     totalExternalCosts: z.number().optional(),
     totalCost: z.number().min(1, "Total cost is required"),
     pricingType: z.enum(Object.values(QUOTATION_PRICING_TYPES)),
+    status: z.enum(Object.values(QUOTATION_STATUS)),
 });
 
 export const updateQuotationSchema = createQuotationSchema.partial();

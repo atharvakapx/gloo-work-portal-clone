@@ -2,10 +2,12 @@ import { z } from "zod";
 
 const webEnvSchema = z.object({
     NEXT_PUBLIC_API_URL: z.string(),
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string().min(1),
 });
 
 const envWithDefaults = {
     NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
 };
 
 const parsed = webEnvSchema.safeParse(envWithDefaults);

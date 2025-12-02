@@ -1,22 +1,34 @@
 import type { Quotation } from "@gloo-work-portal/api-types";
 import { buildSortQuery, getTotalCount } from "@gloo-work-portal/api-utils/db";
+import {
+    PROJECT_ACCESS_TYPES,
+    QUOTATION_STATUS,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
+    projectAccessTable,
     projectTable,
     quotationServiceTable,
     quotationTable,
     serviceTable,
+    serviceUsersTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type {
+    NewProjectAccess,
     NewQuotation,
     NewQuotationService,
 } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
-import type { CreateQuotationSchema } from "@gloo-work-portal/validators/quotation";
-import { eq } from "drizzle-orm";
+import type {
+    CreateQuotationSchema,
+    UpdateQuotationSchema,
+} from "@gloo-work-portal/validators/quotation";
+import { and, eq } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+
+type TransactionClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 function getQuotationServiceSelect() {
     return { id: serviceTable.id, name: serviceTable.name };
@@ -28,6 +40,7 @@ function getQuotationSelect() {
         totalCost: quotationTable.totalCost,
         totalExternalCosts: quotationTable.totalExternalCosts,
         pricingType: quotationTable.pricingType,
+        status: quotationTable.status,
 
         createdBy: {
             id: users.id,
@@ -42,6 +55,129 @@ function getQuotationSelect() {
             title: projectTable.title,
         },
     };
+}
+
+async function syncProjectTeamFromQuotation(
+    tx: TransactionClient,
+    {
+        quotationId,
+        projectId,
+    }: {
+        quotationId: string;
+        projectId: string;
+    }
+) {
+    const serviceUsers = await tx
+        .select({
+            userId: serviceUsersTable.userId,
+            sHours: serviceUsersTable.sHours,
+            nsHours: serviceUsersTable.nsHours,
+        })
+        .from(quotationServiceTable)
+        .innerJoin(
+            serviceUsersTable,
+            eq(quotationServiceTable.serviceId, serviceUsersTable.serviceId)
+        )
+        .where(eq(quotationServiceTable.quotationId, quotationId));
+
+    if (serviceUsers.length === 0) {
+        return;
+    }
+
+    const userHours = new Map<string, { sHours: number; nsHours: number }>();
+
+    for (const entry of serviceUsers) {
+        const sHours = entry.sHours ? parseFloat(entry.sHours) : 0;
+        const nsHours = entry.nsHours ? parseFloat(entry.nsHours) : 0;
+
+        if (sHours <= 0 && nsHours <= 0) {
+            continue;
+        }
+
+        const existing = userHours.get(entry.userId) ?? {
+            sHours: 0,
+            nsHours: 0,
+        };
+
+        userHours.set(entry.userId, {
+            sHours: Number((existing.sHours + sHours).toFixed(2)),
+            nsHours: Number((existing.nsHours + nsHours).toFixed(2)),
+        });
+    }
+
+    if (userHours.size === 0) {
+        return;
+    }
+
+    const existingAccess = await tx
+        .select({
+            userId: projectAccessTable.userId,
+            sHours: projectAccessTable.sHours,
+            nsHours: projectAccessTable.nsHours,
+        })
+        .from(projectAccessTable)
+        .where(eq(projectAccessTable.projectId, projectId));
+
+    const inserts: NewProjectAccess[] = [];
+    const updates: {
+        userId: string;
+        sHours: number;
+        nsHours: number;
+    }[] = [];
+
+    for (const [userId, hours] of userHours.entries()) {
+        const existing = existingAccess.find(
+            (entry) => entry.userId === userId
+        );
+
+        if (!existing) {
+            inserts.push({
+                projectId,
+                userId,
+                accessType: PROJECT_ACCESS_TYPES.EDITOR,
+                sHours: hours.sHours.toFixed(2),
+                nsHours: hours.nsHours.toFixed(2),
+            });
+            continue;
+        }
+
+        const existingSHours = existing.sHours
+            ? parseFloat(existing.sHours)
+            : 0;
+        const existingNsHours = existing.nsHours
+            ? parseFloat(existing.nsHours)
+            : 0;
+
+        if (
+            Number(existingSHours.toFixed(2)) !== hours.sHours ||
+            Number(existingNsHours.toFixed(2)) !== hours.nsHours
+        ) {
+            updates.push({
+                userId,
+                sHours: hours.sHours,
+                nsHours: hours.nsHours,
+            });
+        }
+    }
+
+    if (inserts.length > 0) {
+        await tx.insert(projectAccessTable).values(inserts);
+    }
+
+    for (const update of updates) {
+        await tx
+            .update(projectAccessTable)
+            .set({
+                sHours: update.sHours.toFixed(2),
+                nsHours: update.nsHours.toFixed(2),
+            })
+            .where(
+                and(
+                    eq(projectAccessTable.projectId, projectId),
+                    eq(projectAccessTable.userId, update.userId)
+                )
+            );
+    }
 }
 
 export async function createQuotation(
@@ -65,6 +201,7 @@ export async function createQuotation(
         totalExternalCosts: data.totalExternalCosts
             ? data.totalExternalCosts.toFixed(2)
             : null,
+        status: data.status ?? QUOTATION_STATUS.PENDING,
     };
 
     const quotation = await db.transaction(async (tx) => {
@@ -96,7 +233,23 @@ export async function getQuotationById(id: string) {
         .from(quotationTable)
         .where(eq(quotationTable.id, id));
 
-    return quotation;
+    if (!quotation) {
+        return null;
+    }
+
+    const services = await db
+        .select(getQuotationServiceSelect())
+        .from(quotationServiceTable)
+        .innerJoin(
+            serviceTable,
+            eq(quotationServiceTable.serviceId, serviceTable.id)
+        )
+        .where(eq(quotationServiceTable.quotationId, id));
+
+    return {
+        ...quotation,
+        services,
+    };
 }
 
 export async function getAllQuotations(params: ApiParams) {
@@ -150,4 +303,90 @@ export async function getAllQuotations(params: ApiParams) {
             totalItemsCount,
         }),
     };
+}
+
+export async function updateQuotation(id: string, data: UpdateQuotationSchema) {
+    const [quotation] = await db
+        .select({
+            id: quotationTable.id,
+            projectId: quotationTable.projectId,
+            status: quotationTable.status,
+        })
+        .from(quotationTable)
+        .where(eq(quotationTable.id, id));
+
+    if (!quotation) {
+        throw new Error("Quotation not found!");
+    }
+
+    const updateData: Partial<NewQuotation> = {};
+    const shouldSyncProjectTeam =
+        data.status === QUOTATION_STATUS.APPROVED &&
+        quotation.status !== QUOTATION_STATUS.APPROVED;
+
+    if (data.status) {
+        updateData.status = data.status;
+    }
+
+    if (data.pricingType) {
+        updateData.pricingType = data.pricingType;
+    }
+
+    if (data.totalCost !== undefined) {
+        updateData.totalCost = data.totalCost.toFixed(2);
+    }
+
+    if (data.totalExternalCosts !== undefined) {
+        updateData.totalExternalCosts = data.totalExternalCosts.toFixed(2);
+    }
+
+    if (data.projectId && data.projectId !== quotation.projectId) {
+        const [project] = await db
+            .select({ id: projectTable.id, clientId: projectTable.clientId })
+            .from(projectTable)
+            .where(eq(projectTable.id, data.projectId));
+
+        if (!project) {
+            throw new Error("Project not found!");
+        }
+
+        updateData.projectId = project.id;
+        updateData.clientId = project.clientId;
+    }
+
+    await db.transaction(async (tx) => {
+        if (Object.keys(updateData).length > 0) {
+            await tx
+                .update(quotationTable)
+                .set(updateData)
+                .where(eq(quotationTable.id, id));
+        }
+
+        if (data.services !== undefined) {
+            await tx
+                .delete(quotationServiceTable)
+                .where(eq(quotationServiceTable.quotationId, id));
+
+            if (data.services.length > 0) {
+                const quotationServices: NewQuotationService[] =
+                    data.services.map((service) => ({
+                        quotationId: id,
+                        serviceId: service.serviceId,
+                    }));
+
+                await tx
+                    .insert(quotationServiceTable)
+                    .values(quotationServices);
+            }
+        }
+
+        if (shouldSyncProjectTeam) {
+            await syncProjectTeamFromQuotation(tx, {
+                quotationId: id,
+                projectId: data.projectId ?? quotation.projectId,
+            });
+        }
+    });
+
+    return { id };
 }

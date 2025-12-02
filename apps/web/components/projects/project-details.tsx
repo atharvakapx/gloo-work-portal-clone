@@ -1,47 +1,42 @@
 "use client";
 
 import { useProject } from "@/hooks/projects/useProject";
-import { useProjectSubmissions } from "@/hooks/projects/useProjectSubmissions";
+import type { ProjectAccess } from "@gloo-work-portal/api-types";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
+import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import {
     Building2,
-    Calendar,
     CalendarDays,
     CheckCircle,
     Clock,
-    Download,
-    FileText,
     PlayCircle,
-    Reply,
-    Send,
     User,
     Users,
 } from "lucide-react";
-import { useParams } from "next/navigation";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
-import { AddSubmission } from "./add-submission";
+import { FaArrowLeftLong } from "react-icons/fa6";
+import { SubmissionsSection } from "./submissions-section";
+import { TasksSection } from "./tasks-section";
 
 export function ProjectDetails() {
     const params = useParams();
+    const searchParams = useSearchParams();
+    const redirectView = searchParams.get("redirectView") ?? "grid";
+    const status = searchParams.get("status");
+
     const projectId = params.projectId as string;
     const { data: project, isLoading, isError } = useProject(projectId);
 
-    const {
-        data: submissions,
-        isLoading: submissionsLoading,
-        isError: submissionsError,
-    } = useProjectSubmissions({
-        projectId,
-    });
-
-    if (isLoading || submissionsLoading) {
+    if (isLoading) {
         return <PageLoading />;
     }
 
-    if (isError || submissionsError) {
+    if (isError) {
         return <PageError />;
     }
 
@@ -73,7 +68,16 @@ export function ProjectDetails() {
     };
 
     return (
-        <div className="mx-auto w-full max-w-6xl space-y-10 px-8 py-10">
+        <div className="mx-auto w-full max-w-6xl space-y-6 px-8 py-10">
+            <Button asChild variant="ghost">
+                <Link
+                    href={`/dashboard/projects?view=${redirectView}${status ? `&status=${status}` : ""}`}
+                >
+                    <FaArrowLeftLong className="h-4 w-4" />
+                    Back to Projects
+                </Link>
+            </Button>
+
             {/* --- Project Details Section --- */}
             <div className="bg-card border-border overflow-hidden rounded-xl border shadow-md">
                 {/* Project Header (Variant 2 style) */}
@@ -169,7 +173,7 @@ export function ProjectDetails() {
                                                 size={12}
                                                 className="text-muted-foreground"
                                             />
-                                            {member.noOfHours} hrs
+                                            {formatAccessHours(member)}
                                         </span>
                                     </div>
                                 ))}
@@ -179,102 +183,11 @@ export function ProjectDetails() {
                 </div>
             </div>
 
-            {/* --- Add Submission Component (if needed, this would integrate here) --- */}
-            {/* Assuming `AddSubmission` is a form or button to create new submissions */}
-            <AddSubmission project={project} />
+            {/* --- Tasks Section --- */}
+            <TasksSection projectId={projectId} />
 
             {/* --- Submissions Section --- */}
-            <div>
-                <h2 className="text-foreground mb-6 text-3xl font-bold">
-                    Submissions
-                </h2>
-                <div className="space-y-6">
-                    {submissions && submissions.submissions.length > 0 ? (
-                        submissions.submissions.map((submission) => (
-                            <div
-                                key={submission.id}
-                                className="bg-card border-border rounded-xl border p-6 shadow-sm"
-                            >
-                                <div className="mb-4">
-                                    {submission.description && (
-                                        <p className="text-foreground mb-2 text-base">
-                                            <span className="flex items-center gap-2 font-semibold">
-                                                <FileText
-                                                    size={18}
-                                                    className="text-secondary"
-                                                />{" "}
-                                                Description:
-                                            </span>
-                                            {submission.description}
-                                        </p>
-                                    )}
-                                    <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-                                        <DetailItem
-                                            icon={
-                                                <Send
-                                                    size={16}
-                                                    className="text-muted-foreground flex-shrink-0"
-                                                />
-                                            }
-                                            label="Submitted By"
-                                            value={submission.submittedBy.name}
-                                        />
-                                        <DetailItem
-                                            icon={
-                                                <Reply
-                                                    size={16}
-                                                    className="text-muted-foreground flex-shrink-0"
-                                                />
-                                            }
-                                            label="Response By"
-                                            value={submission.responseBy.name}
-                                        />
-                                        <DetailItem
-                                            icon={
-                                                <Calendar
-                                                    size={16}
-                                                    className="text-muted-foreground flex-shrink-0"
-                                                />
-                                            }
-                                            label="Response Deadline"
-                                            value={formatDate(
-                                                submission.responseDeadline ??
-                                                    ""
-                                            )}
-                                        />
-                                    </div>
-                                </div>
-                                {submission.attachment &&
-                                submission.attachment.url ? (
-                                    <div className="border-border mt-4 border-t pt-4">
-                                        <a
-                                            href={submission.attachment.url}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="text-primary inline-flex items-center font-medium hover:underline"
-                                        >
-                                            <Download
-                                                size={16}
-                                                className="mr-2"
-                                            />{" "}
-                                            Download Attachment
-                                        </a>
-                                    </div>
-                                ) : (
-                                    <p className="text-muted-foreground border-border mt-4 border-t pt-4 text-sm italic">
-                                        No attachment provided for this
-                                        submission.
-                                    </p>
-                                )}
-                            </div>
-                        ))
-                    ) : (
-                        <div className="bg-muted border-border text-muted-foreground rounded-xl border p-6 text-center">
-                            No submissions found for this project.
-                        </div>
-                    )}
-                </div>
-            </div>
+            <SubmissionsSection project={project} />
         </div>
     );
 }
@@ -300,4 +213,24 @@ function DetailItem({
             </span>
         </div>
     );
+}
+
+function formatAccessHours(member: ProjectAccess) {
+    const sHours = Number(member.sHours ?? "0");
+    const nsHours = Number(member.nsHours ?? "0");
+    const parts: string[] = [];
+
+    if (sHours > 0) {
+        parts.push(`${sHours}h S`);
+    }
+
+    if (nsHours > 0) {
+        parts.push(`${nsHours}h NS`);
+    }
+
+    if (parts.length === 0) {
+        return "0h";
+    }
+
+    return parts.join(" / ");
 }

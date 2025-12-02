@@ -2,13 +2,17 @@ import type {
     ApiPaginationMetadata,
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
-import type { QuotationPricingTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    QuotationPricingTypeValue,
+    QuotationStatusValue,
+} from "@gloo-work-portal/types/db";
 
 export type Quotation = {
     id: string;
     pricingType: QuotationPricingTypeValue;
     totalCost: string | null;
     totalExternalCosts: string | null;
+    status: QuotationStatusValue;
 
     createdBy: {
         id: string;
@@ -37,3 +41,7 @@ export type GetAllQuotationsApiResponse = ApiResponseSuccess<
         quotations: Quotation[];
     }
 >;
+
+export type UpdateQuotationApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;

@@ -1,5 +1,6 @@
 import type { ProjectSubmission } from "@gloo-work-portal/api-types";
 import {
+    buildFilterQuery,
     buildSearchQuery,
     buildSortQuery,
     getTotalCount,
@@ -135,12 +136,18 @@ export async function getAllSubmissionsOfUser(
     params: ApiParams,
     { projectId }: { projectId: string }
 ) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     const searchWhere = buildSearchQuery({
         table: projectSubmissionTable,
         search,
         searchColumns: ["description"],
+    });
+
+    const filterWhere = buildFilterQuery({
+        table: projectSubmissionTable,
+        filter,
+        filterColumns: ["description"],
     });
 
     let defaultWhere: SQL<unknown> | undefined = eq(
@@ -151,6 +158,11 @@ export async function getAllSubmissionsOfUser(
     // If there's a search filter, combine with AND
     if (searchWhere) {
         defaultWhere = and(defaultWhere, searchWhere);
+    }
+
+    // If there's a filter, combine with AND
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere);
     }
 
     //  Sorting
@@ -205,7 +217,7 @@ export async function getAllSubmissionsOfUser(
                 )
             );
 
-        if (!file.key) {
+        if (!file || !file.key) {
             result.push({
                 ...submission,
                 attachment: {

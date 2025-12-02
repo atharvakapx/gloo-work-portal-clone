@@ -3,7 +3,7 @@ import type {
     GetAllProjectSubmissionsApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -89,7 +89,6 @@ projectsSubmissionsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PROJECT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const projectId = c.req.param("projectId");

@@ -12,7 +12,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@gloo-work-portal/ui/components/dialog";
-import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     createProjectSubmissionSchema,
@@ -40,7 +40,7 @@ export function AddSubmission({ project, className, ...props }: Props) {
         const toast = new ToastNotification("create-project-submission");
 
         try {
-            toast.loading("Submitting submission");
+            toast.loading("Creating submission");
 
             const response = await mutateAsync({
                 ...data,
@@ -51,19 +51,19 @@ export function AddSubmission({ project, className, ...props }: Props) {
                 throw new Error(response.message);
             }
 
-            toast.success("User created successfully!");
+            toast.success("Submission created successfully!");
 
             methods.reset();
             closeRef.current?.click();
         } catch (error) {
-            toast.error("Failed to create user", {
+            toast.error("Failed to create submission", {
                 description: getErrorMessage(error),
             });
         }
     }
 
     return (
-        <div className={cn("flex w-full justify-end", className)} {...props}>
+        <div className={cn("flex justify-end", className)} {...props}>
             <FormProvider {...methods}>
                 <Dialog>
                     <DialogTrigger asChild>

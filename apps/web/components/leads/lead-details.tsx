@@ -277,7 +277,7 @@ export function LeadDetails() {
                 {data.additionalLinks && data.additionalLinks.length > 0 && (
                     <div className="space-y-6">
                         <h2 className="text-foreground text-2xl font-bold">
-                            Additional Resources
+                            Additional Links
                         </h2>
 
                         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

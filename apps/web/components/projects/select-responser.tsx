@@ -54,7 +54,7 @@ export function SelectResponser({ team }: { team: ProjectAccess[] }) {
     }));
 
     return (
-        <div className="flex w-full flex-col gap-2">
+        <div className="mt-1 flex w-full flex-col gap-2">
             <Label htmlFor="responseBy">Response by *</Label>
             <Combobox
                 options={options}

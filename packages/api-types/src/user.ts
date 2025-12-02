@@ -8,6 +8,7 @@ import type {
     UserTypeValue,
 } from "@gloo-work-portal/types/db";
 import type { Notification } from "./notification.ts";
+import type { Task } from "./task.ts";
 
 export type UserImage =
     | {
@@ -38,6 +39,7 @@ export type User = {
     name: string;
     title: string | null;
     image: UserImage;
+    hasGoogleCalendar?: boolean;
     appAccesses?: {
         accessType: AppAccessTypeValue;
         app: AppValue;
@@ -75,3 +77,8 @@ export type UpdateUserAccessApiResponse = ApiResponseSuccess<{
 export type GetUserNotificationsApiResponse = ApiResponseSuccess<
     Notification[]
 >;
+
+export type GetUserTasksForTimeManagerApiResponse = ApiResponseSuccess<{
+    scheduled: Task[];
+    unscheduled: Task[];
+}>;

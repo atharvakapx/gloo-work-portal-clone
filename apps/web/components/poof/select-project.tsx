@@ -51,15 +51,6 @@ export function SelectProject({ defaultData }: { defaultData?: ProjectType }) {
     const options =
         data?.pages
             .flatMap((page) => page.projects)
-            .reduce(
-                (unique, p) => {
-                    if (!unique.find((p) => p.id === p.id)) {
-                        unique.push(p);
-                    }
-                    return unique;
-                },
-                [] as (typeof data.pages)[0]["projects"]
-            )
             .map((p) => ({
                 label: p.title,
                 value: p.id,

@@ -2,7 +2,10 @@
 
 import { useCreateQuotation } from "@/hooks/quotations/useCreateQuotation";
 import type { Client, Project, Service } from "@gloo-work-portal/api-types";
-import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    QUOTATION_PRICING_TYPES,
+    QUOTATION_STATUS,
+} from "@gloo-work-portal/constants/db";
 import type { QuotationPricingTypeValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
@@ -100,6 +103,7 @@ export function GenerateModal({ className, ...props }: Props) {
                 totalCost,
                 totalExternalCosts: totalExternalCosts || undefined,
                 pricingType,
+                status: QUOTATION_STATUS.PENDING,
             };
 
             const response = await mutateAsync(quotationData);

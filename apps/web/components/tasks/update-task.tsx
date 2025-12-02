@@ -1,0 +1,167 @@
+"use client";
+
+import { GlassDialogContent } from "@/components/ui/glass";
+import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
+import type { Task } from "@gloo-work-portal/api-types";
+import { Dialog } from "@gloo-work-portal/ui/components/dialog";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import {
+    updateTaskSchema,
+    type UpdateTaskSchema,
+} from "@gloo-work-portal/validators/task";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckSquare } from "lucide-react";
+import { useEffect, useState } from "react";
+import { FormProvider, useForm } from "react-hook-form";
+import { TaskForm } from "./task-form";
+
+type Props = {
+    open: boolean;
+    defaultData: Task;
+    setOpen: (open: boolean) => void;
+} & React.ComponentProps<"div">;
+
+export function UpdateTask({
+    defaultData,
+    setOpen,
+    open,
+    className,
+    ...props
+}: Props) {
+    const { mutateAsync } = useUpdateTask();
+    const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const methods = useForm({
+        resolver: zodResolver(updateTaskSchema),
+        defaultValues: {
+            additionalLinks: defaultData.additionalLinks ?? [],
+            assignees: defaultData.assignees?.map((a) => a.id) ?? [],
+        },
+    });
+
+    useEffect(() => {
+        if (defaultData && open) {
+            // eslint-disable-next-line @typescript-eslint/no-unused-vars
+            const { id, createdBy, ...rest } = defaultData;
+
+            const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
+
+            // Convert assignees to just IDs
+            if (defaultData.assignees) {
+                cleaned.assignees = defaultData.assignees.map((a) => a.id);
+            }
+
+            methods.reset(cleaned);
+        }
+    }, [defaultData, open, methods]);
+
+    async function onSubmit(data: UpdateTaskSchema) {
+        console.log("onSubmit", data);
+        const toast = new ToastNotification("update-task");
+
+        // Normalize undefined/null to empty string for consistent comparison
+        const normalize = (val: unknown) =>
+            val === undefined || val === null ? "" : val;
+
+        type UpdateTaskKey = keyof UpdateTaskSchema;
+        const updatedFields: Partial<UpdateTaskSchema> = {};
+
+        for (const typedKey in data) {
+            if (Object.prototype.hasOwnProperty.call(data, typedKey)) {
+                const key = typedKey as UpdateTaskKey;
+
+                // Special handling for arrays
+                if (key === "assignees" || key === "additionalLinks") {
+                    const newValue = JSON.stringify(data[key]);
+                    const oldValue = JSON.stringify(
+                        key === "assignees"
+                            ? defaultData.assignees?.map((a) => a.id)
+                            : defaultData[key]
+                    );
+                    if (newValue !== oldValue) {
+                        const update = { [key]: data[key] };
+                        Object.assign(updatedFields, update);
+                    }
+                    continue;
+                }
+
+                // Normalize values for comparison
+                const newValue = normalize(data[key]);
+
+                // Access defaultData with the specific key
+                const oldValue = normalize(
+                    defaultData[key as keyof typeof defaultData]
+                );
+
+                // If the values are different, add it to the updatedFields object
+                if (newValue !== oldValue) {
+                    // Create a temporary object with the correct key-value pair
+                    const update = { [key]: data[key] };
+                    // Use Object.assign to merge the new key-value pair.
+                    // This is safer than direct assignment with dynamic keys.
+                    Object.assign(updatedFields, update);
+                }
+            }
+        }
+
+        console.log({ updatedFields });
+
+        // If nothing changed, notify and exit
+        if (Object.keys(updatedFields).length === 0) {
+            toast.info("No changes detected.");
+            return;
+        }
+
+        try {
+            setIsSubmitting(true);
+            const payload: Partial<UpdateTaskSchema> & { id: string } = {
+                ...updatedFields,
+                id: defaultData.id,
+            };
+
+            toast.loading("Updating task");
+
+            const response = await mutateAsync(payload);
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Task updated successfully!");
+            methods.reset();
+            setOpen(false);
+        } catch (error) {
+            toast.error("Failed to update task", {
+                description: getErrorMessage(error),
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
+    }
+
+    console.log(methods.formState.errors);
+
+    return (
+        <div className={cn("flex w-full justify-end", className)} {...props}>
+            <FormProvider {...methods}>
+                <Dialog open={open} onOpenChange={setOpen}>
+                    <GlassDialogContent
+                        title="Update Task"
+                        icon={<CheckSquare className="size-5" />}
+                        maxWidth="4xl"
+                        onCancel={() => setOpen(false)}
+                        onSubmit={methods.handleSubmit(onSubmit)}
+                        submitText="Save Changes"
+                        isSubmitting={isSubmitting}
+                    >
+                        <TaskForm
+                            projectId={defaultData.projectId}
+                            defaultData={defaultData}
+                        />
+                    </GlassDialogContent>
+                </Dialog>
+            </FormProvider>
+        </div>
+    );
+}

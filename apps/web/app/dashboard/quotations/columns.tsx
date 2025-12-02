@@ -1,7 +1,17 @@
+import { UpdateQuotation } from "@/components/quotations/update-quotation";
 import type { Quotation } from "@gloo-work-portal/api-types";
+import { QUOTATION_STATUS } from "@gloo-work-portal/constants/db";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { type ColumnDef } from "@tanstack/react-table";
+
+const STATUS_STYLES: Record<string, string> = {
+    [QUOTATION_STATUS.PENDING]:
+        "border-yellow-200 bg-yellow-50 text-yellow-800",
+    [QUOTATION_STATUS.APPROVED]: "border-green-200 bg-green-50 text-green-800",
+    [QUOTATION_STATUS.REJECTED]: "border-red-200 bg-red-50 text-red-800",
+};
 
 export const columns: ColumnDef<Quotation>[] = [
     {
@@ -50,5 +60,29 @@ export const columns: ColumnDef<Quotation>[] = [
                 ? `S$ ${formatNumber(original.totalExternalCosts)}`
                 : "-";
         },
+    },
+    {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ row: { original } }) => (
+            <span
+                className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium",
+                    STATUS_STYLES[original.status] ??
+                        "border-muted-foreground text-muted-foreground"
+                )}
+            >
+                {Capitalize(original.status)}
+            </span>
+        ),
+    },
+    {
+        id: "actions",
+        header: "",
+        cell: ({ row }) => (
+            <div className="flex justify-end">
+                <UpdateQuotation quotation={row.original} />
+            </div>
+        ),
     },
 ];

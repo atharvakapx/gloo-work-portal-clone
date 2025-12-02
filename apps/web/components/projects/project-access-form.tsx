@@ -44,7 +44,13 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
     const items = watch("items");
 
     function addItemHandler() {
-        append({ userId: "", accessType: "", access: true, noOfHours: 0 });
+        append({
+            userId: "",
+            accessType: "",
+            access: true,
+            sHours: 0,
+            nsHours: 0,
+        });
     }
 
     function softRemove(index: number) {
@@ -67,16 +73,16 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
 
             {/* Access Items */}
             <div className="flex flex-col gap-8">
-                {visibleFields.map((item, index) => {
+                {visibleFields.map((item) => {
                     const realIndex = fields.findIndex((f) => f.id === item.id);
 
                     return (
                         <div
                             key={item.id}
-                            className="flex w-full items-start justify-between gap-8"
+                            className="grid w-full grid-cols-12 gap-4"
                         >
                             {/* User Select */}
-                            <div className="flex w-1/3 flex-col gap-2">
+                            <div className="col-span-4 flex flex-col gap-2">
                                 <Label htmlFor="userId">Select User</Label>
 
                                 <SelectUser
@@ -96,7 +102,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                             errors.items as
                                                 | FieldErrors[]
                                                 | undefined,
-                                            index,
+                                            realIndex,
                                             "userId"
                                         )}
                                     </p>
@@ -104,7 +110,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                             </div>
 
                             {/* access Select */}
-                            <div className="flex w-1/3 flex-col gap-2">
+                            <div className="col-span-3 flex flex-col gap-2">
                                 <Label>Access</Label>
 
                                 <Controller
@@ -145,57 +151,91 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                             errors.items as
                                                 | FieldErrors[]
                                                 | undefined,
-                                            index,
+                                            realIndex,
                                             "accessType"
                                         )}
                                     </p>
                                 )}
                             </div>
 
-                            {/* no of hours */}
-                            <div className="flex w-1/3 flex-col gap-2">
-                                <Label htmlFor="noOfHours">No. of hours</Label>
+                            {/* S Hours */}
+                            <div className="col-span-2 flex flex-col gap-2">
+                                <Label htmlFor={`sHours-${realIndex}`}>
+                                    Billable Hours (S)
+                                </Label>
                                 <Input
-                                    id="noOfHours"
-                                    {...register(
-                                        `items.${realIndex}.noOfHours`,
-                                        {
-                                            valueAsNumber: true,
-                                        }
-                                    )}
+                                    id={`sHours-${realIndex}`}
+                                    {...register(`items.${realIndex}.sHours`, {
+                                        valueAsNumber: true,
+                                    })}
                                     type="number"
-                                    placeholder="eg: 2 hours"
+                                    placeholder="e.g. 2"
                                     min={0}
-                                    step="0.05"
+                                    step="0.25"
                                 />
 
                                 {getItemError(
                                     errors.items as FieldErrors[] | undefined,
                                     realIndex,
-                                    "noOfHours"
+                                    "sHours"
                                 ) && (
                                     <p className="mt-1 text-sm text-red-500">
                                         {getItemError(
                                             errors.items as
                                                 | FieldErrors[]
                                                 | undefined,
-                                            index,
-                                            "noOfHours"
+                                            realIndex,
+                                            "sHours"
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+
+                            {/* NS Hours */}
+                            <div className="col-span-2 flex flex-col gap-2">
+                                <Label htmlFor={`nsHours-${realIndex}`}>
+                                    Non-billable Hours (NS)
+                                </Label>
+                                <Input
+                                    id={`nsHours-${realIndex}`}
+                                    {...register(`items.${realIndex}.nsHours`, {
+                                        valueAsNumber: true,
+                                    })}
+                                    type="number"
+                                    placeholder="e.g. 1.5"
+                                    min={0}
+                                    step="0.25"
+                                />
+
+                                {getItemError(
+                                    errors.items as FieldErrors[] | undefined,
+                                    realIndex,
+                                    "nsHours"
+                                ) && (
+                                    <p className="mt-1 text-sm text-red-500">
+                                        {getItemError(
+                                            errors.items as
+                                                | FieldErrors[]
+                                                | undefined,
+                                            realIndex,
+                                            "nsHours"
                                         )}
                                     </p>
                                 )}
                             </div>
 
                             {/* Remove Button */}
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => softRemove(realIndex)}
-                                className="mt-5"
-                            >
-                                <X className="h-5 w-5" />
-                            </Button>
+                            <div className="col-span-1 flex items-start justify-end">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => softRemove(realIndex)}
+                                    className="mt-5"
+                                >
+                                    <X className="h-5 w-5" />
+                                </Button>
+                            </div>
                         </div>
                     );
                 })}

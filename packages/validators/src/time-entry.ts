@@ -46,6 +46,7 @@ export const createTimeEntrySchema = z
         // Project/Client associations
         clientId: z.string().optional(),
         projectId: z.string().optional(),
+        taskId: z.string().optional().nullable(),
 
         // Time details
         date: isoDateString,
@@ -71,7 +72,7 @@ export const createTimeEntrySchema = z
 
         // Visual/UX
         color: z.string().optional(),
-        isHighPriority: z.boolean().default(false),
+        isHighPriority: z.boolean().optional(),
 
         // Location
         location: z.string().optional(),

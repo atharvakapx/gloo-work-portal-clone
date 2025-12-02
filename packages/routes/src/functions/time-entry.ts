@@ -8,6 +8,7 @@ import {
     clientTable,
     projectTable,
     recurrencePatternTable,
+    taskTable,
     timeEntryTable,
     users,
 } from "@gloo-work-portal/db/schemas";
@@ -20,6 +21,7 @@ import type {
 import { SQL, and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
+import { getBusyTimeFromGoogleCalendar } from "./calendar";
 
 function getTimeEntrySelect() {
     return {
@@ -52,6 +54,10 @@ function getTimeEntrySelect() {
         client: {
             id: clientTable.id,
             name: clientTable.organizationName ?? "Unknown",
+        },
+        task: {
+            id: taskTable.id,
+            title: taskTable.title,
         },
     };
 }
@@ -117,6 +123,7 @@ export async function createTimeEntry(
         meetingUrl: data.meetingUrl,
         projectId: data.projectId,
         isRecurrenceException: data.isRecurrenceException,
+        taskId: data.taskId,
     };
 
     const [timeEntry] = await db
@@ -168,19 +175,20 @@ export async function getAllTimeEntriesOfUser(
         )
         .leftJoin(projectTable, eq(timeEntryTable.projectId, projectTable.id))
         .leftJoin(clientTable, eq(timeEntryTable.clientId, clientTable.id))
+        .leftJoin(taskTable, eq(timeEntryTable.taskId, taskTable.id))
         .leftJoin(
             recurrencePatternTable,
             eq(timeEntryTable.recurrencePatternId, recurrencePatternTable.id)
         )
-        .where(defaultWhere)
-        .limit(params.limit)
-        .offset(params.offset);
+        .where(defaultWhere);
 
     if (sortingQuery) {
         query.orderBy(sortingQuery);
     }
 
-    const entries = await query;
+    const timeEntries = await query;
+
+    const calendarBusySlots = await getBusyTimeFromGoogleCalendar(userId);
 
     const totalProjectsCount = await getTotalCount({
         table: timeEntryTable,
@@ -188,7 +196,8 @@ export async function getAllTimeEntriesOfUser(
     });
 
     return {
-        entries,
+        entries: timeEntries,
+        calendarBusySlots,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount: totalProjectsCount,
@@ -243,6 +252,10 @@ export async function updateTimeEntry(
         }
 
         entryData.projectId = data.projectId;
+    }
+
+    if (data.taskId) {
+        entryData.taskId = data.taskId;
     }
 
     // Time

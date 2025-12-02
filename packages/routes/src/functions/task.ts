@@ -1,0 +1,754 @@
+import type { Task, User } from "@gloo-work-portal/api-types";
+import {
+    buildFilterQuery,
+    buildSearchQuery,
+    buildSortQuery,
+    getTotalCount,
+} from "@gloo-work-portal/api-utils/db";
+import {
+    NOTIFICATION_TYPES,
+    PROJECT_ACCESS_TYPES,
+    TASK_STATUS,
+} from "@gloo-work-portal/constants/db";
+import { db } from "@gloo-work-portal/db";
+import {
+    projectAccessTable,
+    projectTable,
+    taskAssigneeTable,
+    taskLogsTable,
+    taskTable,
+    timeEntryTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
+import type {
+    NewProjectAccess,
+    NewTask,
+    NewTaskAssignee,
+} from "@gloo-work-portal/db/types";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import { notificationService } from "@gloo-work-portal/services/notifications";
+import type { ApiParams } from "@gloo-work-portal/types/api";
+import type {
+    CreateTaskSchema,
+    UpdateTaskSchema,
+} from "@gloo-work-portal/validators/task";
+import {
+    SQL,
+    and,
+    asc,
+    count,
+    desc,
+    eq,
+    inArray,
+    isNull,
+    ne,
+    or,
+    sql,
+} from "drizzle-orm";
+import { getPaginationMetadata } from "../utils/pagination";
+
+const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "startDate", "dueDate"];
+const ALLOWED_SEARCH_COLUMNS = ["title"];
+const ALLOWED_FILTER_COLUMNS = ["status", "projectId", "startDate", "dueDate"];
+
+function getTaskSelect() {
+    return {
+        id: taskTable.id,
+        title: taskTable.title,
+        description: taskTable.description,
+        startDate: taskTable.startDate,
+        dueDate: taskTable.dueDate,
+        status: taskTable.status,
+        projectId: taskTable.projectId,
+        createdAt: taskTable.createdAt,
+        isUrgent: taskTable.isUrgent,
+        additionalLinks: taskTable.additionalLinks,
+        parentTaskId: taskTable.parentTaskId,
+        subtaskCount: sql<number>`
+            COALESCE(
+                (SELECT COUNT(*) 
+                 FROM ${taskTable} AS subtasks 
+                 WHERE subtasks.parent_task_id = ${taskTable.id} 
+                 AND subtasks.is_deleted = false),
+                0
+            )
+        `.as("subtask_count"),
+        totalTimeMinutes: sql<number | null>`
+            (
+                SELECT SUM((${timeEntryTable.durationInHours}::float8) * 60)
+                FROM ${timeEntryTable}
+                WHERE ${timeEntryTable.taskId} = ${taskTable.id}
+            )
+        `.as("total_time_minutes"),
+
+        createdBy: {
+            id: users.id,
+            name: users.name,
+        },
+    };
+}
+
+function getTaskAssigneeSelect() {
+    return {
+        id: users.id,
+        name: users.name,
+    };
+}
+
+export async function createTask(
+    data: CreateTaskSchema & {
+        submittedBy: Pick<User, "id" | "name">;
+        projectId: string;
+    }
+) {
+    const {
+        startDate,
+        title,
+        description,
+        status,
+        submittedBy,
+        dueDate,
+        isUrgent,
+        additionalLinks,
+        projectId,
+        parentTaskId,
+        assignees,
+    } = data;
+
+    const [project] = await db
+        .select({ id: projectTable.id, title: projectTable.title })
+        .from(projectTable)
+        .where(eq(projectTable.id, projectId));
+
+    if (!project) {
+        throw new Error("Project doesn't exist!");
+    }
+
+    if (parentTaskId) {
+        const [parentTask] = await db
+            .select({ id: taskTable.id })
+            .from(taskTable)
+            .where(eq(taskTable.id, parentTaskId));
+
+        if (!parentTask) {
+            throw new Error("Parent task doesn't exist!");
+        }
+    }
+
+    const task = await db.transaction(async (trx) => {
+        const [task] = await trx
+            .insert(taskTable)
+            .values({
+                projectId,
+                parentTaskId,
+                startDate: new Date(startDate).toISOString(),
+                dueDate: new Date(dueDate).toISOString(),
+                title,
+                createdBy: submittedBy.id,
+                description,
+                status,
+                isUrgent,
+                additionalLinks,
+            })
+            .returning({
+                id: taskTable.id,
+            });
+
+        if (assignees && assignees.length > 0) {
+            const assigneeUsers = await trx
+                .select({ id: users.id })
+                .from(users)
+                .where(inArray(users.id, assignees));
+
+            if (assigneeUsers.length !== assignees.length) {
+                throw new Error("One or more assignees don't exist!");
+            }
+
+            const assigneeTaskData: NewTaskAssignee[] = assigneeUsers.map(
+                (user) => {
+                    return {
+                        taskId: task.id,
+                        userId: user.id,
+                    };
+                }
+            );
+
+            await trx.insert(taskAssigneeTable).values(assigneeTaskData);
+
+            // Check which assignees don't have project access
+            const existingAccess = await trx
+                .select({ userId: projectAccessTable.userId })
+                .from(projectAccessTable)
+                .where(
+                    and(
+                        eq(projectAccessTable.projectId, projectId),
+                        inArray(projectAccessTable.userId, assignees)
+                    )
+                );
+
+            const existingUserIds = new Set(
+                existingAccess.map((a) => a.userId)
+            );
+
+            const newProjectMembers = assignees.filter(
+                (userId) => !existingUserIds.has(userId)
+            );
+
+            // Add new project members with EDITOR access
+            if (newProjectMembers.length > 0) {
+                const projectAccessData: NewProjectAccess[] =
+                    newProjectMembers.map((userId) => ({
+                        projectId,
+                        userId,
+                        accessType: PROJECT_ACCESS_TYPES.EDITOR,
+                        sHours: "0",
+                        nsHours: "0",
+                    }));
+
+                await trx.insert(projectAccessTable).values(projectAccessData);
+
+                await notificationService.sendToUsers(newProjectMembers, {
+                    type: NOTIFICATION_TYPES.PROJECTS.TEAM_MEMBER_ADDED,
+                    title: "Added to Project",
+                    description: `You have been added to project "${project.title}" as a team member`,
+                    link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
+                    priority: isUrgent ? "urgent" : "high",
+                });
+            }
+        }
+
+        return task;
+    });
+
+    // Notify all assignees about the task assignment
+    if (assignees && assignees.length > 0) {
+        await notificationService.sendToUsers(assignees, {
+            type: NOTIFICATION_TYPES.TASKS.TASK_ASSIGNED,
+            title: "Task Assigned to You",
+            description: `${submittedBy.name ?? "User"} has assigned you the task "${title}" on project "${project.title}"`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
+            priority: isUrgent ? "urgent" : "medium",
+        });
+    }
+
+    return task;
+}
+
+export async function getTasksByProjectId(
+    params: ApiParams,
+    { projectId }: { projectId: string }
+) {
+    const { sort, search, filter } = params;
+
+    const query = db
+        .select(getTaskSelect())
+        .from(taskTable)
+        .innerJoin(users, eq(taskTable.createdBy, users.id));
+
+    // Apply pagination only if limit > 0 (use limit=0 to get all results for kanban)
+    if (params.limit && params.limit > 0) {
+        query.limit(params.limit).offset(params.offset);
+    }
+
+    let defaultWhere = and(
+        eq(taskTable.isDeleted, false),
+        eq(taskTable.projectId, projectId),
+        isNull(taskTable.parentTaskId)
+    );
+
+    // build search query
+    const searchWhere = buildSearchQuery({
+        table: taskTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    const filterWhere = buildFilterQuery({
+        table: taskTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
+    }
+
+    const sortingQuery = buildSortQuery({
+        table: taskTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    const dueDateOrdering = sql`
+        COALESCE(${taskTable.dueDate}, '9999-12-31'::timestamp)
+    `;
+
+    if (sortingQuery) {
+        query.orderBy(
+            sortingQuery,
+            desc(taskTable.isUrgent),
+            dueDateOrdering,
+            asc(taskTable.createdAt)
+        );
+    } else {
+        query.orderBy(
+            desc(taskTable.isUrgent),
+            dueDateOrdering,
+            asc(taskTable.createdAt)
+        );
+    }
+
+    const tasks = await query.where(defaultWhere);
+
+    const result: Task[] = [];
+
+    for (const task of tasks) {
+        const assignees = await db
+            .select(getTaskAssigneeSelect())
+            .from(taskAssigneeTable)
+            .innerJoin(users, eq(users.id, taskAssigneeTable.userId))
+            .where(eq(taskAssigneeTable.taskId, task.id));
+
+        result.push({ ...task, assignees: assignees });
+    }
+
+    const totalItemsCount = await getTotalCount({
+        table: taskTable,
+        where: defaultWhere,
+    });
+
+    return {
+        tasks: result,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
+    };
+}
+
+export async function getTaskById(id: string) {
+    const [task] = await db
+        .select(getTaskSelect())
+        .from(taskTable)
+        .innerJoin(users, eq(taskTable.createdBy, users.id))
+        .where(and(eq(taskTable.id, id), eq(taskTable.isDeleted, false)));
+
+    if (!task) {
+        return null;
+    }
+
+    // Fetch main task assignees
+    const assignees = await db
+        .select(getTaskAssigneeSelect())
+        .from(taskAssigneeTable)
+        .innerJoin(users, eq(users.id, taskAssigneeTable.userId))
+        .where(eq(taskAssigneeTable.taskId, task.id));
+
+    // Fetch direct subtasks (1-level deep only)
+    const subtasks = await db
+        .select(getTaskSelect())
+        .from(taskTable)
+        .innerJoin(users, eq(taskTable.createdBy, users.id))
+        .where(
+            and(
+                eq(taskTable.parentTaskId, task.id),
+                eq(taskTable.isDeleted, false)
+            )
+        );
+
+    // Fetch assignees for all subtasks
+    const subtasksWithAssignees = await Promise.all(
+        subtasks.map(async (subtask) => {
+            const subtaskAssignees = await db
+                .select(getTaskAssigneeSelect())
+                .from(taskAssigneeTable)
+                .innerJoin(users, eq(users.id, taskAssigneeTable.userId))
+                .where(eq(taskAssigneeTable.taskId, subtask.id));
+
+            return { ...subtask, assignees: subtaskAssignees };
+        })
+    );
+
+    const result = { ...task, assignees, subtasks: subtasksWithAssignees };
+
+    return result;
+}
+
+export async function updateTask(
+    data: UpdateTaskSchema & { id: string; userId?: string }
+) {
+    const [existingTask] = await db
+        .select({
+            id: taskTable.id,
+            projectId: taskTable.projectId,
+            isUrgent: taskTable.isUrgent,
+            title: taskTable.title,
+            status: taskTable.status,
+        })
+        .from(taskTable)
+        .where(and(eq(taskTable.id, data.id), eq(taskTable.isDeleted, false)));
+
+    if (!existingTask) {
+        throw new Error("Task not found!");
+    }
+
+    const {
+        description,
+        startDate,
+        dueDate,
+        status,
+        title,
+        additionalLinks,
+        isUrgent,
+        assignees,
+        userId,
+    } = data;
+
+    // Track status change
+    const statusFrom = existingTask.status;
+    const statusTo = status;
+
+    // Build taskData object with only provided fields (PATCH behavior)
+    const taskData: Partial<NewTask> = {};
+
+    if (description !== undefined) {
+        taskData.description = description;
+    }
+
+    if (title !== undefined) {
+        taskData.title = title;
+    }
+
+    if (status !== undefined) {
+        taskData.status = status;
+    }
+
+    if (additionalLinks !== undefined) {
+        taskData.additionalLinks = additionalLinks;
+    }
+
+    if (isUrgent !== undefined) {
+        taskData.isUrgent = isUrgent;
+    }
+
+    if (startDate !== undefined) {
+        taskData.startDate = new Date(startDate).toISOString();
+    }
+
+    if (dueDate !== undefined) {
+        taskData.dueDate = new Date(dueDate).toISOString();
+    }
+
+    // Get project details for notifications
+    const [project] = await db
+        .select({ title: projectTable.title })
+        .from(projectTable)
+        .where(eq(projectTable.id, existingTask.projectId));
+
+    if (!project) {
+        throw new Error("Project not found!");
+    }
+
+    let newAssignees: string[] = [];
+    let taskBecameUrgent = false;
+
+    await db.transaction(async (trx) => {
+        // Log status change if status has changed
+        if (statusFrom && statusTo && statusFrom !== statusTo && userId) {
+            await trx.insert(taskLogsTable).values({
+                taskId: data.id,
+                statusFrom,
+                statusTo,
+                changedBy: userId,
+            });
+        }
+
+        // Update task fields if any
+        if (Object.keys(taskData).length > 0) {
+            await trx
+                .update(taskTable)
+                .set(taskData)
+                .where(eq(taskTable.id, data.id));
+        }
+
+        // Handle assignee updates
+        if (assignees !== undefined) {
+            // Get current assignees
+            const currentAssignees = await trx
+                .select({ userId: taskAssigneeTable.userId })
+                .from(taskAssigneeTable)
+                .where(eq(taskAssigneeTable.taskId, data.id));
+
+            const currentAssigneeIds = new Set(
+                currentAssignees.map((a) => a.userId)
+            );
+
+            // Find new assignees (in new list but not in current)
+            newAssignees = assignees.filter(
+                (userId) => !currentAssigneeIds.has(userId)
+            );
+
+            // Find removed assignees (in current but not in new list)
+            const removedAssignees = currentAssignees
+                .map((a) => a.userId)
+                .filter((userId) => !assignees.includes(userId));
+
+            // Validate all new assignees exist
+            if (newAssignees.length > 0) {
+                const assigneeUsers = await trx
+                    .select({ id: users.id })
+                    .from(users)
+                    .where(inArray(users.id, newAssignees));
+
+                if (assigneeUsers.length !== newAssignees.length) {
+                    throw new Error("One or more assignees don't exist!");
+                }
+
+                // Add new assignees to task
+                const assigneeTaskData: NewTaskAssignee[] = assigneeUsers.map(
+                    (user) => ({
+                        taskId: data.id,
+                        userId: user.id,
+                    })
+                );
+
+                await trx.insert(taskAssigneeTable).values(assigneeTaskData);
+
+                // Check which new assignees don't have project access
+                const existingAccess = await trx
+                    .select({ userId: projectAccessTable.userId })
+                    .from(projectAccessTable)
+                    .where(
+                        and(
+                            eq(
+                                projectAccessTable.projectId,
+                                existingTask.projectId
+                            ),
+                            inArray(projectAccessTable.userId, newAssignees)
+                        )
+                    );
+
+                const existingUserIds = new Set(
+                    existingAccess.map((a) => a.userId)
+                );
+
+                const newProjectMembers = newAssignees.filter(
+                    (userId) => !existingUserIds.has(userId)
+                );
+
+                // Add new project members with EDITOR access
+                if (newProjectMembers.length > 0) {
+                    const projectAccessData: NewProjectAccess[] =
+                        newProjectMembers.map((userId) => ({
+                            projectId: existingTask.projectId,
+                            userId,
+                            accessType: PROJECT_ACCESS_TYPES.EDITOR,
+                            sHours: "0",
+                            nsHours: "0",
+                        }));
+
+                    await trx
+                        .insert(projectAccessTable)
+                        .values(projectAccessData);
+
+                    await notificationService.sendToUsers(newProjectMembers, {
+                        type: NOTIFICATION_TYPES.PROJECTS.TEAM_MEMBER_ADDED,
+                        title: "Added to Project",
+                        description: `You have been added to project "${project.title}" as a team member`,
+                        link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${existingTask.projectId}`,
+                        priority: "high",
+                    });
+                }
+            }
+
+            // Remove assignees from task
+            if (removedAssignees.length > 0) {
+                await trx
+                    .delete(taskAssigneeTable)
+                    .where(
+                        and(
+                            eq(taskAssigneeTable.taskId, data.id),
+                            inArray(taskAssigneeTable.userId, removedAssignees)
+                        )
+                    );
+            }
+        }
+
+        // Check if task became urgent
+        taskBecameUrgent = !existingTask.isUrgent && isUrgent === true;
+    });
+
+    // Notify new assignees about task assignment
+    if (newAssignees.length > 0) {
+        await notificationService.sendToUsers(newAssignees, {
+            type: NOTIFICATION_TYPES.TASKS.TASK_ASSIGNED,
+            title: "Task Assigned to You",
+            description: `You have been assigned to the task "${title ?? existingTask.title}" on project "${project.title}"`,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${existingTask.projectId}`,
+            priority: isUrgent ? "urgent" : "medium",
+        });
+    }
+
+    // If task became urgent, notify all current assignees
+    if (taskBecameUrgent) {
+        const allAssignees = await db
+            .select({ userId: taskAssigneeTable.userId })
+            .from(taskAssigneeTable)
+            .where(eq(taskAssigneeTable.taskId, data.id));
+
+        const allAssigneeIds = allAssignees.map((a) => a.userId);
+
+        if (allAssigneeIds.length > 0) {
+            await notificationService.sendToUsers(allAssigneeIds, {
+                type: NOTIFICATION_TYPES.TASKS.TASK_ASSIGNED,
+                title: "Task Marked as Urgent",
+                description: `The task "${title ?? existingTask.title}" on project "${project.title}" has been marked as urgent`,
+                link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${existingTask.projectId}`,
+                priority: "urgent",
+            });
+        }
+    }
+
+    return { id: data.id };
+}
+
+type Data = { userId: string; projectId: string };
+
+export async function getUserProjectTasks(
+    params: ApiParams,
+    { userId, projectId }: Data
+) {
+    const { sort, search, filter } = params;
+
+    let defaultWhere = and(
+        eq(taskTable.projectId, projectId),
+        eq(taskTable.isDeleted, false),
+        ne(taskTable.status, TASK_STATUS.CLOSED),
+        or(
+            eq(taskTable.createdBy, userId),
+            eq(taskAssigneeTable.userId, userId)
+        )
+    );
+
+    const query = db
+        .select(getTaskSelect())
+        .from(taskTable)
+        .innerJoin(users, eq(taskTable.createdBy, users.id))
+        .leftJoin(
+            taskAssigneeTable,
+            eq(taskTable.id, taskAssigneeTable.taskId)
+        );
+
+    // build search query
+    const searchWhere = buildSearchQuery({
+        table: taskTable,
+        search,
+        searchColumns: ALLOWED_SEARCH_COLUMNS,
+    });
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    const filterWhere = buildFilterQuery({
+        table: taskTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
+    }
+
+    const sortingQuery = buildSortQuery({
+        table: taskTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const tasks = await query.where(defaultWhere);
+
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: count(taskTable.id) })
+        .from(taskTable)
+        .leftJoin(taskAssigneeTable, eq(taskTable.id, taskAssigneeTable.taskId))
+        .where(defaultWhere);
+
+    return {
+        tasks,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
+    };
+}
+
+export async function getUserTasksForTimeManager({
+    userId,
+}: {
+    userId: string;
+}) {
+    // Get all tasks assigned to or created by the user
+    const allTasks = await db
+        .select(getTaskSelect())
+        .from(taskTable)
+        .innerJoin(users, eq(taskTable.createdBy, users.id))
+        .leftJoin(taskAssigneeTable, eq(taskTable.id, taskAssigneeTable.taskId))
+        .where(
+            and(
+                eq(taskTable.isDeleted, false),
+                ne(taskTable.status, TASK_STATUS.CLOSED),
+                or(
+                    eq(taskTable.createdBy, userId),
+                    eq(taskAssigneeTable.userId, userId)
+                )
+            )
+        )
+        .orderBy(desc(taskTable.isUrgent), asc(taskTable.dueDate));
+
+    const result: Task[] = [];
+
+    for (const task of allTasks) {
+        const assignees = await db
+            .select(getTaskAssigneeSelect())
+            .from(taskAssigneeTable)
+            .innerJoin(users, eq(taskAssigneeTable.userId, users.id))
+            .where(eq(taskAssigneeTable.taskId, task.id));
+
+        result.push({ ...task, assignees });
+    }
+
+    // Separate scheduled vs unscheduled tasks
+    // A task is scheduled if it has at least one time entry
+    const scheduledTaskIds = new Set(
+        (
+            await db
+                .selectDistinct({ taskId: timeEntryTable.taskId })
+                .from(timeEntryTable)
+                .where(
+                    and(
+                        eq(timeEntryTable.userId, userId),
+                        sql`${timeEntryTable.taskId} IS NOT NULL`
+                    )
+                )
+        ).map((t) => t.taskId)
+    );
+
+    const scheduled = result.filter((task) => scheduledTaskIds.has(task.id));
+    const unscheduled = result.filter((task) => !scheduledTaskIds.has(task.id));
+
+    return {
+        scheduled,
+        unscheduled,
+    };
+}

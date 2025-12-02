@@ -32,6 +32,7 @@
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
         "@gloo-work-portal/validators": "workspace:*",
+        "axios": "^1.11.0",
         "date-fns": "^4.1.0",
         "drizzle-orm": "^0.44.4",
         "hono": "^4.9.1"

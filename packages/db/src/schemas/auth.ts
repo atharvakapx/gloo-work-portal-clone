@@ -42,6 +42,8 @@ export const users = pgTable(
         startProbationDate: date("start_probation_date"),
         endProbationDate: date("end_probation_date"),
         noOfMonths: smallint("no_of_months"),
+        googleAccessToken: text("google_access_token"),
+        googleRefreshToken: text("google_refresh_token"),
     },
     (table) => [
         index("user_name_idx").using(
