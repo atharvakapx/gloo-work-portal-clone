@@ -290,10 +290,11 @@ export class NotificationService {
         requestedChannels?: NotificationChannel[]
     ): NotificationChannel[] {
         // All channels are enabled by default - no need for database lookups
+        // DISABLED: Discord notifications are not supported for now
         const allChannels: NotificationChannel[] = [
             "in_app",
             "email",
-            "discord",
+            // "discord", // DISABLED: Discord notifications not supported
         ];
 
         // If specific channels are requested, use those (but always include in_app)

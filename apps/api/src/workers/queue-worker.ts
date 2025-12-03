@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import {
-    processDiscordNotification,
+    // processDiscordNotification, // DISABLED: Discord notifications not supported
     processEmailNotification,
 } from "@gloo-work-portal/services/notifications";
 import {
@@ -21,13 +21,14 @@ async function startWorker() {
         await queue.registerWorker("send-email", processEmailNotification, {
             concurrency: 2,
         });
-        await queue.registerWorker("send-discord", processDiscordNotification, {
-            concurrency: 1,
-        });
+        // DISABLED: Discord notifications are not supported for now
+        // await queue.registerWorker("send-discord", processDiscordNotification, {
+        //     concurrency: 1,
+        // });
 
         console.log("✅ Job processors registered:");
         console.log("  📧 send-email (concurrency: 2)");
-        console.log("  💬 send-discord (concurrency: 1)");
+        // console.log("  💬 send-discord (concurrency: 1)"); // DISABLED
 
         // Health monitoring
         setInterval(
@@ -35,7 +36,7 @@ async function startWorker() {
                 try {
                     const stats = await queue.getQueueStats([
                         "send-email",
-                        "send-discord",
+                        // "send-discord", // DISABLED: Discord notifications not supported
                     ]);
 
                     let totalWaiting = 0;
