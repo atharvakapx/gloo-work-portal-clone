@@ -40,6 +40,7 @@ export function UpdateTimeEntry({
             date: normalizeToLocalDateInputString(defaultData.date),
             description: defaultData?.description ?? undefined,
             durationInHours: parseInt(defaultData.durationInHours),
+            additionalLinks: defaultData?.additionalLinks ?? [],
         },
     });
 
@@ -130,6 +131,7 @@ export function UpdateTimeEntry({
             setIsSubmitting(false);
         }
     }
+    console.log(methods.formState.errors);
 
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>

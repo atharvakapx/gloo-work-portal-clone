@@ -21,6 +21,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Pencil } from "lucide-react";
 import { Controller, useFormContext } from "react-hook-form";
 import { GlassFormSection } from "../ui/glass";
+import { AdditionalLinks } from "./additional-links";
 import { AddNotes } from "./add-notes";
 import { SelectCategory } from "./select-category";
 import { SelectTask } from "./select-task";
@@ -206,6 +207,9 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
 
             {/* add notes */}
             <AddNotes />
+
+            {/* additional links */}
+            <AdditionalLinks />
         </div>
     );
 }

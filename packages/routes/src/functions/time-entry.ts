@@ -35,6 +35,7 @@ function getTimeEntrySelect() {
         durationInHours: timeEntryTable.durationInHours,
         description: timeEntryTable.description,
         notes: timeEntryTable.notes,
+        additionalLinks: timeEntryTable.additionalLinks,
         isHighPriority: timeEntryTable.isHighPriority,
         status: timeEntryTable.status,
         timezone: timeEntryTable.timezone,
@@ -113,6 +114,7 @@ export async function createTimeEntry(
         isBillable: data.isBillable,
         isHighPriority: data.isHighPriority,
         notes: data.notes,
+        additionalLinks: data.additionalLinks,
         location: data.location,
         status: data.status,
         type: data.type,
@@ -295,6 +297,10 @@ export async function updateTimeEntry(
 
     // Notes
     if (data.notes) entryData.notes = data.notes;
+
+    // Additional Links
+    if (data.additionalLinks !== undefined)
+        entryData.additionalLinks = data.additionalLinks;
 
     await db
         .update(timeEntryTable)

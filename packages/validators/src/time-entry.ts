@@ -85,6 +85,16 @@ export const createTimeEntrySchema = z
 
         // Notes
         notes: z.array(z.string()).optional(),
+
+        // Additional Links
+        additionalLinks: z
+            .array(
+                z.object({
+                    description: z.string(),
+                    link: z.string(),
+                })
+            )
+            .optional(),
     })
     .check((ctx) => {
         // 1. Time range check: endTime must be after startTime unless allDay = true
