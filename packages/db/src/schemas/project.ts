@@ -7,6 +7,7 @@ import {
     boolean,
     date,
     index,
+    jsonb,
     numeric,
     pgTable,
     primaryKey,
@@ -82,6 +83,9 @@ export const projectSubmissionTable = pgTable("project_submissions", {
     responseBy: text("response_by").references(() => users.id),
     description: text("description"),
     responseDeadline: date("response_deadline"),
+    additionalLinks: jsonb("additional_links")
+        .default([])
+        .$type<{ description: string; link: string }[]>(),
 });
 
 export const projectSubmissionFilesTable = pgTable(

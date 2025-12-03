@@ -19,6 +19,7 @@ function getSubmissionSelect() {
         description: taskSubmissionTable.description,
         taskId: taskSubmissionTable.taskId,
         responseDeadline: taskSubmissionTable.responseDeadline,
+        additionalLinks: taskSubmissionTable.additionalLinks,
         isRead: taskSubmissionTable.isRead,
         responseBy: {
             id: alias(users, "response_by").id,
@@ -44,6 +45,7 @@ export async function createTaskSubmission(
         responseBy,
         responseDeadline,
         fileId,
+        additionalLinks,
     } = data;
 
     // Check if the task exists
@@ -62,6 +64,7 @@ export async function createTaskSubmission(
         submittedBy,
         description,
         responseBy,
+        additionalLinks: additionalLinks,
     };
 
     const createdSubmission = await db.transaction(
