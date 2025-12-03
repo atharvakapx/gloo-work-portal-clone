@@ -5,7 +5,7 @@ import type { NotificationRecipient } from "./service";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Discord user ID validation (snowflake pattern)
-const DISCORD_USER_ID_REGEX = /^\d{17,19}$/;
+// const DISCORD_USER_ID_REGEX = /^\d{17,19}$/;
 
 /**
  * Validates a notification recipient
