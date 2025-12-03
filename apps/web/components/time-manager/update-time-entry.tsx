@@ -39,7 +39,7 @@ export function UpdateTimeEntry({
             ...defaultData,
             date: normalizeToLocalDateInputString(defaultData.date),
             description: defaultData?.description ?? undefined,
-            durationInHours: parseInt(defaultData.durationInHours),
+            durationInHours: parseFloat(defaultData.durationInHours),
             additionalLinks: defaultData?.additionalLinks ?? [],
         },
     });
@@ -53,7 +53,7 @@ export function UpdateTimeEntry({
 
             // 🔥 Fix type: explicitly parse duration back to number
             if (cleaned.durationInHours) {
-                cleaned.durationInHours = parseInt(cleaned.durationInHours);
+                cleaned.durationInHours = parseFloat(cleaned.durationInHours);
             }
 
             if (cleaned.date) {
@@ -107,7 +107,7 @@ export function UpdateTimeEntry({
             setIsSubmitting(true);
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 ...updatedFields,
-                durationInHours: parseInt(defaultData.durationInHours),
+                durationInHours: parseFloat(defaultData.durationInHours),
                 id: defaultData.id,
             };
 
