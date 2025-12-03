@@ -165,7 +165,7 @@ function SubmissionCard({ submission }: { submission: TaskSubmission }) {
                             </button>
                         </CollapsibleTrigger>
                         <CollapsibleContent className="mt-3">
-                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="grid grid-cols-1 gap-3">
                                 {submission.additionalLinks?.map(
                                     (link, index) => (
                                         <GlassCard key={index} className="p-3">
@@ -177,10 +177,13 @@ function SubmissionCard({ submission }: { submission: TaskSubmission }) {
                                                 }
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="text-primary flex items-center gap-2 hover:underline"
+                                                className="text-primary flex items-start gap-2 hover:underline"
                                             >
-                                                <ExternalLink size={16} />
-                                                <span className="truncate">
+                                                <ExternalLink
+                                                    size={16}
+                                                    className="shrink-0"
+                                                />
+                                                <span className="break-words">
                                                     {link.description || "Link"}
                                                 </span>
                                             </a>

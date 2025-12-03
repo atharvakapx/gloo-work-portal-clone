@@ -282,7 +282,7 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
 
             {/* estimatedValue */}
             <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="estimatedValue">Estimated Value</Label>
+                <Label htmlFor="estimatedValue">Estimated Revenue</Label>
                 <Input
                     id="estimatedValue"
                     {...register("estimatedValue", { valueAsNumber: true })}
