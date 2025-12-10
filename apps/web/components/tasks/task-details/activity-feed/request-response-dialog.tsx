@@ -37,6 +37,7 @@ export function RequestResponseDialog({
             description: "",
             responseDeadline: "",
             fileId: undefined,
+            additionalLinks: [],
         },
     });
 

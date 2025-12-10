@@ -6,6 +6,7 @@ export type TaskSubmission = {
     description: string | null;
     taskId: string;
     responseDeadline: string | null;
+    additionalLinks: { description: string; link: string }[] | null;
     responseBy: {
         id: string;
         name: string;

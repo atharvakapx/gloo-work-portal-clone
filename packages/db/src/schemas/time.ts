@@ -111,6 +111,9 @@ export const timeEntryTable = pgTable(
 
         // Additional data
         notes: jsonb("notes").$type<string[]>().notNull().default([]),
+        additionalLinks: jsonb("additional_links")
+            .default([])
+            .$type<{ description: string; link: string }[]>(),
     },
     (table) => [
         // Time validation

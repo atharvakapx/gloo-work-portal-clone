@@ -23,6 +23,14 @@ export const createProjectSubmissionSchema = z.object({
         })
         .transform((val) => val && constructDateFromISOString(val)),
     fileId: z.string().optional(),
+    additionalLinks: z
+        .array(
+            z.object({
+                description: z.string(),
+                link: z.string(),
+            })
+        )
+        .optional(),
 });
 
 export type CreateProjectSubmissionSchema = z.infer<

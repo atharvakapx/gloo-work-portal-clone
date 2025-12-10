@@ -5,7 +5,10 @@ import { useUpdateTimeEntry } from "@/hooks/time-entry/useUpdateTimeEntry";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
-import { normalizeToLocalDateInputString } from "@gloo-work-portal/utils/date";
+import {
+    normalizeToLocalDateInputString,
+    toUTCDateOnlyISOString,
+} from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     updateTimeEntrySchema,
@@ -39,7 +42,8 @@ export function UpdateTimeEntry({
             ...defaultData,
             date: normalizeToLocalDateInputString(defaultData.date),
             description: defaultData?.description ?? undefined,
-            durationInHours: parseInt(defaultData.durationInHours),
+            durationInHours: parseFloat(defaultData.durationInHours),
+            additionalLinks: defaultData?.additionalLinks ?? [],
         },
     });
 
@@ -52,7 +56,7 @@ export function UpdateTimeEntry({
 
             // 🔥 Fix type: explicitly parse duration back to number
             if (cleaned.durationInHours) {
-                cleaned.durationInHours = parseInt(cleaned.durationInHours);
+                cleaned.durationInHours = parseFloat(cleaned.durationInHours);
             }
 
             if (cleaned.date) {
@@ -76,6 +80,53 @@ export function UpdateTimeEntry({
         for (const typedKey in data) {
             if (Object.prototype.hasOwnProperty.call(data, typedKey)) {
                 const key = typedKey as UpdateKey;
+
+                // Special handling for date field - normalize both values for comparison
+                if (key === "date") {
+                    // Extract date-only string (YYYY-MM-DD) from form data
+                    // We need to compare the date as the user sees it, not as it's stored
+                    let newDateValue = "";
+                    if (data.date) {
+                        if (data.date instanceof Date) {
+                            // Use UTC methods to get date components consistently across timezones
+                            // This ensures "2025-12-05" is always compared as Dec 5, regardless of timezone
+                            // parseISO treats date-only strings as UTC midnight, so we use UTC methods
+                            const year = data.date.getUTCFullYear();
+                            const month = String(
+                                data.date.getUTCMonth() + 1
+                            ).padStart(2, "0");
+                            const day = String(data.date.getUTCDate()).padStart(
+                                2,
+                                "0"
+                            );
+                            newDateValue = `${year}-${month}-${day}`;
+                        } else {
+                            // If it's already a string, normalize it
+                            newDateValue = normalizeToLocalDateInputString(
+                                String(data.date)
+                            );
+                        }
+                    }
+
+                    // Extract date-only string from original data (already in YYYY-MM-DD format)
+                    const oldDate = defaultData.date
+                        ? normalizeToLocalDateInputString(defaultData.date)
+                        : "";
+
+                    // Only include date in payload if it actually changed
+                    // If dates match, skip it entirely to avoid timezone conversion issues
+                    if (newDateValue !== oldDate && newDateValue !== "") {
+                        // When date has changed, convert Date object to UTC date-only ISO string
+                        // This preserves the date correctly regardless of timezone
+                        const dateToSend =
+                            data.date instanceof Date
+                                ? toUTCDateOnlyISOString(data.date)
+                                : data.date;
+                        Object.assign(updatedFields, { [key]: dateToSend });
+                    }
+                    // If date hasn't changed, skip it entirely (don't include in payload)
+                    continue;
+                }
 
                 // Normalize values for comparison
                 const newValue = normalize(data[key]);
@@ -104,11 +155,18 @@ export function UpdateTimeEntry({
 
         try {
             setIsSubmitting(true);
+            // Explicitly exclude date from payload if it wasn't in updatedFields
+            // This prevents any accidental date inclusion that could cause timezone shifts
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 ...updatedFields,
-                durationInHours: parseInt(defaultData.durationInHours),
+                durationInHours: parseFloat(defaultData.durationInHours),
                 id: defaultData.id,
             };
+
+            // Ensure date is not included if it wasn't explicitly changed
+            if (!("date" in updatedFields)) {
+                delete payload.date;
+            }
 
             toast.loading("Updating time entry");
 

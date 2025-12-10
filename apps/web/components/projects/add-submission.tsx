@@ -34,6 +34,9 @@ export function AddSubmission({ project, className, ...props }: Props) {
 
     const methods = useForm({
         resolver: zodResolver(createProjectSubmissionSchema),
+        defaultValues: {
+            additionalLinks: [],
+        },
     });
 
     async function onSubmit(data: CreateProjectSubmissionSchema) {

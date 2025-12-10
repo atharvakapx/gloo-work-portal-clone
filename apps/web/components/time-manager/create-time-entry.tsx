@@ -65,6 +65,7 @@ export function CreateTimeEntry({
             timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
             durationInHours: timeDiffInHours,
             userId,
+            additionalLinks: [],
         },
     });
 
@@ -81,6 +82,7 @@ export function CreateTimeEntry({
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 durationInHours: timeDiffInHours,
                 userId,
+                additionalLinks: [],
             });
         }
     }, [open, selectInfo]); // eslint-disable-line

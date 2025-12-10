@@ -20,6 +20,7 @@ export type TimeEntry = {
     durationInHours: string;
     description: string | null;
     notes: string[];
+    additionalLinks: { description: string; link: string }[] | null;
     isHighPriority: boolean;
     status: TimeEntryStatusValue;
     timezone: string;

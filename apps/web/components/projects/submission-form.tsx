@@ -4,6 +4,7 @@ import { Label } from "@gloo-work-portal/ui/components/label";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Clock } from "lucide-react";
 import { Controller, useFormContext } from "react-hook-form";
+import { AdditionalLinks } from "../leads/additional-links";
 import {
     GlassCard,
     GlassDateField,
@@ -92,6 +93,9 @@ export function SubmissionForm({ project }: { project: Project }) {
                     )}
                 </div>
             </GlassCard>
+
+            {/* additional links */}
+            <AdditionalLinks />
         </div>
     );
 }

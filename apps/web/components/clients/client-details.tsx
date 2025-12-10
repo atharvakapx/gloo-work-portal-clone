@@ -168,10 +168,13 @@ export function ClientDetails() {
                                         }
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="text-primary flex items-center gap-2 hover:underline"
+                                        className="text-primary flex items-start gap-2 hover:underline"
                                     >
-                                        <ExternalLink size={16} />
-                                        <span className="truncate">
+                                        <ExternalLink
+                                            size={16}
+                                            className="shrink-0"
+                                        />
+                                        <span className="break-words">
                                             {link.description}
                                         </span>
                                     </a>

@@ -4,14 +4,14 @@ import { useFormContext } from "react-hook-form";
 import { GlassFormSection } from "../ui/glass";
 
 export function TimeDetails() {
-    const { getValues } = useFormContext();
+    const { watch } = useFormContext();
 
-    const timeDiffInHours = getValues("durationInHours");
-    const timezone = getValues("timezone");
-    const date = getValues("date");
-    const startTime = getValues("startTime"); // HH:MM:SS
-    const endTime = getValues("endTime"); // HH:MM:SS
-    const allDay = getValues("allDay");
+    const timeDiffInHours = watch("durationInHours");
+    const timezone = watch("timezone");
+    const date = watch("date");
+    const startTime = watch("startTime"); // HH:MM:SS
+    const endTime = watch("endTime"); // HH:MM:SS
+    const allDay = watch("allDay");
 
     const formattedDate = formatDateWithTZ(date, timezone);
     const formattedStart = startTime;

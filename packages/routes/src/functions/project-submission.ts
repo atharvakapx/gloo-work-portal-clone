@@ -28,6 +28,7 @@ function getSubmissionSelect() {
         description: projectSubmissionTable.description,
         projectId: projectSubmissionTable.projectId,
         responseDeadline: projectSubmissionTable.responseDeadline,
+        additionalLinks: projectSubmissionTable.additionalLinks,
         responseBy: {
             id: alias(users, "response_by").id,
             name: alias(users, "response_by").name,
@@ -52,6 +53,7 @@ export async function createProjectSubmission(
         responseBy,
         responseDeadline,
         fileId,
+        additionalLinks,
     } = data;
 
     // Check if the project exists
@@ -87,6 +89,7 @@ export async function createProjectSubmission(
         submittedBy,
         description,
         responseBy,
+        additionalLinks: additionalLinks,
     };
 
     const createdSubmission = await db.transaction(async (tx) => {

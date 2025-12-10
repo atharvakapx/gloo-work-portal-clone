@@ -116,6 +116,9 @@ export const taskSubmissionTable = pgTable("task_submissions", {
     description: text("description"),
     responseDeadline: date("response_deadline"),
     isRead: boolean("is_read").notNull().default(false),
+    additionalLinks: jsonb("additional_links")
+        .default([])
+        .$type<{ description: string; link: string }[]>(),
 });
 
 export const taskSubmissionFilesTable = pgTable(
