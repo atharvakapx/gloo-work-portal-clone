@@ -1,5 +1,6 @@
 import { auth } from "@gloo-work-portal/auth";
 import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
+import * as Sentry from "@sentry/node";
 import { Hono } from "hono";
 import type { HonoVariables } from "../types";
 import { authRoutes } from "./auth/route";
@@ -44,11 +45,19 @@ v1Routes.use("*", async (c, next) => {
     const session = await auth.api.getSession({ headers: c.req.raw.headers });
 
     if (!session) {
+        Sentry.setUser(null);
         return next();
     }
 
     c.set("user", session.user);
     c.set("session", session.session);
+
+    Sentry.setUser({
+        id: session.user.id,
+        email: session.user.email,
+        username: session.user.name,
+    });
+
     return next();
 });
 

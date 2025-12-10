@@ -18,6 +18,7 @@ const apiEnvSchema = z.object({
     DISCORD_WEBHOOK_URL: z.string().optional(),
     GOOGLE_CLIENT_ID: z.string(),
     GOOGLE_CLIENT_SECRET: z.string(),
+    SENTRY_DSN: z.string().optional(),
 });
 
 const parsed = apiEnvSchema.safeParse(process.env);
