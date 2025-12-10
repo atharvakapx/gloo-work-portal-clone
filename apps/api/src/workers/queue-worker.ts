@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { Sentry } from "../instrument.js";
 import {
     // processDiscordNotification, // DISABLED: Discord notifications not supported
     processEmailNotification,
@@ -63,22 +64,27 @@ async function startWorker() {
         console.log("🎯 Worker ready");
         console.log("📊 Monitoring queues every 2 minutes");
     } catch (error) {
-        console.error("❌ Failed to start worker:", error);
+        console.error("Failed to start worker:", error);
+        Sentry.captureException(error);
+        await Sentry.flush(2000);
         process.exit(1);
     }
 }
 
 // Graceful shutdown
 async function shutdown() {
-    console.log("\n🛑 Shutting down queue worker...");
+    console.log("\nShutting down queue worker...");
 
     try {
         const queue = getQueueService();
         await queue.shutdown();
-        console.log("👋 Queue worker stopped gracefully");
+        await Sentry.flush(2000);
+        console.log("Queue worker stopped gracefully");
         process.exit(0);
     } catch (error) {
-        console.error("❌ Error during shutdown:", error);
+        console.error("Error during shutdown:", error);
+        Sentry.captureException(error);
+        await Sentry.flush(2000);
         process.exit(1);
     }
 }

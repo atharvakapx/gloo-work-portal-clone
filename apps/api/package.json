@@ -26,6 +26,7 @@
         "@gloo-work-portal/utils": "workspace:*",
         "@hono/node-server": "^1.18.2",
         "@react-email/render": "^1.2.0",
+        "@sentry/node": "^10.29.0",
         "drizzle-orm": "^0.44.4",
         "hono": "^4.9.1",
         "pg": "^8.16.3",

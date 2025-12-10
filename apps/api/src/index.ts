@@ -1,3 +1,4 @@
+import { Sentry } from "./instrument.js";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import type { HonoVariables } from "@gloo-work-portal/routes/types";
@@ -41,6 +42,7 @@ app.use(
 );
 
 app.onError((err, c) => {
+    Sentry.captureException(err);
     console.error("Internal server error: ", err);
     return c.json(
         getErrorApiResponse("Internal server error!"),
@@ -56,23 +58,24 @@ app.route("/v1", v1Routes);
 
 // Graceful shutdown handling
 process.on("SIGINT", async () => {
-    console.log("\n🛑 Shutting down gracefully...");
+    console.log("\nShutting down gracefully...");
 
     try {
         const queue = getQueueService();
         await queue.shutdown();
-        console.log("📋 Queue service stopped");
+        console.log("Queue service stopped");
     } catch (error) {
-        console.error("❌ Error stopping queue service:", error);
+        console.error("Error stopping queue service:", error);
     }
 
-    console.log("👋 Goodbye!");
+    await Sentry.flush(2000);
+    console.log("Goodbye!");
     process.exit(0);
 });
 
 process.on("SIGTERM", async () => {
-    console.log("\n🛑 Received SIGTERM, shutting down gracefully...");
-
+    console.log("\nReceived SIGTERM, shutting down gracefully...");
+    await Sentry.flush(2000);
     process.exit(0);
 });
 
@@ -108,12 +111,16 @@ async function startServers() {
 
 // Handle uncaught exceptions
 process.on("uncaughtException", async (error) => {
-    console.error("💥 Uncaught Exception:", error);
+    console.error("Uncaught Exception:", error);
+    Sentry.captureException(error);
+    await Sentry.flush(2000);
     process.exit(1);
 });
 
 process.on("unhandledRejection", async (reason, promise) => {
-    console.error("💥 Unhandled Rejection at:", promise, "reason:", reason);
+    console.error("Unhandled Rejection at:", promise, "reason:", reason);
+    Sentry.captureException(reason);
+    await Sentry.flush(2000);
     process.exit(1);
 });
 
