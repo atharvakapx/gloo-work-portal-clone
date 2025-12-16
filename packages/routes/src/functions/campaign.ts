@@ -50,6 +50,7 @@ function getCampaignSelect() {
         spentAmount: campaignTable.spentAmount,
         startDate: campaignTable.startDate,
         status: campaignTable.status,
+        additionalLinks: campaignTable.additionalLinks,
         project: {
             id: projectTable.id,
             title: projectTable.title,
@@ -91,6 +92,7 @@ export async function createCampaign(data: CreateCampaignSchema) {
         billingStatus: data.billingStatus,
         spentAmount: data.spentAmount.toFixed(2),
         status: data.status,
+        additionalLinks: data.additionalLinks,
     };
 
     const campaign = await db.transaction(async (tx) => {
@@ -331,6 +333,10 @@ export async function updateCampaign(
         campaignData.spentAmount = data.spentAmount.toFixed(2);
 
     if (data.status) campaignData.status = data.status;
+
+    if (data.additionalLinks !== undefined) {
+        campaignData.additionalLinks = data.additionalLinks;
+    }
 
     // If no updatable fields are provided, skip DB write
     if (Object.keys(campaignData).length === 0) {

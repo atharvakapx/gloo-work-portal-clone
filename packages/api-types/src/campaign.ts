@@ -45,6 +45,7 @@ export type Campaign = {
         name: string | null;
     };
     file: campaignFile;
+    additionalLinks: { description: string; link: string }[] | null;
 };
 
 export type CreateCampaignApiResponse = ApiResponseSuccess<{

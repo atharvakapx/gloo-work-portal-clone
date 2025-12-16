@@ -7,6 +7,7 @@ import type {
 import {
     boolean,
     date,
+    jsonb,
     numeric,
     pgTable,
     primaryKey,
@@ -51,6 +52,9 @@ export const campaignTable = pgTable("campaigns", {
     spentAmount: numeric("spent_amount", { precision: 10, scale: 2 })
         .notNull()
         .default("0"),
+    additionalLinks: jsonb("additional_links")
+        .default([])
+        .$type<{ description: string; link: string }[]>(),
     isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
