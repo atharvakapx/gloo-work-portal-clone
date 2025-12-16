@@ -86,6 +86,14 @@ export const campaignLogsTable = pgTable("campaign_logs", {
     type: text("type").notNull().$type<CampaignLogTypeValue>(),
     statusFrom: text("status_from").$type<CampaignStatusValue>(),
     statusTo: text("status_to").$type<CampaignStatusValue>(),
+    spentAmountFrom: numeric("spent_amount_from", {
+        precision: 10,
+        scale: 2,
+    }),
+    spentAmountTo: numeric("spent_amount_to", {
+        precision: 10,
+        scale: 2,
+    }),
     changedBy: text("changed_by")
         .notNull()
         .references(() => users.id),

@@ -8,6 +8,7 @@ import type {
 } from "@gloo-work-portal/types/api";
 import type {
     BillingStatusValue,
+    CampaignLogTypeValue,
     CampaignStatusValue,
     PoofProfitTypeValue,
 } from "@gloo-work-portal/types/db";
@@ -25,6 +26,20 @@ export type campaignFile =
           isPublic: boolean | null;
           url: null;
       };
+
+export type CampaignLog = {
+    id: string;
+    type: CampaignLogTypeValue;
+    statusFrom: CampaignStatusValue | null;
+    statusTo: CampaignStatusValue | null;
+    spentAmountFrom: string | null;
+    spentAmountTo: string | null;
+    createdAt: Date;
+    changedBy: {
+        id: string;
+        name: string;
+    };
+};
 
 export type Campaign = {
     id: string;
@@ -46,6 +61,7 @@ export type Campaign = {
     };
     file: campaignFile;
     additionalLinks: { description: string; link: string }[] | null;
+    logs?: CampaignLog[];
 };
 
 export type CreateCampaignApiResponse = ApiResponseSuccess<{

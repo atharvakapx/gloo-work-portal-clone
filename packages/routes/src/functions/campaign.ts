@@ -12,6 +12,7 @@ import {
     APPS,
     APP_ACCESS_TYPES,
     BILLING_STATUS,
+    CAMPAIGN_LOG_TYPES,
     CAMPAIGN_STATUS,
     NOTIFICATION_TYPES,
     POOF_PROFIT_TYPES,
@@ -20,10 +21,12 @@ import { db } from "@gloo-work-portal/db";
 import {
     appAccessTable,
     campaignFileTable,
+    campaignLogsTable,
     campaignTable,
     clientTable,
     projectTable,
     uploadTable,
+    users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewCampaign } from "@gloo-work-portal/db/types";
 import { API_ENV } from "@gloo-work-portal/env/api";
@@ -35,7 +38,7 @@ import type {
     CreateCampaignSchema,
     UpdateCampaignSchema,
 } from "@gloo-work-portal/validators/campaign";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["status", "startDate", "endDate", "createdAt"];
@@ -248,6 +251,22 @@ export async function getAllCampaigns(params: ApiParams) {
     };
 }
 
+function getCampaignLogSelect() {
+    return {
+        id: campaignLogsTable.id,
+        type: campaignLogsTable.type,
+        statusFrom: campaignLogsTable.statusFrom,
+        statusTo: campaignLogsTable.statusTo,
+        spentAmountFrom: campaignLogsTable.spentAmountFrom,
+        spentAmountTo: campaignLogsTable.spentAmountTo,
+        createdAt: campaignLogsTable.createdAt,
+        changedBy: {
+            id: users.id,
+            name: users.name,
+        },
+    };
+}
+
 export async function getCampaignById(campaignId: string) {
     const [campaign] = await db
         .select(getCampaignSelect())
@@ -270,6 +289,13 @@ export async function getCampaignById(campaignId: string) {
         .innerJoin(uploadTable, eq(uploadTable.id, campaignFileTable.fileId))
         .where(eq(campaignFileTable.campaignId, campaign.id));
 
+    const logs = await db
+        .select(getCampaignLogSelect())
+        .from(campaignLogsTable)
+        .innerJoin(users, eq(campaignLogsTable.changedBy, users.id))
+        .where(eq(campaignLogsTable.campaignId, campaign.id))
+        .orderBy(desc(campaignLogsTable.createdAt));
+
     if (!file || !file?.key) {
         return {
             ...campaign,
@@ -279,6 +305,7 @@ export async function getCampaignById(campaignId: string) {
                 isPublic: null,
                 url: null,
             },
+            logs,
         };
     }
 
@@ -287,25 +314,26 @@ export async function getCampaignById(campaignId: string) {
         isPublic: file.isPublic,
     });
 
-    console.log("=".repeat(50), "url", url);
-
     return {
         ...campaign,
         file: {
             url,
             ...file,
         },
+        logs,
     };
 }
 
 export async function updateCampaign(
-    data: UpdateCampaignSchema & { id: string }
+    data: UpdateCampaignSchema & { id: string },
+    userId: string
 ) {
-    // Check if campaign exists and get current status
+    // Check if campaign exists and get current status and spent amount
     const [existingCampaign] = await db
         .select({
             id: campaignTable.id,
             status: campaignTable.status,
+            spentAmount: campaignTable.spentAmount,
             billedAmount: campaignTable.billedAmount,
         })
         .from(campaignTable)
@@ -380,6 +408,39 @@ export async function updateCampaign(
                 campaignId: data.id,
                 fileId: data.fileId,
             });
+        }
+
+        // Log status change if status was updated
+        if (
+            data.status &&
+            existingCampaign.status &&
+            data.status !== existingCampaign.status
+        ) {
+            await tx.insert(campaignLogsTable).values({
+                campaignId: data.id,
+                type: CAMPAIGN_LOG_TYPES.STATUS_CHANGE,
+                statusFrom: existingCampaign.status,
+                statusTo: data.status,
+                changedBy: userId,
+            });
+        }
+
+        // Log spent amount change if spent amount was updated
+        if (data.spentAmount) {
+            const existingSpentAmount = existingCampaign.spentAmount
+                ? parseFloat(existingCampaign.spentAmount)
+                : 0;
+            const newSpentAmount = parseFloat(data.spentAmount.toFixed(2));
+
+            if (existingSpentAmount !== newSpentAmount) {
+                await tx.insert(campaignLogsTable).values({
+                    campaignId: data.id,
+                    type: CAMPAIGN_LOG_TYPES.SPENT_AMOUNT_CHANGE,
+                    spentAmountFrom: existingSpentAmount.toFixed(2),
+                    spentAmountTo: newSpentAmount.toFixed(2),
+                    changedBy: userId,
+                });
+            }
         }
 
         await tx

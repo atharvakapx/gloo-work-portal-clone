@@ -26,6 +26,7 @@ import { useParams } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
+import { CampaignLogs } from "./campaign-logs";
 import { UpdateCampaign } from "./update-campaign";
 
 export function CampaignDetails() {
@@ -336,6 +337,9 @@ export function CampaignDetails() {
                             </GlassCard>
                         )}
                     </div>
+
+                    {/* Campaign Logs */}
+                    <CampaignLogs logs={data?.logs} />
                 </div>
             </div>
 

@@ -201,6 +201,7 @@ export const CLIENT_TYPES = {
 
 export const CAMPAIGN_LOG_TYPES = {
     STATUS_CHANGE: "status_change",
+    SPENT_AMOUNT_CHANGE: "spent_amount_change",
 } as const;
 
 export const USER_TYPES = {

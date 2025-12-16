@@ -154,8 +154,10 @@ campaignsRoutes.patch(
             );
         }
 
+        const user = c.get("user");
+
         const [, updateCampaignError] = await tryCatch(
-            updateCampaign({ ...data, id })
+            updateCampaign({ ...data, id }, user.id)
         );
 
         if (updateCampaignError) {
