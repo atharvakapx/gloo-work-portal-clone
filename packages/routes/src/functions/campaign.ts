@@ -4,9 +4,7 @@ import type {
 } from "@gloo-work-portal/api-types";
 import {
     buildFilterQuery,
-    buildSearchQuery,
     buildSortQuery,
-    getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
 import {
     APPS,
@@ -38,11 +36,19 @@ import type {
     CreateCampaignSchema,
     UpdateCampaignSchema,
 } from "@gloo-work-portal/validators/campaign";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { SQL, and, countDistinct, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = ["status", "startDate", "endDate", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["spentAmount", "billingStatus", "status"];
+const ALLOWED_SORT_COLUMNS = [
+    "status",
+    "startDate",
+    "endDate",
+    "billedAmount",
+    "spentAmount",
+    "poofProfitAmount",
+    "createdAt",
+];
+const ALLOWED_FILTER_COLUMNS = ["status", "billingStatus"];
 
 function getCampaignSelect() {
     return {
@@ -166,7 +172,13 @@ export async function createCampaign(data: CreateCampaignSchema) {
 }
 
 export async function getAllCampaigns(params: ApiParams) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
+
+    let defaultWhere = and(
+        eq(campaignTable.isDeleted, false),
+        eq(projectTable.isDeleted, false),
+        eq(clientTable.isDeleted, false)
+    );
 
     const query = db
         .select(getCampaignSelect())
@@ -176,11 +188,29 @@ export async function getAllCampaigns(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildSearchQuery({
+    // Build custom multi-field search for client name and project name
+    const searchWhere = search?.value
+        ? or(
+              ilike(clientTable.organizationName, `%${search.value}%`),
+              ilike(projectTable.title, `%${search.value}%`)
+          )
+        : undefined;
+
+    // Build filter query
+    const filterWhere = buildFilterQuery({
         table: campaignTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
     });
+
+    // Combine all where conditions with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
+    }
 
     const sortingQuery = buildSortQuery({
         table: campaignTable,
@@ -192,12 +222,15 @@ export async function getAllCampaigns(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const campaigns = await query.where(where);
+    const campaigns = await query.where(defaultWhere);
 
-    const totalItemsCount = await getTotalCount({
-        table: campaignTable,
-        where,
-    });
+    // Build count query with joins for search
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: countDistinct(campaignTable.id) })
+        .from(campaignTable)
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .where(defaultWhere);
 
     const result: Campaign[] = [];
 
