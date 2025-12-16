@@ -9,6 +9,7 @@ import { CampaignStatusToggle } from "@/components/poof/campaign-status-toggle";
 import { CreateCampaign } from "@/components/poof/create-campaign";
 import { RenderCampaign } from "@/components/poof/render-campaign";
 import { useCampaigns } from "@/hooks/campaigns/useCampaigns";
+import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
 import type { Filter, Search, Sort } from "@gloo-work-portal/types/api";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -100,11 +101,35 @@ export default function PoofTrackerPage() {
         };
     }, [statusTab, fieldFilters]);
 
-    const { data, isLoading, isError } = useCampaigns({
+    const {
+        data,
+        isLoading,
+        isError,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useCampaigns({
         search,
         sort,
         filter,
     });
+
+    const { ref } = useInfiniteScrollTrigger({
+        fetchNextPage,
+    });
+
+    // Flatten the pages and deduplicate by campaign id
+    const allCampaigns = data?.pages
+        .flatMap((page) => page.campaigns)
+        .reduce(
+            (unique, campaign) => {
+                if (!unique.find((c) => c.id === campaign.id)) {
+                    unique.push(campaign);
+                }
+                return unique;
+            },
+            [] as (typeof data.pages)[0]["campaigns"]
+        );
 
     return (
         <>
@@ -148,14 +173,31 @@ export default function PoofTrackerPage() {
                     <PageLoading />
                 ) : isError ? (
                     <PageError />
-                ) : !data ? null : (
+                ) : (
                     <div className="p-8 pt-4">
                         {/* render campaigns */}
                         <div className="flex w-full flex-col gap-6">
-                            {data.campaigns.map((c) => (
+                            {allCampaigns?.map((c) => (
                                 <RenderCampaign key={c.id} campaign={c} />
                             ))}
                         </div>
+
+                        {hasNextPage && (
+                            <div className="flex justify-center py-4">
+                                <button
+                                    ref={ref}
+                                    onClick={() => fetchNextPage()}
+                                    disabled={
+                                        !hasNextPage || isFetchingNextPage
+                                    }
+                                    className="px-4 py-2 text-sm text-gray-400 disabled:opacity-50"
+                                >
+                                    {isFetchingNextPage
+                                        ? "Loading more..."
+                                        : "Load More"}
+                                </button>
+                            </div>
+                        )}
                     </div>
                 )}
             </div>
