@@ -268,7 +268,7 @@ export async function getCampaignById(campaignId: string) {
         .innerJoin(uploadTable, eq(uploadTable.id, campaignFileTable.fileId))
         .where(eq(campaignFileTable.campaignId, campaign.id));
 
-    if (!file.key) {
+    if (!file || !file?.key) {
         return {
             ...campaign,
             file: {
@@ -284,6 +284,8 @@ export async function getCampaignById(campaignId: string) {
         key: file.key,
         isPublic: file.isPublic,
     });
+
+    console.log("=".repeat(50), "url", url);
 
     return {
         ...campaign,

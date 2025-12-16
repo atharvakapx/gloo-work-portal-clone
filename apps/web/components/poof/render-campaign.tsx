@@ -14,6 +14,7 @@ import {
     Folder,
     Pencil,
 } from "lucide-react";
+import Link from "next/link";
 import React, { useState } from "react";
 import { UpdateCampaign } from "./update-campaign";
 
@@ -69,9 +70,12 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                     {/* Header */}
                     <div className="mb-4 flex items-start justify-between">
                         <div className="flex items-center gap-4">
-                            <h3 className="text-foreground truncate text-xl font-bold">
+                            <Link
+                                href={`/dashboard/poof/${campaign.id}`}
+                                className="text-foreground truncate text-xl font-bold hover:underline"
+                            >
                                 {campaign.project.title}
-                            </h3>
+                            </Link>
                             <span
                                 className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold uppercase ${
                                     campaign.status === "active"
@@ -101,7 +105,10 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
 
                         {/* Edit Button */}
                         <Button
-                            onClick={() => setOpenUpdate(true)}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setOpenUpdate(true);
+                            }}
                             variant="ghost"
                             type="button"
                         >
