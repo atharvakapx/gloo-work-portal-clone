@@ -1,6 +1,7 @@
 "use client";
 
 import { useCampaignsStats } from "@/hooks/campaigns/useCampaignStats";
+import type { Filter } from "@gloo-work-portal/api-types";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { formatNumber } from "@gloo-work-portal/utils/general";
@@ -27,8 +28,12 @@ function QuickCard({
     );
 }
 
-export function PoofAnalytics() {
-    const { data, isLoading, isError } = useCampaignsStats();
+type PoofAnalyticsProps = {
+    filter?: Filter;
+};
+
+export function PoofAnalytics({ filter }: PoofAnalyticsProps) {
+    const { data, isLoading, isError } = useCampaignsStats({ filter });
 
     if (isLoading) return <PageLoading />;
     if (isError) return <PageError />;
@@ -39,20 +44,18 @@ export function PoofAnalytics() {
             {/* quick stats */}
             <div className="grid grid-cols-3 gap-8">
                 <QuickCard
-                    label="Average Deal Size"
-                    value={data.totalCampaignsValue}
-                    subTitle="Based on billed values"
+                    label="Total Paid Media Liability"
+                    value={data.totalPaidMediaLiability}
                 />
 
                 <QuickCard
-                    label="Total Campaigns"
-                    value={String(data.totalCampaigns)}
+                    label="Total Paid Media Revenue"
+                    value={data.totalPaidMediaRevenue}
                 />
 
                 <QuickCard
-                    label="Average Campaign Value"
-                    value={data.avgCampaignValue}
-                    subTitle="Based on billed values"
+                    label="Total POOF Value"
+                    value={data.totalPoofValue}
                 />
             </div>
 
@@ -133,7 +136,7 @@ export function PoofAnalytics() {
                                             {/* Header row */}
                                             <div className="flex items-center justify-between text-sm">
                                                 <span className="capitalize">
-                                                    {type}
+                                                    {Capitalize(type)}
                                                 </span>
 
                                                 <div className="flex items-center gap-2 font-medium">

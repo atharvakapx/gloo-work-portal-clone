@@ -66,8 +66,9 @@ export type GetCampaignByIdApiResponse = ApiResponseSuccess<Campaign>;
 
 export type GetCampaignStatsApiResponse = ApiResponseSuccess<{
     totalCampaigns: number;
-    avgCampaignValue: string;
-    totalCampaignsValue: string;
+    totalPaidMediaLiability: string;
+    totalPaidMediaRevenue: string;
+    totalPoofValue: string;
     byStatus: {
         [K in (typeof CAMPAIGN_STATUS)[keyof typeof CAMPAIGN_STATUS]]: {
             totalCount: number;
@@ -75,6 +76,6 @@ export type GetCampaignStatsApiResponse = ApiResponseSuccess<{
         };
     };
     billingStatus: {
-        [K in (typeof BILLING_STATUS)[keyof typeof BILLING_STATUS]]: number;
+        [K in (typeof BILLING_STATUS)[keyof typeof BILLING_STATUS]]: string;
     };
 }>;

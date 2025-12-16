@@ -3,6 +3,7 @@ import type {
     GetCampaignStatsApiResponse,
 } from "@gloo-work-portal/api-types";
 import {
+    buildFilterQuery,
     buildSearchQuery,
     buildSortQuery,
     getTotalCount,
@@ -13,6 +14,7 @@ import {
     BILLING_STATUS,
     CAMPAIGN_STATUS,
     NOTIFICATION_TYPES,
+    POOF_PROFIT_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -414,20 +416,70 @@ export async function updateCampaign(
     return data.id;
 }
 
-export async function getCampaignStats() {
+export async function getCampaignStats(params?: ApiParams) {
+    // Build filter query for date filtering
+    const filterWhere = buildFilterQuery({
+        table: campaignTable,
+        filter: params?.filter,
+        filterColumns: ["startDate", "endDate", "createdAt"],
+    });
+
+    const baseWhere = filterWhere ? filterWhere : undefined;
+
     // 1. Basic aggregates
-    const [{ totalCampaigns, avgCampaignValue, totalCampaignsValue }] = await db
+    let aggregatesQuery = db
         .select({
             totalCampaigns: sql<number>`COUNT(*)`,
-
-            avgCampaignValue: sql<string>`COALESCE(CAST(AVG(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
-
             totalCampaignsValue: sql<string>`COALESCE(CAST(SUM(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
+            totalPoofValue: sql<string>`
+                COALESCE(
+                    CAST(
+                        SUM(
+                            CASE 
+                                WHEN ${campaignTable.poofProfitType} = 'percentage' 
+                                THEN CAST(${campaignTable.billedAmount} AS numeric) * CAST(${campaignTable.poofProfitAmount} AS numeric) / 100
+                                ELSE CAST(${campaignTable.poofProfitAmount} AS numeric)
+                            END
+                        ) AS numeric(10,2)
+                    ), 
+                    0
+                )
+            `,
+            totalPaidMediaLiability: sql<string>`
+                COALESCE(
+                    CAST(
+                        SUM(
+                            CASE 
+                                WHEN ${campaignTable.status} = ${CAMPAIGN_STATUS.ACTIVE} OR ${campaignTable.status} = ${CAMPAIGN_STATUS.ON_HOLD}
+                                THEN (
+                                    CAST(${campaignTable.billedAmount} AS numeric) - 
+                                    CASE 
+                                        WHEN ${campaignTable.poofProfitType} = ${POOF_PROFIT_TYPES.PERCENTAGE}
+                                        THEN CAST(${campaignTable.billedAmount} AS numeric) * CAST(${campaignTable.poofProfitAmount} AS numeric) / 100
+                                        ELSE CAST(${campaignTable.poofProfitAmount} AS numeric)
+                                    END - 
+                                    CAST(${campaignTable.spentAmount} AS numeric)
+                                )
+                                ELSE 0
+                            END
+                        ) AS numeric(10,2)
+                    ), 
+                    0
+                )
+            `,
         })
         .from(campaignTable);
 
+    if (baseWhere) {
+        aggregatesQuery = aggregatesQuery.where(
+            baseWhere
+        ) as typeof aggregatesQuery;
+    }
+
+    const [aggregates] = await aggregatesQuery;
+
     // 2. Grouped counts by status
-    const statusRows = await db
+    let statusQuery = db
         .select({
             status: campaignTable.status,
             count: sql<number>`COUNT(*)`,
@@ -435,37 +487,52 @@ export async function getCampaignStats() {
         .from(campaignTable)
         .groupBy(campaignTable.status);
 
-    // 3. Grouped counts by billing status
-    const billingStatusRows = await db
+    if (baseWhere) {
+        statusQuery = statusQuery.where(baseWhere) as typeof statusQuery;
+    }
+
+    const statusRows = await statusQuery;
+
+    // 3. Grouped sums by billing status (total campaign value amounts)
+    let billingQuery = db
         .select({
             billingStatus: campaignTable.billingStatus,
-            count: sql<number>`COUNT(*)`,
+            totalValue: sql<string>`COALESCE(CAST(SUM(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
         })
         .from(campaignTable)
         .groupBy(campaignTable.billingStatus);
 
+    if (baseWhere) {
+        billingQuery = billingQuery.where(baseWhere) as typeof billingQuery;
+    }
+
+    const billingStatusRows = await billingQuery;
+
     // --- Map results with fallbacks ---
     const byStatus: Record<string, { totalCount: number; percent: string }> =
         {};
+    const totalCampaigns = aggregates.totalCampaigns ?? 0;
     Object.values(CAMPAIGN_STATUS).forEach((status) => {
         const row = statusRows.find((s) => s.status === status);
         const count = row?.count ?? 0;
-        const percent = totalCampaigns
-            ? ((count / totalCampaigns) * 100).toFixed(2)
-            : "0.00";
+        const percent =
+            totalCampaigns > 0
+                ? ((count / totalCampaigns) * 100).toFixed(2)
+                : "0.00";
         byStatus[status] = { totalCount: count, percent };
     });
 
-    const billingStatus: Record<string, number> = {};
+    const billingStatus: Record<string, string> = {};
     Object.values(BILLING_STATUS).forEach((t) => {
         const row = billingStatusRows.find((r) => r.billingStatus === t);
-        billingStatus[t] = row?.count ?? 0;
+        billingStatus[t] = row?.totalValue ?? "0.00";
     });
 
     return {
         totalCampaigns,
-        avgCampaignValue: avgCampaignValue ?? "0.00",
-        totalCampaignsValue: totalCampaignsValue ?? "0.00",
+        totalPaidMediaLiability: aggregates.totalPaidMediaLiability ?? "0.00",
+        totalPaidMediaRevenue: aggregates.totalCampaignsValue ?? "0.00",
+        totalPoofValue: aggregates.totalPoofValue ?? "0.00",
         byStatus,
         billingStatus,
     } as GetCampaignStatsApiResponse["result"];
