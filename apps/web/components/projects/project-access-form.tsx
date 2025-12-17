@@ -79,7 +79,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                     return (
                         <div
                             key={item.id}
-                            className="grid w-full grid-cols-12 gap-4"
+                            className="grid w-full grid-cols-11 gap-4"
                         >
                             {/* User Select */}
                             <div className="col-span-4 flex flex-col gap-2">
@@ -110,7 +110,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                             </div>
 
                             {/* access Select */}
-                            <div className="col-span-3 flex flex-col gap-2">
+                            <div className="col-span-2 flex flex-col gap-2">
                                 <Label>Access</Label>
 
                                 <Controller

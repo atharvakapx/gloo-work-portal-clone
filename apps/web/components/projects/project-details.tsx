@@ -1,7 +1,11 @@
 "use client";
 
 import { useProject } from "@/hooks/projects/useProject";
+import { useUser } from "@/hooks/users/userUser";
+import { useSession } from "@/lib/auth";
+import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { ProjectAccess } from "@gloo-work-portal/api-types";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -12,6 +16,7 @@ import {
     CalendarDays,
     CheckCircle,
     Clock,
+    Pencil,
     PlayCircle,
     User,
     Users,
@@ -19,9 +24,12 @@ import {
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
+import { useMemo, useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
+import { ProjectAccess as ProjectAccessModal } from "./project-access";
 import { SubmissionsSection } from "./submissions-section";
 import { TasksSection } from "./tasks-section";
+import { UpdateProject } from "./update-project";
 
 export function ProjectDetails() {
     const params = useParams();
@@ -31,6 +39,19 @@ export function ProjectDetails() {
 
     const projectId = params.projectId as string;
     const { data: project, isLoading, isError } = useProject(projectId);
+    const { data: session } = useSession();
+    const { data: user } = useUser(session?.user.id as string);
+
+    const [isUpdateProjectOpen, setIsUpdateProjectOpen] = useState(false);
+    const [isProjectAccessOpen, setIsProjectAccessOpen] = useState(false);
+
+    const canEdit = useMemo(() => {
+        return hasAppAccess({
+            user,
+            app: APPS.PROJECT_MANAGER,
+            requiredAccessType: APP_ACCESS_TYPES.ADMIN,
+        });
+    }, [user]);
 
     if (isLoading) {
         return <PageLoading />;
@@ -85,13 +106,26 @@ export function ProjectDetails() {
                     <h1 className="text-foreground mr-4 truncate text-2xl font-bold">
                         {project.title}
                     </h1>
-                    <div
-                        className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase ${getStatusClasses(
-                            project.status
-                        )}`}
-                    >
-                        {getStatusIcon(project.status)}
-                        <span>{project.status}</span>
+                    <div className="flex items-center gap-3">
+                        <div
+                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase ${getStatusClasses(
+                                project.status
+                            )}`}
+                        >
+                            {getStatusIcon(project.status)}
+                            <span>{project.status}</span>
+                        </div>
+                        {canEdit && (
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => setIsUpdateProjectOpen(true)}
+                                className="h-8 gap-2"
+                            >
+                                <Pencil size={14} />
+                                Edit Project
+                            </Button>
+                        )}
                     </div>
                 </div>
 
@@ -149,39 +183,72 @@ export function ProjectDetails() {
                     </div>
 
                     {/* Team Members Section */}
-                    {project.team && project.team.length > 0 && (
+                    {(project.team && project.team.length > 0) || canEdit ? (
                         <div className="border-border mt-8 border-t pt-6">
-                            <h3 className="text-foreground mb-4 flex items-center gap-2 text-lg font-semibold">
-                                <Users size={20} className="text-primary" />{" "}
-                                Project Team ({project.team.length})
-                            </h3>
-                            <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
-                                {project.team.map((member) => (
-                                    <div
-                                        key={member.user.id}
-                                        className="text-muted-foreground flex items-center gap-2 text-sm"
+                            <div className="text-foreground mb-4 flex items-center justify-between">
+                                <h3 className="flex items-center gap-2 text-lg font-semibold">
+                                    <Users size={20} className="text-primary" />{" "}
+                                    Project Team ({project.team?.length ?? 0})
+                                </h3>
+                                {canEdit && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() =>
+                                            setIsProjectAccessOpen(true)
+                                        }
+                                        className="h-8 gap-2"
                                     >
-                                        <User
-                                            size={16}
-                                            className="flex-shrink-0"
-                                        />
-                                        <span className="text-foreground truncate font-medium">
-                                            {member.user.name}
-                                        </span>
-                                        <span className="ml-auto flex items-center gap-1 text-xs">
-                                            <Clock
-                                                size={12}
-                                                className="text-muted-foreground"
-                                            />
-                                            {formatAccessHours(member)}
-                                        </span>
-                                    </div>
-                                ))}
+                                        <Pencil size={14} />
+                                        Edit Team
+                                    </Button>
+                                )}
                             </div>
+                            {project.team && project.team.length > 0 && (
+                                <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+                                    {project.team.map((member) => (
+                                        <div
+                                            key={member.user.id}
+                                            className="text-muted-foreground flex items-center gap-2 text-sm"
+                                        >
+                                            <User
+                                                size={16}
+                                                className="flex-shrink-0"
+                                            />
+                                            <span className="text-foreground truncate font-medium">
+                                                {member.user.name}
+                                            </span>
+                                            <span className="ml-auto flex items-center gap-1 text-xs">
+                                                <Clock
+                                                    size={12}
+                                                    className="text-muted-foreground"
+                                                />
+                                                {formatAccessHours(member)}
+                                            </span>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
                         </div>
-                    )}
+                    ) : null}
                 </div>
             </div>
+
+            {/* Edit Modals */}
+            {canEdit && (
+                <>
+                    <UpdateProject
+                        open={isUpdateProjectOpen}
+                        setOpen={setIsUpdateProjectOpen}
+                        defaultData={project}
+                    />
+                    <ProjectAccessModal
+                        open={isProjectAccessOpen}
+                        setOpen={setIsProjectAccessOpen}
+                        defaultData={project}
+                    />
+                </>
+            )}
 
             {/* --- Tasks Section --- */}
             <TasksSection projectId={projectId} />
