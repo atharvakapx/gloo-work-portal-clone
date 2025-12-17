@@ -26,6 +26,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
+import { CreateTimeEntryFromProject } from "./create-time-entry-from-project";
 import { ProjectAccess as ProjectAccessModal } from "./project-access";
 import { SubmissionsSection } from "./submissions-section";
 import { TasksSection } from "./tasks-section";
@@ -44,6 +45,7 @@ export function ProjectDetails() {
 
     const [isUpdateProjectOpen, setIsUpdateProjectOpen] = useState(false);
     const [isProjectAccessOpen, setIsProjectAccessOpen] = useState(false);
+    const [isCreateTimeEntryOpen, setIsCreateTimeEntryOpen] = useState(false);
 
     const canEdit = useMemo(() => {
         return hasAppAccess({
@@ -90,14 +92,25 @@ export function ProjectDetails() {
 
     return (
         <div className="mx-auto w-full max-w-6xl space-y-6 px-8 py-10">
-            <Button asChild variant="ghost">
-                <Link
-                    href={`/dashboard/projects?view=${redirectView}${status ? `&status=${status}` : ""}`}
-                >
-                    <FaArrowLeftLong className="h-4 w-4" />
-                    Back to Projects
-                </Link>
-            </Button>
+            <div className="flex items-center justify-between">
+                <Button asChild variant="ghost">
+                    <Link
+                        href={`/dashboard/projects?view=${redirectView}${status ? `&status=${status}` : ""}`}
+                    >
+                        <FaArrowLeftLong className="h-4 w-4" />
+                        Back to Projects
+                    </Link>
+                </Button>
+                {canEdit && (
+                    <Button
+                        onClick={() => setIsCreateTimeEntryOpen(true)}
+                        className="gap-2"
+                    >
+                        <Clock size={16} />
+                        Add Time Entry
+                    </Button>
+                )}
+            </div>
 
             {/* --- Project Details Section --- */}
             <div className="bg-card border-border overflow-hidden rounded-xl border shadow-md">
@@ -237,6 +250,11 @@ export function ProjectDetails() {
             {/* Edit Modals */}
             {canEdit && (
                 <>
+                    <CreateTimeEntryFromProject
+                        open={isCreateTimeEntryOpen}
+                        setOpen={setIsCreateTimeEntryOpen}
+                        project={project}
+                    />
                     <UpdateProject
                         open={isUpdateProjectOpen}
                         setOpen={setIsUpdateProjectOpen}
