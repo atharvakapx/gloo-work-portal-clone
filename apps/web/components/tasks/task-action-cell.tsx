@@ -28,18 +28,26 @@ export function TaskActionCell({ task }: TaskActionCellProps) {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem onClick={() => setOpenUpdate(true)}>
+                    <DropdownMenuItem
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setOpenUpdate(true);
+                        }}
+                    >
                         <Pencil className="mr-2 h-4 w-4" />
                         Edit Task
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
 
-            <UpdateTask
-                open={openUpdate}
-                defaultData={task}
-                setOpen={(v) => setOpenUpdate(v)}
-            />
+            <div onClick={(e) => e.stopPropagation()}>
+                <UpdateTask
+                    open={openUpdate}
+                    defaultData={task}
+                    setOpen={(v) => setOpenUpdate(v)}
+                />
+            </div>
         </>
     );
 }
