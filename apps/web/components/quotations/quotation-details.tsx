@@ -13,7 +13,6 @@ import {
     Building2,
     DollarSign,
     FolderOpen,
-    Package,
     TrendingUp,
     User,
 } from "lucide-react";
@@ -35,7 +34,9 @@ export function QuotationDetails() {
 
     if (!data) return null;
 
-    const getServiceCost = (service: (typeof data.services)[0]) => {
+    const getServiceCost = (
+        service: NonNullable<typeof data.services>[number]
+    ) => {
         switch (data.pricingType) {
             case "minimum":
                 return Number(service.baseCost || 0);
@@ -48,20 +49,25 @@ export function QuotationDetails() {
         }
     };
 
-    const servicesTotal =
-        data.services?.reduce(
-            (acc, service) => acc + getServiceCost(service),
-            0
-        ) || 0;
-
     return (
         <div className="mx-auto w-full max-w-6xl space-y-3 px-8 py-10">
-            <Button asChild variant="ghost">
-                <Link href="/dashboard/quotations">
-                    <FaArrowLeftLong className="h-4 w-4" />
-                    Back
-                </Link>
-            </Button>
+            <div className="flex items-center justify-between">
+                <Button asChild variant="ghost">
+                    <Link href="/dashboard/quotations">
+                        <FaArrowLeftLong className="h-4 w-4" />
+                        Back
+                    </Link>
+                </Button>
+
+                <QuotationPDFActions
+                    client={data.client}
+                    project={data.project}
+                    services={data.services || []}
+                    pricingType={data.pricingType}
+                    totalPrice={Number(data.totalCost || 0)}
+                    totalExternalCosts={Number(data.totalExternalCosts || 0)}
+                />
+            </div>
 
             <div className="w-full space-y-8">
                 {/* Header Card */}
@@ -130,7 +136,7 @@ export function QuotationDetails() {
                         {/* Client Card */}
                         <InfoCard
                             title="Client"
-                            value={data.client.name || "N/A"}
+                            value={data.client.organizationName || "N/A"}
                             icon={<Building2 size={20} />}
                         />
 
@@ -149,12 +155,6 @@ export function QuotationDetails() {
                         </h2>
 
                         <div className="space-y-4">
-                            <InfoCard
-                                title="Services Total"
-                                value={`S$ ${formatNumber(servicesTotal, true)}`}
-                                icon={<Package size={20} />}
-                            />
-
                             {data.totalExternalCosts &&
                                 Number(data.totalExternalCosts) > 0 && (
                                     <InfoCard
@@ -224,37 +224,6 @@ export function QuotationDetails() {
                         </GlassCard>
                     </div>
                 )}
-
-                {/* PDF Actions */}
-                <div className="space-y-6">
-                    <h2 className="text-foreground text-2xl font-bold">
-                        Actions
-                    </h2>
-                    <QuotationPDFActions
-                        client={{
-                            id: data.client.id,
-                            organizationName: data.client.name,
-                            address: null,
-                            phone: null,
-                            website: null,
-                            clientContacts: [],
-                        }}
-                        project={{
-                            id: data.project.id,
-                            title: data.project.title || "",
-                            description: null,
-                            startDate: new Date().toISOString(),
-                            endDate: null,
-                            status: "active",
-                        }}
-                        services={data.services || []}
-                        pricingType={data.pricingType}
-                        totalPrice={Number(data.totalCost || 0)}
-                        totalExternalCosts={Number(
-                            data.totalExternalCosts || 0
-                        )}
-                    />
-                </div>
             </div>
         </div>
     );

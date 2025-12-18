@@ -6,6 +6,7 @@ import {
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
+    clientContactsTable,
     clientTable,
     projectAccessTable,
     projectTable,
@@ -52,11 +53,18 @@ function getQuotationSelect() {
         },
         client: {
             id: clientTable.id,
-            name: clientTable.organizationName,
+            organizationName: clientTable.organizationName,
+            address: clientTable.address,
+            phone: clientTable.phone,
+            website: clientTable.website,
         },
         project: {
             id: projectTable.id,
             title: projectTable.title,
+            description: projectTable.description,
+            startDate: projectTable.startDate,
+            endDate: projectTable.endDate,
+            status: projectTable.status,
         },
     };
 }
@@ -253,8 +261,23 @@ export async function getQuotationById(id: string) {
         )
         .where(eq(quotationServiceTable.quotationId, id));
 
+    // Fetch client contacts
+    const clientContacts = await db
+        .select({
+            name: clientContactsTable.name,
+            email: clientContactsTable.email,
+            isPrimary: clientContactsTable.isPrimary,
+            clientId: clientContactsTable.clientId,
+        })
+        .from(clientContactsTable)
+        .where(eq(clientContactsTable.clientId, quotation.client.id));
+
     return {
         ...quotation,
+        client: {
+            ...quotation.client,
+            clientContacts,
+        },
         services,
     };
 }

@@ -1,6 +1,11 @@
 "use client";
 
-import type { Client, Project, Service } from "@gloo-work-portal/api-types";
+import type {
+    Client,
+    Project,
+    Quotation,
+    Service,
+} from "@gloo-work-portal/api-types";
 import type { QuotationPricingTypeValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
@@ -17,9 +22,9 @@ import { useState } from "react";
 import { QuotationPDF } from "./quotation-pdf";
 
 type QuotationPDFActionsProps = {
-    client: Partial<Client> & { id: string; organizationName: string | null };
-    project: Partial<Project> & { id: string; title: string | null };
-    services: Service[];
+    client: Quotation["client"];
+    project: Quotation["project"];
+    services: Quotation["services"];
     pricingType: QuotationPricingTypeValue;
     totalPrice: number;
     totalExternalCosts: number;
@@ -48,7 +53,7 @@ export function QuotationPDFActions({
                 <QuotationPDF
                     client={client as Client}
                     project={project as Project}
-                    services={services}
+                    services={(services || []) as Service[]}
                     pricingType={pricingType}
                     totalPrice={totalPrice}
                     totalExternalCosts={totalExternalCosts}
@@ -108,7 +113,7 @@ export function QuotationPDFActions({
                             <QuotationPDF
                                 client={client as Client}
                                 project={project as Project}
-                                services={services}
+                                services={(services || []) as Service[]}
                                 pricingType={pricingType}
                                 totalPrice={totalPrice}
                                 totalExternalCosts={totalExternalCosts}
