@@ -31,7 +31,11 @@ import { getPaginationMetadata } from "../utils/pagination";
 type TransactionClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 function getQuotationServiceSelect() {
-    return { id: serviceTable.id, name: serviceTable.name };
+    return {
+        id: serviceTable.id,
+        name: serviceTable.name,
+        description: serviceTable.description,
+    };
 }
 
 function getQuotationSelect() {
@@ -231,6 +235,9 @@ export async function getQuotationById(id: string) {
     const [quotation] = await db
         .select(getQuotationSelect())
         .from(quotationTable)
+        .innerJoin(projectTable, eq(quotationTable.projectId, projectTable.id))
+        .innerJoin(clientTable, eq(quotationTable.clientId, clientTable.id))
+        .innerJoin(users, eq(quotationTable.createdBy, users.id))
         .where(eq(quotationTable.id, id));
 
     if (!quotation) {

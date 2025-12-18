@@ -5,10 +5,11 @@ import { useQuotations } from "@/hooks/quotations/useQuotations";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { columns } from "./columns";
 
 export default function QuotationsPage() {
+    const router = useRouter();
     const searchParams = useSearchParams();
     const page = searchParams.get("page") as string;
     const limit = (searchParams.get("limit") as string) ?? undefined;
@@ -37,6 +38,9 @@ export default function QuotationsPage() {
                     <DataTable
                         columns={columns}
                         data={data?.quotations ?? []}
+                        onRowClick={(q) =>
+                            router.push(`/dashboard/quotations/${q.id}`)
+                        }
                     />
 
                     {data && <PaginationControls data={data} limit={limit} />}
