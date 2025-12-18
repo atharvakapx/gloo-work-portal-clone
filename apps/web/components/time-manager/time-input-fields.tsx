@@ -55,7 +55,7 @@ export function TimeInputFields() {
                     startHour,
                     startMin
                 );
-                let endDate = new Date(year, month - 1, day, endHour, endMin);
+                const endDate = new Date(year, month - 1, day, endHour, endMin);
 
                 // Validate: end time must be after start time
                 if (endDate <= startDate) {

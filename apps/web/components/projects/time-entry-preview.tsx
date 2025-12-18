@@ -4,12 +4,13 @@ import type { Project, ProjectAccess } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { formatDateWithTZ } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import type { CreateTimeEntrySchema } from "@gloo-work-portal/validators/time-entry";
+import type { ExtendedTimeEntrySchema } from "@gloo-work-portal/validators/time-entry";
 import { CheckCircle2, Pencil, Users } from "lucide-react";
+import { useEffect } from "react";
 import { GlassFormSection } from "../ui/glass";
 
 type TimeEntryPreviewProps = {
-    formData: CreateTimeEntrySchema & { userIds: string[] };
+    formData: ExtendedTimeEntrySchema;
     project: Project;
     team: ProjectAccess[];
     onConfirm: () => void;
@@ -34,6 +35,14 @@ export function TimeEntryPreview({
         : "";
     const typeLabel = formData.type ? Capitalize(formData.type) : "";
     const statusLabel = formData.status ? Capitalize(formData.status) : "";
+
+    useEffect(() => {
+        window.scrollTo({
+            top: 0,
+            left: 0,
+            behavior: "smooth", // change to "auto" if you don't want animation
+        });
+    }, []);
 
     // Format time for display (convert HH:MM:SS to readable format)
     const formatTimeDisplay = (time: string | undefined): string => {
@@ -93,12 +102,7 @@ export function TimeEntryPreview({
                             <span>
                                 {formData.date
                                     ? formatDateWithTZ(
-                                          formData.date instanceof Date
-                                              ? formData.date.toISOString()
-                                              : typeof formData.date ===
-                                                  "string"
-                                                ? formData.date
-                                                : String(formData.date),
+                                          formData.date,
                                           formData.timezone
                                       )
                                     : "N/A"}

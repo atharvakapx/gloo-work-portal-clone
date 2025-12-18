@@ -12,12 +12,14 @@ import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDateOnly } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import { createTimeEntrySchema } from "@gloo-work-portal/validators/time-entry";
+import {
+    extendedTimeEntrySchema,
+    type ExtendedTimeEntrySchema,
+} from "@gloo-work-portal/validators/time-entry";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Clock, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { z } from "zod";
 import { TimeInputFields } from "../time-manager/time-input-fields";
 import { ProjectTimeEntryForm } from "./project-time-entry-form";
 import { SelectProjectUsers } from "./select-project-users";
@@ -28,16 +30,6 @@ type Props = {
     setOpen: (open: boolean) => void;
     project: Project;
 } & React.ComponentProps<"div">;
-
-const extendedTimeEntrySchema = createTimeEntrySchema
-    .omit({ userId: true })
-    .extend({
-        userIds: z
-            .array(z.string())
-            .min(1, "At least one user must be selected"),
-    });
-
-type ExtendedTimeEntrySchema = z.input<typeof extendedTimeEntrySchema>;
 
 export function CreateTimeEntryFromProject({
     project,
@@ -54,7 +46,7 @@ export function CreateTimeEntryFromProject({
     const defaultStartTime = "09:00:00";
     const defaultEndTime = "17:00:00";
 
-    const methods = useForm<ExtendedTimeEntrySchema>({
+    const methods = useForm({
         resolver: zodResolver(extendedTimeEntrySchema),
         defaultValues: {
             status: TIME_ENTRY_STATUS.DRAFT,
@@ -280,9 +272,7 @@ export function CreateTimeEntryFromProject({
                     >
                         {showPreview ? (
                             <TimeEntryPreview
-                                formData={
-                                    formData as unknown as ExtendedTimeEntrySchema
-                                }
+                                formData={formData}
                                 project={project}
                                 team={project.team || []}
                                 onConfirm={handleConfirmCreation}

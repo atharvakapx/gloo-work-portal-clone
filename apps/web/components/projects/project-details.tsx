@@ -101,6 +101,7 @@ export function ProjectDetails() {
                         Back to Projects
                     </Link>
                 </Button>
+
                 {canEdit && (
                     <Button
                         onClick={() => setIsCreateTimeEntryOpen(true)}
