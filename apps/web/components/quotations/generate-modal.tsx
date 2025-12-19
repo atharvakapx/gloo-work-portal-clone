@@ -40,6 +40,8 @@ export function GenerateModal({ className, ...props }: Props) {
                 projectId,
                 services,
                 totalExternalCosts,
+                externalCost,
+                agencyMargin,
                 pricingType,
                 client,
                 project,
@@ -47,6 +49,8 @@ export function GenerateModal({ className, ...props }: Props) {
                 projectId?: string;
                 services?: Service[];
                 totalExternalCosts?: number;
+                externalCost?: number;
+                agencyMargin?: number;
                 pricingType?: QuotationPricingTypeValue;
                 project?: Project;
                 client?: Client;
@@ -102,6 +106,8 @@ export function GenerateModal({ className, ...props }: Props) {
                 })),
                 totalCost,
                 totalExternalCosts: totalExternalCosts || undefined,
+                externalCost: externalCost || undefined,
+                agencyMarginPercentage: agencyMargin || undefined,
                 pricingType,
                 status: QUOTATION_STATUS.PENDING,
             };

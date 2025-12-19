@@ -15,6 +15,8 @@ export type Quotation = {
     pricingType: QuotationPricingTypeValue;
     totalCost: string | null;
     totalExternalCosts: string | null;
+    externalCost: string | null;
+    agencyMarginPercentage: string | null;
     status: QuotationStatusValue;
 
     createdBy: {

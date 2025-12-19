@@ -30,6 +30,14 @@ export const quotationTable = pgTable("quotations", {
         precision: 10,
         scale: 2,
     }),
+    externalCost: numeric("external_cost", {
+        precision: 10,
+        scale: 2,
+    }),
+    agencyMarginPercentage: numeric("agency_margin_percentage", {
+        precision: 5,
+        scale: 2,
+    }),
     totalCost: numeric("total_cost", {
         precision: 10,
         scale: 2,
