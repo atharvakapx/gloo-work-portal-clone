@@ -1,4 +1,4 @@
-import { UpdateQuotation } from "@/components/quotations/update-quotation";
+import { QuotationActionCell } from "@/components/quotations/quotation-action-cell";
 import type { Quotation } from "@gloo-work-portal/api-types";
 import { QUOTATION_STATUS } from "@gloo-work-portal/constants/db";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
@@ -77,12 +77,7 @@ export const columns: ColumnDef<Quotation>[] = [
         ),
     },
     {
-        id: "actions",
-        header: "",
-        cell: ({ row }) => (
-            <div className="flex justify-end">
-                <UpdateQuotation quotation={row.original} />
-            </div>
-        ),
+        id: "action",
+        cell: ({ row }) => <QuotationActionCell quotation={row.original} />,
     },
 ];
