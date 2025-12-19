@@ -13,7 +13,7 @@ import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatNumber, getErrorMessage } from "@gloo-work-portal/utils/general";
 import { DollarSign, Edit } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { FormProvider, useForm } from "react-hook-form";
+import { FormProvider, useForm, useWatch } from "react-hook-form";
 import {
     GlassDialogContent,
     GlassFormSection,
@@ -50,8 +50,8 @@ export function UpdateQuotation({
             project: {
                 ...defaultData.project,
                 client: defaultData.client,
-            } as any,
-            client: defaultData.client as any,
+            },
+            client: defaultData.client,
             services: [] as Service[],
             externalCost: 0,
             agencyMargin: 0,
@@ -76,8 +76,8 @@ export function UpdateQuotation({
                 project: {
                     ...fullQuotation.project,
                     client: fullQuotation.client,
-                } as any,
-                client: fullQuotation.client as any,
+                },
+                client: fullQuotation.client,
                 services: (fullQuotation.services || []) as Service[],
                 externalCost,
                 agencyMargin: agencyMarginPercentage,
@@ -86,7 +86,7 @@ export function UpdateQuotation({
                     : 0,
                 pricingType: fullQuotation.pricingType,
                 status: fullQuotation.status,
-            } as any);
+            });
         }
     }, [fullQuotation, open, methods]);
 
@@ -188,10 +188,24 @@ export function UpdateQuotation({
         return `Update Quotation - ${defaultData.project.title} - ${defaultData.client.organizationName || "N/A"}`;
     }, [defaultData]);
 
+    // Watch form values for pricing options - using useWatch to properly track changes
+    const watchedServices = useWatch({
+        control: methods.control,
+        name: "services",
+        defaultValue: [],
+    }) as Service[];
+
+    const watchedTotalExternalCosts = useWatch({
+        control: methods.control,
+        name: "totalExternalCosts",
+        defaultValue: 0,
+    }) as number;
+
     // Calculate pricing options
     const pricingOptions = useMemo(() => {
-        const services = methods.watch("services") || [];
-        const totalExternalCosts = methods.watch("totalExternalCosts") || 0;
+        const services = watchedServices || [];
+        const totalExternalCosts = watchedTotalExternalCosts || 0;
+
         const minimumCost = services.reduce(
             (acc: number, s: Service) => acc + Number(s.baseCost || 0),
             0
@@ -223,7 +237,7 @@ export function UpdateQuotation({
                 label: `Agency Rate Cost - S$ ${formatNumber(agencyTotal, true)} (Recommended)`,
             },
         ];
-    }, [methods]);
+    }, [watchedServices, watchedTotalExternalCosts]);
 
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>

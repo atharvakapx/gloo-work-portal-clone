@@ -49,10 +49,9 @@ export async function downloadQuotationPDF({ quotationId }: Props) {
         anchor.download = `quotation-${quotationData.project.title || "untitled"}-${quotationData.client.organizationName || "client"}-${new Date().toISOString().split("T")[0]}.pdf`;
         document.body.appendChild(anchor);
         anchor.click();
+
         document.body.removeChild(anchor);
         URL.revokeObjectURL(url);
-
-        toast.success("PDF downloaded successfully!");
     } catch (error) {
         toast.error("Failed to download PDF", {
             description: getErrorMessage(error),

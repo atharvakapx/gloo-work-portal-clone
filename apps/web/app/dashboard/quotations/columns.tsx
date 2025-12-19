@@ -26,7 +26,7 @@ export const columns: ColumnDef<Quotation>[] = [
         header: "Client",
         cell: ({ row: { original } }) => (
             <span className="max-w-20 truncate">
-                {original.client.name ?? "N/A"}
+                {original.client.organizationName ?? "N/A"}
             </span>
         ),
     },
