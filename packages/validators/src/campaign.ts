@@ -51,6 +51,14 @@ export const createCampaignSchema = z.object({
     status: z.enum(Object.values(CAMPAIGN_STATUS)),
     spentAmount: z.number().min(0, "Billed amount is required"),
     fileId: z.string().optional(),
+    additionalLinks: z
+        .array(
+            z.object({
+                description: z.string(),
+                link: z.string(),
+            })
+        )
+        .optional(),
 });
 
 export const updateCampaignSchema = createCampaignSchema.partial();

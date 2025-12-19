@@ -1,13 +1,14 @@
 import { apiInstance } from "@/lib/api";
 import type { GetAllCampaignsApiResponse } from "@gloo-work-portal/api-types";
-import type { Search, Sort } from "@gloo-work-portal/types/api";
-import { useQuery } from "@tanstack/react-query";
+import type { Filter, Search, Sort } from "@gloo-work-portal/types/api";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
 type Params = {
     limit?: string;
     page?: string;
     search?: Search;
     sort?: Sort;
+    filter?: Filter;
 };
 
 export async function getAllCampaigns(params?: Params) {
@@ -31,6 +32,10 @@ export async function getAllCampaigns(params?: Params) {
         searchParams.append("sort.value", params.sort.value);
     }
 
+    if (params?.filter) {
+        searchParams.append("filter", JSON.stringify(params.filter));
+    }
+
     const url = `/campaigns?${searchParams.toString()}`;
 
     const response = await apiInstance.get(url);
@@ -45,8 +50,12 @@ export async function getAllCampaigns(params?: Params) {
 }
 
 export function useCampaigns(params?: Params) {
-    return useQuery({
+    return useInfiniteQuery({
         queryKey: ["campaigns", { params }],
-        queryFn: () => getAllCampaigns(params),
+        queryFn: ({ pageParam }) =>
+            getAllCampaigns({ ...params, page: pageParam.toString() }),
+        getNextPageParam: (lastPage) =>
+            lastPage.hasNextPage ? lastPage.nextPage : undefined,
+        initialPageParam: 1,
     });
 }

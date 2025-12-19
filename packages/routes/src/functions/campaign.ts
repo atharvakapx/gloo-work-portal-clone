@@ -3,25 +3,28 @@ import type {
     GetCampaignStatsApiResponse,
 } from "@gloo-work-portal/api-types";
 import {
-    buildSearchQuery,
+    buildFilterQuery,
     buildSortQuery,
-    getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
 import {
     APPS,
     APP_ACCESS_TYPES,
     BILLING_STATUS,
+    CAMPAIGN_LOG_TYPES,
     CAMPAIGN_STATUS,
     NOTIFICATION_TYPES,
+    POOF_PROFIT_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     appAccessTable,
     campaignFileTable,
+    campaignLogsTable,
     campaignTable,
     clientTable,
     projectTable,
     uploadTable,
+    users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewCampaign } from "@gloo-work-portal/db/types";
 import { API_ENV } from "@gloo-work-portal/env/api";
@@ -33,11 +36,19 @@ import type {
     CreateCampaignSchema,
     UpdateCampaignSchema,
 } from "@gloo-work-portal/validators/campaign";
-import { and, eq, sql } from "drizzle-orm";
+import { SQL, and, countDistinct, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
-const ALLOWED_SORT_COLUMNS = ["status", "startDate", "endDate", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["spentAmount", "billingStatus", "status"];
+const ALLOWED_SORT_COLUMNS = [
+    "status",
+    "startDate",
+    "endDate",
+    "billedAmount",
+    "spentAmount",
+    "poofProfitAmount",
+    "createdAt",
+];
+const ALLOWED_FILTER_COLUMNS = ["status", "billingStatus"];
 
 function getCampaignSelect() {
     return {
@@ -50,6 +61,7 @@ function getCampaignSelect() {
         spentAmount: campaignTable.spentAmount,
         startDate: campaignTable.startDate,
         status: campaignTable.status,
+        additionalLinks: campaignTable.additionalLinks,
         project: {
             id: projectTable.id,
             title: projectTable.title,
@@ -91,6 +103,7 @@ export async function createCampaign(data: CreateCampaignSchema) {
         billingStatus: data.billingStatus,
         spentAmount: data.spentAmount.toFixed(2),
         status: data.status,
+        additionalLinks: data.additionalLinks,
     };
 
     const campaign = await db.transaction(async (tx) => {
@@ -159,7 +172,13 @@ export async function createCampaign(data: CreateCampaignSchema) {
 }
 
 export async function getAllCampaigns(params: ApiParams) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
+
+    let defaultWhere = and(
+        eq(campaignTable.isDeleted, false),
+        eq(projectTable.isDeleted, false),
+        eq(clientTable.isDeleted, false)
+    );
 
     const query = db
         .select(getCampaignSelect())
@@ -169,11 +188,29 @@ export async function getAllCampaigns(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildSearchQuery({
+    // Build custom multi-field search for client name and project name
+    const searchWhere = search?.value
+        ? or(
+              ilike(clientTable.organizationName, `%${search.value}%`),
+              ilike(projectTable.title, `%${search.value}%`)
+          )
+        : undefined;
+
+    // Build filter query
+    const filterWhere = buildFilterQuery({
         table: campaignTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
     });
+
+    // Combine all where conditions with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
+    }
 
     const sortingQuery = buildSortQuery({
         table: campaignTable,
@@ -185,12 +222,15 @@ export async function getAllCampaigns(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const campaigns = await query.where(where);
+    const campaigns = await query.where(defaultWhere);
 
-    const totalItemsCount = await getTotalCount({
-        table: campaignTable,
-        where,
-    });
+    // Build count query with joins for search
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: countDistinct(campaignTable.id) })
+        .from(campaignTable)
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .where(defaultWhere);
 
     const result: Campaign[] = [];
 
@@ -244,6 +284,22 @@ export async function getAllCampaigns(params: ApiParams) {
     };
 }
 
+function getCampaignLogSelect() {
+    return {
+        id: campaignLogsTable.id,
+        type: campaignLogsTable.type,
+        statusFrom: campaignLogsTable.statusFrom,
+        statusTo: campaignLogsTable.statusTo,
+        spentAmountFrom: campaignLogsTable.spentAmountFrom,
+        spentAmountTo: campaignLogsTable.spentAmountTo,
+        createdAt: campaignLogsTable.createdAt,
+        changedBy: {
+            id: users.id,
+            name: users.name,
+        },
+    };
+}
+
 export async function getCampaignById(campaignId: string) {
     const [campaign] = await db
         .select(getCampaignSelect())
@@ -266,7 +322,14 @@ export async function getCampaignById(campaignId: string) {
         .innerJoin(uploadTable, eq(uploadTable.id, campaignFileTable.fileId))
         .where(eq(campaignFileTable.campaignId, campaign.id));
 
-    if (!file.key) {
+    const logs = await db
+        .select(getCampaignLogSelect())
+        .from(campaignLogsTable)
+        .innerJoin(users, eq(campaignLogsTable.changedBy, users.id))
+        .where(eq(campaignLogsTable.campaignId, campaign.id))
+        .orderBy(desc(campaignLogsTable.createdAt));
+
+    if (!file || !file?.key) {
         return {
             ...campaign,
             file: {
@@ -275,6 +338,7 @@ export async function getCampaignById(campaignId: string) {
                 isPublic: null,
                 url: null,
             },
+            logs,
         };
     }
 
@@ -289,17 +353,20 @@ export async function getCampaignById(campaignId: string) {
             url,
             ...file,
         },
+        logs,
     };
 }
 
 export async function updateCampaign(
-    data: UpdateCampaignSchema & { id: string }
+    data: UpdateCampaignSchema & { id: string },
+    userId: string
 ) {
-    // Check if campaign exists and get current status
+    // Check if campaign exists and get current status and spent amount
     const [existingCampaign] = await db
         .select({
             id: campaignTable.id,
             status: campaignTable.status,
+            spentAmount: campaignTable.spentAmount,
             billedAmount: campaignTable.billedAmount,
         })
         .from(campaignTable)
@@ -331,6 +398,10 @@ export async function updateCampaign(
         campaignData.spentAmount = data.spentAmount.toFixed(2);
 
     if (data.status) campaignData.status = data.status;
+
+    if (data.additionalLinks !== undefined) {
+        campaignData.additionalLinks = data.additionalLinks;
+    }
 
     // If no updatable fields are provided, skip DB write
     if (Object.keys(campaignData).length === 0) {
@@ -372,6 +443,39 @@ export async function updateCampaign(
             });
         }
 
+        // Log status change if status was updated
+        if (
+            data.status &&
+            existingCampaign.status &&
+            data.status !== existingCampaign.status
+        ) {
+            await tx.insert(campaignLogsTable).values({
+                campaignId: data.id,
+                type: CAMPAIGN_LOG_TYPES.STATUS_CHANGE,
+                statusFrom: existingCampaign.status,
+                statusTo: data.status,
+                changedBy: userId,
+            });
+        }
+
+        // Log spent amount change if spent amount was updated
+        if (data.spentAmount) {
+            const existingSpentAmount = existingCampaign.spentAmount
+                ? parseFloat(existingCampaign.spentAmount)
+                : 0;
+            const newSpentAmount = parseFloat(data.spentAmount.toFixed(2));
+
+            if (existingSpentAmount !== newSpentAmount) {
+                await tx.insert(campaignLogsTable).values({
+                    campaignId: data.id,
+                    type: CAMPAIGN_LOG_TYPES.SPENT_AMOUNT_CHANGE,
+                    spentAmountFrom: existingSpentAmount.toFixed(2),
+                    spentAmountTo: newSpentAmount.toFixed(2),
+                    changedBy: userId,
+                });
+            }
+        }
+
         await tx
             .update(campaignTable)
             .set(campaignData)
@@ -406,20 +510,70 @@ export async function updateCampaign(
     return data.id;
 }
 
-export async function getCampaignStats() {
+export async function getCampaignStats(params?: ApiParams) {
+    // Build filter query for date filtering
+    const filterWhere = buildFilterQuery({
+        table: campaignTable,
+        filter: params?.filter,
+        filterColumns: ["startDate", "endDate", "createdAt"],
+    });
+
+    const baseWhere = filterWhere ? filterWhere : undefined;
+
     // 1. Basic aggregates
-    const [{ totalCampaigns, avgCampaignValue, totalCampaignsValue }] = await db
+    let aggregatesQuery = db
         .select({
             totalCampaigns: sql<number>`COUNT(*)`,
-
-            avgCampaignValue: sql<string>`COALESCE(CAST(AVG(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
-
             totalCampaignsValue: sql<string>`COALESCE(CAST(SUM(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
+            totalPoofValue: sql<string>`
+                COALESCE(
+                    CAST(
+                        SUM(
+                            CASE 
+                                WHEN ${campaignTable.poofProfitType} = 'percentage' 
+                                THEN CAST(${campaignTable.billedAmount} AS numeric) * CAST(${campaignTable.poofProfitAmount} AS numeric) / 100
+                                ELSE CAST(${campaignTable.poofProfitAmount} AS numeric)
+                            END
+                        ) AS numeric(10,2)
+                    ), 
+                    0
+                )
+            `,
+            totalPaidMediaLiability: sql<string>`
+                COALESCE(
+                    CAST(
+                        SUM(
+                            CASE 
+                                WHEN ${campaignTable.status} = ${CAMPAIGN_STATUS.ACTIVE} OR ${campaignTable.status} = ${CAMPAIGN_STATUS.ON_HOLD}
+                                THEN (
+                                    CAST(${campaignTable.billedAmount} AS numeric) - 
+                                    CASE 
+                                        WHEN ${campaignTable.poofProfitType} = ${POOF_PROFIT_TYPES.PERCENTAGE}
+                                        THEN CAST(${campaignTable.billedAmount} AS numeric) * CAST(${campaignTable.poofProfitAmount} AS numeric) / 100
+                                        ELSE CAST(${campaignTable.poofProfitAmount} AS numeric)
+                                    END - 
+                                    CAST(${campaignTable.spentAmount} AS numeric)
+                                )
+                                ELSE 0
+                            END
+                        ) AS numeric(10,2)
+                    ), 
+                    0
+                )
+            `,
         })
         .from(campaignTable);
 
+    if (baseWhere) {
+        aggregatesQuery = aggregatesQuery.where(
+            baseWhere
+        ) as typeof aggregatesQuery;
+    }
+
+    const [aggregates] = await aggregatesQuery;
+
     // 2. Grouped counts by status
-    const statusRows = await db
+    let statusQuery = db
         .select({
             status: campaignTable.status,
             count: sql<number>`COUNT(*)`,
@@ -427,37 +581,52 @@ export async function getCampaignStats() {
         .from(campaignTable)
         .groupBy(campaignTable.status);
 
-    // 3. Grouped counts by billing status
-    const billingStatusRows = await db
+    if (baseWhere) {
+        statusQuery = statusQuery.where(baseWhere) as typeof statusQuery;
+    }
+
+    const statusRows = await statusQuery;
+
+    // 3. Grouped sums by billing status (total campaign value amounts)
+    let billingQuery = db
         .select({
             billingStatus: campaignTable.billingStatus,
-            count: sql<number>`COUNT(*)`,
+            totalValue: sql<string>`COALESCE(CAST(SUM(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
         })
         .from(campaignTable)
         .groupBy(campaignTable.billingStatus);
 
+    if (baseWhere) {
+        billingQuery = billingQuery.where(baseWhere) as typeof billingQuery;
+    }
+
+    const billingStatusRows = await billingQuery;
+
     // --- Map results with fallbacks ---
     const byStatus: Record<string, { totalCount: number; percent: string }> =
         {};
+    const totalCampaigns = aggregates.totalCampaigns ?? 0;
     Object.values(CAMPAIGN_STATUS).forEach((status) => {
         const row = statusRows.find((s) => s.status === status);
         const count = row?.count ?? 0;
-        const percent = totalCampaigns
-            ? ((count / totalCampaigns) * 100).toFixed(2)
-            : "0.00";
+        const percent =
+            totalCampaigns > 0
+                ? ((count / totalCampaigns) * 100).toFixed(2)
+                : "0.00";
         byStatus[status] = { totalCount: count, percent };
     });
 
-    const billingStatus: Record<string, number> = {};
+    const billingStatus: Record<string, string> = {};
     Object.values(BILLING_STATUS).forEach((t) => {
         const row = billingStatusRows.find((r) => r.billingStatus === t);
-        billingStatus[t] = row?.count ?? 0;
+        billingStatus[t] = row?.totalValue ?? "0.00";
     });
 
     return {
         totalCampaigns,
-        avgCampaignValue: avgCampaignValue ?? "0.00",
-        totalCampaignsValue: totalCampaignsValue ?? "0.00",
+        totalPaidMediaLiability: aggregates.totalPaidMediaLiability ?? "0.00",
+        totalPaidMediaRevenue: aggregates.totalCampaignsValue ?? "0.00",
+        totalPoofValue: aggregates.totalPoofValue ?? "0.00",
         byStatus,
         billingStatus,
     } as GetCampaignStatsApiResponse["result"];

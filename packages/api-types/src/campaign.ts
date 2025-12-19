@@ -8,6 +8,7 @@ import type {
 } from "@gloo-work-portal/types/api";
 import type {
     BillingStatusValue,
+    CampaignLogTypeValue,
     CampaignStatusValue,
     PoofProfitTypeValue,
 } from "@gloo-work-portal/types/db";
@@ -25,6 +26,20 @@ export type campaignFile =
           isPublic: boolean | null;
           url: null;
       };
+
+export type CampaignLog = {
+    id: string;
+    type: CampaignLogTypeValue;
+    statusFrom: CampaignStatusValue | null;
+    statusTo: CampaignStatusValue | null;
+    spentAmountFrom: string | null;
+    spentAmountTo: string | null;
+    createdAt: Date;
+    changedBy: {
+        id: string;
+        name: string;
+    };
+};
 
 export type Campaign = {
     id: string;
@@ -45,6 +60,8 @@ export type Campaign = {
         name: string | null;
     };
     file: campaignFile;
+    additionalLinks: { description: string; link: string }[] | null;
+    logs?: CampaignLog[];
 };
 
 export type CreateCampaignApiResponse = ApiResponseSuccess<{
@@ -65,8 +82,9 @@ export type GetCampaignByIdApiResponse = ApiResponseSuccess<Campaign>;
 
 export type GetCampaignStatsApiResponse = ApiResponseSuccess<{
     totalCampaigns: number;
-    avgCampaignValue: string;
-    totalCampaignsValue: string;
+    totalPaidMediaLiability: string;
+    totalPaidMediaRevenue: string;
+    totalPoofValue: string;
     byStatus: {
         [K in (typeof CAMPAIGN_STATUS)[keyof typeof CAMPAIGN_STATUS]]: {
             totalCount: number;
@@ -74,6 +92,6 @@ export type GetCampaignStatsApiResponse = ApiResponseSuccess<{
         };
     };
     billingStatus: {
-        [K in (typeof BILLING_STATUS)[keyof typeof BILLING_STATUS]]: number;
+        [K in (typeof BILLING_STATUS)[keyof typeof BILLING_STATUS]]: string;
     };
 }>;
