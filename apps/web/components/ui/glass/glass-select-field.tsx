@@ -35,7 +35,7 @@ interface GlassSelectFieldProps {
 const glassMorphSelectClasses = {
     trigger:
         "bg-card/30 border-border/40 w-full hover:bg-card/50 transition-colors",
-    content: "bg-card/90 backdrop-blur-lg border-border/50",
+    content: "bg-card/90 backdrop-blur-lg border-border/50 max-h-60",
     item: "hover:bg-primary/10",
 };
 

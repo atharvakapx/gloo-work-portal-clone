@@ -165,6 +165,16 @@ export const createTimeEntrySchema = z
         }
     });
 
+export const extendedTimeEntrySchema = createTimeEntrySchema
+    .omit({ userId: true })
+    .extend({
+        userIds: z
+            .array(z.string())
+            .min(1, "At least one user must be selected"),
+    });
+
+export type ExtendedTimeEntrySchema = z.input<typeof extendedTimeEntrySchema>;
+
 export const updateTimeEntrySchema = createTimeEntrySchema.partial();
 
 export type CreateTimeEntrySchema = z.infer<typeof createTimeEntrySchema>;
