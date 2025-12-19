@@ -1,7 +1,7 @@
 "use client";
 
 import { useCampaignsStats } from "@/hooks/campaigns/useCampaignStats";
-import type { Filter } from "@gloo-work-portal/api-types";
+import type { Filter } from "@gloo-work-portal/types/api";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { formatNumber } from "@gloo-work-portal/utils/general";

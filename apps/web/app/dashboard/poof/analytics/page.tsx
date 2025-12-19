@@ -2,7 +2,7 @@
 
 import { PoofAnalytics } from "@/components/poof/poof-analytics";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
-import type { Filter } from "@gloo-work-portal/api-types";
+import type { Filter } from "@gloo-work-portal/types/api";
 import { useMemo, useState } from "react";
 
 export default function PoofAnalyticsPage() {

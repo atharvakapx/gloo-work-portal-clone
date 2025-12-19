@@ -1,8 +1,6 @@
 import { apiInstance } from "@/lib/api";
-import type {
-    Filter,
-    GetCampaignStatsApiResponse,
-} from "@gloo-work-portal/api-types";
+import type { GetCampaignStatsApiResponse } from "@gloo-work-portal/api-types";
+import type { Filter } from "@gloo-work-portal/types/api";
 import { useQuery } from "@tanstack/react-query";
 
 type Params = {
