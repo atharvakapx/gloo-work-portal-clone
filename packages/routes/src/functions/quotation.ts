@@ -6,7 +6,10 @@ import {
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
+    clientContactsTable,
     clientTable,
+    departmentTable,
+    departmentUserTable,
     projectAccessTable,
     projectTable,
     quotationServiceTable,
@@ -31,7 +34,31 @@ import { getPaginationMetadata } from "../utils/pagination";
 type TransactionClient = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 function getQuotationServiceSelect() {
-    return { id: serviceTable.id, name: serviceTable.name };
+    return {
+        id: serviceTable.id,
+        name: serviceTable.name,
+        description: serviceTable.description,
+    };
+}
+
+function getQuotationServiceUsersSelect() {
+    return {
+        userId: serviceUsersTable.userId,
+        sHours: serviceUsersTable.sHours,
+        nsHours: serviceUsersTable.nsHours,
+        user: {
+            id: users.id,
+            name: users.name,
+            baseCostPerHour: users.baseCostPerHour,
+            agencyCostPerHour: users.agencyCostPerHour,
+        },
+        department: {
+            id: departmentTable.id,
+            name: departmentTable.name,
+            baseRatePerHour: departmentTable.baseRatePerHour,
+            agencyRatePerHour: departmentTable.agencyRatePerHour,
+        },
+    };
 }
 
 function getQuotationSelect() {
@@ -39,6 +66,8 @@ function getQuotationSelect() {
         id: quotationTable.id,
         totalCost: quotationTable.totalCost,
         totalExternalCosts: quotationTable.totalExternalCosts,
+        externalCost: quotationTable.externalCost,
+        agencyMarginPercentage: quotationTable.agencyMarginPercentage,
         pricingType: quotationTable.pricingType,
         status: quotationTable.status,
 
@@ -48,11 +77,18 @@ function getQuotationSelect() {
         },
         client: {
             id: clientTable.id,
-            name: clientTable.organizationName,
+            organizationName: clientTable.organizationName,
+            address: clientTable.address,
+            phone: clientTable.phone,
+            website: clientTable.website,
         },
         project: {
             id: projectTable.id,
             title: projectTable.title,
+            description: projectTable.description,
+            startDate: projectTable.startDate,
+            endDate: projectTable.endDate,
+            status: projectTable.status,
         },
     };
 }
@@ -192,14 +228,29 @@ export async function createQuotation(
         throw new Error("Project not found!");
     }
 
+    // Calculate totalExternalCosts from externalCost and agencyMarginPercentage if provided
+    let calculatedTotalExternalCosts = data.totalExternalCosts;
+    if (
+        data.externalCost !== undefined &&
+        data.agencyMarginPercentage !== undefined
+    ) {
+        calculatedTotalExternalCosts =
+            data.externalCost +
+            (data.externalCost * data.agencyMarginPercentage) / 100;
+    }
+
     const quotationData: NewQuotation = {
         createdBy: data.createdBy,
         clientId: project.clientId,
         projectId: data.projectId,
         pricingType: data.pricingType,
         totalCost: data.totalCost.toFixed(2),
-        totalExternalCosts: data.totalExternalCosts
-            ? data.totalExternalCosts.toFixed(2)
+        totalExternalCosts: calculatedTotalExternalCosts
+            ? calculatedTotalExternalCosts.toFixed(2)
+            : null,
+        externalCost: data.externalCost ? data.externalCost.toFixed(2) : null,
+        agencyMarginPercentage: data.agencyMarginPercentage
+            ? data.agencyMarginPercentage.toFixed(2)
             : null,
         status: data.status ?? QUOTATION_STATUS.PENDING,
     };
@@ -231,6 +282,9 @@ export async function getQuotationById(id: string) {
     const [quotation] = await db
         .select(getQuotationSelect())
         .from(quotationTable)
+        .innerJoin(projectTable, eq(quotationTable.projectId, projectTable.id))
+        .innerJoin(clientTable, eq(quotationTable.clientId, clientTable.id))
+        .innerJoin(users, eq(quotationTable.createdBy, users.id))
         .where(eq(quotationTable.id, id));
 
     if (!quotation) {
@@ -246,9 +300,122 @@ export async function getQuotationById(id: string) {
         )
         .where(eq(quotationServiceTable.quotationId, id));
 
+    // Calculate costs for each service
+    const servicesWithCosts = await Promise.all(
+        services.map(async (service) => {
+            const serviceUsers = await db
+                .select(getQuotationServiceUsersSelect())
+                .from(serviceUsersTable)
+                .innerJoin(users, eq(serviceUsersTable.userId, users.id))
+                .leftJoin(
+                    departmentUserTable,
+                    eq(serviceUsersTable.userId, departmentUserTable.userId)
+                )
+                .leftJoin(
+                    departmentTable,
+                    eq(departmentUserTable.departmentId, departmentTable.id)
+                )
+                .where(eq(serviceUsersTable.serviceId, service.id));
+
+            const getAgencyRate = (au: (typeof serviceUsers)[number]) => {
+                const userRate =
+                    au.user.agencyCostPerHour !== null &&
+                    au.user.agencyCostPerHour !== undefined
+                        ? Number(au.user.agencyCostPerHour)
+                        : null;
+
+                if (userRate !== null && userRate > 0) {
+                    return userRate;
+                }
+
+                const deptRate =
+                    au.department?.agencyRatePerHour !== null &&
+                    au.department?.agencyRatePerHour !== undefined
+                        ? Number(au.department.agencyRatePerHour)
+                        : null;
+
+                if (deptRate !== null && deptRate > 0) {
+                    return deptRate;
+                }
+
+                return 0;
+            };
+
+            const getBaseRate = (au: (typeof serviceUsers)[number]) => {
+                const userRate =
+                    au.user.baseCostPerHour !== null &&
+                    au.user.baseCostPerHour !== undefined
+                        ? Number(au.user.baseCostPerHour)
+                        : null;
+
+                if (userRate !== null && userRate > 0) {
+                    return userRate;
+                }
+
+                const deptRate =
+                    au.department?.baseRatePerHour !== null &&
+                    au.department?.baseRatePerHour !== undefined
+                        ? Number(au.department.baseRatePerHour)
+                        : null;
+
+                if (deptRate !== null && deptRate > 0) {
+                    return deptRate;
+                }
+
+                return 0;
+            };
+
+            const totalHours = (au: (typeof serviceUsers)[number]) =>
+                Number(au.sHours) + Number(au.nsHours);
+
+            const agencyCost = serviceUsers
+                .reduce(
+                    (acc, au) => acc + getAgencyRate(au) * totalHours(au),
+                    0
+                )
+                .toFixed(2);
+
+            const baseCost = serviceUsers
+                .reduce((acc, au) => acc + getBaseRate(au) * totalHours(au), 0)
+                .toFixed(2);
+
+            const suggestedCost = serviceUsers
+                .reduce(
+                    (acc, au) =>
+                        acc +
+                        getAgencyRate(au) * Number(au.sHours) +
+                        getBaseRate(au) * Number(au.nsHours),
+                    0
+                )
+                .toFixed(2);
+
+            return {
+                ...service,
+                baseCost,
+                agencyCost,
+                suggestedCost,
+            };
+        })
+    );
+
+    // Fetch client contacts
+    const clientContacts = await db
+        .select({
+            name: clientContactsTable.name,
+            email: clientContactsTable.email,
+            isPrimary: clientContactsTable.isPrimary,
+            clientId: clientContactsTable.clientId,
+        })
+        .from(clientContactsTable)
+        .where(eq(clientContactsTable.clientId, quotation.client.id));
+
     return {
         ...quotation,
-        services,
+        client: {
+            ...quotation.client,
+            clientContacts,
+        },
+        services: servicesWithCosts,
     };
 }
 
@@ -290,6 +457,7 @@ export async function getAllQuotations(params: ApiParams) {
             )
             .where(eq(quotationServiceTable.quotationId, quotation.id));
 
+        // Calculate costs for each service (simplified - just return basic service data for list view)
         quotations.push({
             ...quotation,
             services: services,
@@ -336,8 +504,29 @@ export async function updateQuotation(id: string, data: UpdateQuotationSchema) {
         updateData.totalCost = data.totalCost.toFixed(2);
     }
 
-    if (data.totalExternalCosts !== undefined) {
+    // Calculate totalExternalCosts from externalCost and agencyMarginPercentage if provided
+    if (
+        data.externalCost !== undefined &&
+        data.agencyMarginPercentage !== undefined
+    ) {
+        const calculatedTotalExternalCosts =
+            data.externalCost +
+            (data.externalCost * data.agencyMarginPercentage) / 100;
+        updateData.totalExternalCosts = calculatedTotalExternalCosts.toFixed(2);
+    } else if (data.totalExternalCosts !== undefined) {
         updateData.totalExternalCosts = data.totalExternalCosts.toFixed(2);
+    }
+
+    if (data.externalCost !== undefined) {
+        updateData.externalCost = data.externalCost
+            ? data.externalCost.toFixed(2)
+            : null;
+    }
+
+    if (data.agencyMarginPercentage !== undefined) {
+        updateData.agencyMarginPercentage = data.agencyMarginPercentage
+            ? data.agencyMarginPercentage.toFixed(2)
+            : null;
     }
 
     if (data.projectId && data.projectId !== quotation.projectId) {

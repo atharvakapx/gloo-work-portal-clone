@@ -14,6 +14,8 @@ export const createQuotationSchema = z.object({
         )
         .min(1, "At least one service is required"),
     totalExternalCosts: z.number().optional(),
+    externalCost: z.number().optional(),
+    agencyMarginPercentage: z.number().optional(),
     totalCost: z.number().min(1, "Total cost is required"),
     pricingType: z.enum(Object.values(QUOTATION_PRICING_TYPES)),
     status: z.enum(Object.values(QUOTATION_STATUS)),

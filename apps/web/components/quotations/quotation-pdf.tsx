@@ -6,8 +6,14 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 
 type QuotationPDFProps = {
-    client: Client;
-    project: Project;
+    client: Pick<
+        Client,
+        "organizationName" | "address" | "phone" | "website" | "clientContacts"
+    >;
+    project: Pick<
+        Project,
+        "title" | "description" | "startDate" | "endDate" | "status"
+    >;
     services: Service[];
     pricingType: QuotationPricingTypeValue;
     totalPrice: number;
