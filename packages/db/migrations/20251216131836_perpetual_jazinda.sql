@@ -1,1 +1,0 @@
-ALTER TABLE "campaigns" ADD COLUMN "additional_links" jsonb DEFAULT '[]'::jsonb;
