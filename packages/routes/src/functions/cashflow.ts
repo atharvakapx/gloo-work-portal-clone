@@ -10,7 +10,13 @@ import {
     costTable,
     expenseTable,
 } from "@gloo-work-portal/db/schemas";
-import { endOfMonth, formatDate, startOfMonth, subMonths } from "date-fns";
+import {
+    endOfMonth,
+    formatDate,
+    parse,
+    startOfMonth,
+    subMonths,
+} from "date-fns";
 import { and, between, eq, sql } from "drizzle-orm";
 
 export async function getCashflowStats() {
@@ -213,5 +219,98 @@ export async function getCashflowStats() {
         currentMonth,
         monthlyTrend: monthlyTrend.reverse(), // latest → oldest
         summary,
+    };
+}
+
+export async function getCashflowMonthDetails(
+    month: string
+): Promise<CashflowCurrentMonthDetails> {
+    // Parse month string from "MMM-yyyy" format (e.g., "Jan-2024")
+    const date = parse(month, "MMM-yyyy", new Date());
+    const start = startOfMonth(date);
+    const end = endOfMonth(date);
+
+    // ---------- REVENUE ----------
+    const campaigns = await db
+        .select({
+            billedAmount: campaignTable.billedAmount,
+            spentAmount: campaignTable.spentAmount,
+        })
+        .from(campaignTable)
+        .where(
+            and(
+                eq(campaignTable.isDeleted, false),
+                eq(campaignTable.billingStatus, BILLING_STATUS.PAID),
+                between(
+                    campaignTable.endDate,
+                    start.toISOString(),
+                    end.toISOString()
+                )
+            )
+        );
+
+    const revenue = campaigns.reduce(
+        (sum, c) => sum + Number(c.billedAmount),
+        0
+    );
+    const campaignSpend = campaigns.reduce(
+        (sum, c) => sum + Number(c.spentAmount),
+        0
+    );
+
+    // ---------- EXPENSES ----------
+    const [{ totalExpenses }] = await db
+        .select({
+            totalExpenses: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
+        })
+        .from(expenseTable)
+        .where(
+            and(
+                eq(expenseTable.isPaid, true),
+                between(expenseTable.paidOn, start, end)
+            )
+        );
+
+    // ---------- COSTS ----------
+    const costs = await db
+        .select({
+            totalCosts: costTable.totalCost,
+            renewalType: costTable.renewalType,
+        })
+        .from(costTable)
+        .where(
+            and(
+                eq(costTable.isDeleted, false),
+                between(
+                    costTable.renewalDate,
+                    start.toISOString(),
+                    end.toISOString()
+                )
+            )
+        );
+
+    const baseCosts = costs.reduce((sum, c) => {
+        let monthlyCost = Number(c.totalCosts);
+
+        // Convert annual to monthly
+        if (c.renewalType === RENEWAL_TYPES.ANNUAL) {
+            monthlyCost /= 12;
+        }
+
+        return sum + monthlyCost;
+    }, 0);
+
+    // ---------- AGGREGATE ----------
+    const totalCosts = baseCosts + campaignSpend + Number(totalExpenses);
+    const netCashflow = revenue - totalCosts;
+
+    return {
+        month,
+        revenue,
+        expenses: Number(totalExpenses),
+        costs: baseCosts,
+        campaignSpend,
+        totalCosts,
+        netCashflow,
     };
 }

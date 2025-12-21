@@ -32,3 +32,6 @@ export type CashflowOverview = {
 };
 
 export type GetCashflowOverviewResponse = ApiResponseSuccess<CashflowOverview>;
+
+export type GetCashflowMonthDetailsResponse =
+    ApiResponseSuccess<CashflowCurrentMonthDetails>;
