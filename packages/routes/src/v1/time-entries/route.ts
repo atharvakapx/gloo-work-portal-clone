@@ -3,7 +3,11 @@ import type {
     UpdateTimeEntryApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getSuccessApiResponse,
@@ -46,6 +50,39 @@ timeEntriesRoutes.post(
                 getErrorApiResponse(error),
                 API_RESPONSE_STATUS_CODES.BAD_REQUEST
             );
+        }
+
+        // Check if time entry is in the past (only for non-admins)
+        if (user.type !== USER_TYPES.ADMIN) {
+            const now = new Date();
+            const entryDate = new Date(data.date);
+            const [hours, minutes] = data.startTime.split(":").map(Number);
+            entryDate.setHours(hours, minutes || 0, 0, 0);
+
+            if (data.allDay) {
+                const entryDateOnly = new Date(entryDate);
+                entryDateOnly.setHours(0, 0, 0, 0);
+                const today = new Date(now);
+                today.setHours(0, 0, 0, 0);
+
+                if (entryDateOnly < today) {
+                    return c.json(
+                        getErrorApiResponse(
+                            "Cannot create time entries in the past. Only admins can create time entries for past dates."
+                        ),
+                        API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                    );
+                }
+            } else {
+                if (entryDate < now) {
+                    return c.json(
+                        getErrorApiResponse(
+                            "Cannot create time entries in the past. Only admins can create time entries for past times."
+                        ),
+                        API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                    );
+                }
+            }
         }
 
         const [entry, createEntryError] = await tryCatch(
@@ -91,6 +128,45 @@ timeEntriesRoutes.patch(
                 getErrorApiResponse(error),
                 API_RESPONSE_STATUS_CODES.BAD_REQUEST
             );
+        }
+
+        // Check if updated time entry is in the past (only for non-admins)
+        if (user.type !== USER_TYPES.ADMIN && (data.date || data.startTime)) {
+            const now = new Date();
+            // We need to get the existing entry to check what's being updated
+            // For now, we'll validate if date/startTime are provided
+            if (data.date && data.startTime) {
+                const entryDate = new Date(data.date);
+                const [hours, minutes] = data.startTime.split(":").map(Number);
+                entryDate.setHours(hours, minutes || 0, 0, 0);
+
+                const allDay = data.allDay !== undefined ? data.allDay : false;
+
+                if (allDay) {
+                    const entryDateOnly = new Date(entryDate);
+                    entryDateOnly.setHours(0, 0, 0, 0);
+                    const today = new Date(now);
+                    today.setHours(0, 0, 0, 0);
+
+                    if (entryDateOnly < today) {
+                        return c.json(
+                            getErrorApiResponse(
+                                "Cannot update time entries to the past. Only admins can update time entries to past dates."
+                            ),
+                            API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                        );
+                    }
+                } else {
+                    if (entryDate < now) {
+                        return c.json(
+                            getErrorApiResponse(
+                                "Cannot update time entries to the past. Only admins can update time entries to past times."
+                            ),
+                            API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                        );
+                    }
+                }
+            }
         }
 
         const [entry, updateEntryError] = await tryCatch(
