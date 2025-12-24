@@ -250,7 +250,7 @@ export async function getAllLeads(params: ApiParams) {
 
     const leadsWithUrl = await Promise.all(
         leads.map(async (lead) => {
-            if (!lead.file?.key) {
+            if (!lead.file || !lead.file.key) {
                 return {
                     ...lead,
                     file: {
