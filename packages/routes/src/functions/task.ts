@@ -457,6 +457,53 @@ export async function updateTask(
     let newAssignees: string[] = [];
     let taskBecameUrgent = false;
 
+    // Helper function to recursively close all subtasks
+    const closeAllSubtasks = async (
+        trx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+        parentTaskId: string,
+        userId?: string
+    ) => {
+        // Find all direct subtasks
+        const subtasks = await trx
+            .select({
+                id: taskTable.id,
+                status: taskTable.status,
+            })
+            .from(taskTable)
+            .where(
+                and(
+                    eq(taskTable.parentTaskId, parentTaskId),
+                    eq(taskTable.isDeleted, false),
+                    ne(taskTable.status, TASK_STATUS.CLOSED)
+                )
+            );
+
+        // Close each subtask and recursively close its subtasks
+        for (const subtask of subtasks) {
+            const subtaskStatusFrom = subtask.status;
+            const subtaskStatusTo = TASK_STATUS.CLOSED;
+
+            // Update subtask status to CLOSED
+            await trx
+                .update(taskTable)
+                .set({ status: TASK_STATUS.CLOSED })
+                .where(eq(taskTable.id, subtask.id));
+
+            // Log status change if userId is provided
+            if (userId && subtaskStatusFrom !== subtaskStatusTo) {
+                await trx.insert(taskLogsTable).values({
+                    taskId: subtask.id,
+                    statusFrom: subtaskStatusFrom,
+                    statusTo: subtaskStatusTo,
+                    changedBy: userId,
+                });
+            }
+
+            // Recursively close all subtasks of this subtask
+            await closeAllSubtasks(trx, subtask.id, userId);
+        }
+    };
+
     await db.transaction(async (trx) => {
         // Log status change if status has changed
         if (statusFrom && statusTo && statusFrom !== statusTo && userId) {
@@ -474,6 +521,14 @@ export async function updateTask(
                 .update(taskTable)
                 .set(taskData)
                 .where(eq(taskTable.id, data.id));
+        }
+
+        // If task is being closed, close all subtasks recursively
+        if (
+            statusTo === TASK_STATUS.CLOSED &&
+            statusFrom !== TASK_STATUS.CLOSED
+        ) {
+            await closeAllSubtasks(trx, data.id, userId);
         }
 
         // Handle assignee updates
