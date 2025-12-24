@@ -1,5 +1,6 @@
 "use client";
 
+import { formatMinutesToLabel } from "@/lib/date-time";
 import type { Task } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
@@ -102,7 +103,7 @@ export function TaskMetadata({ task }: TaskMetadataProps) {
                     Estimated Time
                 </div>
                 <span className="text-muted-foreground pl-6 text-sm">
-                    TODO: Calculate from subtasks
+                    {formatMinutesToLabel(task.totalTimeMinutes) || "Not set"}
                 </span>
             </div>
         </div>

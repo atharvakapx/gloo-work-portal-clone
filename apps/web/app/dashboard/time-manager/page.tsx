@@ -25,8 +25,9 @@ export default function TimeManagerPage() {
 
     return (
         <>
-            <div className="bg-background border-border sticky top-0 z-50 flex w-full shrink-0 flex-col gap-4 border-b p-8">
-                <div className="flex items-center justify-between">
+            <div className="bg-background/95 border-border sticky top-0 z-50 w-full shrink-0 border-b backdrop-blur-sm">
+                {/* Title */}
+                <div className="flex w-full items-center justify-between p-8 pb-4">
                     <h1 className="text-4xl font-semibold">Time Manager</h1>
 
                     <div className="flex items-center gap-4">
@@ -35,7 +36,8 @@ export default function TimeManagerPage() {
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between">
+                {/* View Toggle */}
+                <div className="flex w-full items-center justify-between gap-4 px-8 pb-6">
                     <TimeManagerViewToggle view={view} onViewChange={setView} />
                 </div>
             </div>

@@ -2,7 +2,9 @@
 
 import { GlassDialogContent } from "@/components/ui/glass";
 import { useUpdateTimeEntry } from "@/hooks/time-entry/useUpdateTimeEntry";
+import { useSession } from "@/lib/auth";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import {
@@ -33,6 +35,8 @@ export function UpdateTimeEntry({
     className,
     ...props
 }: Props) {
+    const { data: session } = useSession();
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
     const { mutateAsync } = useUpdateTimeEntry();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -151,6 +155,50 @@ export function UpdateTimeEntry({
         if (Object.keys(updatedFields).length === 0) {
             toast.info("No changes detected.");
             return;
+        }
+
+        // Check if updated time entry is in the past (only for non-admins)
+        if (!isAdmin) {
+            const now = new Date();
+            const updatedDate = updatedFields.date
+                ? new Date(updatedFields.date)
+                : new Date(defaultData.date);
+            const updatedStartTime =
+                updatedFields.startTime || defaultData.startTime;
+            const updatedAllDay =
+                updatedFields.allDay !== undefined
+                    ? updatedFields.allDay
+                    : defaultData.allDay;
+
+            if (updatedStartTime) {
+                const [hours, minutes] = updatedStartTime
+                    .split(":")
+                    .map(Number);
+                updatedDate.setHours(hours, minutes || 0, 0, 0);
+
+                if (updatedAllDay) {
+                    const entryDateOnly = new Date(updatedDate);
+                    entryDateOnly.setHours(0, 0, 0, 0);
+                    const today = new Date(now);
+                    today.setHours(0, 0, 0, 0);
+
+                    if (entryDateOnly < today) {
+                        toast.error("Cannot update time entries to the past", {
+                            description:
+                                "Only admins can update time entries to past dates.",
+                        });
+                        return;
+                    }
+                } else {
+                    if (updatedDate < now) {
+                        toast.error("Cannot update time entries to the past", {
+                            description:
+                                "Only admins can update time entries to past times.",
+                        });
+                        return;
+                    }
+                }
+            }
         }
 
         try {

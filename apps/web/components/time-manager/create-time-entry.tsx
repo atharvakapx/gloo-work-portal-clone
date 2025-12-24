@@ -2,19 +2,17 @@
 
 import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreateTimeEntry } from "@/hooks/time-entry/useCreateTimeEntry";
+import { useSession } from "@/lib/auth";
 import type { DateSelectArg } from "@fullcalendar/core/index.js";
 import {
     TIME_ENTRY_CATEGORIES,
     TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
+    USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
-import {
-    formatDateOnly,
-    formatTime,
-    getDateDifferenceInHours,
-} from "@gloo-work-portal/utils/date";
+import { getDateDifferenceInHours } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     createTimeEntrySchema,
@@ -43,14 +41,35 @@ export function CreateTimeEntry({
     className,
     ...props
 }: Props) {
+    const { data: session } = useSession();
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
     const { mutateAsync } = useCreateTimeEntry();
 
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const timeDiffInHours = getDateDifferenceInHours(
-        selectInfo.end,
-        selectInfo.start
-    );
+    // Use local date methods to prevent timezone shift issues
+    // selectInfo.start and selectInfo.end are already in local timezone from FullCalendar
+    const localStart = new Date(selectInfo.start);
+    const localEnd = new Date(selectInfo.end);
+
+    // Format date using local methods to avoid UTC conversion
+    const formatLocalDateOnly = (date: Date): string => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return `${year}-${month}-${day}`;
+    };
+
+    // Format time using local methods
+    const formatLocalTime = (date: Date): string => {
+        const hours = String(date.getHours()).padStart(2, "0");
+        const minutes = String(date.getMinutes()).padStart(2, "0");
+        const seconds = String(date.getSeconds()).padStart(2, "0");
+        return `${hours}:${minutes}:${seconds}`;
+    };
+
+    const timeDiffInHours = getDateDifferenceInHours(localEnd, localStart);
+    const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
     const methods = useForm({
         resolver: zodResolver(createTimeEntrySchema),
@@ -59,10 +78,10 @@ export function CreateTimeEntry({
             type: TIME_ENTRY_TYPES.MEETING,
             category: TIME_ENTRY_CATEGORIES.RETAINERS,
             allDay: selectInfo?.allDay,
-            date: formatDateOnly(selectInfo.start), // YYYY-MM-DD
-            startTime: formatTime(selectInfo.start), // HH:MM:SS
-            endTime: formatTime(selectInfo.end), // HH:MM:SS
-            timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            date: formatLocalDateOnly(localStart), // YYYY-MM-DD in local timezone
+            startTime: formatLocalTime(localStart), // HH:MM:SS in local timezone
+            endTime: formatLocalTime(localEnd), // HH:MM:SS in local timezone
+            timezone: userTimezone,
             durationInHours: timeDiffInHours,
             userId,
             additionalLinks: [],
@@ -71,16 +90,40 @@ export function CreateTimeEntry({
 
     useEffect(() => {
         if (open && selectInfo) {
+            // Use local date methods to prevent timezone shift issues
+            const localStart = new Date(selectInfo.start);
+            const localEnd = new Date(selectInfo.end);
+
+            // Format date using local methods to avoid UTC conversion
+            const formatLocalDateOnly = (date: Date): string => {
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, "0");
+                const day = String(date.getDate()).padStart(2, "0");
+                return `${year}-${month}-${day}`;
+            };
+
+            // Format time using local methods
+            const formatLocalTime = (date: Date): string => {
+                const hours = String(date.getHours()).padStart(2, "0");
+                const minutes = String(date.getMinutes()).padStart(2, "0");
+                const seconds = String(date.getSeconds()).padStart(2, "0");
+                return `${hours}:${minutes}:${seconds}`;
+            };
+
+            const timeDiff = getDateDifferenceInHours(localEnd, localStart);
+            const userTimezone =
+                Intl.DateTimeFormat().resolvedOptions().timeZone;
+
             methods.reset({
                 status: TIME_ENTRY_STATUS.DRAFT,
                 type: TIME_ENTRY_TYPES.TASK,
                 category: TIME_ENTRY_CATEGORIES.RETAINERS,
                 allDay: selectInfo.allDay,
-                date: formatDateOnly(selectInfo.start),
-                startTime: formatTime(selectInfo.start),
-                endTime: formatTime(selectInfo.end),
-                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                durationInHours: timeDiffInHours,
+                date: formatLocalDateOnly(localStart),
+                startTime: formatLocalTime(localStart),
+                endTime: formatLocalTime(localEnd),
+                timezone: userTimezone,
+                durationInHours: timeDiff,
                 userId,
                 additionalLinks: [],
             });
@@ -89,6 +132,37 @@ export function CreateTimeEntry({
 
     async function onSubmit(data: CreateTimeEntrySchema) {
         const toast = new ToastNotification("create-time-entry");
+
+        // Check if time entry is in the past (only for non-admins)
+        if (!isAdmin) {
+            const now = new Date();
+            const entryDate = new Date(data.date);
+            const [hours, minutes] = data.startTime.split(":").map(Number);
+            entryDate.setHours(hours, minutes || 0, 0, 0);
+
+            if (data.allDay) {
+                const entryDateOnly = new Date(entryDate);
+                entryDateOnly.setHours(0, 0, 0, 0);
+                const today = new Date(now);
+                today.setHours(0, 0, 0, 0);
+
+                if (entryDateOnly < today) {
+                    toast.error("Cannot create time entries in the past", {
+                        description:
+                            "Only admins can create time entries for past dates.",
+                    });
+                    return;
+                }
+            } else {
+                if (entryDate < now) {
+                    toast.error("Cannot create time entries in the past", {
+                        description:
+                            "Only admins can create time entries for past times.",
+                    });
+                    return;
+                }
+            }
+        }
 
         try {
             setIsSubmitting(true);
