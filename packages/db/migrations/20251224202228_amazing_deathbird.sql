@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "revenue" numeric(10, 2);
