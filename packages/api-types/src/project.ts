@@ -31,6 +31,7 @@ export type Project = {
     endDate: string | null;
     status: ProjectStatusValue;
     title: string;
+    revenue: string | null;
     createdBy: {
         id: string;
         name: string;

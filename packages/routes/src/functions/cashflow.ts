@@ -9,6 +9,7 @@ import {
     campaignTable,
     costTable,
     expenseTable,
+    projectTable,
 } from "@gloo-work-portal/db/schemas";
 import {
     endOfMonth,
@@ -55,10 +56,34 @@ export async function getCashflowStats() {
                 )
             );
 
-        const revenue = campaigns.reduce(
+        const campaignRevenue = campaigns.reduce(
             (sum, c) => sum + Number(c.billedAmount),
             0
         );
+
+        // Get project revenue for projects starting in this month
+        const projects = await db
+            .select({
+                revenue: projectTable.revenue,
+            })
+            .from(projectTable)
+            .where(
+                and(
+                    eq(projectTable.isDeleted, false),
+                    between(
+                        projectTable.startDate,
+                        start.toISOString(),
+                        end.toISOString()
+                    )
+                )
+            );
+
+        const projectRevenue = projects.reduce(
+            (sum, p) => sum + (p.revenue ? Number(p.revenue) : 0),
+            0
+        );
+
+        const revenue = campaignRevenue + projectRevenue;
         const campaignSpend = campaigns.reduce(
             (sum, c) => sum + Number(c.spentAmount),
             0
@@ -152,10 +177,34 @@ export async function getCashflowStats() {
             )
         );
 
-    const currentRevenue = currentCampaigns.reduce(
+    const currentCampaignRevenue = currentCampaigns.reduce(
         (sum, c) => sum + Number(c.billedAmount),
         0
     );
+
+    // Get current month project revenue
+    const currentProjects = await db
+        .select({
+            revenue: projectTable.revenue,
+        })
+        .from(projectTable)
+        .where(
+            and(
+                eq(projectTable.isDeleted, false),
+                between(
+                    projectTable.startDate,
+                    start.toISOString(),
+                    end.toISOString()
+                )
+            )
+        );
+
+    const currentProjectRevenue = currentProjects.reduce(
+        (sum, p) => sum + (p.revenue ? Number(p.revenue) : 0),
+        0
+    );
+
+    const currentRevenue = currentCampaignRevenue + currentProjectRevenue;
     const currentCampaignSpend = currentCampaigns.reduce(
         (sum, c) => sum + Number(c.spentAmount),
         0
@@ -249,10 +298,34 @@ export async function getCashflowMonthDetails(
             )
         );
 
-    const revenue = campaigns.reduce(
+    const campaignRevenue = campaigns.reduce(
         (sum, c) => sum + Number(c.billedAmount),
         0
     );
+
+    // Get project revenue for projects starting in this month
+    const projects = await db
+        .select({
+            revenue: projectTable.revenue,
+        })
+        .from(projectTable)
+        .where(
+            and(
+                eq(projectTable.isDeleted, false),
+                between(
+                    projectTable.startDate,
+                    start.toISOString(),
+                    end.toISOString()
+                )
+            )
+        );
+
+    const projectRevenue = projects.reduce(
+        (sum, p) => sum + (p.revenue ? Number(p.revenue) : 0),
+        0
+    );
+
+    const revenue = campaignRevenue + projectRevenue;
     const campaignSpend = campaigns.reduce(
         (sum, c) => sum + Number(c.spentAmount),
         0
