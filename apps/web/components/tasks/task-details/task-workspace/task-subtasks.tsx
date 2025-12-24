@@ -3,6 +3,7 @@
 import { CreateTask } from "@/components/tasks/create-task";
 import { getTaskStatusClass } from "@/components/tasks/status-styles";
 import { UpdateTask } from "@/components/tasks/update-task";
+import { formatMinutesToLabel } from "@/lib/date-time";
 import type { Task } from "@gloo-work-portal/api-types";
 import { TASK_STATUS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -12,31 +13,6 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { AlertTriangle, Calendar, Clock, Edit, Zap } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-
-const formatMinutesToLabel = (minutes: number | null | undefined) => {
-    if (minutes === null || minutes === undefined) {
-        return null;
-    }
-
-    const roundedMinutes = Math.round(minutes);
-
-    if (roundedMinutes <= 0) {
-        return null;
-    }
-
-    const hours = Math.floor(roundedMinutes / 60);
-    const remainingMinutes = roundedMinutes % 60;
-
-    if (hours > 0 && remainingMinutes > 0) {
-        return `${hours}h ${remainingMinutes}m`;
-    }
-
-    if (hours > 0) {
-        return `${hours}h`;
-    }
-
-    return `${remainingMinutes}m`;
-};
 
 type TaskSubtasksProps = {
     task: Task;

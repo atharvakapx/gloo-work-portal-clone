@@ -75,10 +75,10 @@ function getTaskSelect() {
         `.as("subtask_count"),
         totalTimeMinutes: sql<number | null>`
             (
-                SELECT SUM((${timeEntryTable.durationInHours}::float8) * 60)
+    SELECT COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS NUMERIC)) * 60, 0)
                 FROM ${timeEntryTable}
                 WHERE ${timeEntryTable.taskId} = ${taskTable.id}
-            )
+             )
         `.as("total_time_minutes"),
 
         createdBy: {
