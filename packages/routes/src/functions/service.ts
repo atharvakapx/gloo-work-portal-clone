@@ -23,7 +23,7 @@ import { SQL, and, eq, ilike, inArray, or } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["name"];
+// const ALLOWED_SEARCH_COLUMNS = ["name"];
 const ALLOWED_FILTER_COLUMNS = ["categoryId"];
 
 function getServiceSelect() {
