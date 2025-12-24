@@ -1,6 +1,6 @@
 import type { Service } from "@gloo-work-portal/api-types";
 import {
-    buildSearchQuery,
+    buildFilterQuery,
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
@@ -19,11 +19,12 @@ import type {
     CreateServiceSchema,
     UpdateServiceSchema,
 } from "@gloo-work-portal/validators/service";
-import { SQL, and, eq, inArray } from "drizzle-orm";
+import { SQL, and, eq, ilike, inArray, or } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "createdAt"];
 const ALLOWED_SEARCH_COLUMNS = ["name"];
+const ALLOWED_FILTER_COLUMNS = ["categoryId"];
 
 function getServiceSelect() {
     return {
@@ -122,7 +123,7 @@ export async function createService(
 }
 
 export async function getAllServices(params: ApiParams) {
-    const { sort, search } = params;
+    const { sort, search, filter } = params;
 
     const query = db
         .select(getServiceSelect())
@@ -140,15 +141,29 @@ export async function getAllServices(params: ApiParams) {
 
     let defaultWhere = eq(serviceTable.isDeleted, false);
 
-    const searchWhere = buildSearchQuery({
+    // Build custom multi-field search for name, description, and category name
+    const searchWhere = search?.value
+        ? or(
+              ilike(serviceTable.name, `%${search.value}%`),
+              ilike(serviceTable.description, `%${search.value}%`),
+              ilike(serviceCategoryTable.name, `%${search.value}%`)
+          )
+        : undefined;
+
+    // Build filter query
+    const filterWhere = buildFilterQuery({
         table: serviceTable,
-        search,
-        searchColumns: ALLOWED_SEARCH_COLUMNS,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
     });
 
-    // If there's a search filter, combine with AND
+    // Combine all where conditions with AND
     if (searchWhere) {
         defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
     }
 
     const sortingQuery = buildSortQuery({
