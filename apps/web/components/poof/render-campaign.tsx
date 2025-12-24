@@ -1,7 +1,9 @@
 import type { Campaign } from "@gloo-work-portal/api-types";
+import { POOF_PROFIT_TYPES } from "@gloo-work-portal/constants/db";
 import type {
     BillingStatusValue,
     CampaignStatusValue,
+    PoofProfitTypeValue,
 } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { formatDate } from "@gloo-work-portal/utils/date";
@@ -38,9 +40,25 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
 
     const formatPoofProfit = (
         amount: string,
-        type: Campaign["poofProfitType"]
+        type: PoofProfitTypeValue,
+        billedAmount: string | null
     ) => {
-        return type === "percentage" ? `${amount}%` : `$${amount}`;
+        const amountNum = Number(amount) || 0;
+        const billedNum = Number(billedAmount) || 0;
+
+        let dollarAmount: number;
+        if (type === POOF_PROFIT_TYPES.PERCENTAGE) {
+            // Calculate percentage of billed amount
+            dollarAmount = (billedNum * amountNum) / 100;
+        } else {
+            // Fixed amount, use directly
+            dollarAmount = amountNum;
+        }
+
+        return `$${dollarAmount.toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        })}`;
     };
 
     const getBillingStatusClasses = (status: BillingStatusValue) => {
@@ -172,7 +190,8 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                             <div className="text-foreground mt-1 text-3xl font-bold">
                                 {formatPoofProfit(
                                     campaign.poofProfitAmount,
-                                    campaign.poofProfitType
+                                    campaign.poofProfitType,
+                                    campaign.billedAmount
                                 )}
                             </div>
                         </div>
