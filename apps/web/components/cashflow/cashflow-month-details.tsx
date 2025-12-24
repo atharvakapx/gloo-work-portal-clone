@@ -135,7 +135,8 @@ export function CashflowMonthDetails({
                     <ul className="text-muted-foreground space-y-1 text-xs">
                         <li>
                             • <strong>Revenue:</strong> Total from paid
-                            campaigns with end date in this month
+                            campaigns with end date in this month, plus projects
+                            with start date in this month
                         </li>
                         <li>
                             • <strong>Expenses:</strong> Total amount from
