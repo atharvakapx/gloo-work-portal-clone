@@ -3,7 +3,7 @@ import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { FaRegFileAlt } from "react-icons/fa";
 import { FaArrowTrendDown, FaArrowTrendUp } from "react-icons/fa6";
 import { GiPayMoney, GiReceiveMoney } from "react-icons/gi";
-import { MdAttachMoney, MdCampaign } from "react-icons/md";
+import { MdAttachMoney, MdCampaign, MdFolder } from "react-icons/md";
 import { TbCurrencyDollarSingapore } from "react-icons/tb";
 import { GlassCard } from "../ui/glass";
 import { CashflowCard } from "./cashflow-card";
@@ -76,6 +76,48 @@ export function CashflowMonthDetails({
                 </div>
             </GlassCard>
 
+            {/* Revenue Breakdown */}
+            <GlassCard className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                    <h2 className="text-lg font-semibold">Revenue Breakdown</h2>
+                    <p className="text-muted-foreground text-sm">
+                        Detailed view of where revenue is coming from
+                    </p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                    <CashflowCard
+                        label="Campaign Revenue"
+                        value={data.campaignRevenue ?? 0}
+                        icon={
+                            <div className="rounded-full bg-yellow-500/10 p-2 text-xl text-yellow-500">
+                                <MdCampaign />
+                            </div>
+                        }
+                    />
+
+                    <CashflowCard
+                        label="Project Revenue"
+                        value={data.projectRevenue ?? 0}
+                        icon={
+                            <div className="rounded-full bg-green-500/10 p-2 text-xl text-green-500">
+                                <MdFolder />
+                            </div>
+                        }
+                    />
+
+                    <CashflowCard
+                        label="Total Revenue"
+                        value={data.revenue ?? 0}
+                        icon={
+                            <div className="rounded-full bg-blue-500/10 p-2 text-xl text-blue-500">
+                                <TbCurrencyDollarSingapore />
+                            </div>
+                        }
+                    />
+                </div>
+            </GlassCard>
+
             {/* Detailed Breakdown */}
             <GlassCard className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
@@ -134,9 +176,17 @@ export function CashflowMonthDetails({
                     </h3>
                     <ul className="text-muted-foreground space-y-1 text-xs">
                         <li>
-                            • <strong>Revenue:</strong> Total from paid
-                            campaigns with end date in this month, plus projects
-                            with start date in this month
+                            • <strong>Campaign Revenue:</strong> Total billed
+                            amount from paid campaigns with end date in this
+                            month
+                        </li>
+                        <li>
+                            • <strong>Project Revenue:</strong> Total revenue
+                            from projects with start date in this month
+                        </li>
+                        <li>
+                            • <strong>Total Revenue:</strong> Sum of campaign
+                            revenue and project revenue
                         </li>
                         <li>
                             • <strong>Expenses:</strong> Total amount from

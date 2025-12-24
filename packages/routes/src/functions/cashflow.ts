@@ -257,6 +257,8 @@ export async function getCashflowStats() {
     const currentMonth: CashflowCurrentMonthDetails = {
         month: label,
         revenue: currentRevenue,
+        campaignRevenue: currentCampaignRevenue,
+        projectRevenue: currentProjectRevenue,
         expenses: Number(currentExpenses),
         costs: currentCosts,
         campaignSpend: currentCampaignSpend,
@@ -380,6 +382,8 @@ export async function getCashflowMonthDetails(
     return {
         month,
         revenue,
+        campaignRevenue,
+        projectRevenue,
         expenses: Number(totalExpenses),
         costs: baseCosts,
         campaignSpend,
