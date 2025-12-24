@@ -9,7 +9,7 @@ import type { Project } from "@gloo-work-portal/api-types";
 import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Calendar, FileText, Settings } from "lucide-react";
+import { Calendar, DollarSign, FileText, Settings } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import { SelectClient } from "../shared/select-client";
 
@@ -61,6 +61,32 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
 
                     <SelectClient defaultData={defaultData?.client} />
                 </div>
+            </GlassFormSection>
+
+            <GlassFormSection
+                title="Project Revenue"
+                description="Enter the customer/project revenue amount"
+                icon={<DollarSign className="size-5" />}
+            >
+                <GlassInputField
+                    name="revenue"
+                    label="Revenue (S$)"
+                    placeholder="Enter project revenue"
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    prefix="S$"
+                    defaultValue={
+                        defaultData?.revenue
+                            ? Number(defaultData.revenue)
+                            : undefined
+                    }
+                    register={register}
+                    registerOptions={{
+                        valueAsNumber: true,
+                    }}
+                    error={errors.revenue?.message as string}
+                />
             </GlassFormSection>
 
             <GlassFormSection

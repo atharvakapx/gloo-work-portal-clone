@@ -42,6 +42,7 @@ export const createProjectSchema = z.object({
             }
         })
         .transform((val) => val && constructDateFromISOString(val)),
+    revenue: z.number().min(0, "Revenue must be a positive number"),
 });
 // .check((ctx) => {
 // });

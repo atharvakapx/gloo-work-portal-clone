@@ -58,6 +58,7 @@ function getProjectSelect() {
         endDate: projectTable.endDate,
         status: projectTable.status,
         title: projectTable.title,
+        revenue: projectTable.revenue,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -92,6 +93,7 @@ export async function createProject(
         title,
         description,
         status,
+        revenue,
         submittedBy,
     } = data;
 
@@ -120,6 +122,7 @@ export async function createProject(
             endDate: formattedEndDate,
             description,
             status,
+            revenue: revenue.toFixed(2),
         })
         .returning({
             id: projectTable.id,
@@ -429,13 +432,17 @@ export async function updateProject(
         throw new Error("Project not found!");
     }
 
-    const { description, startDate, endDate, status, title } = data;
+    const { description, startDate, endDate, status, title, revenue } = data;
 
     const projectData: Partial<NewProject> = {
         description,
         title,
         status,
     };
+
+    if (revenue !== undefined) {
+        projectData.revenue = revenue.toFixed(2);
+    }
 
     if (startDate) {
         projectData.startDate = new Date(startDate).toISOString();

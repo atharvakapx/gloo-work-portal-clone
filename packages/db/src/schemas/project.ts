@@ -37,6 +37,7 @@ export const projectTable = pgTable(
             .notNull()
             .$type<ProjectStatusValue>()
             .default("active"),
+        revenue: numeric("revenue", { precision: 10, scale: 2 }),
         isDeleted: boolean("is_deleted").notNull().default(false),
     },
     (table) => [

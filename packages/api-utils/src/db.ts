@@ -25,12 +25,7 @@ import {
     type SQL,
     type SQLWrapper,
 } from "drizzle-orm";
-import {
-    PgDate,
-    PgTable,
-    PgTimestamp,
-    type AnyPgColumn,
-} from "drizzle-orm/pg-core";
+import { PgTable, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 export async function getTotalCount({
     table,
@@ -121,12 +116,10 @@ export function buildFilterQuery({
 
         // Helper function to convert string dates to Date objects for timestamp columns
         const normalizeValue = (value: unknown): unknown => {
-            // Check if the column is a timestamp or date column and value is a string
             if (
                 typeof value === "string" &&
-                (column instanceof PgTimestamp || column instanceof PgDate)
+                ["PgTimestamp", "PgDate"].includes(column.columnType)
             ) {
-                // Try to parse as ISO date string
                 const date = new Date(value);
                 if (!isNaN(date.getTime())) {
                     return date;

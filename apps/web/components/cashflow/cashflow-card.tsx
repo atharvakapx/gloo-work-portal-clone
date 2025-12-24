@@ -9,7 +9,7 @@ type Props = {
 };
 
 export function CashflowCard({ label, value: rawValue, icon }: Props) {
-    const value = Number(rawValue);
+    const value = Number(rawValue) || 0;
     const isNegative = value < 0;
     const absValue = Math.abs(value);
 

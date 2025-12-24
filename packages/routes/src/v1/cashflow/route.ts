@@ -1,8 +1,14 @@
-import type { GetCashflowOverviewResponse } from "@gloo-work-portal/api-types";
+import type {
+    GetCashflowMonthDetailsResponse,
+    GetCashflowOverviewResponse,
+} from "@gloo-work-portal/api-types";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
-import { getCashflowStats } from "../../functions/cashflow";
+import {
+    getCashflowMonthDetails,
+    getCashflowStats,
+} from "../../functions/cashflow";
 import type { HonoVariables } from "../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
@@ -28,6 +34,26 @@ cashflowRoutes.get(
                 cashflowStats,
                 "Cashflow stats fetched successfully!"
             ) satisfies GetCashflowOverviewResponse
+        );
+    }
+);
+
+cashflowRoutes.get(
+    "/month/:month",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CASHFLOW_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.USER, APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const month = decodeURIComponent(c.req.param("month"));
+        const monthDetails = await getCashflowMonthDetails(month);
+
+        return c.json(
+            getSuccessApiResponse(
+                monthDetails,
+                "Cashflow month details fetched successfully!"
+            ) satisfies GetCashflowMonthDetailsResponse
         );
     }
 );

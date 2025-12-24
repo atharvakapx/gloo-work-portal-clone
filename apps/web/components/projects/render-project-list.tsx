@@ -6,11 +6,13 @@ import type {
 } from "@gloo-work-portal/api-types";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
+import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
     Building2,
     CalendarDays,
     CheckCircle,
     Clock,
+    DollarSign,
     Key,
     ListTodo,
     Pencil,
@@ -178,6 +180,18 @@ export function RenderProjectList({
                                 }
                                 label="End Date"
                                 value={formatDate(project.endDate)}
+                            />
+                        )}
+                        {project.revenue !== null && (
+                            <DetailItem
+                                icon={
+                                    <DollarSign
+                                        size={16}
+                                        className="text-muted-foreground flex-shrink-0"
+                                    />
+                                }
+                                label="Revenue"
+                                value={`S$${formatNumber(project.revenue)}`}
                             />
                         )}
                     </div>

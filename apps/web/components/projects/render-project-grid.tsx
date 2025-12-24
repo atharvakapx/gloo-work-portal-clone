@@ -6,11 +6,13 @@ import type {
 } from "@gloo-work-portal/api-types";
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
+import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
     Building2,
     CalendarDays,
     CheckCircle,
     Clock,
+    DollarSign,
     Key,
     ListTodo,
     Pencil,
@@ -125,6 +127,20 @@ export function RenderProjectGrid({
                                     ` - ${formatDate(project.endDate)}`}
                             </span>
                         </div>
+                        {project.revenue !== null && (
+                            <div className="flex items-center gap-2">
+                                <DollarSign
+                                    size={14}
+                                    className="text-muted-foreground flex-shrink-0"
+                                />
+                                <span className="text-muted-foreground text-xs">
+                                    Revenue:{" "}
+                                    <span className="text-foreground font-semibold">
+                                        S${formatNumber(project.revenue)}
+                                    </span>
+                                </span>
+                            </div>
+                        )}
                     </div>
 
                     {/* Team Members */}

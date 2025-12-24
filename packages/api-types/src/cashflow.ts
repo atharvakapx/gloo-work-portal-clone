@@ -17,7 +17,9 @@ export type CashflowPeriodSummary = {
 // Detailed current month breakdown
 export type CashflowCurrentMonthDetails = {
     month: string;
-    revenue: number;
+    revenue: number; // Total revenue (campaignRevenue + projectRevenue)
+    campaignRevenue: number; // From paid campaigns with end date in this month
+    projectRevenue: number; // From projects with start date in this month
     expenses: number; // From expense table
     costs: number; // From cost table (monthly converted)
     campaignSpend: number; // From campaigns spentAmount
@@ -32,3 +34,6 @@ export type CashflowOverview = {
 };
 
 export type GetCashflowOverviewResponse = ApiResponseSuccess<CashflowOverview>;
+
+export type GetCashflowMonthDetailsResponse =
+    ApiResponseSuccess<CashflowCurrentMonthDetails>;
