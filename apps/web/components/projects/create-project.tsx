@@ -25,11 +25,15 @@ export function CreateProject({
     const { mutateAsync, isPending } = useCreateProject();
 
     // Parse query params using nuqs
-    const [titleFromQuery] = useQueryState("title", parseAsString);
-    const [typeFromQuery] = useQueryState(
+    const [titleFromQuery, setTitleFromQuery] = useQueryState(
+        "title",
+        parseAsString
+    );
+    const [typeFromQuery, setTypeFromQuery] = useQueryState(
         "type",
         parseAsStringEnum<ProjectTypeValue>(Object.values(PROJECT_TYPE))
     );
+    const [, setFromLeadId] = useQueryState("fromLead", parseAsString);
 
     const methods = useForm({
         resolver: zodResolver(createProjectSchema),
@@ -65,7 +69,17 @@ export function CreateProject({
 
             toast.success("Project created successfully!");
 
-            methods.reset();
+            // Clear URL params and reset form
+            await Promise.all([
+                setTitleFromQuery(null),
+                setTypeFromQuery(null),
+                setFromLeadId(null),
+            ]);
+            methods.reset({
+                status: PROJECT_STATUS.ACTIVE,
+                title: "",
+                type: PROJECT_TYPE.PROJECT,
+            });
         } catch (error) {
             toast.error("Failed to create project", {
                 description: getErrorMessage(error),
