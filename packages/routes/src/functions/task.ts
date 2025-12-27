@@ -763,10 +763,7 @@ export async function getUserTasksForTimeManager({
             and(
                 eq(taskTable.isDeleted, false),
                 ne(taskTable.status, TASK_STATUS.CLOSED),
-                or(
-                    eq(taskTable.createdBy, userId),
-                    eq(taskAssigneeTable.userId, userId)
-                )
+                eq(taskAssigneeTable.userId, userId)
             )
         )
         .orderBy(desc(taskTable.isUrgent), asc(taskTable.dueDate));
