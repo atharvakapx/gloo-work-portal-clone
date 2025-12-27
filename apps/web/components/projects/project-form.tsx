@@ -12,6 +12,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Calendar, FileText, Settings } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import { SelectClient } from "../shared/select-client";
+import { ProjectInvoices } from "./project-invoices";
 
 export function ProjectForm({ defaultData }: { defaultData?: Project }) {
     const {
@@ -132,6 +133,8 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                     error={errors.description?.message as string}
                 />
             </GlassFormSection>
+
+            <ProjectInvoices defaultData={defaultData?.invoices} />
         </div>
     );
 }

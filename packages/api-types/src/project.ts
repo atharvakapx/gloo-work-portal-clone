@@ -7,6 +7,7 @@ import type {
     ProjectStatusValue,
     ProjectTypeValue,
 } from "@gloo-work-portal/types/db";
+import type { ProjectInvoice } from "./project-invoice.ts";
 import type { Task } from "./task.ts";
 
 export type SearchProjectResult = {
@@ -42,6 +43,7 @@ export type Project = {
         name: string | null;
     };
     team?: ProjectAccess[];
+    invoices?: ProjectInvoice[];
 };
 
 export type CreateProjectApiResponse = ApiResponseSuccess<{

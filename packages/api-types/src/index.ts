@@ -9,6 +9,7 @@ export * from "./lead.ts";
 export * from "./notification.ts";
 export * from "./password-category.ts";
 export * from "./password.ts";
+export * from "./project-invoice.ts";
 export * from "./project-submission.ts";
 export * from "./project.ts";
 export * from "./quotation.ts";

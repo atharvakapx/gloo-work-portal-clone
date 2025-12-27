@@ -41,6 +41,7 @@ export function CreateProject({
             status: PROJECT_STATUS.ACTIVE,
             title: titleFromQuery ?? "",
             type: typeFromQuery ?? PROJECT_TYPE.PROJECT,
+            invoices: [],
         },
     });
 
@@ -79,6 +80,7 @@ export function CreateProject({
                 status: PROJECT_STATUS.ACTIVE,
                 title: "",
                 type: PROJECT_TYPE.PROJECT,
+                invoices: [],
             });
         } catch (error) {
             toast.error("Failed to create project", {

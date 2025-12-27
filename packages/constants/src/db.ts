@@ -29,6 +29,7 @@ export const DB_ID_PREFIXES = {
     TASK_LOG: "tlg",
     TASK_NOTE: "tnt",
     TASK_SUBMISSION: "tsb",
+    PROJECT_INVOICE: "piv",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -45,6 +46,7 @@ export const UPLOAD_TYPES = {
     PROJECT_SUBMISSION_FILE: "project-submission-file",
     LEAD_COST_FILE: "lead-cost-file",
     CAMPAIGN_FILE: "campaign-file",
+    PROJECT_INVOICE_FILE: "project-invoice-file",
 } as const;
 
 export type UploadType = (typeof UPLOAD_TYPES)[keyof typeof UPLOAD_TYPES];
