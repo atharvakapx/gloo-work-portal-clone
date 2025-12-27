@@ -16,6 +16,7 @@ import {
     FileText,
     Globe,
     Mail,
+    Pencil,
     Target,
     TrendingUp,
     User,
@@ -24,8 +25,10 @@ import {
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
+import { useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { LeadLogs } from "./lead-logs";
+import { UpdateLead } from "./update-lead";
 
 export function LeadDetails() {
     const params = useParams();
@@ -34,6 +37,7 @@ export function LeadDetails() {
     const redirectView = searchParams.get("redirectView") ?? "kanban";
 
     const { data, isLoading, isError } = useLead(leadId);
+    const [editOpen, setEditOpen] = useState(false);
 
     if (isLoading) return <PageLoading />;
 
@@ -81,6 +85,16 @@ export function LeadDetails() {
                                 )}
                             </div>
                             <div className="flex flex-col items-end gap-3">
+                                {/* Edit Button */}
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setEditOpen(true)}
+                                    className="gap-2"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                    Edit Lead
+                                </Button>
                                 {/* Status Badge */}
                                 <span
                                     className={cn(
@@ -155,14 +169,14 @@ export function LeadDetails() {
                     </div>
                 </GlassCard>
 
-                {/* Main Content Grid */}
-                <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+                {/* Main Content */}
+                <div className="flex flex-col gap-8">
                     {/* Contact Information */}
                     <div className="space-y-6">
                         <h2 className="text-foreground text-2xl font-bold">
                             Contact Information
                         </h2>
-                        <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
                             <InfoCard
                                 title="Contact Person"
                                 value={data.contactName}
@@ -201,7 +215,7 @@ export function LeadDetails() {
                             Financial & Timeline
                         </h2>
 
-                        <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
                             <InfoCard
                                 title="Estimated Value"
                                 value={
@@ -309,6 +323,13 @@ export function LeadDetails() {
 
                 <LeadLogs logs={data?.logs} />
             </div>
+
+            {/* Edit Lead Modal */}
+            <UpdateLead
+                open={editOpen}
+                setOpen={setEditOpen}
+                defaultData={data}
+            />
         </div>
     );
 }
