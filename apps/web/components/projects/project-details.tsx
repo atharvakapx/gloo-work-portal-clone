@@ -27,6 +27,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { CreateTimeEntryFromProject } from "./create-time-entry-from-project";
+import { InvoicesSection } from "./invoices-section";
 import { ProjectAccess as ProjectAccessModal } from "./project-access";
 import { SubmissionsSection } from "./submissions-section";
 import { TasksSection } from "./tasks-section";
@@ -248,9 +249,18 @@ export function ProjectDetails() {
                 </div>
             </div>
 
+            {/* --- Tasks Section --- */}
+            <TasksSection projectId={projectId} />
+
+            {/* --- Invoices Section --- */}
+            <InvoicesSection project={project} />
+
+            {/* --- Submissions Section --- */}
+            <SubmissionsSection project={project} />
+
             {/* Edit Modals */}
             {canEdit && (
-                <>
+                <div className="">
                     <CreateTimeEntryFromProject
                         open={isCreateTimeEntryOpen}
                         setOpen={setIsCreateTimeEntryOpen}
@@ -266,14 +276,8 @@ export function ProjectDetails() {
                         setOpen={setIsProjectAccessOpen}
                         defaultData={project}
                     />
-                </>
+                </div>
             )}
-
-            {/* --- Tasks Section --- */}
-            <TasksSection projectId={projectId} />
-
-            {/* --- Submissions Section --- */}
-            <SubmissionsSection project={project} />
         </div>
     );
 }
