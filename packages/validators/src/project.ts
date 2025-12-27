@@ -1,4 +1,4 @@
-import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
+import { PROJECT_STATUS, PROJECT_TYPE } from "@gloo-work-portal/constants/db";
 import {
     constructDateFromISOString,
     isValidDate,
@@ -9,6 +9,7 @@ export const createProjectSchema = z.object({
     clientId: z.string().trim().min(1, "Client ID is required"),
     title: z.string().trim().min(1, "Title is required"),
     status: z.enum(Object.values(PROJECT_STATUS)),
+    type: z.enum(Object.values(PROJECT_TYPE)),
     description: z.string().trim().optional(),
     startDate: z
         .string()
@@ -42,7 +43,6 @@ export const createProjectSchema = z.object({
             }
         })
         .transform((val) => val && constructDateFromISOString(val)),
-    revenue: z.number().min(0, "Revenue must be a positive number"),
 });
 // .check((ctx) => {
 // });

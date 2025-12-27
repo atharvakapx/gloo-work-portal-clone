@@ -2,6 +2,7 @@
 
 import { GlassCard } from "@/components/ui/glass";
 import { useLead } from "@/hooks/leads/useLead";
+import { LEAD_STATUS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
@@ -14,6 +15,7 @@ import {
     DollarSign,
     ExternalLink,
     FileText,
+    FolderPlus,
     Globe,
     Mail,
     Pencil,
@@ -23,7 +25,7 @@ import {
     Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import type React from "react";
 import { useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
@@ -33,11 +35,26 @@ import { UpdateLead } from "./update-lead";
 export function LeadDetails() {
     const params = useParams();
     const searchParams = useSearchParams();
+    const router = useRouter();
     const leadId = params.leadId as string;
     const redirectView = searchParams.get("redirectView") ?? "kanban";
 
     const { data, isLoading, isError } = useLead(leadId);
     const [editOpen, setEditOpen] = useState(false);
+
+    function handleConvertToProject() {
+        if (!data) return;
+
+        const params = new URLSearchParams();
+
+        if (data.projectName) {
+            params.set("title", data.projectName);
+        }
+        params.set("type", data.classification);
+        params.set("fromLead", data.id);
+
+        router.push(`/dashboard/projects/create?${params.toString()}`);
+    }
 
     if (isLoading) return <PageLoading />;
 
@@ -47,12 +64,27 @@ export function LeadDetails() {
 
     return (
         <div className="mx-auto w-full max-w-6xl space-y-3 px-8 py-10">
-            <Button asChild variant="ghost">
-                <Link href={`/dashboard/leads?view=${redirectView}`}>
-                    <FaArrowLeftLong className="h-4 w-4" />
-                    Back
-                </Link>
-            </Button>
+            <div className="flex items-center justify-between gap-4">
+                <Button asChild variant="ghost">
+                    <Link href={`/dashboard/leads?view=${redirectView}`}>
+                        <FaArrowLeftLong className="h-4 w-4" />
+                        Back
+                    </Link>
+                </Button>
+
+                {/* Convert to Project Button - show only when status is "won" */}
+                {data.status === LEAD_STATUS.WON && (
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleConvertToProject}
+                        className="gap-2"
+                    >
+                        <FolderPlus className="h-4 w-4" />
+                        Convert to Project
+                    </Button>
+                )}
+            </div>
 
             <div className="w-full space-y-8">
                 {/* Lead Header Card */}

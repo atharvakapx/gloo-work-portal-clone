@@ -5,6 +5,7 @@ import type {
 import type {
     ProjectAccessTypeValue,
     ProjectStatusValue,
+    ProjectTypeValue,
 } from "@gloo-work-portal/types/db";
 import type { Task } from "./task.ts";
 
@@ -30,8 +31,8 @@ export type Project = {
     startDate: string;
     endDate: string | null;
     status: ProjectStatusValue;
+    type: ProjectTypeValue;
     title: string;
-    revenue: string | null;
     createdBy: {
         id: string;
         name: string;

@@ -100,6 +100,11 @@ export const PROJECT_STATUS = {
     COMPLETED: "completed",
 } as const;
 
+export const PROJECT_TYPE = {
+    RETAINER: "retainer",
+    PROJECT: "project",
+} as const;
+
 export const TASK_STATUS = {
     NEW: "new",
     IN_PROGRESS: "in_progress",

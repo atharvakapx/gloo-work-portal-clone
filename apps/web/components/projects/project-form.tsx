@@ -6,10 +6,10 @@ import {
     GlassTextareaField,
 } from "@/components/ui/glass";
 import type { Project } from "@gloo-work-portal/api-types";
-import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
+import { PROJECT_STATUS, PROJECT_TYPE } from "@gloo-work-portal/constants/db";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Calendar, DollarSign, FileText, Settings } from "lucide-react";
+import { Calendar, FileText, Settings } from "lucide-react";
 import { useFormContext } from "react-hook-form";
 import { SelectClient } from "../shared/select-client";
 
@@ -40,10 +40,25 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
 
             <GlassFormSection
                 title="Project Details"
-                description="Set the status and assign a client"
+                description="Set the status, type, and assign a client"
                 icon={<Settings className="size-5" />}
             >
                 <div className="grid grid-cols-2 gap-6">
+                    <GlassSelectField
+                        name="type"
+                        label="Type"
+                        required
+                        placeholder="Select a type"
+                        control={control}
+                        error={errors.type?.message as string}
+                        options={Object.values(PROJECT_TYPE).map((type) => ({
+                            value: type,
+                            label: Capitalize(type),
+                        }))}
+                    />
+
+                    <SelectClient defaultData={defaultData?.client} />
+
                     <GlassSelectField
                         name="status"
                         label="Status"
@@ -58,35 +73,7 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                             })
                         )}
                     />
-
-                    <SelectClient defaultData={defaultData?.client} />
                 </div>
-            </GlassFormSection>
-
-            <GlassFormSection
-                title="Project Revenue"
-                description="Enter the customer/project revenue amount"
-                icon={<DollarSign className="size-5" />}
-            >
-                <GlassInputField
-                    name="revenue"
-                    label="Revenue (S$)"
-                    placeholder="Enter project revenue"
-                    type="number"
-                    step="0.01"
-                    min={0}
-                    prefix="S$"
-                    defaultValue={
-                        defaultData?.revenue
-                            ? Number(defaultData.revenue)
-                            : undefined
-                    }
-                    register={register}
-                    registerOptions={{
-                        valueAsNumber: true,
-                    }}
-                    error={errors.revenue?.message as string}
-                />
             </GlassFormSection>
 
             <GlassFormSection

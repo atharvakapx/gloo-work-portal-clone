@@ -48,7 +48,13 @@ const ALLOWED_SORT_COLUMNS = [
     "endDate",
 ];
 const ALLOWED_SEARCH_COLUMNS = ["title"];
-const ALLOWED_FILTER_COLUMNS = ["status", "clientId", "startDate", "endDate"];
+const ALLOWED_FILTER_COLUMNS = [
+    "status",
+    "type",
+    "clientId",
+    "startDate",
+    "endDate",
+];
 
 function getProjectSelect() {
     return {
@@ -57,8 +63,8 @@ function getProjectSelect() {
         startDate: projectTable.startDate,
         endDate: projectTable.endDate,
         status: projectTable.status,
+        type: projectTable.type,
         title: projectTable.title,
-        revenue: projectTable.revenue,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -93,7 +99,7 @@ export async function createProject(
         title,
         description,
         status,
-        revenue,
+        type,
         submittedBy,
     } = data;
 
@@ -122,7 +128,7 @@ export async function createProject(
             endDate: formattedEndDate,
             description,
             status,
-            revenue: revenue.toFixed(2),
+            type,
         })
         .returning({
             id: projectTable.id,
@@ -432,7 +438,7 @@ export async function updateProject(
         throw new Error("Project not found!");
     }
 
-    const { description, startDate, endDate, status, title, revenue } = data;
+    const { description, startDate, endDate, status, title, type } = data;
 
     const projectData: Partial<NewProject> = {
         description,
@@ -440,8 +446,8 @@ export async function updateProject(
         status,
     };
 
-    if (revenue !== undefined) {
-        projectData.revenue = revenue.toFixed(2);
+    if (type) {
+        projectData.type = type;
     }
 
     if (startDate) {
