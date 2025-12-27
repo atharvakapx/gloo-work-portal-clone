@@ -1,6 +1,20 @@
 # Gloo Work Portal
 
-A modern full-stack application built with Turborepo, featuring a Next.js frontend, Hono.js API backend, PostgreSQL database with Drizzle ORM, and Better Auth for authentication.
+A comprehensive business management portal built with Turborepo, featuring a Next.js frontend, Hono.js API backend, PostgreSQL database with Drizzle ORM, and Better Auth for authentication. The platform provides tools for project management, time tracking, expense reporting, sales pipeline, and more.
+
+## Features
+
+- **House Rules** - Company knowledge base with policies, guidelines, and team information
+- **Team Directory** - Employee directory with search and contact information
+- **Expense Management** - Submit, track, and manage expense claims with payment status
+- **Password Manager** - Secure credential storage with categories and access control
+- **Sales Manager (Leads)** - Lead pipeline with kanban board, table view, and analytics
+- **Quotation Generator** - Create and manage service-based quotations
+- **Poof Tracker (Campaigns)** - Campaign tracking with billing status and analytics
+- **Cashflow Manager** - Revenue tracking, cost management, and financial trends
+- **Project Manager** - Project and task management with submissions, notes, and activity logs
+- **Time Manager** - Time entry tracking with calendar view and Google Calendar integration
+- **Admin Management** - User, client, and department administration with role-based access
 
 ## What's inside?
 
@@ -26,37 +40,138 @@ Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
 
 ### Database Schema
 
-The application includes comprehensive database schemas for:
+The application uses PostgreSQL with Drizzle ORM. Database tables are organized by domain:
 
-- **Authentication**: User accounts, sessions, and password management
-- **Client Management**: Client information and access controls
-- **Project Management**: Project tracking and organization
-- **Time Tracking**: Time entries and project time management
-- **Expense Management**: Cost tracking and expense reporting
-- **Lead Management**: Lead generation and tracking
-- **File Management**: Upload and file storage
-- **Proof Management**: Project proof and validation
+**Authentication**
+
+- `users` - User accounts with roles and profile information
+- `sessions` - Active user sessions
+- `accounts` - OAuth and authentication provider accounts
+- `verifications` - Email and magic link verifications
+
+**Projects & Tasks**
+
+- `projects` - Project details with client associations
+- `project_access` - User access permissions per project
+- `project_submissions` - Project work submissions with files
+- `tasks` - Task definitions within projects
+- `task_assignees` - Task-to-user assignments
+- `task_logs` - Task activity and status change logs
+- `task_notes` - Notes and comments on tasks
+- `task_submissions` - Task deliverable submissions
+
+**Clients**
+
+- `clients` - Client organizations and details
+- `client_contacts` - Contact persons for each client
+
+**Finance**
+
+- `expenses` - Expense claims with payment tracking
+- `expense_items` - Line items within expenses
+- `costs` - Recurring and one-time business costs
+- `quotations` - Generated quotations
+- `quotation_services` - Services included in quotations
+
+**Time Tracking**
+
+- `time_entries` - Time logs with recurrence support
+
+**Sales & Campaigns**
+
+- `leads` - Sales leads with status and confidence tracking
+- `lead_logs` - Lead activity history
+- `campaigns` - Marketing/project campaigns
+- `campaign_files` - Files attached to campaigns
+- `campaign_logs` - Campaign activity history
+
+**Services**
+
+- `services` - Service catalog items
+- `service_categories` - Service categorization
+- `service_users` - Service-to-user assignments with hours
+
+**System**
+
+- `passwords` - Securely stored credentials
+- `password_categories` - Password organization
+- `notifications` - Multi-channel notifications
+- `notification_recipients` - Notification delivery tracking
+- `uploads` - File upload metadata
+- `departments` - Department organization
+- `app_access` - Feature-level access control per user
 
 ### API Endpoints
 
-The Hono.js API (`apps/api`) provides the following endpoints:
+The Hono.js API (`apps/api`) provides a comprehensive REST API with the following route modules:
 
-- `GET /` - Redirects to API v1
-- `GET /v1` - API information and status
-- `GET /v1/health` - Health check endpoint
+**Core**
+
+- `/auth/*` - Authentication endpoints via Better Auth (magic links, sessions)
+- `/v1/health` - Health check endpoint
+
+**Resources**
+
+- `/v1/users` - User management and profile operations
+- `/v1/clients` - Client organization management
+- `/v1/departments` - Department administration
+- `/v1/projects` - Project CRUD with access control
+- `/v1/tasks` - Task management with submissions, notes, and logs
+- `/v1/expenses` - Expense submission and payment tracking
+- `/v1/costs` - Business cost management
+- `/v1/cashflow` - Financial analytics and reporting
+- `/v1/time-entries` - Time tracking entries
+- `/v1/calendar` - Google Calendar integration
+- `/v1/leads` - Sales lead pipeline management
+- `/v1/campaigns` - Campaign tracking and management
+- `/v1/passwords` - Secure credential storage
+- `/v1/password-categories` - Password categorization
+- `/v1/services` - Service catalog management
+- `/v1/service-categories` - Service categorization
+- `/v1/quotations` - Quotation generation
+- `/v1/uploads` - File upload handling
+- `/v1/notifications` - Notification management
+
+All endpoints implement role-based access control (ADMIN, USER, TEAM_MEMBER) and app-level permissions.
 
 ### Tech Stack
 
-- **Frontend**: [Next.js 15](https://nextjs.org/) with [React 19](https://reactjs.org/) and [shadcn/ui](https://ui.shadcn.com/)
-- **Backend**: [Hono.js](https://hono.dev/) API server with Node.js runtime
-- **Database**: [PostgreSQL](https://postgresql.org/) with [Drizzle ORM](https://orm.drizzle.team/)
-- **Authentication**: [Better Auth](https://better-auth.com/) for secure authentication
-- **Emailing**: [Resend](https://resend.com/) for sending emails and [React Email](https://react.email/) for building email templates.
-- **Language**: [TypeScript](https://www.typescriptlang.org/) for static type checking
-- **Linting**: [ESLint](https://eslint.org/) for code linting
-- **Formatting**: [Prettier](https://prettier.io) for code formatting
-- **Package Manager**: [pnpm](https://pnpm.io/)
-- **Monorepo**: [Turborepo](https://turborepo.com/) with hot reloading and caching
+**Frontend**
+
+- [Next.js 15](https://nextjs.org/) with [React 19](https://reactjs.org/)
+- [shadcn/ui](https://ui.shadcn.com/) component library with [Radix UI](https://www.radix-ui.com/) primitives
+- [Tailwind CSS](https://tailwindcss.com/) for styling
+- [TanStack Query](https://tanstack.com/query) for server state management
+- [TanStack Table](https://tanstack.com/table) for data tables
+- [FullCalendar](https://fullcalendar.io/) for calendar views
+- [Tiptap](https://tiptap.dev/) for rich text editing
+- [dnd-kit](https://dndkit.com/) for drag and drop
+- [Recharts](https://recharts.org/) for data visualization
+- [React Hook Form](https://react-hook-form.com/) with [Zod](https://zod.dev/) for form validation
+
+**Backend**
+
+- [Hono.js](https://hono.dev/) API server with Node.js runtime
+- [PostgreSQL](https://postgresql.org/) with [Drizzle ORM](https://orm.drizzle.team/)
+- [Better Auth](https://better-auth.com/) for authentication (magic links, sessions)
+- [pg-boss](https://github.com/timgit/pg-boss) for job queue management
+- [Sentry](https://sentry.io/) for error tracking
+- S3-compatible storage (Cloudflare R2) for file uploads
+
+**Email & Notifications**
+
+- [Resend](https://resend.com/) for sending emails
+- [React Email](https://react.email/) for email templates
+- Multi-channel notifications (in-app, email)
+
+**Development**
+
+- [TypeScript](https://www.typescriptlang.org/) for static type checking
+- [ESLint](https://eslint.org/) for code linting
+- [Prettier](https://prettier.io) for code formatting
+- [Husky](https://typicode.github.io/husky/) and [lint-staged](https://github.com/okonet/lint-staged) for pre-commit hooks
+- [pnpm](https://pnpm.io/) package manager
+- [Turborepo](https://turborepo.com/) for monorepo management with caching
 
 ### Getting Started
 
