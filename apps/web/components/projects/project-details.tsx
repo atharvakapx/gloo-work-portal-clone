@@ -11,6 +11,7 @@ import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { formatDate } from "@gloo-work-portal/utils/date";
+import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
     Building2,
     CalendarDays,
@@ -18,6 +19,7 @@ import {
     Clock,
     Pencil,
     PlayCircle,
+    Receipt,
     User,
     Users,
 } from "lucide-react";
@@ -67,6 +69,12 @@ export function ProjectDetails() {
     if (!project) {
         return null;
     }
+
+    // Calculate total revenue from invoices
+    const totalRevenue = (project.invoices || []).reduce(
+        (sum, inv) => sum + Number(inv.amount || 0),
+        0
+    );
 
     // Function to determine status badge styling based on ProjectStatusValue
     const getStatusClasses = (status: ProjectStatusValue) => {
@@ -118,9 +126,21 @@ export function ProjectDetails() {
             <div className="bg-card border-border overflow-hidden rounded-xl border shadow-md">
                 {/* Project Header (Variant 2 style) */}
                 <div className="bg-muted flex items-center justify-between p-6">
-                    <h1 className="text-foreground mr-4 truncate text-2xl font-bold">
-                        {project.title}
-                    </h1>
+                    <div className="min-w-0 flex-1">
+                        <h1 className="text-foreground mr-4 truncate text-2xl font-bold">
+                            {project.title}
+                        </h1>
+                        {/* Total Revenue */}
+                        <div className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
+                            <Receipt size={16} className="text-primary" />
+                            <span>
+                                Total Revenue:{" "}
+                                <span className="text-foreground font-semibold">
+                                    S${formatNumber(totalRevenue)}
+                                </span>
+                            </span>
+                        </div>
+                    </div>
                     <div className="flex items-center gap-3">
                         <div
                             className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase ${getStatusClasses(
