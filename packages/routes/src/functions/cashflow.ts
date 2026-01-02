@@ -3,14 +3,18 @@ import type {
     CashflowMonth,
     CashflowPeriodSummary,
 } from "@gloo-work-portal/api-types";
-import { BILLING_STATUS, RENEWAL_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    POOF_PROFIT_TYPES,
+    RENEWAL_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     campaignTable,
     costTable,
     expenseTable,
-    projectTable,
+    projectInvoiceTable,
 } from "@gloo-work-portal/db/schemas";
+import { getInclusiveMonthCount } from "@gloo-work-portal/utils/date";
 import {
     endOfMonth,
     formatDate,
@@ -19,6 +23,266 @@ import {
     subMonths,
 } from "date-fns";
 import { and, between, eq, sql } from "drizzle-orm";
+
+/**
+ * Get campaign revenue for a specific month.
+ * Campaign billedAmount is divided EQUALLY across months from startDate to endDate.
+ */
+async function getCampaignRevenueForMonth(
+    monthStart: Date,
+    monthEnd: Date
+): Promise<number> {
+    // Get all campaigns that span this month
+    const campaigns = await db
+        .select({
+            billedAmount: campaignTable.billedAmount,
+            startDate: campaignTable.startDate,
+            endDate: campaignTable.endDate,
+        })
+        .from(campaignTable)
+        .where(
+            and(
+                eq(campaignTable.isDeleted, false),
+                // Campaign must overlap with this month
+                sql`${campaignTable.startDate}::date <= ${monthEnd.toISOString().split("T")[0]}::date`,
+                sql`${campaignTable.endDate}::date >= ${monthStart.toISOString().split("T")[0]}::date`
+            )
+        );
+
+    let totalRevenue = 0;
+
+    for (const campaign of campaigns) {
+        const monthCount = getInclusiveMonthCount(
+            campaign.startDate,
+            campaign.endDate
+        );
+        const monthlyAmount = Number(campaign.billedAmount) / monthCount;
+        totalRevenue += monthlyAmount;
+    }
+
+    return totalRevenue;
+}
+
+/**
+ * Get campaign costs (proof tracker costs) for a specific month.
+ * Cost = (billedAmount - poofProfitAmount) divided equally across months.
+ */
+async function getCampaignCostsForMonth(
+    monthStart: Date,
+    monthEnd: Date
+): Promise<number> {
+    const campaigns = await db
+        .select({
+            billedAmount: campaignTable.billedAmount,
+            poofProfitAmount: campaignTable.poofProfitAmount,
+            poofProfitType: campaignTable.poofProfitType,
+            startDate: campaignTable.startDate,
+            endDate: campaignTable.endDate,
+        })
+        .from(campaignTable)
+        .where(
+            and(
+                eq(campaignTable.isDeleted, false),
+                sql`${campaignTable.startDate}::date <= ${monthEnd.toISOString().split("T")[0]}::date`,
+                sql`${campaignTable.endDate}::date >= ${monthStart.toISOString().split("T")[0]}::date`
+            )
+        );
+
+    let totalCost = 0;
+
+    for (const campaign of campaigns) {
+        const monthCount = getInclusiveMonthCount(
+            campaign.startDate,
+            campaign.endDate
+        );
+
+        // Calculate actual poof profit amount
+        let poofProfit = Number(campaign.poofProfitAmount);
+        if (campaign.poofProfitType === POOF_PROFIT_TYPES.PERCENTAGE) {
+            poofProfit =
+                (Number(campaign.billedAmount) *
+                    Number(campaign.poofProfitAmount)) /
+                100;
+        }
+
+        const campaignCost = Number(campaign.billedAmount) - poofProfit;
+        const monthlyCost = campaignCost / monthCount;
+        totalCost += monthlyCost;
+    }
+
+    return totalCost;
+}
+
+/**
+ * Get project revenue from PAID invoices by invoiceDate month.
+ */
+async function getProjectRevenueForMonth(
+    monthStart: Date,
+    monthEnd: Date
+): Promise<number> {
+    const [result] = await db
+        .select({
+            total: sql<number>`COALESCE(SUM(${projectInvoiceTable.amount}), 0)`,
+        })
+        .from(projectInvoiceTable)
+        .where(
+            and(
+                eq(projectInvoiceTable.isPaid, true),
+                between(
+                    projectInvoiceTable.invoiceDate,
+                    monthStart.toISOString().split("T")[0],
+                    monthEnd.toISOString().split("T")[0]
+                )
+            )
+        );
+
+    return Number(result.total);
+}
+
+/**
+ * Get paid and unpaid invoice totals for a month.
+ */
+async function getInvoiceTotalsForMonth(
+    monthStart: Date,
+    monthEnd: Date
+): Promise<{ paidInvoices: number; unpaidInvoices: number }> {
+    const invoices = await db
+        .select({
+            amount: projectInvoiceTable.amount,
+            isPaid: projectInvoiceTable.isPaid,
+        })
+        .from(projectInvoiceTable)
+        .where(
+            between(
+                projectInvoiceTable.invoiceDate,
+                monthStart.toISOString().split("T")[0],
+                monthEnd.toISOString().split("T")[0]
+            )
+        );
+
+    let paidInvoices = 0;
+    let unpaidInvoices = 0;
+
+    for (const inv of invoices) {
+        if (inv.isPaid) {
+            paidInvoices += Number(inv.amount);
+        } else {
+            unpaidInvoices += Number(inv.amount);
+        }
+    }
+
+    return { paidInvoices, unpaidInvoices };
+}
+
+/**
+ * Get ALL expenses for a month by paymentDate (regardless of isPaid status).
+ */
+async function getExpensesForMonth(
+    monthStart: Date,
+    monthEnd: Date
+): Promise<number> {
+    const [result] = await db
+        .select({
+            total: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
+        })
+        .from(expenseTable)
+        .where(
+            between(
+                expenseTable.paymentDate,
+                monthStart.toISOString().split("T")[0],
+                monthEnd.toISOString().split("T")[0]
+            )
+        );
+
+    return Number(result.total);
+}
+
+/**
+ * Get costs for a month:
+ * - Monthly renewal: Cost appears every month
+ * - Annual renewal: Cost appears ONLY in renewal month (NOT divided)
+ */
+async function getCostsForMonth(
+    monthStart: Date,
+    monthEnd: Date
+): Promise<number> {
+    // Monthly costs - all monthly costs apply to every month
+    const [monthlyResult] = await db
+        .select({
+            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`,
+        })
+        .from(costTable)
+        .where(
+            and(
+                eq(costTable.isDeleted, false),
+                eq(costTable.renewalType, RENEWAL_TYPES.MONTHLY)
+            )
+        );
+
+    // Annual costs - only if renewal date falls in this month
+    const [annualResult] = await db
+        .select({
+            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`,
+        })
+        .from(costTable)
+        .where(
+            and(
+                eq(costTable.isDeleted, false),
+                eq(costTable.renewalType, RENEWAL_TYPES.ANNUAL),
+                between(
+                    costTable.renewalDate,
+                    monthStart.toISOString().split("T")[0],
+                    monthEnd.toISOString().split("T")[0]
+                )
+            )
+        );
+
+    return Number(monthlyResult.total) + Number(annualResult.total);
+}
+
+/**
+ * Get cashflow details for a specific month.
+ */
+async function getMonthDetails(
+    start: Date,
+    end: Date,
+    label: string
+): Promise<CashflowCurrentMonthDetails> {
+    // Get all data in parallel for efficiency
+    const [
+        campaignRevenue,
+        projectRevenue,
+        expenses,
+        costs,
+        proofTrackerCosts,
+        invoiceTotals,
+    ] = await Promise.all([
+        getCampaignRevenueForMonth(start, end),
+        getProjectRevenueForMonth(start, end),
+        getExpensesForMonth(start, end),
+        getCostsForMonth(start, end),
+        getCampaignCostsForMonth(start, end),
+        getInvoiceTotalsForMonth(start, end),
+    ]);
+
+    const revenue = campaignRevenue + projectRevenue;
+    const totalCosts = expenses + costs + proofTrackerCosts;
+    const netCashflow = revenue - totalCosts;
+
+    return {
+        month: label,
+        revenue,
+        campaignRevenue,
+        projectRevenue,
+        expenses,
+        costs,
+        proofTrackerCosts,
+        totalCosts,
+        netCashflow,
+        paidInvoices: invoiceTotals.paidInvoices,
+        unpaidInvoices: invoiceTotals.unpaidInvoices,
+    };
+}
 
 export async function getCashflowStats() {
     const now = new Date();
@@ -34,114 +298,20 @@ export async function getCashflowStats() {
         });
     }
 
-    const monthlyTrend: CashflowMonth[] = [];
-
-    for (const { start, end, label } of months) {
-        // ---------- REVENUE ----------
-        const campaigns = await db
-            .select({
-                billedAmount: campaignTable.billedAmount,
-                spentAmount: campaignTable.spentAmount,
-            })
-            .from(campaignTable)
-            .where(
-                and(
-                    eq(campaignTable.isDeleted, false),
-                    eq(campaignTable.billingStatus, BILLING_STATUS.PAID),
-                    between(
-                        campaignTable.endDate,
-                        start.toISOString(),
-                        end.toISOString()
-                    )
-                )
-            );
-
-        const campaignRevenue = campaigns.reduce(
-            (sum, c) => sum + Number(c.billedAmount),
-            0
-        );
-
-        // Get project revenue for projects starting in this month
-        const projects = await db
-            .select({
-                revenue: projectTable.revenue,
-            })
-            .from(projectTable)
-            .where(
-                and(
-                    eq(projectTable.isDeleted, false),
-                    between(
-                        projectTable.startDate,
-                        start.toISOString(),
-                        end.toISOString()
-                    )
-                )
-            );
-
-        const projectRevenue = projects.reduce(
-            (sum, p) => sum + (p.revenue ? Number(p.revenue) : 0),
-            0
-        );
-
-        const revenue = campaignRevenue + projectRevenue;
-        const campaignSpend = campaigns.reduce(
-            (sum, c) => sum + Number(c.spentAmount),
-            0
-        );
-
-        // ---------- EXPENSES ----------
-        const [{ totalExpenses }] = await db
-            .select({
-                totalExpenses: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
-            })
-            .from(expenseTable)
-            .where(
-                and(
-                    eq(expenseTable.isPaid, true),
-                    between(expenseTable.paidOn, start, end)
-                )
-            );
-
-        // ---------- COSTS ----------
-        const costs = await db
-            .select({
-                totalCosts: costTable.totalCost,
-                renewalType: costTable.renewalType,
-            })
-            .from(costTable)
-            .where(
-                and(
-                    eq(costTable.isDeleted, false),
-                    between(
-                        costTable.renewalDate,
-                        start.toISOString(),
-                        end.toISOString()
-                    )
-                )
-            );
-
-        const baseCosts = costs.reduce((sum, c) => {
-            let monthlyCost = Number(c.totalCosts);
-
-            // Convert annual to monthly
-            if (c.renewalType === RENEWAL_TYPES.ANNUAL) {
-                monthlyCost /= 12;
-            }
-
-            return sum + monthlyCost;
-        }, 0);
-
-        // ---------- AGGREGATE ----------
-        const totalCosts = baseCosts + campaignSpend + Number(totalExpenses);
-        const netCashflow = revenue - totalCosts;
-
-        monthlyTrend.push({
+    // Get monthly trend data
+    const monthlyTrendPromises = months.map(async ({ start, end, label }) => {
+        const details = await getMonthDetails(start, end, label);
+        return {
             month: label,
-            revenue,
-            totalCosts,
-            netCashflow,
-        });
-    }
+            revenue: details.revenue,
+            totalCosts: details.totalCosts,
+            netCashflow: details.netCashflow,
+            paidInvoices: details.paidInvoices,
+            unpaidInvoices: details.unpaidInvoices,
+        } as CashflowMonth;
+    });
+
+    const monthlyTrend = await Promise.all(monthlyTrendPromises);
 
     // ---------- SUMMARIES ----------
     const sumNet = (n: number) =>
@@ -156,115 +326,11 @@ export async function getCashflowStats() {
 
     // ---------- CURRENT MONTH DETAILS (with breakdown) ----------
     const currentMonthDate = months[months.length - 1];
-    const { start, end, label } = currentMonthDate;
-
-    // Get current month revenue
-    const currentCampaigns = await db
-        .select({
-            billedAmount: campaignTable.billedAmount,
-            spentAmount: campaignTable.spentAmount,
-        })
-        .from(campaignTable)
-        .where(
-            and(
-                eq(campaignTable.isDeleted, false),
-                eq(campaignTable.billingStatus, BILLING_STATUS.PAID),
-                between(
-                    campaignTable.endDate,
-                    start.toISOString(),
-                    end.toISOString()
-                )
-            )
-        );
-
-    const currentCampaignRevenue = currentCampaigns.reduce(
-        (sum, c) => sum + Number(c.billedAmount),
-        0
+    const currentMonth = await getMonthDetails(
+        currentMonthDate.start,
+        currentMonthDate.end,
+        currentMonthDate.label
     );
-
-    // Get current month project revenue
-    const currentProjects = await db
-        .select({
-            revenue: projectTable.revenue,
-        })
-        .from(projectTable)
-        .where(
-            and(
-                eq(projectTable.isDeleted, false),
-                between(
-                    projectTable.startDate,
-                    start.toISOString(),
-                    end.toISOString()
-                )
-            )
-        );
-
-    const currentProjectRevenue = currentProjects.reduce(
-        (sum, p) => sum + (p.revenue ? Number(p.revenue) : 0),
-        0
-    );
-
-    const currentRevenue = currentCampaignRevenue + currentProjectRevenue;
-    const currentCampaignSpend = currentCampaigns.reduce(
-        (sum, c) => sum + Number(c.spentAmount),
-        0
-    );
-
-    // Get current month expenses
-    const [{ currentExpenses }] = await db
-        .select({
-            currentExpenses: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
-        })
-        .from(expenseTable)
-        .where(
-            and(
-                eq(expenseTable.isPaid, true),
-                between(expenseTable.paidOn, start, end)
-            )
-        );
-
-    // Get current month costs
-    const currentCostsList = await db
-        .select({
-            totalCosts: costTable.totalCost,
-            renewalType: costTable.renewalType,
-        })
-        .from(costTable)
-        .where(
-            and(
-                eq(costTable.isDeleted, false),
-                between(
-                    costTable.renewalDate,
-                    start.toISOString(),
-                    end.toISOString()
-                )
-            )
-        );
-
-    const currentCosts = currentCostsList.reduce((sum, c) => {
-        let monthlyCost = Number(c.totalCosts);
-        // Convert annual to monthly
-        if (c.renewalType === RENEWAL_TYPES.ANNUAL) {
-            monthlyCost /= 12;
-        }
-        return sum + monthlyCost;
-    }, 0);
-
-    const currentTotalCosts =
-        currentCosts + currentCampaignSpend + Number(currentExpenses);
-    const currentNetCashflow = currentRevenue - currentTotalCosts;
-
-    const currentMonth: CashflowCurrentMonthDetails = {
-        month: label,
-        revenue: currentRevenue,
-        campaignRevenue: currentCampaignRevenue,
-        projectRevenue: currentProjectRevenue,
-        expenses: Number(currentExpenses),
-        costs: currentCosts,
-        campaignSpend: currentCampaignSpend,
-        totalCosts: currentTotalCosts,
-        netCashflow: currentNetCashflow,
-    };
 
     return {
         currentMonth,
@@ -281,113 +347,5 @@ export async function getCashflowMonthDetails(
     const start = startOfMonth(date);
     const end = endOfMonth(date);
 
-    // ---------- REVENUE ----------
-    const campaigns = await db
-        .select({
-            billedAmount: campaignTable.billedAmount,
-            spentAmount: campaignTable.spentAmount,
-        })
-        .from(campaignTable)
-        .where(
-            and(
-                eq(campaignTable.isDeleted, false),
-                eq(campaignTable.billingStatus, BILLING_STATUS.PAID),
-                between(
-                    campaignTable.endDate,
-                    start.toISOString(),
-                    end.toISOString()
-                )
-            )
-        );
-
-    const campaignRevenue = campaigns.reduce(
-        (sum, c) => sum + Number(c.billedAmount),
-        0
-    );
-
-    // Get project revenue for projects starting in this month
-    const projects = await db
-        .select({
-            revenue: projectTable.revenue,
-        })
-        .from(projectTable)
-        .where(
-            and(
-                eq(projectTable.isDeleted, false),
-                between(
-                    projectTable.startDate,
-                    start.toISOString(),
-                    end.toISOString()
-                )
-            )
-        );
-
-    const projectRevenue = projects.reduce(
-        (sum, p) => sum + (p.revenue ? Number(p.revenue) : 0),
-        0
-    );
-
-    const revenue = campaignRevenue + projectRevenue;
-    const campaignSpend = campaigns.reduce(
-        (sum, c) => sum + Number(c.spentAmount),
-        0
-    );
-
-    // ---------- EXPENSES ----------
-    const [{ totalExpenses }] = await db
-        .select({
-            totalExpenses: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
-        })
-        .from(expenseTable)
-        .where(
-            and(
-                eq(expenseTable.isPaid, true),
-                between(expenseTable.paidOn, start, end)
-            )
-        );
-
-    // ---------- COSTS ----------
-    const costs = await db
-        .select({
-            totalCosts: costTable.totalCost,
-            renewalType: costTable.renewalType,
-        })
-        .from(costTable)
-        .where(
-            and(
-                eq(costTable.isDeleted, false),
-                between(
-                    costTable.renewalDate,
-                    start.toISOString(),
-                    end.toISOString()
-                )
-            )
-        );
-
-    const baseCosts = costs.reduce((sum, c) => {
-        let monthlyCost = Number(c.totalCosts);
-
-        // Convert annual to monthly
-        if (c.renewalType === RENEWAL_TYPES.ANNUAL) {
-            monthlyCost /= 12;
-        }
-
-        return sum + monthlyCost;
-    }, 0);
-
-    // ---------- AGGREGATE ----------
-    const totalCosts = baseCosts + campaignSpend + Number(totalExpenses);
-    const netCashflow = revenue - totalCosts;
-
-    return {
-        month,
-        revenue,
-        campaignRevenue,
-        projectRevenue,
-        expenses: Number(totalExpenses),
-        costs: baseCosts,
-        campaignSpend,
-        totalCosts,
-        netCashflow,
-    };
+    return getMonthDetails(start, end, month);
 }
