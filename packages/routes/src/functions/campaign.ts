@@ -667,9 +667,7 @@ async function getExistingCampaignTotal(
     ];
 
     if (excludeCampaignId) {
-        conditions.push(
-            sql`${campaignTable.id} != ${excludeCampaignId}` as any
-        );
+        conditions.push(sql`${campaignTable.id} != ${excludeCampaignId}`);
     }
 
     const [result] = await db
