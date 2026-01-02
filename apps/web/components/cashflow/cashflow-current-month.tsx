@@ -1,5 +1,6 @@
 import type { CashflowCurrentMonthDetails } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { Briefcase, Receipt } from "lucide-react";
 import { FaFileInvoiceDollar, FaRegFileAlt } from "react-icons/fa";
 import { FaArrowTrendDown, FaArrowTrendUp } from "react-icons/fa6";
 import { GiPayMoney, GiReceiveMoney } from "react-icons/gi";
@@ -36,11 +37,11 @@ export function CashflowCurrentMonth({
 }) {
     return (
         <div className="flex flex-col gap-6">
-            {/* Current Month Overview */}
+            {/* Selected Period Overview */}
             <GlassCard className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
                     <h2 className="text-lg font-semibold">
-                        Current Month: {data.month}
+                        Selected Period: {data.month}
                     </h2>
                     <p className="text-muted-foreground text-sm">
                         Overview of revenue, costs, and net cashflow
@@ -72,6 +73,40 @@ export function CashflowCurrentMonth({
                         label="Net Cashflow"
                         value={data.netCashflow}
                         icon={getNetCashflowIcon(data.netCashflow)}
+                    />
+                </div>
+            </GlassCard>
+
+            {/* Revenue by Project Type */}
+            <GlassCard className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                    <h2 className="text-lg font-semibold">
+                        Revenue by Project Type
+                    </h2>
+                    <p className="text-muted-foreground text-sm">
+                        Breakdown of revenue from project type vs retainer type
+                    </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                    <CashflowCard
+                        label="Project Revenue"
+                        value={data.projectTypeRevenue ?? 0}
+                        icon={
+                            <div className="rounded-full bg-indigo-500/10 p-2 text-xl text-indigo-500">
+                                <Briefcase className="h-5 w-5" />
+                            </div>
+                        }
+                    />
+
+                    <CashflowCard
+                        label="Retainer Revenue"
+                        value={data.retainerRevenue ?? 0}
+                        icon={
+                            <div className="rounded-full bg-cyan-500/10 p-2 text-xl text-cyan-500">
+                                <Receipt className="h-5 w-5" />
+                            </div>
+                        }
                     />
                 </div>
             </GlassCard>
@@ -171,23 +206,27 @@ export function CashflowCurrentMonth({
                             project revenue (paid invoices by invoice date)
                         </li>
                         <li>
+                            • <strong>Project/Retainer Revenue:</strong> Revenue
+                            breakdown by project type (project vs retainer)
+                        </li>
+                        <li>
                             • <strong>Paid/Unpaid Invoices:</strong> Project
-                            invoices by payment status with invoice date in this
-                            month
+                            invoices by payment status with invoice date in
+                            selected period
                         </li>
                         <li>
                             • <strong>Expenses:</strong> All expenses with
-                            payment date in this month
+                            payment date in selected period
                         </li>
                         <li>
-                            • <strong>Fixed Costs:</strong> Monthly costs appear
-                            every month, annual costs appear only in renewal
-                            month
+                            • <strong>Fixed Costs:</strong> Monthly costs
+                            calculated for period duration, annual costs appear
+                            if renewal date falls within period
                         </li>
                         <li>
                             • <strong>Proof Tracker Costs:</strong> Campaign
                             cost (billed amount minus profit) divided across
-                            duration months
+                            duration months within selected period
                         </li>
                         <li>
                             • <strong>Net Cashflow:</strong> Revenue - Total

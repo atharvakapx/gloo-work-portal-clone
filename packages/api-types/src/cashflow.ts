@@ -21,7 +21,9 @@ export type CashflowCurrentMonthDetails = {
     month: string;
     revenue: number; // Total revenue (campaignRevenue + projectRevenue)
     campaignRevenue: number; // billedAmount divided across campaign months
-    projectRevenue: number; // From paid project invoices by invoiceDate
+    projectRevenue: number; // From paid project invoices by invoiceDate (total)
+    projectTypeRevenue: number; // Revenue from "project" type projects
+    retainerRevenue: number; // Revenue from "retainer" type projects
     expenses: number; // All expenses by paymentDate
     costs: number; // Monthly costs + annual costs in renewal month
     proofTrackerCosts: number; // (billedAmount - poofProfitAmount) divided across months

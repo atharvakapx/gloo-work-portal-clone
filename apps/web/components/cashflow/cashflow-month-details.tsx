@@ -1,5 +1,6 @@
 import type { CashflowCurrentMonthDetails } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { Briefcase, Receipt } from "lucide-react";
 import { FaFileInvoiceDollar, FaRegFileAlt } from "react-icons/fa";
 import { FaArrowTrendDown, FaArrowTrendUp } from "react-icons/fa6";
 import { GiPayMoney, GiReceiveMoney } from "react-icons/gi";
@@ -72,6 +73,40 @@ export function CashflowMonthDetails({
                         label="Net Cashflow"
                         value={data.netCashflow}
                         icon={getNetCashflowIcon(data.netCashflow)}
+                    />
+                </div>
+            </GlassCard>
+
+            {/* Revenue by Project Type */}
+            <GlassCard className="flex flex-col gap-4">
+                <div className="flex flex-col gap-1">
+                    <h2 className="text-lg font-semibold">
+                        Revenue by Project Type
+                    </h2>
+                    <p className="text-muted-foreground text-sm">
+                        Breakdown of revenue from project type vs retainer type
+                    </p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                    <CashflowCard
+                        label="Project Revenue"
+                        value={data.projectTypeRevenue ?? 0}
+                        icon={
+                            <div className="rounded-full bg-indigo-500/10 p-2 text-xl text-indigo-500">
+                                <Briefcase className="h-5 w-5" />
+                            </div>
+                        }
+                    />
+
+                    <CashflowCard
+                        label="Retainer Revenue"
+                        value={data.retainerRevenue ?? 0}
+                        icon={
+                            <div className="rounded-full bg-cyan-500/10 p-2 text-xl text-cyan-500">
+                                <Receipt className="h-5 w-5" />
+                            </div>
+                        }
                     />
                 </div>
             </GlassCard>
