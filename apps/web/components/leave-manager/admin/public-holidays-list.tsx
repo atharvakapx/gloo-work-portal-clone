@@ -168,8 +168,7 @@ export function PublicHolidaysList() {
         useCreatePublicHoliday();
     const { mutateAsync: updateHoliday, isPending: isUpdating } =
         useUpdatePublicHoliday();
-    const { mutateAsync: deleteHoliday, isPending: _isDeleting } =
-        useDeletePublicHoliday();
+    const { mutateAsync: deleteHoliday } = useDeletePublicHoliday();
 
     async function handleCreate(formData: HolidayFormData) {
         const toast = new ToastNotification("create-holiday");
@@ -355,8 +354,8 @@ export function PublicHolidaysList() {
                             Delete Public Holiday
                         </AlertDialogTitle>
                         <AlertDialogDescription>
-                            Are you sure you want to delete "
-                            {deletingHoliday?.name}"? This action cannot be
+                            Are you sure you want to delete &quot;
+                            {deletingHoliday?.name}&quot;? This action cannot be
                             undone.
                         </AlertDialogDescription>
                     </AlertDialogHeader>

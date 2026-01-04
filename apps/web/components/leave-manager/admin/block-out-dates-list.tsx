@@ -156,8 +156,7 @@ export function BlockOutDatesList() {
         useCreateBlockOutDate();
     const { mutateAsync: updateBlockOut, isPending: isUpdating } =
         useUpdateBlockOutDate();
-    const { mutateAsync: deleteBlockOut, isPending: _isDeleting } =
-        useDeleteBlockOutDate();
+    const { mutateAsync: deleteBlockOut } = useDeleteBlockOutDate();
 
     async function handleCreate(formData: BlockOutFormData) {
         const toast = new ToastNotification("create-blockout");
