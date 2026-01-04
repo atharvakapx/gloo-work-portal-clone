@@ -22,6 +22,7 @@ import {
     campaignLogsTable,
     campaignTable,
     clientTable,
+    projectInvoiceTable,
     projectTable,
     uploadTable,
     users,
@@ -630,4 +631,81 @@ export async function getCampaignStats(params?: ApiParams) {
         byStatus,
         billingStatus,
     } as GetCampaignStatsApiResponse["result"];
+}
+
+/**
+ * Get total aggregated revenue for a project (sum of all paid invoices).
+ */
+export async function getProjectTotalRevenue(
+    projectId: string
+): Promise<number> {
+    const [result] = await db
+        .select({
+            total: sql<number>`COALESCE(SUM(${projectInvoiceTable.amount}), 0)`,
+        })
+        .from(projectInvoiceTable)
+        .where(
+            and(
+                eq(projectInvoiceTable.projectId, projectId),
+                eq(projectInvoiceTable.isPaid, true)
+            )
+        );
+
+    return Number(result.total);
+}
+
+/**
+ * Get sum of billedAmount from existing campaigns on a project.
+ */
+async function getExistingCampaignTotal(
+    projectId: string,
+    excludeCampaignId?: string
+): Promise<number> {
+    const conditions = [
+        eq(campaignTable.projectId, projectId),
+        eq(campaignTable.isDeleted, false),
+    ];
+
+    if (excludeCampaignId) {
+        conditions.push(sql`${campaignTable.id} != ${excludeCampaignId}`);
+    }
+
+    const [result] = await db
+        .select({
+            total: sql<number>`COALESCE(SUM(${campaignTable.billedAmount}), 0)`,
+        })
+        .from(campaignTable)
+        .where(and(...conditions));
+
+    return Number(result.total);
+}
+
+/**
+ * Validate that campaign billedAmount doesn't exceed project's total revenue.
+ * Returns validation result with details for error messages.
+ */
+export async function validateCampaignBilledAmount(
+    projectId: string,
+    billedAmount: number,
+    excludeCampaignId?: string
+): Promise<{
+    valid: boolean;
+    projectRevenue: number;
+    existingCampaignTotal: number;
+    availableAmount: number;
+}> {
+    const [projectRevenue, existingCampaignTotal] = await Promise.all([
+        getProjectTotalRevenue(projectId),
+        getExistingCampaignTotal(projectId, excludeCampaignId),
+    ]);
+
+    const availableAmount = projectRevenue - existingCampaignTotal;
+    const newTotal = existingCampaignTotal + billedAmount;
+
+    return {
+        valid: newTotal <= projectRevenue,
+        projectRevenue,
+        existingCampaignTotal,
+        availableAmount,
+    };
 }

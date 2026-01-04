@@ -676,3 +676,105 @@ export async function deleteLead(id: string) {
 
     return id;
 }
+
+export async function getArchivedLeads(params: ApiParams) {
+    const { sort, search, filter } = params;
+
+    const ownerTable = alias(users, "owner");
+    const createdByTable = alias(users, "created_by");
+
+    let defaultWhere = eq(leadTable.isDeleted, true);
+
+    const query = db
+        .select(getLeadSelect())
+        .from(leadTable)
+        .innerJoin(ownerTable, eq(leadTable.ownerId, ownerTable.id))
+        .innerJoin(createdByTable, eq(leadTable.createdBy, createdByTable.id))
+        .leftJoin(
+            uploadTable,
+            eq(uploadTable.id, leadTable.estimatedCostFileId)
+        );
+
+    // Apply pagination only if limit > 0
+    if (params.limit && params.limit > 0) {
+        query.limit(params.limit).offset(params.offset);
+    }
+
+    // Build custom multi-field search for project name and company name
+    const searchWhere = search?.value
+        ? or(
+              ilike(leadTable.projectName, `%${search.value}%`),
+              ilike(leadTable.companyName, `%${search.value}%`)
+          )
+        : undefined;
+
+    const sortingQuery = buildSortQuery({
+        table: leadTable,
+        sort,
+        sortColumns: ALLOWED_SORT_COLUMNS,
+    });
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    // Build filter query
+    const filterWhere = buildFilterQuery({
+        table: leadTable,
+        filter,
+        filterColumns: ALLOWED_FILTER_COLUMNS,
+    });
+
+    // Combine all where conditions with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    if (filterWhere) {
+        defaultWhere = and(defaultWhere, filterWhere) as SQL<unknown>;
+    }
+
+    const leads = await query.where(defaultWhere);
+
+    const totalItemsCount = await getTotalCount({
+        table: leadTable,
+        where: defaultWhere,
+    });
+
+    const leadsWithUrl = await Promise.all(
+        leads.map(async (lead) => {
+            if (!lead.file || !lead.file.key) {
+                return {
+                    ...lead,
+                    file: {
+                        id: null,
+                        key: null,
+                        isPublic: null,
+                        url: null,
+                    },
+                };
+            }
+
+            const url = await storage.getFileUrl({
+                key: lead.file.key,
+                isPublic: lead.file.isPublic,
+            });
+
+            return {
+                ...lead,
+                file: {
+                    ...lead.file,
+                    url,
+                },
+            };
+        })
+    );
+
+    return {
+        leads: leadsWithUrl,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
+    };
+}

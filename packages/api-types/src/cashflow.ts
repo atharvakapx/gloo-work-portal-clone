@@ -5,6 +5,8 @@ export type CashflowMonth = {
     revenue: number;
     totalCosts: number;
     netCashflow: number;
+    paidInvoices: number;
+    unpaidInvoices: number;
 };
 
 export type CashflowPeriodSummary = {
@@ -18,13 +20,17 @@ export type CashflowPeriodSummary = {
 export type CashflowCurrentMonthDetails = {
     month: string;
     revenue: number; // Total revenue (campaignRevenue + projectRevenue)
-    campaignRevenue: number; // From paid campaigns with end date in this month
-    projectRevenue: number; // From projects with start date in this month
-    expenses: number; // From expense table
-    costs: number; // From cost table (monthly converted)
-    campaignSpend: number; // From campaigns spentAmount
-    totalCosts: number; // expenses + costs + campaignSpend
+    campaignRevenue: number; // billedAmount divided across campaign months
+    projectRevenue: number; // From paid project invoices by invoiceDate (total)
+    projectTypeRevenue: number; // Revenue from "project" type projects
+    retainerRevenue: number; // Revenue from "retainer" type projects
+    expenses: number; // All expenses by paymentDate
+    costs: number; // Monthly costs + annual costs in renewal month
+    proofTrackerCosts: number; // (billedAmount - poofProfitAmount) divided across months
+    totalCosts: number; // expenses + costs + proofTrackerCosts
     netCashflow: number;
+    paidInvoices: number; // Paid project invoices for this month
+    unpaidInvoices: number; // Unpaid project invoices for this month
 };
 
 export type CashflowOverview = {

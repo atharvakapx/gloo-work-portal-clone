@@ -8,6 +8,7 @@ import { Hono } from "hono";
 import {
     getCashflowMonthDetails,
     getCashflowStats,
+    getCashflowStatsForDateRange,
 } from "../../functions/cashflow";
 import type { HonoVariables } from "../../types";
 import {
@@ -53,6 +54,55 @@ cashflowRoutes.get(
             getSuccessApiResponse(
                 monthDetails,
                 "Cashflow month details fetched successfully!"
+            ) satisfies GetCashflowMonthDetailsResponse
+        );
+    }
+);
+
+cashflowRoutes.get(
+    "/range",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CASHFLOW_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.USER, APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const startDateStr = c.req.query("startDate");
+        const endDateStr = c.req.query("endDate");
+
+        if (!startDateStr || !endDateStr) {
+            return c.json(
+                {
+                    success: false,
+                    message:
+                        "startDate and endDate query parameters are required",
+                },
+                400
+            );
+        }
+
+        const startDate = new Date(startDateStr);
+        const endDate = new Date(endDateStr);
+
+        if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+            return c.json(
+                {
+                    success: false,
+                    message: "Invalid date format. Use YYYY-MM-DD",
+                },
+                400
+            );
+        }
+
+        const dateRangeDetails = await getCashflowStatsForDateRange(
+            startDate,
+            endDate
+        );
+
+        return c.json(
+            getSuccessApiResponse(
+                dateRangeDetails,
+                "Cashflow date range details fetched successfully!"
             ) satisfies GetCashflowMonthDetailsResponse
         );
     }

@@ -15,6 +15,24 @@ export const cashflowMonthlyTrendColumns: ColumnDef<CashflowMonth>[] = [
         cell: ({ row }) => `$ ${formatNumber(row.original.revenue)}`,
     },
     {
+        header: "Paid Invoices",
+        accessorKey: "paidInvoices",
+        cell: ({ row }) => (
+            <span className="text-green-600">
+                $ {formatNumber(row.original.paidInvoices)}
+            </span>
+        ),
+    },
+    {
+        header: "Unpaid Invoices",
+        accessorKey: "unpaidInvoices",
+        cell: ({ row }) => (
+            <span className="text-orange-500">
+                $ {formatNumber(row.original.unpaidInvoices)}
+            </span>
+        ),
+    },
+    {
         header: "Total Costs",
         accessorKey: "totalCosts",
         cell: ({ row }) => `$ ${formatNumber(row.original.totalCosts)}`,

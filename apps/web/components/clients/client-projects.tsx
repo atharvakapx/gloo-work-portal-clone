@@ -4,14 +4,7 @@ import type { Project } from "@gloo-work-portal/api-types";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { formatDate } from "@gloo-work-portal/utils/date";
-import { formatNumber } from "@gloo-work-portal/utils/general";
-import {
-    Calendar,
-    CalendarDays,
-    DollarSign,
-    FolderOpen,
-    User,
-} from "lucide-react";
+import { Calendar, CalendarDays, FolderOpen, User } from "lucide-react";
 import { useParams } from "next/navigation";
 
 export function ClientProjects() {
@@ -122,17 +115,6 @@ function ProjectCard({ project }: { project: Project }) {
                         </span>
                     </span>
                 </div>
-                {project.revenue !== null && (
-                    <div className="flex items-center gap-2">
-                        <DollarSign className="text-primary h-4 w-4 flex-shrink-0" />
-                        <span className="text-muted-foreground">
-                            Revenue:{" "}
-                            <span className="text-foreground font-semibold">
-                                S${formatNumber(project.revenue)}
-                            </span>
-                        </span>
-                    </div>
-                )}
             </div>
         </GlassCard>
     );

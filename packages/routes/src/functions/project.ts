@@ -1,4 +1,4 @@
-import type { Project } from "@gloo-work-portal/api-types";
+import type { Project, ProjectInvoice } from "@gloo-work-portal/api-types";
 import {
     buildFilterQuery,
     buildSearchQuery,
@@ -8,16 +8,20 @@ import {
 import {
     NOTIFICATION_TYPES,
     PROJECT_STATUS,
+    UPLOAD_STATUSES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
     projectAccessTable,
+    projectInvoiceTable,
     projectTable,
     taskTable,
+    uploadTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
+import { storage } from "@gloo-work-portal/services/storage";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
@@ -48,7 +52,13 @@ const ALLOWED_SORT_COLUMNS = [
     "endDate",
 ];
 const ALLOWED_SEARCH_COLUMNS = ["title"];
-const ALLOWED_FILTER_COLUMNS = ["status", "clientId", "startDate", "endDate"];
+const ALLOWED_FILTER_COLUMNS = [
+    "status",
+    "type",
+    "clientId",
+    "startDate",
+    "endDate",
+];
 
 function getProjectSelect() {
     return {
@@ -57,8 +67,8 @@ function getProjectSelect() {
         startDate: projectTable.startDate,
         endDate: projectTable.endDate,
         status: projectTable.status,
+        type: projectTable.type,
         title: projectTable.title,
-        revenue: projectTable.revenue,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -93,8 +103,9 @@ export async function createProject(
         title,
         description,
         status,
-        revenue,
+        type,
         submittedBy,
+        invoices,
     } = data;
 
     const [client] = await db
@@ -112,21 +123,46 @@ export async function createProject(
         formattedEndDate = new Date(endDate).toISOString();
     }
 
-    const [project] = await db
-        .insert(projectTable)
-        .values({
-            clientId,
-            startDate: new Date(startDate).toISOString(),
-            title,
-            createdBy: submittedBy,
-            endDate: formattedEndDate,
-            description,
-            status,
-            revenue: revenue.toFixed(2),
-        })
-        .returning({
-            id: projectTable.id,
-        });
+    const project = await db.transaction(async (tx) => {
+        const [newProject] = await tx
+            .insert(projectTable)
+            .values({
+                clientId,
+                startDate: new Date(startDate).toISOString(),
+                title,
+                createdBy: submittedBy,
+                endDate: formattedEndDate,
+                description,
+                status,
+                type,
+            })
+            .returning({
+                id: projectTable.id,
+            });
+
+        // Insert invoices if any
+        if (invoices && invoices.length > 0) {
+            for (const invoice of invoices) {
+                await tx.insert(projectInvoiceTable).values({
+                    projectId: newProject.id,
+                    invoiceDate: invoice.invoiceDate,
+                    amount: invoice.amount.toFixed(2),
+                    fileId: invoice.fileId || null,
+                    isPaid: invoice.isPaid,
+                });
+
+                // Update file status to UPLOADED if fileId is provided
+                if (invoice.fileId) {
+                    await tx
+                        .update(uploadTable)
+                        .set({ status: UPLOAD_STATUSES.UPLOADED })
+                        .where(eq(uploadTable.id, invoice.fileId));
+                }
+            }
+        }
+
+        return newProject;
+    });
 
     // Notify creator about successful project creation
     await notificationService.sendToUser(submittedBy, {
@@ -413,7 +449,39 @@ export async function getProjectById(id: string) {
         .innerJoin(users, eq(users.id, projectAccessTable.userId))
         .where(eq(projectAccessTable.projectId, id));
 
-    const result = { ...project, team };
+    // Fetch invoices with file information
+    const invoiceRows = await db
+        .select({
+            id: projectInvoiceTable.id,
+            projectId: projectInvoiceTable.projectId,
+            invoiceDate: projectInvoiceTable.invoiceDate,
+            amount: projectInvoiceTable.amount,
+            isPaid: projectInvoiceTable.isPaid,
+            fileId: projectInvoiceTable.fileId,
+            fileKey: uploadTable.key,
+        })
+        .from(projectInvoiceTable)
+        .leftJoin(uploadTable, eq(projectInvoiceTable.fileId, uploadTable.id))
+        .where(eq(projectInvoiceTable.projectId, id));
+
+    const invoices: ProjectInvoice[] = await Promise.all(
+        invoiceRows.map(async (invoice) => ({
+            id: invoice.id,
+            projectId: invoice.projectId,
+            invoiceDate: invoice.invoiceDate,
+            amount: invoice.amount,
+            isPaid: invoice.isPaid,
+            file:
+                invoice.fileId && invoice.fileKey
+                    ? {
+                          id: invoice.fileId,
+                          url: await storage.getFileUrl(invoice.fileKey),
+                      }
+                    : null,
+        }))
+    );
+
+    const result = { ...project, team, invoices };
 
     return result;
 }
@@ -432,7 +500,8 @@ export async function updateProject(
         throw new Error("Project not found!");
     }
 
-    const { description, startDate, endDate, status, title, revenue } = data;
+    const { description, startDate, endDate, status, title, type, invoices } =
+        data;
 
     const projectData: Partial<NewProject> = {
         description,
@@ -440,8 +509,8 @@ export async function updateProject(
         status,
     };
 
-    if (revenue !== undefined) {
-        projectData.revenue = revenue.toFixed(2);
+    if (type) {
+        projectData.type = type;
     }
 
     if (startDate) {
@@ -452,10 +521,69 @@ export async function updateProject(
         projectData.endDate = new Date(endDate).toISOString();
     }
 
-    await db
-        .update(projectTable)
-        .set(projectData)
-        .where(eq(projectTable.id, data.id));
+    await db.transaction(async (tx) => {
+        // Update project data
+        await tx
+            .update(projectTable)
+            .set(projectData)
+            .where(eq(projectTable.id, data.id));
+
+        // Handle invoices if provided
+        if (invoices !== undefined) {
+            // Get existing invoices
+            const existingInvoices = await tx
+                .select({ id: projectInvoiceTable.id })
+                .from(projectInvoiceTable)
+                .where(eq(projectInvoiceTable.projectId, data.id));
+
+            const existingIds = new Set(existingInvoices.map((i) => i.id));
+            const incomingIds = new Set(
+                invoices.filter((i) => i.id).map((i) => i.id!)
+            );
+
+            // Delete invoices that are no longer present
+            for (const existing of existingInvoices) {
+                if (!incomingIds.has(existing.id)) {
+                    await tx
+                        .delete(projectInvoiceTable)
+                        .where(eq(projectInvoiceTable.id, existing.id));
+                }
+            }
+
+            // Insert or update invoices
+            for (const invoice of invoices) {
+                if (invoice.id && existingIds.has(invoice.id)) {
+                    // Update existing invoice
+                    await tx
+                        .update(projectInvoiceTable)
+                        .set({
+                            invoiceDate: invoice.invoiceDate,
+                            amount: invoice.amount.toFixed(2),
+                            fileId: invoice.fileId || null,
+                            isPaid: invoice.isPaid,
+                        })
+                        .where(eq(projectInvoiceTable.id, invoice.id));
+                } else {
+                    // Insert new invoice
+                    await tx.insert(projectInvoiceTable).values({
+                        projectId: data.id,
+                        invoiceDate: invoice.invoiceDate,
+                        amount: invoice.amount.toFixed(2),
+                        fileId: invoice.fileId || null,
+                        isPaid: invoice.isPaid,
+                    });
+                }
+
+                // Update file status to UPLOADED if fileId is provided
+                if (invoice.fileId) {
+                    await tx
+                        .update(uploadTable)
+                        .set({ status: UPLOAD_STATUSES.UPLOADED })
+                        .where(eq(uploadTable.id, invoice.fileId));
+                }
+            }
+        }
+    });
 
     return data.id;
 }

@@ -1,6 +1,8 @@
+import { PROJECT_TYPE } from "@gloo-work-portal/constants/db";
 import type {
     ProjectAccessTypeValue,
     ProjectStatusValue,
+    ProjectTypeValue,
 } from "@gloo-work-portal/types/db";
 import { sql } from "drizzle-orm";
 import {
@@ -37,7 +39,10 @@ export const projectTable = pgTable(
             .notNull()
             .$type<ProjectStatusValue>()
             .default("active"),
-        revenue: numeric("revenue", { precision: 10, scale: 2 }),
+        type: text("type")
+            .notNull()
+            .$type<ProjectTypeValue>()
+            .default(PROJECT_TYPE.PROJECT),
         isDeleted: boolean("is_deleted").notNull().default(false),
     },
     (table) => [

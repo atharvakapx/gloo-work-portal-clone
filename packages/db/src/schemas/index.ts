@@ -11,6 +11,7 @@ export * from "./password";
 export * from "./password-category";
 export * from "./poof";
 export * from "./project";
+export * from "./project-invoice";
 export * from "./quotation";
 export * from "./service";
 export * from "./task";

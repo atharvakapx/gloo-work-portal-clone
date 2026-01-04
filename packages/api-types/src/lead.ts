@@ -87,6 +87,12 @@ export type GetAllLeadsApiResponse = ApiResponseSuccess<
     }
 >;
 
+export type GetArchivedLeadsApiResponse = ApiResponseSuccess<
+    ApiPaginationMetadata & {
+        leads: Lead[];
+    }
+>;
+
 export type GetLeadByIdApiResponse = ApiResponseSuccess<Lead>;
 
 export type GetLeadAnalyticsApiResponse = ApiResponseSuccess<{

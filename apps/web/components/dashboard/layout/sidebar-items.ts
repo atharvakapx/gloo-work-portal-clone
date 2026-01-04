@@ -154,6 +154,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "/analytics",
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
+            {
+                title: "Archive",
+                url: "/archived",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
         ],
     },
     {

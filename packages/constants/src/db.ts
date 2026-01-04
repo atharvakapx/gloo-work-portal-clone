@@ -37,6 +37,7 @@ export const DB_ID_PREFIXES = {
     OFF_IN_LIEU: "oil",
     LEAVE_DOCUMENT: "ldc",
     LEAVE_SETTINGS: "lsg",
+    PROJECT_INVOICE: "piv",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -54,6 +55,7 @@ export const UPLOAD_TYPES = {
     LEAD_COST_FILE: "lead-cost-file",
     CAMPAIGN_FILE: "campaign-file",
     LEAVE_DOCUMENT: "leave-document",
+    PROJECT_INVOICE_FILE: "project-invoice-file",
 } as const;
 
 export type UploadType = (typeof UPLOAD_TYPES)[keyof typeof UPLOAD_TYPES];
@@ -107,6 +109,11 @@ export const APPS = {
 export const PROJECT_STATUS = {
     ACTIVE: "active",
     COMPLETED: "completed",
+} as const;
+
+export const PROJECT_TYPE = {
+    RETAINER: "retainer",
+    PROJECT: "project",
 } as const;
 
 export const TASK_STATUS = {

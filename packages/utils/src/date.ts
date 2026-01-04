@@ -1,9 +1,13 @@
 import {
     addDays,
+    addMonths,
     differenceInCalendarDays,
+    differenceInCalendarMonths,
     differenceInMilliseconds,
+    format,
     isValid,
     parseISO,
+    startOfMonth,
 } from "date-fns";
 
 export function constructDateFromISOString(date: string) {
@@ -148,4 +152,52 @@ export function formatTimeAgo(date: Date | string): string {
 
     const diffInYears = Math.floor(diffInDays / 365);
     return `${diffInYears}y ago`;
+}
+
+/**
+ * Get the number of calendar months between two dates (inclusive).
+ * Example: Jan 30 - Feb 28 = 2 months (Jan and Feb)
+ */
+export function getInclusiveMonthCount(
+    startDate: Date | string,
+    endDate: Date | string
+): number {
+    const start = startOfMonth(new Date(startDate));
+    const end = startOfMonth(new Date(endDate));
+    return differenceInCalendarMonths(end, start) + 1;
+}
+
+/**
+ * Get all month labels (MMM-yyyy) between two dates (inclusive).
+ * Example: Jan 30, 2024 - Feb 28, 2024 returns ["Jan-2024", "Feb-2024"]
+ */
+export function getMonthsBetween(
+    startDate: Date | string,
+    endDate: Date | string
+): string[] {
+    const months: string[] = [];
+    let current = startOfMonth(new Date(startDate));
+    const end = startOfMonth(new Date(endDate));
+
+    while (current <= end) {
+        months.push(format(current, "MMM-yyyy"));
+        current = addMonths(current, 1);
+    }
+
+    return months;
+}
+
+/**
+ * Check if a given date falls within a specific month (year-month comparison).
+ */
+export function isDateInMonth(
+    date: Date | string,
+    targetMonth: Date | string
+): boolean {
+    const d = new Date(date);
+    const target = new Date(targetMonth);
+    return (
+        d.getMonth() === target.getMonth() &&
+        d.getFullYear() === target.getFullYear()
+    );
 }
