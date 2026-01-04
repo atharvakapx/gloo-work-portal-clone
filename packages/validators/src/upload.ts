@@ -38,6 +38,29 @@ export const createUploadSchema = z
                     });
                 }
                 break;
+            case UPLOAD_TYPES.PROJECT_INVOICE_FILE:
+                if (
+                    !(
+                        fileType.startsWith("image/") ||
+                        fileType === "application/pdf"
+                    )
+                ) {
+                    ctx.issues.push({
+                        code: "custom",
+                        message:
+                            "For invoice file, only image and pdf are allowed",
+                        input: fileType,
+                    });
+                }
+
+                if (fileSize > 20 * 1024 * 1024) {
+                    ctx.issues.push({
+                        code: "custom",
+                        message: "File size must be less than or equal to 20MB",
+                        input: fileSize,
+                    });
+                }
+                break;
         }
     });
 

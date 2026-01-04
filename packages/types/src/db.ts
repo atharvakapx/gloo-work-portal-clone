@@ -1,6 +1,7 @@
 import {
     DB_ID_PREFIXES,
     LEAD_CLASSIFICATION,
+    PROJECT_TYPE,
     QUOTATION_PRICING_TYPES,
     QUOTATION_STATUS,
     TASK_STATUS,
@@ -58,6 +59,9 @@ export type ProjectAccessTypeValue =
 
 export type ProjectStatus = keyof typeof PROJECT_STATUS;
 export type ProjectStatusValue = (typeof PROJECT_STATUS)[ProjectStatus];
+
+export type ProjectType = keyof typeof PROJECT_TYPE;
+export type ProjectTypeValue = (typeof PROJECT_TYPE)[ProjectType];
 
 export type TaskStatus = keyof typeof TASK_STATUS;
 export type TaskStatusValue = (typeof TASK_STATUS)[TaskStatus];

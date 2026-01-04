@@ -2,6 +2,7 @@ import type {
     CreateLeadApiResponse,
     DeleteLeadApiResponse,
     GetAllLeadsApiResponse,
+    GetArchivedLeadsApiResponse,
     GetLeadByIdApiResponse,
     UpdateLeadApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -27,6 +28,7 @@ import {
     createLead,
     deleteLead,
     getAllLeads,
+    getArchivedLeads,
     getLeadById,
     updateLead,
 } from "../../functions/lead";
@@ -104,6 +106,27 @@ leadsRoutes.get(
                 leads,
                 "All leads fetched successfully!"
             ) satisfies GetAllLeadsApiResponse
+        );
+    }
+);
+
+leadsRoutes.get(
+    "/archived",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.SALES_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const params = getRequestParams(c.req);
+
+        const leads = await getArchivedLeads(params);
+
+        return c.json(
+            getSuccessApiResponse(
+                leads,
+                "Archived leads fetched successfully!"
+            ) satisfies GetArchivedLeadsApiResponse
         );
     }
 );

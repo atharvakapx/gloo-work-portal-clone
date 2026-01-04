@@ -10,7 +10,6 @@ import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
-import { GlassCard } from "@/components/ui/glass";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
@@ -18,9 +17,9 @@ import {
     CalendarDays,
     CheckCircle,
     Clock,
-    DollarSign,
     Pencil,
     PlayCircle,
+    Receipt,
     User,
     Users,
 } from "lucide-react";
@@ -30,6 +29,7 @@ import type React from "react";
 import { useMemo, useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { CreateTimeEntryFromProject } from "./create-time-entry-from-project";
+import { InvoicesSection } from "./invoices-section";
 import { ProjectAccess as ProjectAccessModal } from "./project-access";
 import { SubmissionsSection } from "./submissions-section";
 import { TasksSection } from "./tasks-section";
@@ -69,6 +69,12 @@ export function ProjectDetails() {
     if (!project) {
         return null;
     }
+
+    // Calculate total revenue from invoices
+    const totalRevenue = (project.invoices || []).reduce(
+        (sum, inv) => sum + Number(inv.amount || 0),
+        0
+    );
 
     // Function to determine status badge styling based on ProjectStatusValue
     const getStatusClasses = (status: ProjectStatusValue) => {
@@ -120,9 +126,21 @@ export function ProjectDetails() {
             <div className="bg-card border-border overflow-hidden rounded-xl border shadow-md">
                 {/* Project Header (Variant 2 style) */}
                 <div className="bg-muted flex items-center justify-between p-6">
-                    <h1 className="text-foreground mr-4 truncate text-2xl font-bold">
-                        {project.title}
-                    </h1>
+                    <div className="min-w-0 flex-1">
+                        <h1 className="text-foreground mr-4 truncate text-2xl font-bold">
+                            {project.title}
+                        </h1>
+                        {/* Total Revenue */}
+                        <div className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
+                            <Receipt size={16} className="text-primary" />
+                            <span>
+                                Total Revenue:{" "}
+                                <span className="text-foreground font-semibold">
+                                    S${formatNumber(totalRevenue)}
+                                </span>
+                            </span>
+                        </div>
+                    </div>
                     <div className="flex items-center gap-3">
                         <div
                             className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase ${getStatusClasses(
@@ -151,25 +169,6 @@ export function ProjectDetails() {
                         <p className="text-muted-foreground mb-6 text-sm">
                             {project.description}
                         </p>
-                    )}
-
-                    {/* Revenue Highlight Card */}
-                    {project.revenue !== null && (
-                        <GlassCard className="from-primary/10 to-primary/5 mb-6 bg-gradient-to-br p-4">
-                            <div className="flex items-center gap-3">
-                                <div className="bg-primary/20 text-primary flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg">
-                                    <DollarSign size={20} />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                    <h4 className="text-muted-foreground mb-0.5 text-xs font-semibold uppercase tracking-wide">
-                                        Project Revenue
-                                    </h4>
-                                    <div className="text-primary text-xl font-bold">
-                                        S${formatNumber(project.revenue)}
-                                    </div>
-                                </div>
-                            </div>
-                        </GlassCard>
                     )}
 
                     {/* Project Core Details Grid */}
@@ -270,9 +269,18 @@ export function ProjectDetails() {
                 </div>
             </div>
 
+            {/* --- Tasks Section --- */}
+            <TasksSection projectId={projectId} />
+
+            {/* --- Invoices Section --- */}
+            <InvoicesSection project={project} />
+
+            {/* --- Submissions Section --- */}
+            <SubmissionsSection project={project} />
+
             {/* Edit Modals */}
             {canEdit && (
-                <>
+                <div className="">
                     <CreateTimeEntryFromProject
                         open={isCreateTimeEntryOpen}
                         setOpen={setIsCreateTimeEntryOpen}
@@ -288,14 +296,8 @@ export function ProjectDetails() {
                         setOpen={setIsProjectAccessOpen}
                         defaultData={project}
                     />
-                </>
+                </div>
             )}
-
-            {/* --- Tasks Section --- */}
-            <TasksSection projectId={projectId} />
-
-            {/* --- Submissions Section --- */}
-            <SubmissionsSection project={project} />
         </div>
     );
 }

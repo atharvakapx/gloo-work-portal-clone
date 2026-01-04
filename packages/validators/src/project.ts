@@ -1,14 +1,37 @@
-import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
+import { PROJECT_STATUS, PROJECT_TYPE } from "@gloo-work-portal/constants/db";
 import {
     constructDateFromISOString,
     isValidDate,
 } from "@gloo-work-portal/utils/date";
 import { z } from "zod";
 
+const projectInvoiceSchema = z.object({
+    id: z.string().optional(),
+    invoiceDate: z
+        .string()
+        .min(1, "Invoice date is required")
+        .check((val) => {
+            if (val.value) {
+                const date = constructDateFromISOString(val.value);
+                if (!isValidDate(date)) {
+                    val.issues.push({
+                        code: "custom",
+                        message: "Invalid date, it should be ISO format",
+                        input: val.value,
+                    });
+                }
+            }
+        }),
+    amount: z.number().positive("Amount must be positive"),
+    fileId: z.string().optional(),
+    isPaid: z.boolean().default(false),
+});
+
 export const createProjectSchema = z.object({
     clientId: z.string().trim().min(1, "Client ID is required"),
     title: z.string().trim().min(1, "Title is required"),
     status: z.enum(Object.values(PROJECT_STATUS)),
+    type: z.enum(Object.values(PROJECT_TYPE)),
     description: z.string().trim().optional(),
     startDate: z
         .string()
@@ -42,7 +65,9 @@ export const createProjectSchema = z.object({
             }
         })
         .transform((val) => val && constructDateFromISOString(val)),
-    revenue: z.number().min(0, "Revenue must be a positive number"),
+    invoices: z
+        .array(projectInvoiceSchema)
+        .min(1, "At least one invoice is required"),
 });
 // .check((ctx) => {
 // });

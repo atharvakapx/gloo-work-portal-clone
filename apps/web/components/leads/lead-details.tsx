@@ -2,6 +2,7 @@
 
 import { GlassCard } from "@/components/ui/glass";
 import { useLead } from "@/hooks/leads/useLead";
+import { LEAD_STATUS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
@@ -14,26 +15,46 @@ import {
     DollarSign,
     ExternalLink,
     FileText,
+    FolderPlus,
     Globe,
     Mail,
+    Pencil,
     Target,
     TrendingUp,
     User,
     Users,
 } from "lucide-react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import type React from "react";
+import { useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { LeadLogs } from "./lead-logs";
+import { UpdateLead } from "./update-lead";
 
 export function LeadDetails() {
     const params = useParams();
     const searchParams = useSearchParams();
+    const router = useRouter();
     const leadId = params.leadId as string;
     const redirectView = searchParams.get("redirectView") ?? "kanban";
 
     const { data, isLoading, isError } = useLead(leadId);
+    const [editOpen, setEditOpen] = useState(false);
+
+    function handleConvertToProject() {
+        if (!data) return;
+
+        const params = new URLSearchParams();
+
+        if (data.projectName) {
+            params.set("title", data.projectName);
+        }
+        params.set("type", data.classification);
+        params.set("fromLead", data.id);
+
+        router.push(`/dashboard/projects/create?${params.toString()}`);
+    }
 
     if (isLoading) return <PageLoading />;
 
@@ -43,12 +64,27 @@ export function LeadDetails() {
 
     return (
         <div className="mx-auto w-full max-w-6xl space-y-3 px-8 py-10">
-            <Button asChild variant="ghost">
-                <Link href={`/dashboard/leads?view=${redirectView}`}>
-                    <FaArrowLeftLong className="h-4 w-4" />
-                    Back
-                </Link>
-            </Button>
+            <div className="flex items-center justify-between gap-4">
+                <Button asChild variant="ghost">
+                    <Link href={`/dashboard/leads?view=${redirectView}`}>
+                        <FaArrowLeftLong className="h-4 w-4" />
+                        Back
+                    </Link>
+                </Button>
+
+                {/* Convert to Project Button - show only when status is "won" */}
+                {data.status === LEAD_STATUS.WON && (
+                    <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={handleConvertToProject}
+                        className="gap-2"
+                    >
+                        <FolderPlus className="h-4 w-4" />
+                        Convert to Project
+                    </Button>
+                )}
+            </div>
 
             <div className="w-full space-y-8">
                 {/* Lead Header Card */}
@@ -81,6 +117,16 @@ export function LeadDetails() {
                                 )}
                             </div>
                             <div className="flex flex-col items-end gap-3">
+                                {/* Edit Button */}
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setEditOpen(true)}
+                                    className="gap-2"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                    Edit Lead
+                                </Button>
                                 {/* Status Badge */}
                                 <span
                                     className={cn(
@@ -155,14 +201,14 @@ export function LeadDetails() {
                     </div>
                 </GlassCard>
 
-                {/* Main Content Grid */}
-                <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+                {/* Main Content */}
+                <div className="flex flex-col gap-8">
                     {/* Contact Information */}
                     <div className="space-y-6">
                         <h2 className="text-foreground text-2xl font-bold">
                             Contact Information
                         </h2>
-                        <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
                             <InfoCard
                                 title="Contact Person"
                                 value={data.contactName}
@@ -201,7 +247,7 @@ export function LeadDetails() {
                             Financial & Timeline
                         </h2>
 
-                        <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
                             <InfoCard
                                 title="Estimated Value"
                                 value={
@@ -309,6 +355,13 @@ export function LeadDetails() {
 
                 <LeadLogs logs={data?.logs} />
             </div>
+
+            {/* Edit Lead Modal */}
+            <UpdateLead
+                open={editOpen}
+                setOpen={setEditOpen}
+                defaultData={data}
+            />
         </div>
     );
 }
