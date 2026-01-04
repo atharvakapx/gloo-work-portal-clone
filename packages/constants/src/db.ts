@@ -29,6 +29,14 @@ export const DB_ID_PREFIXES = {
     TASK_LOG: "tlg",
     TASK_NOTE: "tnt",
     TASK_SUBMISSION: "tsb",
+    LEAVE_APPLICATION: "lva",
+    LEAVE_BALANCE: "lvb",
+    LEAVE_BALANCE_ADJUSTMENT: "lba",
+    PUBLIC_HOLIDAY: "phd",
+    BLOCK_OUT_DATE: "bod",
+    OFF_IN_LIEU: "oil",
+    LEAVE_DOCUMENT: "ldc",
+    LEAVE_SETTINGS: "lsg",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -45,6 +53,7 @@ export const UPLOAD_TYPES = {
     PROJECT_SUBMISSION_FILE: "project-submission-file",
     LEAD_COST_FILE: "lead-cost-file",
     CAMPAIGN_FILE: "campaign-file",
+    LEAVE_DOCUMENT: "leave-document",
 } as const;
 
 export type UploadType = (typeof UPLOAD_TYPES)[keyof typeof UPLOAD_TYPES];
@@ -264,6 +273,15 @@ export const NOTIFICATION_TYPES = {
         TASK_ASSIGNED: "task_assigned",
         TASK_STATUS_CHANGED: "task_status_changed",
     },
+    LEAVES: {
+        LEAVE_APPLICATION_SUBMITTED: "leave_application_submitted",
+        LEAVE_APPROVED: "leave_approved",
+        LEAVE_DECLINED: "leave_declined",
+        LEAVE_CANCELLED: "leave_cancelled",
+        LEAVE_ADDED_BY_ADMIN: "leave_added_by_admin",
+        OFF_IN_LIEU_ADDED: "off_in_lieu_added",
+        UPCOMING_BIRTHDAY: "upcoming_birthday",
+    },
 } as const;
 
 export const QUOTATION_PRICING_TYPES = {
@@ -276,4 +294,39 @@ export const QUOTATION_STATUS = {
     PENDING: "pending",
     APPROVED: "approved",
     REJECTED: "rejected",
+} as const;
+
+export const LEAVE_TYPES = {
+    ANNUAL: "annual",
+    NO_PAY: "no_pay",
+    MEDICAL: "medical",
+    COMPASSIONATE: "compassionate",
+    NATIONAL_SERVICE: "national_service",
+    CHILDCARE: "childcare",
+    TIME_OFF: "time_off",
+    OTHERS: "others",
+} as const;
+
+export const LEAVE_APPLICATION_STATUS = {
+    PENDING: "pending",
+    APPROVED: "approved",
+    DECLINED: "declined",
+    CANCELLED: "cancelled",
+} as const;
+
+export const LEAVE_TYPES_REQUIRING_DOCUMENT = [
+    LEAVE_TYPES.MEDICAL,
+    LEAVE_TYPES.COMPASSIONATE,
+    LEAVE_TYPES.NATIONAL_SERVICE,
+    LEAVE_TYPES.CHILDCARE,
+] as const;
+
+export const HALF_DAY_PERIODS = {
+    MORNING: "morning",
+    AFTERNOON: "afternoon",
+} as const;
+
+export const LEAVE_BALANCE_ADJUSTMENT_TYPES = {
+    ADD: "add",
+    DEDUCT: "deduct",
 } as const;

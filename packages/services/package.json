@@ -30,7 +30,7 @@
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/emails": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
-        "drizzle-orm": "^0.36.0",
+        "drizzle-orm": "^0.44.4",
         "pg-boss": "^10.1.0"
     }
 }

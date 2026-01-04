@@ -37,15 +37,8 @@ export type Quotation = {
         "id" | "title" | "description" | "startDate" | "endDate" | "status"
     >;
 
-    services?: Pick<
-        Service,
-        | "id"
-        | "name"
-        | "description"
-        | "baseCost"
-        | "agencyCost"
-        | "suggestedCost"
-    >[];
+    services?: (Pick<Service, "id" | "name" | "description"> &
+        Partial<Pick<Service, "baseCost" | "agencyCost" | "suggestedCost">>)[];
 };
 
 export type CreateQuotationApiResponse = ApiResponseSuccess<{
