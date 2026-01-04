@@ -117,7 +117,7 @@ async function getCampaignCostsForMonth(
 }
 
 /**
- * Get project revenue from PAID invoices by invoiceDate month.
+ * Get project revenue from ALL invoices by invoiceDate month.
  */
 async function getProjectRevenueForMonth(
     monthStart: Date,
@@ -129,13 +129,10 @@ async function getProjectRevenueForMonth(
         })
         .from(projectInvoiceTable)
         .where(
-            and(
-                eq(projectInvoiceTable.isPaid, true),
-                between(
-                    projectInvoiceTable.invoiceDate,
-                    monthStart.toISOString().split("T")[0],
-                    monthEnd.toISOString().split("T")[0]
-                )
+            between(
+                projectInvoiceTable.invoiceDate,
+                monthStart.toISOString().split("T")[0],
+                monthEnd.toISOString().split("T")[0]
             )
         );
 
@@ -474,7 +471,7 @@ async function getCampaignCostsForDateRange(
 }
 
 /**
- * Get project revenue from PAID invoices by invoiceDate within date range.
+ * Get project revenue from ALL invoices by invoiceDate within date range.
  */
 async function getProjectRevenueForDateRange(
     startDate: Date,
@@ -486,13 +483,10 @@ async function getProjectRevenueForDateRange(
         })
         .from(projectInvoiceTable)
         .where(
-            and(
-                eq(projectInvoiceTable.isPaid, true),
-                between(
-                    projectInvoiceTable.invoiceDate,
-                    startDate.toISOString().split("T")[0],
-                    endDate.toISOString().split("T")[0]
-                )
+            between(
+                projectInvoiceTable.invoiceDate,
+                startDate.toISOString().split("T")[0],
+                endDate.toISOString().split("T")[0]
             )
         );
 
@@ -502,6 +496,7 @@ async function getProjectRevenueForDateRange(
 /**
  * Get project revenue by type (project vs retainer) for a date range.
  * Returns separate totals for "project" and "retainer" types.
+ * Includes ALL invoices (both paid and unpaid).
  */
 async function getProjectRevenueByTypeForDateRange(
     startDate: Date,
@@ -518,13 +513,10 @@ async function getProjectRevenueByTypeForDateRange(
             eq(projectInvoiceTable.projectId, projectTable.id)
         )
         .where(
-            and(
-                eq(projectInvoiceTable.isPaid, true),
-                between(
-                    projectInvoiceTable.invoiceDate,
-                    startDate.toISOString().split("T")[0],
-                    endDate.toISOString().split("T")[0]
-                )
+            between(
+                projectInvoiceTable.invoiceDate,
+                startDate.toISOString().split("T")[0],
+                endDate.toISOString().split("T")[0]
             )
         );
 
@@ -587,7 +579,9 @@ async function getExpensesForDateRange(
 ): Promise<number> {
     const [result] = await db
         .select({
-            total: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
+            total: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`.as(
+                "total"
+            ),
         })
         .from(expenseTable)
         .where(
@@ -613,7 +607,9 @@ async function getCostsForDateRange(
     // Monthly costs - calculate number of months in range
     const [monthlyResult] = await db
         .select({
-            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`,
+            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`.as(
+                "total"
+            ),
         })
         .from(costTable)
         .where(
@@ -629,7 +625,9 @@ async function getCostsForDateRange(
     // Annual costs - only if renewal date falls within range
     const [annualResult] = await db
         .select({
-            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`,
+            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`.as(
+                "total"
+            ),
         })
         .from(costTable)
         .where(

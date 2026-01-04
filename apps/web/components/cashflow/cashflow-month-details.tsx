@@ -203,7 +203,7 @@ export function CashflowMonthDetails({
                         <li>
                             • <strong>Revenue:</strong> Sum of campaign revenue
                             (billed amount divided across campaign months) and
-                            project revenue (paid invoices by invoice date)
+                            project revenue (all invoices by invoice date)
                         </li>
                         <li>
                             • <strong>Paid/Unpaid Invoices:</strong> Project
