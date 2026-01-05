@@ -94,7 +94,7 @@ function HolidayFormDialog({
 
     return (
         <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent>
+            <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>
                         {initialData

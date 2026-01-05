@@ -108,14 +108,14 @@ export function AdminLeaveOverview() {
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <StatCard
                     title="Pending Approvals"
-                    value={pendingData?.totalItemsCount ?? 0}
+                    value={pendingData?.pages[0]?.totalItemsCount ?? 0}
                     description="Waiting for review"
                     icon={IconClock}
                     href="/dashboard/leave-manager/admin/applications"
                 />
                 <StatCard
                     title="Approved This Year"
-                    value={approvedData?.totalItemsCount ?? 0}
+                    value={approvedData?.pages[0]?.totalItemsCount ?? 0}
                     description={`Year ${new Date().getFullYear()}`}
                     icon={IconCheck}
                 />

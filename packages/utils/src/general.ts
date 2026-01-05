@@ -16,7 +16,34 @@ export function getErrorMessage(
     error: unknown,
     fallbackMessage: string = "An unknown error occurred!"
 ) {
-    return error instanceof Error ? error.message : fallbackMessage;
+    // Check if it's an AxiosError with response data message
+    // Priority: error.response.data.message > error.message > fallbackMessage
+    if (error && typeof error === "object" && "response" in error) {
+        const axiosError = error as {
+            response?: {
+                data?: {
+                    message?: string;
+                };
+            };
+            message?: string;
+        };
+
+        // Try to get message from response.data.message first
+        if (
+            axiosError.response?.data?.message &&
+            typeof axiosError.response.data.message === "string"
+        ) {
+            return axiosError.response.data.message;
+        }
+    }
+
+    // Check if it's a standard Error
+    if (error instanceof Error) {
+        return error.message;
+    }
+
+    // Fallback to default message
+    return fallbackMessage;
 }
 
 export function generateUniqueId() {

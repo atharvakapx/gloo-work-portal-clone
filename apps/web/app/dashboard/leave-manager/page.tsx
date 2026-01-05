@@ -30,7 +30,7 @@ export default function LeaveManagerPage() {
                     </div>
                 </div>
 
-                <div className="px-8 pb-6">
+                <div className="px-8 pb-4">
                     <LeaveBalanceCards userId={session.user.id} />
                 </div>
             </div>

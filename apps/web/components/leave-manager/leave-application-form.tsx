@@ -20,6 +20,7 @@ import {
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
 import { Label } from "@gloo-work-portal/ui/components/label";
+import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import {
     Select,
     SelectContent,
@@ -36,7 +37,6 @@ import {
     type CreateLeaveApplicationSchema,
 } from "@gloo-work-portal/validators/leave";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { useRouter } from "next/navigation";
 import { Controller, useForm } from "react-hook-form";
 
@@ -68,7 +68,7 @@ export function LeaveApplicationForm() {
     } = useForm<CreateLeaveApplicationSchema>({
         resolver: zodResolver(createLeaveApplicationSchema),
         defaultValues: {
-            userId: "",
+            userId: session?.user.id || "",
             leaveType: LEAVE_TYPES.ANNUAL,
             isHalfDay: false,
             startDate: toUTCDateOnlyISOString(new Date()),
@@ -117,6 +117,7 @@ export function LeaveApplicationForm() {
             toast.success("Leave application submitted successfully!");
             router.push("/dashboard/leave-manager/applications");
         } catch (error) {
+            console.error(error);
             toast.error("Failed to submit leave application", {
                 description: getErrorMessage(error),
             });

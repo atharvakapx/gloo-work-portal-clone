@@ -11,9 +11,9 @@ import {
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import {
     IconBeach,
+    IconClock,
     IconFirstAidKit,
     IconHeart,
-    IconClock,
 } from "@tabler/icons-react";
 
 type LeaveBalanceCardsProps = {
@@ -67,17 +67,17 @@ function BalanceCard({
     const Icon = config.icon;
 
     return (
-        <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
+        <Card className="py-1">
+            <CardHeader className="flex-row items-center justify-between space-y-0 pb-1 pt-2">
+                <CardTitle className="text-xs font-medium">
                     {config.label}
                 </CardTitle>
-                <div className={`${config.bgColor} rounded-full p-2`}>
-                    <Icon className={`h-4 w-4 ${config.color}`} />
+                <div className={`${config.bgColor} rounded-full p-1.5`}>
+                    <Icon className={`h-3 w-3 ${config.color}`} />
                 </div>
             </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold">
+            <CardContent className="pb-2">
+                <div className="text-xl font-bold">
                     {available} / {quota}
                 </div>
                 <p className="text-muted-foreground text-xs">
@@ -90,14 +90,14 @@ function BalanceCard({
 
 function BalanceCardSkeleton() {
     return (
-        <Card>
-            <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-8 w-8 rounded-full" />
+        <Card className="py-1">
+            <CardHeader className="flex-row items-center justify-between space-y-0 pb-1 pt-2">
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-6 w-6 rounded-full" />
             </CardHeader>
-            <CardContent>
-                <Skeleton className="mb-2 h-8 w-16" />
-                <Skeleton className="h-3 w-32" />
+            <CardContent className="pb-2">
+                <Skeleton className="mb-1 h-6 w-14" />
+                <Skeleton className="h-3 w-28" />
             </CardContent>
         </Card>
     );
@@ -144,17 +144,17 @@ export function LeaveBalanceCards({ userId, year }: LeaveBalanceCardsProps) {
                 available={balance.childcareAvailable}
                 quota={balance.childcareQuota}
             />
-            <Card>
-                <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
+            <Card className="py-1">
+                <CardHeader className="flex-row items-center justify-between space-y-0 pb-1 pt-2">
+                    <CardTitle className="text-xs font-medium">
                         Off-in-Lieu
                     </CardTitle>
-                    <div className="rounded-full bg-green-500/10 p-2">
-                        <IconClock className="h-4 w-4 text-green-500" />
+                    <div className="rounded-full bg-green-500/10 p-1.5">
+                        <IconClock className="h-3 w-3 text-green-500" />
                     </div>
                 </CardHeader>
-                <CardContent>
-                    <div className="text-2xl font-bold">
+                <CardContent className="pb-2">
+                    <div className="text-xl font-bold">
                         {balance.offInLieuBalance}
                     </div>
                     <p className="text-muted-foreground text-xs">

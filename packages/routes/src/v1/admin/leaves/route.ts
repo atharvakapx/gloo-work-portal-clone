@@ -71,11 +71,17 @@ adminLeavesRoutes.get(
             | undefined;
         const year = c.req.query("year");
         const userId = c.req.query("userId");
+        const leaveType = c.req.query("leaveType");
+        const startDateFrom = c.req.query("startDateFrom");
+        const startDateTo = c.req.query("startDateTo");
 
         const applications = await getLeaveApplications(paginationParams, {
             status,
             year: year ? parseInt(year, 10) : undefined,
             userId,
+            leaveType,
+            startDateFrom,
+            startDateTo,
         });
 
         return c.json(

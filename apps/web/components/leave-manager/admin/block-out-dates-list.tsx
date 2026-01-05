@@ -66,20 +66,27 @@ function BlockOutFormDialog({
     const [startDate, setStartDate] = useState(initialData?.startDate ?? "");
     const [endDate, setEndDate] = useState(initialData?.endDate ?? "");
     const [reason, setReason] = useState(initialData?.reason ?? "");
+    const [error, setError] = useState("");
 
     useEffect(() => {
         setStartDate(initialData?.startDate ?? "");
         setEndDate(initialData?.endDate ?? "");
         setReason(initialData?.reason ?? "");
+        setError("");
     }, [initialData]);
 
     function handleSubmit() {
+        if (new Date(endDate) < new Date(startDate)) {
+            setError("End date must be on or after start date");
+            return;
+        }
+        setError("");
         onSubmit({ startDate, endDate, reason, appliesToAll: true });
     }
 
     return (
         <Dialog open={open} onOpenChange={onClose}>
-            <DialogContent>
+            <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>
                         {initialData
@@ -125,6 +132,7 @@ function BlockOutFormDialog({
                             placeholder="e.g., Company event, Year-end shutdown"
                         />
                     </div>
+                    {error && <p className="text-sm text-red-500">{error}</p>}
                 </div>
                 <DialogFooter>
                     <Button variant="outline" onClick={onClose}>

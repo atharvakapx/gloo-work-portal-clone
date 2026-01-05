@@ -31,12 +31,15 @@ import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
-import type { LeaveApplicationStatusValue } from "@gloo-work-portal/types/db";
+import type {
+    LeaveApplicationStatusValue,
+    LeaveTypeValue,
+} from "@gloo-work-portal/types/db";
 import type {
     CreateLeaveApplicationSchema,
     UpdateLeaveApplicationSchema,
 } from "@gloo-work-portal/validators/leave";
-import { SQL, and, eq, inArray } from "drizzle-orm";
+import { SQL, and, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../../utils/pagination";
 import {
@@ -79,6 +82,16 @@ export async function createLeaveApplication(
 
     if (!existingUser) {
         throw new Error("User not found!");
+    }
+
+    // Users cannot apply for leave on past dates (admins applying on behalf can)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const startDateObj = new Date(data.startDate);
+    startDateObj.setHours(0, 0, 0, 0);
+
+    if (data.appliedBy === data.userId && startDateObj < today) {
+        throw new Error("Cannot apply for leave on past dates");
     }
 
     const blockOutCheck = await checkBlockOutDates(
@@ -339,6 +352,9 @@ export async function getLeaveApplications(
         userId?: string;
         status?: LeaveApplicationStatusValue;
         year?: number;
+        leaveType?: string;
+        startDateFrom?: string;
+        startDateTo?: string;
     }
 ) {
     const { sort, search } = params;
@@ -360,6 +376,27 @@ export async function getLeaveApplications(
 
     if (filters?.year) {
         conditions.push(eq(leaveApplicationTable.year, filters.year));
+    }
+
+    if (filters?.leaveType) {
+        conditions.push(
+            eq(
+                leaveApplicationTable.leaveType,
+                filters.leaveType as LeaveTypeValue
+            )
+        );
+    }
+
+    if (filters?.startDateFrom) {
+        conditions.push(
+            sql`${leaveApplicationTable.startDate} >= ${filters.startDateFrom}`
+        );
+    }
+
+    if (filters?.startDateTo) {
+        conditions.push(
+            sql`${leaveApplicationTable.startDate} <= ${filters.startDateTo}`
+        );
     }
 
     const searchWhere = buildSearchQuery({

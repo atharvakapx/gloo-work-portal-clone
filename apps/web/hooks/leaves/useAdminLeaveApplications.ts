@@ -1,17 +1,20 @@
 import { apiInstance } from "@/lib/api";
 import type { GetLeaveApplicationsApiResponse } from "@gloo-work-portal/api-types";
 import type { LeaveApplicationStatusValue } from "@gloo-work-portal/types/db";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
 type Params = {
     status?: LeaveApplicationStatusValue;
     year?: number;
     userId?: string;
-    limit?: string;
-    page?: string;
+    leaveType?: string;
+    startDateFrom?: string;
+    startDateTo?: string;
+    sortBy?: string;
+    sortValue?: "asc" | "desc";
 };
 
-async function getAdminLeaveApplications(params?: Params) {
+async function getAdminLeaveApplications(params?: Params & { page?: string }) {
     const searchParams = new URLSearchParams();
 
     if (params?.status) {
@@ -26,8 +29,24 @@ async function getAdminLeaveApplications(params?: Params) {
         searchParams.append("userId", params.userId);
     }
 
-    if (params?.limit) {
-        searchParams.append("limit", params.limit);
+    if (params?.leaveType) {
+        searchParams.append("leaveType", params.leaveType);
+    }
+
+    if (params?.startDateFrom) {
+        searchParams.append("startDateFrom", params.startDateFrom);
+    }
+
+    if (params?.startDateTo) {
+        searchParams.append("startDateTo", params.startDateTo);
+    }
+
+    if (params?.sortBy) {
+        searchParams.append("sort.by", params.sortBy);
+    }
+
+    if (params?.sortValue) {
+        searchParams.append("sort.value", params.sortValue);
     }
 
     if (params?.page) {
@@ -48,8 +67,15 @@ async function getAdminLeaveApplications(params?: Params) {
 }
 
 export function useAdminLeaveApplications(params?: Params) {
-    return useQuery({
+    return useInfiniteQuery({
         queryKey: ["admin-leave-applications", { params }],
-        queryFn: () => getAdminLeaveApplications(params),
+        queryFn: ({ pageParam }) =>
+            getAdminLeaveApplications({
+                ...params,
+                page: pageParam.toString(),
+            }),
+        getNextPageParam: (lastPage) =>
+            lastPage.hasNextPage ? lastPage.nextPage : undefined,
+        initialPageParam: 1,
     });
 }

@@ -35,7 +35,6 @@ import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { IconArrowLeft, IconDownload } from "@tabler/icons-react";
 import { format } from "date-fns";
-import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 const STATUS_BADGE_VARIANTS: Record<
@@ -100,19 +99,20 @@ export default function LeaveApplicationDetailsPage() {
         return <PageError />;
     }
 
-    const canCancel =
-        application.status === LEAVE_APPLICATION_STATUS.PENDING ||
-        application.status === LEAVE_APPLICATION_STATUS.APPROVED;
+    // Users can only cancel pending applications (admins can cancel via admin interface)
+    const canCancel = application.status === LEAVE_APPLICATION_STATUS.PENDING;
 
     return (
         <>
             <div className="bg-background/95 border-border sticky top-0 z-50 w-full shrink-0 border-b backdrop-blur-sm">
                 <div className="flex w-full items-center justify-between p-8 pb-6">
                     <div className="flex items-center gap-4">
-                        <Button variant="ghost" size="icon" asChild>
-                            <Link href="/dashboard/leave-manager/applications">
-                                <IconArrowLeft className="h-4 w-4" />
-                            </Link>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => router.back()}
+                        >
+                            <IconArrowLeft className="h-4 w-4" />
                         </Button>
                         <div>
                             <h1 className="text-4xl font-semibold">

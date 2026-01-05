@@ -84,6 +84,16 @@ export const createLeaveApplicationSchema = z
                 input: ctx.value,
             });
         }
+
+        // Validate endDate >= startDate
+        if (new Date(ctx.value.endDate) < new Date(ctx.value.startDate)) {
+            ctx.issues.push({
+                code: "custom",
+                message: "End date must be on or after start date",
+                path: ["endDate"],
+                input: ctx.value,
+            });
+        }
     });
 
 export type CreateLeaveApplicationSchema = z.infer<
@@ -140,12 +150,17 @@ export type UpdatePublicHolidaySchema = z.infer<
     typeof updatePublicHolidaySchema
 >;
 
-export const createBlockOutDateSchema = z.object({
-    startDate: z.string().min(1, "Start date is required"),
-    endDate: z.string().min(1, "End date is required"),
-    reason: z.string().min(1, "Reason is required"),
-    appliesToAll: z.boolean().optional().default(true),
-});
+export const createBlockOutDateSchema = z
+    .object({
+        startDate: z.string().min(1, "Start date is required"),
+        endDate: z.string().min(1, "End date is required"),
+        reason: z.string().min(1, "Reason is required"),
+        appliesToAll: z.boolean().optional().default(true),
+    })
+    .refine((data) => new Date(data.endDate) >= new Date(data.startDate), {
+        message: "End date must be on or after start date",
+        path: ["endDate"],
+    });
 
 export type CreateBlockOutDateSchema = z.infer<typeof createBlockOutDateSchema>;
 
