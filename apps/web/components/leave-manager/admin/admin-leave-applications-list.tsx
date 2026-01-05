@@ -337,7 +337,7 @@ export function AdminLeaveApplicationsList({
     }
 
     return (
-        <div className="mx-auto max-w-7xl">
+        <div className="">
             {/* Applications List */}
             {allApplications?.length === 0 ? (
                 <div className="py-12 text-center">
@@ -346,7 +346,7 @@ export function AdminLeaveApplicationsList({
                     </p>
                 </div>
             ) : (
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-5 xl:grid-cols-3 2xl:grid-cols-4">
                     {allApplications?.map((application: LeaveApplication) => (
                         <AdminLeaveApplicationCard
                             key={application.id}
