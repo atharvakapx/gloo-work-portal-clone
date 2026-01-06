@@ -1,8 +1,16 @@
 // INFO: If no allowed roles, all users get access.
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
 import type {
+    blockOutDateTable,
     clientContactsTable,
     departmentTable,
+    leaveApplicationTable,
+    leaveBalanceAdjustmentTable,
+    leaveBalanceTable,
+    leaveDocumentTable,
+    leaveSettingsTable,
+    offInLieuTable,
+    publicHolidayTable,
     quotationServiceTable,
     quotationTable,
     serviceCategoryTable,
@@ -163,3 +171,33 @@ export type TaskSubmissionFile = InferSelectModel<
 export type NewTaskSubmissionFile = InferInsertModel<
     typeof taskSubmissionFilesTable
 >;
+
+export type LeaveApplication = InferSelectModel<typeof leaveApplicationTable>;
+export type NewLeaveApplication = InferInsertModel<
+    typeof leaveApplicationTable
+>;
+
+export type LeaveDocument = InferSelectModel<typeof leaveDocumentTable>;
+export type NewLeaveDocument = InferInsertModel<typeof leaveDocumentTable>;
+
+export type LeaveBalance = InferSelectModel<typeof leaveBalanceTable>;
+export type NewLeaveBalance = InferInsertModel<typeof leaveBalanceTable>;
+
+export type LeaveBalanceAdjustment = InferSelectModel<
+    typeof leaveBalanceAdjustmentTable
+>;
+export type NewLeaveBalanceAdjustment = InferInsertModel<
+    typeof leaveBalanceAdjustmentTable
+>;
+
+export type OffInLieu = InferSelectModel<typeof offInLieuTable>;
+export type NewOffInLieu = InferInsertModel<typeof offInLieuTable>;
+
+export type PublicHoliday = InferSelectModel<typeof publicHolidayTable>;
+export type NewPublicHoliday = InferInsertModel<typeof publicHolidayTable>;
+
+export type BlockOutDate = InferSelectModel<typeof blockOutDateTable>;
+export type NewBlockOutDate = InferInsertModel<typeof blockOutDateTable>;
+
+export type LeaveSettings = InferSelectModel<typeof leaveSettingsTable>;
+export type NewLeaveSettings = InferInsertModel<typeof leaveSettingsTable>;

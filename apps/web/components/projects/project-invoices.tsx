@@ -109,9 +109,8 @@ export function ProjectInvoices({ defaultData }: ProjectInvoicesProps) {
                                         defaultValue={
                                             defaultData?.[index]?.invoiceDate
                                                 ? new Date(
-                                                      defaultData[
-                                                          index
-                                                      ].invoiceDate
+                                                      defaultData[index]
+                                                          .invoiceDate
                                                   )
                                                 : undefined
                                         }

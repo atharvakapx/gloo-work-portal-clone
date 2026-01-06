@@ -2,6 +2,7 @@ import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
 import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
 import {
     IconAddressBook,
+    IconBeach,
     IconBook,
     IconBriefcase,
     IconBuilding,
@@ -14,13 +15,12 @@ import {
     IconReceipt,
     IconSpeakerphone,
     IconUserCog,
-    type Icon,
     type IconProps,
 } from "@tabler/icons-react";
 import type { ForwardRefExoticComponent, RefAttributes } from "react";
 
 export type TablerIcon = ForwardRefExoticComponent<
-    IconProps & RefAttributes<Icon>
+    IconProps & RefAttributes<SVGSVGElement>
 >;
 
 /**
@@ -263,6 +263,34 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 title: "View",
                 url: "",
                 requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+        ],
+    },
+    {
+        title: "Leave Manager",
+        url: "/dashboard/leave-manager",
+        icon: IconBeach,
+        appKey: APPS.LEAVE_MANAGER,
+        items: [
+            {
+                title: "Calendar",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Apply for Leave",
+                url: "/apply",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "My Applications",
+                url: "/applications",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Admin",
+                url: "/admin",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
         ],
     },

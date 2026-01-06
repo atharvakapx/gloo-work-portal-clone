@@ -5,6 +5,7 @@ export * from "./cost";
 export * from "./department";
 export * from "./expense";
 export * from "./lead";
+export * from "./leave";
 export * from "./notification";
 export * from "./password";
 export * from "./password-category";

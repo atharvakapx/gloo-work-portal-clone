@@ -44,6 +44,7 @@ export const users = pgTable(
         noOfMonths: smallint("no_of_months"),
         googleAccessToken: text("google_access_token"),
         googleRefreshToken: text("google_refresh_token"),
+        birthday: date("birthday"),
     },
     (table) => [
         index("user_name_idx").using(

@@ -1,0 +1,283 @@
+import {
+    LEAVE_APPLICATION_STATUS,
+    LEAVE_TYPES,
+} from "@gloo-work-portal/constants/db";
+import { db } from "@gloo-work-portal/db";
+import {
+    leaveApplicationTable,
+    leaveBalanceAdjustmentTable,
+    leaveBalanceTable,
+    offInLieuTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
+import type {
+    NewLeaveBalance,
+    NewLeaveBalanceAdjustment,
+} from "@gloo-work-portal/db/types";
+import type { LeaveTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    AdjustLeaveBalanceSchema,
+    SetAnnualLeaveQuotaSchema,
+} from "@gloo-work-portal/validators/leave";
+import { and, eq } from "drizzle-orm";
+
+export async function getOrCreateLeaveBalance(
+    userId: string,
+    year: number
+): Promise<{ id: string }> {
+    const [existing] = await db
+        .select({ id: leaveBalanceTable.id })
+        .from(leaveBalanceTable)
+        .where(
+            and(
+                eq(leaveBalanceTable.userId, userId),
+                eq(leaveBalanceTable.year, year)
+            )
+        );
+
+    if (existing) {
+        return existing;
+    }
+
+    const [newBalance] = await db
+        .insert(leaveBalanceTable)
+        .values({
+            userId,
+            year,
+        } satisfies NewLeaveBalance)
+        .returning({ id: leaveBalanceTable.id });
+
+    return newBalance;
+}
+
+export async function calculateLeaveBalance(userId: string, year: number) {
+    const balance = await getOrCreateLeaveBalance(userId, year);
+
+    const [balanceData] = await db
+        .select({
+            id: leaveBalanceTable.id,
+            annualQuota: leaveBalanceTable.annualQuota,
+            medicalQuota: leaveBalanceTable.medicalQuota,
+            childcareQuota: leaveBalanceTable.childcareQuota,
+            compassionateQuota: leaveBalanceTable.compassionateQuota,
+        })
+        .from(leaveBalanceTable)
+        .where(eq(leaveBalanceTable.id, balance.id));
+
+    const approvedLeaves = await db
+        .select({
+            leaveType: leaveApplicationTable.leaveType,
+            totalDays: leaveApplicationTable.totalDays,
+        })
+        .from(leaveApplicationTable)
+        .where(
+            and(
+                eq(leaveApplicationTable.userId, userId),
+                eq(leaveApplicationTable.year, year),
+                eq(
+                    leaveApplicationTable.status,
+                    LEAVE_APPLICATION_STATUS.APPROVED
+                )
+            )
+        );
+
+    const pendingLeaves = await db
+        .select({
+            leaveType: leaveApplicationTable.leaveType,
+            totalDays: leaveApplicationTable.totalDays,
+        })
+        .from(leaveApplicationTable)
+        .where(
+            and(
+                eq(leaveApplicationTable.userId, userId),
+                eq(leaveApplicationTable.year, year),
+                eq(
+                    leaveApplicationTable.status,
+                    LEAVE_APPLICATION_STATUS.PENDING
+                )
+            )
+        );
+
+    const adjustments = await db
+        .select({
+            adjustmentType: leaveBalanceAdjustmentTable.adjustmentType,
+            days: leaveBalanceAdjustmentTable.days,
+            leaveType: leaveBalanceAdjustmentTable.leaveType,
+            reason: leaveBalanceAdjustmentTable.reason,
+            adjustedBy: {
+                id: users.id,
+                name: users.name,
+            },
+            createdAt: leaveBalanceAdjustmentTable.createdAt,
+            id: leaveBalanceAdjustmentTable.id,
+        })
+        .from(leaveBalanceAdjustmentTable)
+        .innerJoin(users, eq(leaveBalanceAdjustmentTable.adjustedBy, users.id))
+        .where(eq(leaveBalanceAdjustmentTable.leaveBalanceId, balance.id));
+
+    const offInLieuEntries = await db
+        .select({ hours: offInLieuTable.hours })
+        .from(offInLieuTable)
+        .where(
+            and(
+                eq(offInLieuTable.userId, userId),
+                eq(offInLieuTable.year, year),
+                eq(offInLieuTable.isUsed, false)
+            )
+        );
+
+    const offInLieuBalance = offInLieuEntries.reduce(
+        (acc, entry) => acc + Number(entry.hours),
+        0
+    );
+
+    function sumByType(
+        leaves: { leaveType: LeaveTypeValue; totalDays: string }[],
+        type: LeaveTypeValue
+    ): number {
+        return leaves
+            .filter((l) => l.leaveType === type)
+            .reduce((acc, l) => acc + Number(l.totalDays), 0);
+    }
+
+    function getAdjustmentTotal(type: LeaveTypeValue): number {
+        return adjustments
+            .filter((a) => a.leaveType === type)
+            .reduce((acc, a) => {
+                const days = Number(a.days);
+                return a.adjustmentType === "add" ? acc + days : acc - days;
+            }, 0);
+    }
+
+    const annualQuota =
+        Number(balanceData.annualQuota) +
+        getAdjustmentTotal(LEAVE_TYPES.ANNUAL);
+    const medicalQuota =
+        Number(balanceData.medicalQuota) +
+        getAdjustmentTotal(LEAVE_TYPES.MEDICAL);
+    const childcareQuota =
+        Number(balanceData.childcareQuota) +
+        getAdjustmentTotal(LEAVE_TYPES.CHILDCARE);
+    const compassionateQuota =
+        Number(balanceData.compassionateQuota) +
+        getAdjustmentTotal(LEAVE_TYPES.COMPASSIONATE);
+
+    const annualUsed = sumByType(approvedLeaves, LEAVE_TYPES.ANNUAL);
+    const annualPending = sumByType(pendingLeaves, LEAVE_TYPES.ANNUAL);
+    const medicalUsed = sumByType(approvedLeaves, LEAVE_TYPES.MEDICAL);
+    const medicalPending = sumByType(pendingLeaves, LEAVE_TYPES.MEDICAL);
+    const childcareUsed = sumByType(approvedLeaves, LEAVE_TYPES.CHILDCARE);
+    const childcarePending = sumByType(pendingLeaves, LEAVE_TYPES.CHILDCARE);
+    const compassionateUsed = sumByType(
+        approvedLeaves,
+        LEAVE_TYPES.COMPASSIONATE
+    );
+    const compassionatePending = sumByType(
+        pendingLeaves,
+        LEAVE_TYPES.COMPASSIONATE
+    );
+
+    return {
+        id: balance.id,
+        userId,
+        year,
+        annualQuota: annualQuota.toFixed(2),
+        medicalQuota: medicalQuota.toFixed(2),
+        childcareQuota: childcareQuota.toFixed(2),
+        compassionateQuota: compassionateQuota.toFixed(2),
+        annualUsed: annualUsed.toFixed(2),
+        annualPending: annualPending.toFixed(2),
+        annualAvailable: (annualQuota - annualUsed - annualPending).toFixed(2),
+        medicalUsed: medicalUsed.toFixed(2),
+        medicalPending: medicalPending.toFixed(2),
+        medicalAvailable: (medicalQuota - medicalUsed - medicalPending).toFixed(
+            2
+        ),
+        childcareUsed: childcareUsed.toFixed(2),
+        childcarePending: childcarePending.toFixed(2),
+        childcareAvailable: (
+            childcareQuota -
+            childcareUsed -
+            childcarePending
+        ).toFixed(2),
+        compassionateUsed: compassionateUsed.toFixed(2),
+        compassionatePending: compassionatePending.toFixed(2),
+        compassionateAvailable: (
+            compassionateQuota -
+            compassionateUsed -
+            compassionatePending
+        ).toFixed(2),
+        offInLieuBalance: offInLieuBalance.toFixed(2),
+        adjustments: adjustments.map((a) => ({
+            ...a,
+            createdAt: a.createdAt.toISOString(),
+        })),
+    };
+}
+
+export async function adjustLeaveBalance(
+    data: AdjustLeaveBalanceSchema & { adjustedBy: string }
+) {
+    const [existingUser] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, data.userId));
+
+    if (!existingUser) {
+        throw new Error("User not found!");
+    }
+
+    const year = new Date().getFullYear();
+    const balance = await getOrCreateLeaveBalance(data.userId, year);
+
+    const [adjustment] = await db
+        .insert(leaveBalanceAdjustmentTable)
+        .values({
+            leaveBalanceId: balance.id,
+            adjustmentType: data.adjustmentType,
+            days: data.days.toFixed(2),
+            leaveType: data.leaveType,
+            reason: data.reason,
+            adjustedBy: data.adjustedBy,
+        } satisfies NewLeaveBalanceAdjustment)
+        .returning({ id: leaveBalanceAdjustmentTable.id });
+
+    return adjustment;
+}
+
+export async function setLeaveQuota(
+    data: SetAnnualLeaveQuotaSchema & { updatedBy: string }
+) {
+    const [existingUser] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.id, data.userId));
+
+    if (!existingUser) {
+        throw new Error("User not found!");
+    }
+
+    const year = data.year ?? new Date().getFullYear();
+    const balance = await getOrCreateLeaveBalance(data.userId, year);
+
+    const updateData: Partial<NewLeaveBalance> = {
+        annualQuota: data.annualQuota.toFixed(2),
+    };
+
+    if (data.medicalQuota !== undefined) {
+        updateData.medicalQuota = data.medicalQuota.toFixed(2);
+    }
+    if (data.childcareQuota !== undefined) {
+        updateData.childcareQuota = data.childcareQuota.toFixed(2);
+    }
+    if (data.compassionateQuota !== undefined) {
+        updateData.compassionateQuota = data.compassionateQuota.toFixed(2);
+    }
+
+    await db
+        .update(leaveBalanceTable)
+        .set(updateData)
+        .where(eq(leaveBalanceTable.id, balance.id));
+
+    return { id: balance.id };
+}

@@ -1,0 +1,127 @@
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    NOTIFICATION_TYPES,
+} from "@gloo-work-portal/constants/db";
+import { db } from "@gloo-work-portal/db";
+import { appAccessTable, users } from "@gloo-work-portal/db/schemas";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import { notificationService } from "@gloo-work-portal/services/notifications";
+import { and, eq, sql } from "drizzle-orm";
+
+type UpcomingBirthday = {
+    id: string;
+    name: string;
+    birthday: string;
+    daysUntil: number;
+};
+
+export async function getUpcomingBirthdays(
+    daysAhead: number = 10
+): Promise<UpcomingBirthday[]> {
+    const today = new Date();
+    const currentYear = today.getFullYear();
+
+    const usersWithBirthdays = await db
+        .select({
+            id: users.id,
+            name: users.name,
+            birthday: users.birthday,
+        })
+        .from(users)
+        .where(sql`${users.birthday} IS NOT NULL`);
+
+    const upcomingBirthdays: UpcomingBirthday[] = [];
+
+    for (const user of usersWithBirthdays) {
+        if (!user.birthday) continue;
+
+        const birthdayDate = new Date(user.birthday);
+        const birthdayThisYear = new Date(
+            currentYear,
+            birthdayDate.getMonth(),
+            birthdayDate.getDate()
+        );
+
+        if (birthdayThisYear < today) {
+            birthdayThisYear.setFullYear(currentYear + 1);
+        }
+
+        const timeDiff = birthdayThisYear.getTime() - today.getTime();
+        const daysUntil = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+
+        if (daysUntil >= 0 && daysUntil <= daysAhead) {
+            upcomingBirthdays.push({
+                id: user.id,
+                name: user.name,
+                birthday: user.birthday,
+                daysUntil,
+            });
+        }
+    }
+
+    return upcomingBirthdays.sort((a, b) => a.daysUntil - b.daysUntil);
+}
+
+async function getLeaveManagerAdmins(): Promise<string[]> {
+    const admins = await db
+        .select({ userId: appAccessTable.userId })
+        .from(appAccessTable)
+        .where(
+            and(
+                eq(appAccessTable.app, APPS.LEAVE_MANAGER),
+                eq(appAccessTable.accessType, APP_ACCESS_TYPES.ADMIN)
+            )
+        );
+
+    return admins.map((a) => a.userId);
+}
+
+export async function sendBirthdayReminders(): Promise<{
+    birthdaysFound: number;
+    notificationsSent: number;
+}> {
+    const upcomingBirthdays = await getUpcomingBirthdays(10);
+
+    if (upcomingBirthdays.length === 0) {
+        return { birthdaysFound: 0, notificationsSent: 0 };
+    }
+
+    const adminUserIds = await getLeaveManagerAdmins();
+
+    if (adminUserIds.length === 0) {
+        return {
+            birthdaysFound: upcomingBirthdays.length,
+            notificationsSent: 0,
+        };
+    }
+
+    let notificationsSent = 0;
+
+    for (const birthday of upcomingBirthdays) {
+        const daysText =
+            birthday.daysUntil === 0
+                ? "today"
+                : birthday.daysUntil === 1
+                  ? "tomorrow"
+                  : `in ${birthday.daysUntil} days`;
+
+        for (const adminId of adminUserIds) {
+            if (adminId === birthday.id) continue;
+
+            await notificationService.sendToUser(adminId, {
+                type: NOTIFICATION_TYPES.LEAVES.UPCOMING_BIRTHDAY,
+                title: "Upcoming Birthday",
+                description: `${birthday.name}'s birthday is ${daysText}!`,
+                link: `${API_ENV.WEBAPP_URL}/dashboard/leave-manager`,
+                priority: "low",
+            });
+            notificationsSent++;
+        }
+    }
+
+    return {
+        birthdaysFound: upcomingBirthdays.length,
+        notificationsSent,
+    };
+}

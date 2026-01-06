@@ -8,6 +8,10 @@ import {
     TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
     TIME_RECURRENCE_FREQUENCIES,
+    LEAVE_TYPES,
+    LEAVE_APPLICATION_STATUS,
+    HALF_DAY_PERIODS,
+    LEAVE_BALANCE_ADJUSTMENT_TYPES,
     type APPS,
     type APP_ACCESS_TYPES,
     type BILLING_STATUS,
@@ -133,3 +137,18 @@ export type QuotationPricingTypeValue =
 
 export type QuotationStatus = keyof typeof QUOTATION_STATUS;
 export type QuotationStatusValue = (typeof QUOTATION_STATUS)[QuotationStatus];
+
+export type LeaveType = keyof typeof LEAVE_TYPES;
+export type LeaveTypeValue = (typeof LEAVE_TYPES)[LeaveType];
+
+export type LeaveApplicationStatus = keyof typeof LEAVE_APPLICATION_STATUS;
+export type LeaveApplicationStatusValue =
+    (typeof LEAVE_APPLICATION_STATUS)[LeaveApplicationStatus];
+
+export type HalfDayPeriod = keyof typeof HALF_DAY_PERIODS;
+export type HalfDayPeriodValue = (typeof HALF_DAY_PERIODS)[HalfDayPeriod];
+
+export type LeaveBalanceAdjustmentType =
+    keyof typeof LEAVE_BALANCE_ADJUSTMENT_TYPES;
+export type LeaveBalanceAdjustmentTypeValue =
+    (typeof LEAVE_BALANCE_ADJUSTMENT_TYPES)[LeaveBalanceAdjustmentType];

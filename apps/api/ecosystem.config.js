@@ -53,5 +53,31 @@ module.exports = {
             watch: false,
             ignore_watch: ["node_modules", "logs"],
         },
+
+        // Cron Worker Process - handles all scheduled cron jobs
+        {
+            name: "gloo-cron",
+            script: "./apps/api/dist/workers/cron-worker.js",
+            instances: 1,
+            exec_mode: "fork",
+            env: {
+                NODE_ENV: "production",
+            },
+            env_production: {
+                NODE_ENV: "production",
+            },
+            max_memory_restart: "256M",
+            error_file: "/app/logs/gloo-cron-error.log",
+            out_file: "/app/logs/gloo-cron-out.log",
+            log_file: "/app/logs/gloo-cron-combined.log",
+            merge_logs: true,
+            time: true,
+            kill_timeout: 5000,
+            max_restarts: 10,
+            min_uptime: "10s",
+            restart_delay: 4000,
+            watch: false,
+            ignore_watch: ["node_modules", "logs"],
+        },
     ],
 };
