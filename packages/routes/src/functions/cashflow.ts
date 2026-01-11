@@ -159,11 +159,18 @@ async function getInvoiceTotalsForMonth(
             isPaid: projectInvoiceTable.isPaid,
         })
         .from(projectInvoiceTable)
+        .innerJoin(
+            projectTable,
+            eq(projectInvoiceTable.projectId, projectTable.id)
+        )
         .where(
-            between(
-                projectInvoiceTable.invoiceDate,
-                monthStart.toISOString().split("T")[0],
-                monthEnd.toISOString().split("T")[0]
+            and(
+                eq(projectTable.isDeleted, false),
+                between(
+                    projectInvoiceTable.invoiceDate,
+                    monthStart.toISOString().split("T")[0],
+                    monthEnd.toISOString().split("T")[0]
+                )
             )
         );
 
@@ -194,10 +201,13 @@ async function getExpensesForMonth(
         })
         .from(expenseTable)
         .where(
-            between(
-                expenseTable.paymentDate,
-                monthStart.toISOString().split("T")[0],
-                monthEnd.toISOString().split("T")[0]
+            and(
+                eq(expenseTable.isDeleted, false),
+                between(
+                    expenseTable.paymentDate,
+                    monthStart.toISOString().split("T")[0],
+                    monthEnd.toISOString().split("T")[0]
+                )
             )
         );
 
