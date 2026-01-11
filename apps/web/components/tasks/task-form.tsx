@@ -1,7 +1,11 @@
 import { AdditionalLinks } from "@/components/leads/additional-links";
 import { SelectUsers } from "@/components/shared/select-users";
 import type { Task } from "@gloo-work-portal/api-types";
-import { TASK_STATUS } from "@gloo-work-portal/constants/db";
+import {
+    PROJECT_ACCESS_TYPES,
+    TASK_STATUS,
+} from "@gloo-work-portal/constants/db";
+import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
@@ -86,12 +90,21 @@ function formatHours(hours: number | null): string {
 // Generate time slots once
 const TIME_SLOTS = generateTimeSlots();
 
-export function TaskForm({
-    defaultData,
-}: {
+type TaskFormProps = {
     defaultData?: Task;
     projectId: string;
-}) {
+    userAccessType?: ProjectAccessTypeValue;
+    currentUserId?: string;
+};
+
+export function TaskForm({
+    defaultData,
+    userAccessType,
+    currentUserId,
+}: TaskFormProps) {
+    // Team users can only assign to themselves
+    const isTeamUser = userAccessType === PROJECT_ACCESS_TYPES.TEAM;
+    const canSelectAssignees = !isTeamUser;
     const {
         register,
         formState: { errors },
@@ -113,6 +126,13 @@ export function TaskForm({
     useEffect(() => {
         setValue("estimatedHours", estimatedHours);
     }, [estimatedHours, setValue]);
+
+    // Auto-set current user as assignee for team users
+    useEffect(() => {
+        if (isTeamUser && currentUserId && !defaultData) {
+            setValue("assignees", [currentUserId]);
+        }
+    }, [isTeamUser, currentUserId, setValue, defaultData]);
 
     return (
         <div className="flex flex-col gap-6">
@@ -279,31 +299,44 @@ export function TaskForm({
                 />
             </GlassFormSection>
 
-            {/* Assignees */}
-            <GlassFormSection
-                title="Assignees"
-                description="Assign users to this task (at least one required)"
-            >
-                <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="assignees">
-                        Assignees
-                        <span className="ml-1 text-red-500">*</span>
-                    </Label>
+            {/* Assignees - Only show for Manager users, Team users are auto-assigned */}
+            {canSelectAssignees ? (
+                <GlassFormSection
+                    title="Assignees"
+                    description="Assign users to this task (at least one required)"
+                >
+                    <div className="flex w-full flex-col gap-2">
+                        <Label htmlFor="assignees">
+                            Assignees
+                            <span className="ml-1 text-red-500">*</span>
+                        </Label>
 
-                    <SelectUsers
-                        onValueChange={(value) => setValue("assignees", value)}
-                        defaultValue={
-                            defaultData?.assignees?.map((a) => a.id) ?? []
-                        }
-                    />
+                        <SelectUsers
+                            onValueChange={(value) =>
+                                setValue("assignees", value)
+                            }
+                            defaultValue={
+                                defaultData?.assignees?.map((a) => a.id) ?? []
+                            }
+                        />
 
-                    {errors.assignees && (
-                        <p className="text-sm text-red-500">
-                            {errors.assignees.message as string}
-                        </p>
-                    )}
-                </div>
-            </GlassFormSection>
+                        {errors.assignees && (
+                            <p className="text-sm text-red-500">
+                                {errors.assignees.message as string}
+                            </p>
+                        )}
+                    </div>
+                </GlassFormSection>
+            ) : (
+                <GlassFormSection
+                    title="Assignees"
+                    description="This task will be assigned to you"
+                >
+                    <div className="bg-muted/50 text-muted-foreground rounded-lg border p-3 text-sm">
+                        You will be automatically assigned to this task.
+                    </div>
+                </GlassFormSection>
+            )}
 
             {/* Additional Links */}
             <AdditionalLinks />

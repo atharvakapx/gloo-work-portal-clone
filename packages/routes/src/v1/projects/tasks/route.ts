@@ -26,6 +26,7 @@ const projectsTasksRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
 );
 
 // Create task - Manager and Team can create tasks
+// Team users can only assign tasks to themselves
 projectsTasksRoutes.post(
     "/",
     checkAuthOrRejectUnauthorized(),
@@ -37,6 +38,7 @@ projectsTasksRoutes.post(
     }),
     async (c) => {
         const user = c.get("user");
+        const userProjectAccess = c.get("userProjectAccess");
 
         const projectId = c.req.param("projectId");
 
@@ -47,6 +49,44 @@ projectsTasksRoutes.post(
                 getErrorApiResponse(error),
                 API_RESPONSE_STATUS_CODES.BAD_REQUEST
             );
+        }
+
+        // Team users can only assign tasks to themselves
+        if (userProjectAccess === PROJECT_ACCESS_TYPES.TEAM) {
+            const assignees = data.assignees || [];
+
+            // Assignees must contain only the current user
+            if (assignees.length === 0) {
+                return c.json(
+                    getErrorApiResponse(
+                        "You must assign the task to yourself."
+                    ),
+                    API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                );
+            }
+
+            const hasOtherAssignees = assignees.some(
+                (assigneeId) => assigneeId !== user.id
+            );
+
+            if (hasOtherAssignees) {
+                return c.json(
+                    getErrorApiResponse(
+                        "Team members can only assign tasks to themselves."
+                    ),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
+                );
+            }
+
+            // Ensure the current user is included as an assignee
+            if (!assignees.includes(user.id)) {
+                return c.json(
+                    getErrorApiResponse(
+                        "You must be assigned to the task you create."
+                    ),
+                    API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                );
+            }
         }
 
         const [task, createTaskError] = await tryCatch(

@@ -1,7 +1,9 @@
 "use client";
 
 import { GlassDialogContent } from "@/components/ui/glass";
+import { useProject } from "@/hooks/projects/useProject";
 import { useCreateProjectTask } from "@/hooks/projects/useCreateProjectTask";
+import { useSession } from "@/lib/auth";
 import { TASK_STATUS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
@@ -13,7 +15,7 @@ import {
 } from "@gloo-work-portal/validators/task";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckSquare, Plus } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { TaskForm } from "./task-form";
 
@@ -32,7 +34,16 @@ export function CreateTask({
 }: Props) {
     const [open, setOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const { data: session } = useSession();
+    const { data: project } = useProject(projectId);
     const { mutateAsync } = useCreateProjectTask();
+
+    const userAccessType = useMemo(() => {
+        const userProjectAccess = project?.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        return userProjectAccess?.accessType;
+    }, [project?.team, session?.user.id]);
 
     const methods = useForm({
         resolver: zodResolver(createTaskSchema),
@@ -106,7 +117,11 @@ export function CreateTask({
                             }
                             isSubmitting={isSubmitting}
                         >
-                            <TaskForm projectId={projectId} />
+                            <TaskForm
+                                projectId={projectId}
+                                userAccessType={userAccessType}
+                                currentUserId={session?.user.id}
+                            />
                         </GlassDialogContent>
                     </FormProvider>
                 )}

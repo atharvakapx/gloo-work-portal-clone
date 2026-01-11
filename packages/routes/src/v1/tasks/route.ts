@@ -122,6 +122,18 @@ tasksRoutes.patch(
             }
         }
 
+        // Team users cannot modify assignees
+        if (effectiveAccessType === PROJECT_ACCESS_TYPES.TEAM) {
+            if (data.assignees !== undefined) {
+                return c.json(
+                    getErrorApiResponse(
+                        "Team members cannot modify task assignees."
+                    ),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
+                );
+            }
+        }
+
         const [task, updateTaskError] = await tryCatch(
             updateTask({ ...data, id, userId: user.id })
         );
