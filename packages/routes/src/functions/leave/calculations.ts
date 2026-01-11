@@ -44,7 +44,7 @@ export async function calculateLeaveDays(
     }
 
     if (isHalfDay && count > 0) {
-        count = 0.5;
+        count = count * 0.5;
     }
 
     return count;
