@@ -3,7 +3,11 @@ import type {
     UpdateTaskApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getSuccessApiResponse,
@@ -12,15 +16,26 @@ import {
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { updateTaskSchema } from "@gloo-work-portal/validators/task";
 import { Hono } from "hono";
-import { getTaskById, updateTask } from "../../functions/task";
+import {
+    getTaskById,
+    isUserTaskAssignee,
+    updateTask,
+} from "../../functions/task";
 import type { HonoVariables } from "../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
     checkAuthOrRejectUnauthorized,
+    checkProjectAccess,
 } from "../../utils/auth";
 
 const tasksRoutes = new Hono<{ Variables: HonoVariables }>().basePath("/tasks");
 
+/**
+ * Update task - Access control:
+ * - Manager: Can update any task in the project
+ * - Team: Can only update tasks assigned to them
+ * - External: Can only update status of tasks assigned to them
+ */
 tasksRoutes.patch(
     "/:id",
     checkAuthOrRejectUnauthorized(),
@@ -29,6 +44,54 @@ tasksRoutes.patch(
     }),
     async (c) => {
         const id = c.req.param("id");
+        const user = c.get("user");
+
+        // First, get the task to check project access
+        const existingTask = await getTaskById(id);
+
+        if (!existingTask) {
+            return c.json(
+                getErrorApiResponse("Task not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        // Check project access
+        const { hasAccess, accessType } = await checkProjectAccess(
+            user.id,
+            existingTask.projectId
+        );
+
+        // Admin users bypass project-level checks
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+        const effectiveAccessType = isAdmin
+            ? PROJECT_ACCESS_TYPES.MANAGER
+            : accessType;
+
+        if (!isAdmin && !hasAccess) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You do not have access to this project."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        // Check if user is an assignee of this task
+        const isAssignee = await isUserTaskAssignee(id, user.id);
+
+        // Team and External can only update tasks assigned to them
+        if (
+            effectiveAccessType !== PROJECT_ACCESS_TYPES.MANAGER &&
+            !isAssignee
+        ) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You can only update tasks assigned to you."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
 
         const { data, error } = await validateReqBody(c.req, updateTaskSchema);
 
@@ -39,8 +102,28 @@ tasksRoutes.patch(
             );
         }
 
+        // External users can only update status (not other fields)
+        if (effectiveAccessType === PROJECT_ACCESS_TYPES.EXTERNAL) {
+            const allowedFields = ["status"];
+            const providedFields = Object.keys(data).filter(
+                (key) => data[key as keyof typeof data] !== undefined
+            );
+            const hasDisallowedFields = providedFields.some(
+                (field) => !allowedFields.includes(field)
+            );
+
+            if (hasDisallowedFields) {
+                return c.json(
+                    getErrorApiResponse(
+                        "External users can only update task status."
+                    ),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
+                );
+            }
+        }
+
         const [task, updateTaskError] = await tryCatch(
-            updateTask({ ...data, id, userId: c.get("user").id })
+            updateTask({ ...data, id, userId: user.id })
         );
 
         if (updateTaskError) {
@@ -62,6 +145,11 @@ tasksRoutes.patch(
     }
 );
 
+/**
+ * Get task by ID - Access control:
+ * - Manager/Team: Can view any task in the project
+ * - External: Can only view tasks assigned to them
+ */
 tasksRoutes.get(
     "/:id",
     checkAuthOrRejectUnauthorized(),
@@ -70,6 +158,7 @@ tasksRoutes.get(
     }),
     async (c) => {
         const id = c.req.param("id");
+        const user = c.get("user");
 
         const task = await getTaskById(id);
 
@@ -78,6 +167,37 @@ tasksRoutes.get(
                 getErrorApiResponse("Task not found!"),
                 API_RESPONSE_STATUS_CODES.NOT_FOUND
             );
+        }
+
+        // Check project access
+        const { hasAccess, accessType } = await checkProjectAccess(
+            user.id,
+            task.projectId
+        );
+
+        // Admin users bypass project-level checks
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+
+        if (!isAdmin && !hasAccess) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You do not have access to this project."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        // External users can only view tasks assigned to them
+        if (!isAdmin && accessType === PROJECT_ACCESS_TYPES.EXTERNAL) {
+            const isAssignee = await isUserTaskAssignee(id, user.id);
+            if (!isAssignee) {
+                return c.json(
+                    getErrorApiResponse(
+                        "Unauthorized! You can only view tasks assigned to you."
+                    ),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
+                );
+            }
         }
 
         return c.json(

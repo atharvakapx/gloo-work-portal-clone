@@ -3,7 +3,12 @@ import type {
     GetTaskSubmissionsApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getSuccessApiResponse,
@@ -12,6 +17,7 @@ import {
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { createTaskSubmissionSchema } from "@gloo-work-portal/validators/task-submission";
 import { Hono } from "hono";
+import { getTaskById, isUserTaskAssignee } from "../../../functions/task";
 import {
     createTaskSubmission,
     getAllSubmissionsOfTask,
@@ -20,12 +26,18 @@ import type { HonoVariables } from "../../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
     checkAuthOrRejectUnauthorized,
+    checkProjectAccess,
 } from "../../../utils/auth";
 
 const taskSubmissionsRoutes = new Hono<{
     Variables: HonoVariables;
 }>().basePath("/tasks/:taskId/submissions");
 
+/**
+ * Create task submission - Access control:
+ * - Manager/Team: Can submit on any task in the project
+ * - External: Can only submit on tasks assigned to them
+ */
 taskSubmissionsRoutes.post(
     "/",
     checkAuthOrRejectUnauthorized(),
@@ -35,6 +47,48 @@ taskSubmissionsRoutes.post(
     }),
     async (c) => {
         const taskId = c.req.param("taskId");
+        const user = c.get("user");
+
+        // Get task to check project access
+        const task = await getTaskById(taskId);
+
+        if (!task) {
+            return c.json(
+                getErrorApiResponse("Task not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        // Check project access
+        const { hasAccess, accessType } = await checkProjectAccess(
+            user.id,
+            task.projectId
+        );
+
+        // Admin users bypass project-level checks
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+
+        if (!isAdmin && !hasAccess) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You do not have access to this project."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        // External users can only submit on tasks assigned to them
+        if (!isAdmin && accessType === PROJECT_ACCESS_TYPES.EXTERNAL) {
+            const isAssignee = await isUserTaskAssignee(taskId, user.id);
+            if (!isAssignee) {
+                return c.json(
+                    getErrorApiResponse(
+                        "Unauthorized! You can only submit on tasks assigned to you."
+                    ),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
+                );
+            }
+        }
 
         const { data, error } = await validateReqBody(
             c.req,
@@ -52,7 +106,7 @@ taskSubmissionsRoutes.post(
             createTaskSubmission({
                 ...data,
                 taskId,
-                submittedBy: c.get("user").id,
+                submittedBy: user.id,
             })
         );
 
@@ -82,6 +136,11 @@ taskSubmissionsRoutes.post(
     }
 );
 
+/**
+ * Get task submissions - Access control:
+ * - Manager/Team: Can view all submissions for tasks in the project
+ * - External: Can only view submissions for tasks assigned to them
+ */
 taskSubmissionsRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized(),
@@ -90,6 +149,48 @@ taskSubmissionsRoutes.get(
     }),
     async (c) => {
         const taskId = c.req.param("taskId");
+        const user = c.get("user");
+
+        // Get task to check project access
+        const task = await getTaskById(taskId);
+
+        if (!task) {
+            return c.json(
+                getErrorApiResponse("Task not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        // Check project access
+        const { hasAccess, accessType } = await checkProjectAccess(
+            user.id,
+            task.projectId
+        );
+
+        // Admin users bypass project-level checks
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+
+        if (!isAdmin && !hasAccess) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You do not have access to this project."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        // External users can only view submissions for tasks assigned to them
+        if (!isAdmin && accessType === PROJECT_ACCESS_TYPES.EXTERNAL) {
+            const isAssignee = await isUserTaskAssignee(taskId, user.id);
+            if (!isAssignee) {
+                return c.json(
+                    getErrorApiResponse(
+                        "Unauthorized! You can only view submissions for tasks assigned to you."
+                    ),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
+                );
+            }
+        }
 
         const submissions = await getAllSubmissionsOfTask({ taskId });
 

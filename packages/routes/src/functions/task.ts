@@ -100,6 +100,26 @@ function getTaskAssigneeSelect() {
     };
 }
 
+/**
+ * Check if a user is an assignee of a specific task
+ */
+export async function isUserTaskAssignee(
+    taskId: string,
+    userId: string
+): Promise<boolean> {
+    const [assignee] = await db
+        .select({ userId: taskAssigneeTable.userId })
+        .from(taskAssigneeTable)
+        .where(
+            and(
+                eq(taskAssigneeTable.taskId, taskId),
+                eq(taskAssigneeTable.userId, userId)
+            )
+        );
+
+    return !!assignee;
+}
+
 export async function createTask(
     data: CreateTaskSchema & {
         submittedBy: Pick<User, "id" | "name">;
@@ -288,14 +308,25 @@ export async function createTask(
 
 export async function getTasksByProjectId(
     params: ApiParams,
-    { projectId }: { projectId: string }
+    { projectId, userId }: { projectId: string; userId?: string }
 ) {
     const { sort, search, filter } = params;
+
+    // If userId is provided (External user), we need to filter tasks by assignee
+    const needsAssigneeJoin = !!userId;
 
     const query = db
         .select(getTaskSelect())
         .from(taskTable)
         .innerJoin(users, eq(taskTable.createdBy, users.id));
+
+    // Join with task assignees if we need to filter by user
+    if (needsAssigneeJoin) {
+        query.innerJoin(
+            taskAssigneeTable,
+            eq(taskTable.id, taskAssigneeTable.taskId)
+        );
+    }
 
     // Apply pagination only if limit > 0 (use limit=0 to get all results for kanban)
     if (params.limit && params.limit > 0) {
@@ -307,6 +338,14 @@ export async function getTasksByProjectId(
         eq(taskTable.projectId, projectId),
         isNull(taskTable.parentTaskId)
     );
+
+    // Filter by assignee if userId is provided (External users only see their assigned tasks)
+    if (userId) {
+        defaultWhere = and(
+            defaultWhere,
+            eq(taskAssigneeTable.userId, userId)
+        ) as SQL<unknown>;
+    }
 
     // build search query
     const searchWhere = buildSearchQuery({
@@ -369,10 +408,26 @@ export async function getTasksByProjectId(
         result.push({ ...task, assignees: assignees });
     }
 
-    const totalItemsCount = await getTotalCount({
-        table: taskTable,
-        where: defaultWhere,
-    });
+    // For count query, we need to include the join if filtering by userId
+    let totalItemsCount: number;
+    if (userId) {
+        const countQuery = db
+            .select({ count: count(taskTable.id) })
+            .from(taskTable)
+            .innerJoin(
+                taskAssigneeTable,
+                eq(taskTable.id, taskAssigneeTable.taskId)
+            )
+            .where(defaultWhere);
+
+        const [countResult] = await countQuery;
+        totalItemsCount = countResult?.count ?? 0;
+    } else {
+        totalItemsCount = await getTotalCount({
+            table: taskTable,
+            where: defaultWhere,
+        });
+    }
 
     return {
         tasks: result,

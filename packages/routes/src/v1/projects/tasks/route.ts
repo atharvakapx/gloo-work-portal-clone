@@ -3,7 +3,7 @@ import type {
     GetProjectTasksApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS } from "@gloo-work-portal/constants/db";
+import { APPS, PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -18,17 +18,22 @@ import type { HonoVariables } from "../../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
     checkAuthOrRejectUnauthorized,
+    checkProjectAccessOrRejectUnauthorized,
 } from "../../../utils/auth";
 
 const projectsTasksRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
     "/projects/:projectId/tasks"
 );
 
+// Create task - Manager and Team can create tasks
 projectsTasksRoutes.post(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PROJECT_MANAGER,
+    }),
+    checkProjectAccessOrRejectUnauthorized({
+        allowedRoles: [PROJECT_ACCESS_TYPES.MANAGER, PROJECT_ACCESS_TYPES.TEAM],
     }),
     async (c) => {
         const user = c.get("user");
@@ -67,19 +72,30 @@ projectsTasksRoutes.post(
     }
 );
 
+// Get tasks - All project members can view, but External only sees their own tasks
 projectsTasksRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PROJECT_MANAGER,
     }),
+    checkProjectAccessOrRejectUnauthorized(),
     async (c) => {
         const projectId = c.req.param("projectId");
+        const user = c.get("user");
+        const userProjectAccess = c.get("userProjectAccess");
 
         const params = getRequestParams(c.req);
 
+        // External users can only see tasks assigned to them
+        const userId =
+            userProjectAccess === PROJECT_ACCESS_TYPES.EXTERNAL
+                ? user.id
+                : undefined;
+
         const tasks = await getTasksByProjectId(params, {
             projectId,
+            userId,
         });
 
         return c.json(

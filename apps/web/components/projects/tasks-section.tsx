@@ -3,6 +3,8 @@
 import { columns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
+import { PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -12,12 +14,25 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CreateTask } from "../tasks/create-task";
 
-export function TasksSection({ projectId }: { projectId: string }) {
+interface TasksSectionProps {
+    projectId: string;
+    userProjectAccessType: ProjectAccessTypeValue | null;
+}
+
+export function TasksSection({
+    projectId,
+    userProjectAccessType,
+}: TasksSectionProps) {
     const router = useRouter();
     const { data, isLoading, isError } = useProjectTasks({
         projectId,
         limit: "20",
     });
+
+    // Manager and Team can create tasks, External cannot
+    const canCreateTask =
+        userProjectAccessType === PROJECT_ACCESS_TYPES.MANAGER ||
+        userProjectAccessType === PROJECT_ACCESS_TYPES.TEAM;
 
     if (isLoading) {
         return (
@@ -57,7 +72,7 @@ export function TasksSection({ projectId }: { projectId: string }) {
                         </Button>
                     </Link>
 
-                    <CreateTask projectId={projectId} />
+                    {canCreateTask && <CreateTask projectId={projectId} />}
                 </div>
             </div>
 

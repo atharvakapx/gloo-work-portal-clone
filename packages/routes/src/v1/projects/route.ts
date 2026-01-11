@@ -10,6 +10,7 @@ import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
     APPS,
     APP_ACCESS_TYPES,
+    PROJECT_ACCESS_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import {
@@ -36,6 +37,7 @@ import type { HonoVariables } from "../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
     checkAuthOrRejectUnauthorized,
+    checkProjectAccess,
 } from "../../utils/auth";
 
 const projectsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
@@ -121,6 +123,12 @@ projectsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
     );
 });
 
+/**
+ * Get project by ID - Access control:
+ * - Admin: Full access including invoices
+ * - Manager: Full access including invoices
+ * - Team/External: Can view project but NO invoices
+ */
 projectsRoutes.get(
     "/:id",
     checkAuthOrRejectUnauthorized(),
@@ -130,6 +138,23 @@ projectsRoutes.get(
     }),
     async (c) => {
         const { id } = c.req.param();
+        const user = c.get("user");
+
+        // Check project access level
+        const { hasAccess, accessType } = await checkProjectAccess(user.id, id);
+
+        // Admin users bypass project-level checks
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+
+        // Non-admin users must have project access
+        if (!isAdmin && !hasAccess) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You do not have access to this project."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
 
         const project = await getProjectById(id);
 
@@ -140,9 +165,18 @@ projectsRoutes.get(
             );
         }
 
+        // Only Manager and Admin can see invoices
+        const canSeeInvoices =
+            isAdmin || accessType === PROJECT_ACCESS_TYPES.MANAGER;
+
+        // Filter out invoices for non-managers
+        const filteredProject = canSeeInvoices
+            ? project
+            : { ...project, invoices: [] };
+
         return c.json(
             getSuccessApiResponse(
-                project,
+                filteredProject,
                 "Project fetched successfully!"
             ) satisfies GetProjectByIdApiResponse
         );
