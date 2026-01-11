@@ -18,8 +18,10 @@ import {
     Shield,
     User as UserIcon,
 } from "lucide-react";
+import Link from "next/link";
 import type React from "react";
 import { useState } from "react";
+import { FaArrowLeftLong } from "react-icons/fa6";
 import { LuPencilLine } from "react-icons/lu";
 import { UserAccess } from "./user-access";
 
@@ -38,6 +40,13 @@ export function UserDetails({
     return (
         <div className="w-full">
             <div className="mx-auto w-full max-w-4xl space-y-6 p-8">
+                <Button asChild variant="ghost">
+                    <Link href="/dashboard/users">
+                        <FaArrowLeftLong className="h-4 w-4" />
+                        Back
+                    </Link>
+                </Button>
+
                 {/* Header Section */}
                 <div className="bg-card/50 border-border/50 relative w-full rounded-2xl border p-8 shadow-lg backdrop-blur-sm">
                     <div className="from-primary/10 to-primary/5 border-border/30 -m-8 mb-6 rounded-t-2xl border-b bg-gradient-to-br p-8">
