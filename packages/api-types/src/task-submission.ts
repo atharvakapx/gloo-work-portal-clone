@@ -17,6 +17,7 @@ export type TaskSubmission = {
     };
     attachment: submissionAttachment;
     isRead: boolean;
+    isAnswered: boolean;
 };
 
 export type CreateTaskSubmissionApiResponse = ApiResponseSuccess<{

@@ -52,6 +52,19 @@ export const createTaskSchema = z.object({
         )
         .optional(),
 
+    // Scheduling fields for time manager integration
+    startTime: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format (HH:MM)")
+        .optional()
+        .nullable(),
+    endTime: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format (HH:MM)")
+        .optional()
+        .nullable(),
+    estimatedHours: z.number().min(0).optional().nullable(),
+
     assignees: z
         .array(z.string().trim().min(1, "Assignee ID is required"))
         .optional(),

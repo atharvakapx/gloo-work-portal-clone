@@ -28,6 +28,8 @@ export const expenseTable = pgTable("expenses", {
     description: text("description"),
     isPaid: boolean("is_paid").notNull().default(false),
     paidOn: timestamp("paid_on", { withTimezone: true }),
+    isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedBy: text("deleted_by").references(() => users.id),
 });
 
 export const expenseItemsTable = pgTable("expense_items", {
@@ -42,4 +44,6 @@ export const expenseItemsTable = pgTable("expense_items", {
     amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
     description: text("description").notNull(),
     includeGst: boolean("include_gst").notNull().default(false),
+    isDeleted: boolean("is_deleted").notNull().default(false),
+    deletedBy: text("deleted_by").references(() => users.id),
 });

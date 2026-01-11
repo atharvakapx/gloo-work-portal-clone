@@ -39,8 +39,8 @@ export function ProjectAccess({
     const mapTeamToItems = (project: Project) =>
         project?.team?.map((t) => ({
             accessType: t.accessType,
-            sHours: parseFloat(t.sHours ?? "0"),
-            nsHours: parseFloat(t.nsHours ?? "0"),
+            bHours: parseFloat(t.bHours ?? "0"),
+            nbHours: parseFloat(t.nbHours ?? "0"),
             userId: t.user.id,
             access: true,
         })) ?? [];

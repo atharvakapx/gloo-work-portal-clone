@@ -139,6 +139,49 @@ export function TaskForm({
                 </div>
             </GlassFormSection>
 
+            {/* Scheduling - Time Manager Integration */}
+            <GlassFormSection
+                title="Scheduling"
+                description="Set time slots for this task (optional - for time manager integration)"
+            >
+                <div className="grid grid-cols-3 gap-6">
+                    <GlassInputField
+                        name="startTime"
+                        label="Start Time"
+                        type="time"
+                        register={register}
+                        defaultValue={defaultData?.startTime ?? undefined}
+                        error={errors.startTime?.message as string}
+                    />
+
+                    <GlassInputField
+                        name="endTime"
+                        label="End Time"
+                        type="time"
+                        register={register}
+                        defaultValue={defaultData?.endTime ?? undefined}
+                        error={errors.endTime?.message as string}
+                    />
+
+                    <GlassInputField
+                        name="estimatedHours"
+                        label="Estimated Hours"
+                        type="number"
+                        step="0.5"
+                        min={0}
+                        placeholder="e.g. 2.5"
+                        register={register}
+                        registerOptions={{ valueAsNumber: true }}
+                        defaultValue={
+                            defaultData?.estimatedHours
+                                ? Number(defaultData.estimatedHours)
+                                : undefined
+                        }
+                        error={errors.estimatedHours?.message as string}
+                    />
+                </div>
+            </GlassFormSection>
+
             {/* description */}
             <GlassFormSection>
                 <Label className="mb-2" htmlFor="description">

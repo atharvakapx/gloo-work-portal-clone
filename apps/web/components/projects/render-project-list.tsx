@@ -258,16 +258,16 @@ function DetailItem({
 }
 
 function formatAccessHours(member: ProjectAccessType) {
-    const sHours = Number(member.sHours ?? "0");
-    const nsHours = Number(member.nsHours ?? "0");
+    const bHours = Number(member.bHours ?? "0");
+    const nbHours = Number(member.nbHours ?? "0");
     const parts: string[] = [];
 
-    if (sHours > 0) {
-        parts.push(`${sHours}h S`);
+    if (bHours > 0) {
+        parts.push(`${bHours}h B`);
     }
 
-    if (nsHours > 0) {
-        parts.push(`${nsHours}h NS`);
+    if (nbHours > 0) {
+        parts.push(`${nbHours}h NB`);
     }
 
     if (parts.length === 0) {

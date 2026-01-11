@@ -36,8 +36,8 @@ export function UpdateService({
             assignedUsers:
                 defaultData?.assignedUsers?.map((user) => ({
                     userId: user.userId,
-                    sHours: parseFloat(user.sHours),
-                    nsHours: parseFloat(user.nsHours),
+                    bHours: parseFloat(user.bHours),
+                    nbHours: parseFloat(user.nbHours),
                 })) ?? [],
         },
     });

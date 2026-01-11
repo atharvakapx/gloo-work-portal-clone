@@ -5,8 +5,8 @@ import type {
 
 export type ServiceUser = {
     userId: string;
-    sHours: string;
-    nsHours: string;
+    bHours: string;
+    nbHours: string;
     user: {
         id: string;
         name: string;

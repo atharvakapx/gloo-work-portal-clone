@@ -21,6 +21,7 @@ function getSubmissionSelect() {
         responseDeadline: taskSubmissionTable.responseDeadline,
         additionalLinks: taskSubmissionTable.additionalLinks,
         isRead: taskSubmissionTable.isRead,
+        isAnswered: taskSubmissionTable.isAnswered,
         responseBy: {
             id: alias(users, "response_by").id,
             name: alias(users, "response_by").name,

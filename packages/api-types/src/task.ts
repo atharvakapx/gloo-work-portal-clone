@@ -21,6 +21,11 @@ export type Task = {
     subtaskCount?: number;
     totalTimeMinutes?: number | null;
 
+    // Scheduling fields for time manager integration
+    startTime: string | null;
+    endTime: string | null;
+    estimatedHours: string | null;
+
     assignees?: Assignee[];
     createdBy: {
         id: string;

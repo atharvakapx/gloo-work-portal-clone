@@ -24,6 +24,7 @@ import type {
     NewProjectAccess,
     NewTask,
     NewTaskAssignee,
+    NewTimeEntry,
 } from "@gloo-work-portal/db/types";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
@@ -64,11 +65,15 @@ function getTaskSelect() {
         isUrgent: taskTable.isUrgent,
         additionalLinks: taskTable.additionalLinks,
         parentTaskId: taskTable.parentTaskId,
+        // Scheduling fields for time manager integration
+        startTime: taskTable.startTime,
+        endTime: taskTable.endTime,
+        estimatedHours: taskTable.estimatedHours,
         subtaskCount: sql<number>`
             COALESCE(
-                (SELECT COUNT(*) 
-                 FROM ${taskTable} AS subtasks 
-                 WHERE subtasks.parent_task_id = ${taskTable.id} 
+                (SELECT COUNT(*)
+                 FROM ${taskTable} AS subtasks
+                 WHERE subtasks.parent_task_id = ${taskTable.id}
                  AND subtasks.is_deleted = false),
                 0
             )
@@ -113,6 +118,9 @@ export async function createTask(
         projectId,
         parentTaskId,
         assignees,
+        startTime,
+        endTime,
+        estimatedHours,
     } = data;
 
     const [project] = await db
@@ -149,6 +157,9 @@ export async function createTask(
                 status,
                 isUrgent,
                 additionalLinks,
+                startTime: startTime ?? undefined,
+                endTime: endTime ?? undefined,
+                estimatedHours: estimatedHours?.toString() ?? undefined,
             })
             .returning({
                 id: taskTable.id,
@@ -194,15 +205,15 @@ export async function createTask(
                 (userId) => !existingUserIds.has(userId)
             );
 
-            // Add new project members with EDITOR access
+            // Add new project members with TEAM access
             if (newProjectMembers.length > 0) {
                 const projectAccessData: NewProjectAccess[] =
                     newProjectMembers.map((userId) => ({
                         projectId,
                         userId,
-                        accessType: PROJECT_ACCESS_TYPES.EDITOR,
-                        sHours: "0",
-                        nsHours: "0",
+                        accessType: PROJECT_ACCESS_TYPES.EXTERNAL,
+                        bHours: "0",
+                        nbHours: "0",
                     }));
 
                 await trx.insert(projectAccessTable).values(projectAccessData);
@@ -214,6 +225,47 @@ export async function createTask(
                     link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
                     priority: isUrgent ? "urgent" : "high",
                 });
+            }
+
+            // Auto-create time entries for each assignee
+            // If time is provided, use it; otherwise create in "no slot" mode (0 duration)
+            const timeEntriesData: NewTimeEntry[] = assignees.map((userId) => {
+                // Calculate duration if both start and end time are provided
+                let durationInHours = "0";
+                if (startTime && endTime) {
+                    const [startH, startM] = startTime.split(":").map(Number);
+                    const [endH, endM] = endTime.split(":").map(Number);
+                    const startMinutes = startH * 60 + startM;
+                    const endMinutes = endH * 60 + endM;
+                    durationInHours = (
+                        (endMinutes - startMinutes) /
+                        60
+                    ).toFixed(2);
+                } else if (estimatedHours) {
+                    durationInHours = estimatedHours.toString();
+                }
+
+                return {
+                    title,
+                    type: "task" as const,
+                    status: "draft" as const,
+                    userId,
+                    createdBy: submittedBy.id,
+                    projectId,
+                    taskId: task.id,
+                    date: new Date(startDate).toISOString().split("T")[0],
+                    startTime: startTime ?? "00:00",
+                    endTime: endTime ?? "00:00",
+                    durationInHours,
+                    category: "projects" as const,
+                    isBillable: true,
+                    hourlyRate: "0", // Will be calculated based on user rate
+                    isHighPriority: isUrgent ?? false,
+                };
+            });
+
+            if (timeEntriesData.length > 0) {
+                await trx.insert(timeEntryTable).values(timeEntriesData);
             }
         }
 
@@ -596,15 +648,15 @@ export async function updateTask(
                     (userId) => !existingUserIds.has(userId)
                 );
 
-                // Add new project members with EDITOR access
+                // Add new project members with TEAM access
                 if (newProjectMembers.length > 0) {
                     const projectAccessData: NewProjectAccess[] =
                         newProjectMembers.map((userId) => ({
                             projectId: existingTask.projectId,
                             userId,
-                            accessType: PROJECT_ACCESS_TYPES.EDITOR,
-                            sHours: "0",
-                            nsHours: "0",
+                            accessType: PROJECT_ACCESS_TYPES.EXTERNAL,
+                            bHours: "0",
+                            nbHours: "0",
                         }));
 
                     await trx

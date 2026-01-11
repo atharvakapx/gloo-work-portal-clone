@@ -12,6 +12,7 @@ import {
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
 import {
+    CheckCircle2,
     ChevronDown,
     Clock,
     ExternalLink,
@@ -100,11 +101,24 @@ function SubmissionCard({ submission }: { submission: TaskSubmission }) {
                         {submission.responseBy?.name ?? "Unassigned"}
                     </p>
                 </div>
-                <Badge variant="outline">
-                    {submission.responseDeadline
-                        ? `Due ${formatDateShort(submission.responseDeadline)}`
-                        : "No deadline"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                    {submission.isAnswered ? (
+                        <Badge
+                            variant="default"
+                            className="bg-green-600 hover:bg-green-700"
+                        >
+                            <CheckCircle2 className="mr-1 size-3" />
+                            Answered
+                        </Badge>
+                    ) : (
+                        <Badge variant="secondary">Pending</Badge>
+                    )}
+                    <Badge variant="outline">
+                        {submission.responseDeadline
+                            ? `Due ${formatDateShort(submission.responseDeadline)}`
+                            : "No deadline"}
+                    </Badge>
+                </div>
             </div>
 
             {submission.description && (

@@ -23,8 +23,8 @@ export const costTable = pgTable("costs", {
     description: text("description"),
     type: text("type").notNull().$type<CostTypeValue>(),
     isTotal: boolean("is_total").notNull(),
-    renewalType: text("renewal_type").notNull().$type<RenewalTypeValue>(),
-    renewalDate: date("renewal_date").notNull(),
+    renewalType: text("renewal_type").$type<RenewalTypeValue>(),
+    renewalDate: date("renewal_date"),
     cost: numeric("cost", { precision: 10, scale: 2 }).notNull(),
     usersCount: integer("users_count").notNull().default(0),
     totalCost: numeric("total_cost", { precision: 10, scale: 2 })

@@ -14,9 +14,10 @@ export async function getProject(projectId: string) {
     return responseData.result;
 }
 
-export function useProject(projectId: string) {
+export function useProject(projectId: string, options?: { enabled?: boolean }) {
     return useQuery({
         queryKey: ["projects", { projectId }],
         queryFn: () => getProject(projectId),
+        enabled: options?.enabled ?? true,
     });
 }

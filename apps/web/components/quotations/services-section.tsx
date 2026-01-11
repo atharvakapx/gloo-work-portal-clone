@@ -438,19 +438,19 @@ export function ServicesSection() {
                                                                                     </h4>
                                                                                     <div className="bg-accent/50 flex items-center gap-3 rounded-lg px-3 py-1 text-xs">
                                                                                         <span>
-                                                                                            S
+                                                                                            B
                                                                                             Hours:{" "}
                                                                                             {formatNumber(
-                                                                                                user.sHours,
+                                                                                                user.bHours,
                                                                                                 true,
                                                                                                 1
                                                                                             )}
                                                                                         </span>
                                                                                         <span>
-                                                                                            NS
+                                                                                            NB
                                                                                             Hours:{" "}
                                                                                             {formatNumber(
-                                                                                                user.nsHours,
+                                                                                                user.nbHours,
                                                                                                 true,
                                                                                                 1
                                                                                             )}

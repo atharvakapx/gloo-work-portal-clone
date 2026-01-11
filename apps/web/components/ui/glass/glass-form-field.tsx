@@ -17,7 +17,7 @@ interface BaseFormFieldProps {
 }
 
 interface GlassInputFieldProps extends BaseFormFieldProps {
-    type?: "text" | "email" | "password" | "number" | "tel" | "url";
+    type?: "text" | "email" | "password" | "number" | "tel" | "url" | "time";
     placeholder?: string;
     value?: string | number;
     defaultValue?: string | number;

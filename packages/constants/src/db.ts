@@ -82,9 +82,9 @@ export const APP_ACCESS_TYPES = {
 } as const;
 
 export const PROJECT_ACCESS_TYPES = {
-    VIEWER: "viewer",
-    EDITOR: "editor",
-    OWNER: "owner",
+    MANAGER: "manager",
+    TEAM: "team",
+    EXTERNAL: "external",
 } as const;
 
 export const APPS = {
@@ -150,7 +150,7 @@ export const LEAD_TYPE = {
 
 export const COST_TYPES = {
     FIXED: "fixed",
-    TECH: "tech",
+    SUBSCRIPTION: "subscription",
 } as const;
 
 export const RENEWAL_TYPES = {

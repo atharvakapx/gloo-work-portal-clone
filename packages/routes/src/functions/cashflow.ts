@@ -18,12 +18,12 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import { getInclusiveMonthCount } from "@gloo-work-portal/utils/date";
 import {
+    addMonths,
     differenceInMonths,
     endOfMonth,
     formatDate,
     parse,
     startOfMonth,
-    subMonths,
 } from "date-fns";
 import { and, between, eq, sql } from "drizzle-orm";
 
@@ -292,9 +292,9 @@ export async function getCashflowStats() {
     const now = new Date();
     const months: { start: Date; end: Date; label: string }[] = [];
 
-    // Generate last 12 months (including current)
-    for (let i = 11; i >= 0; i--) {
-        const date = subMonths(now, i);
+    // Generate next 12 months (including current)
+    for (let i = 0; i < 12; i++) {
+        const date = addMonths(now, i);
         months.push({
             start: startOfMonth(date),
             end: endOfMonth(date),
@@ -317,19 +317,19 @@ export async function getCashflowStats() {
 
     const monthlyTrend = await Promise.all(monthlyTrendPromises);
 
-    // ---------- SUMMARIES ----------
+    // ---------- SUMMARIES (next N months) ----------
     const sumNet = (n: number) =>
-        monthlyTrend.slice(-n).reduce((sum, m) => sum + m.netCashflow, 0);
+        monthlyTrend.slice(0, n).reduce((sum, m) => sum + m.netCashflow, 0);
 
     const summary: CashflowPeriodSummary = {
-        last1Month: sumNet(1),
-        last3Months: sumNet(3),
-        last6Months: sumNet(6),
-        last12Months: sumNet(12),
+        next1Month: sumNet(1),
+        next3Months: sumNet(3),
+        next6Months: sumNet(6),
+        next12Months: sumNet(12),
     };
 
     // ---------- CURRENT MONTH DETAILS (with breakdown) ----------
-    const currentMonthDate = months[months.length - 1];
+    const currentMonthDate = months[0];
     const currentMonth = await getMonthDetails(
         currentMonthDate.start,
         currentMonthDate.end,
@@ -338,7 +338,7 @@ export async function getCashflowStats() {
 
     return {
         currentMonth,
-        monthlyTrend: monthlyTrend.reverse(), // latest → oldest
+        monthlyTrend, // current → future (already in correct order)
         summary,
     };
 }

@@ -1,4 +1,5 @@
 "use client";
+import { ExpenseDeleteButton } from "@/components/submit-expenses/expense-delete-button";
 import { ExpensePaidButton } from "@/components/submit-expenses/expense-paid-button";
 import type { Expense } from "@gloo-work-portal/api-types";
 import {
@@ -9,7 +10,13 @@ import { formatNumber } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { type ColumnDef } from "@tanstack/react-table";
 
-export const columns = (isAdmin = false): ColumnDef<Expense>[] => {
+export const columns = ({
+    isAdmin = false,
+    isSuperAdmin = false,
+}: {
+    isAdmin?: boolean;
+    isSuperAdmin?: boolean;
+} = {}): ColumnDef<Expense>[] => {
     const baseColumns: ColumnDef<Expense>[] = [
         {
             accessorKey: "submittedBy",
@@ -53,12 +60,19 @@ export const columns = (isAdmin = false): ColumnDef<Expense>[] => {
         },
     ];
 
-    // Only show this column if the user is an admin
+    // Only show actions column if user is an admin
     if (isAdmin) {
         baseColumns.push({
             accessorKey: "action",
-            header: "Action",
-            cell: ({ row }) => <ExpensePaidButton expense={row.original} />,
+            header: "Actions",
+            cell: ({ row }) => (
+                <div className="flex items-center gap-2">
+                    <ExpensePaidButton expense={row.original} />
+                    {isSuperAdmin && (
+                        <ExpenseDeleteButton expense={row.original} />
+                    )}
+                </div>
+            ),
         });
     }
 

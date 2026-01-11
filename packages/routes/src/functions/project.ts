@@ -69,6 +69,8 @@ function getProjectSelect() {
         status: projectTable.status,
         type: projectTable.type,
         title: projectTable.title,
+        estimatedHours: projectTable.estimatedHours,
+        estimatedCost: projectTable.estimatedCost,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -83,8 +85,8 @@ function getProjectSelect() {
 function getProjectAccessSelect() {
     return {
         projectId: projectAccessTable.projectId,
-        sHours: projectAccessTable.sHours,
-        nsHours: projectAccessTable.nsHours,
+        bHours: projectAccessTable.bHours,
+        nbHours: projectAccessTable.nbHours,
         accessType: projectAccessTable.accessType,
         user: {
             id: users.id,
@@ -475,7 +477,10 @@ export async function getProjectById(id: string) {
                 invoice.fileId && invoice.fileKey
                     ? {
                           id: invoice.fileId,
-                          url: await storage.getFileUrl(invoice.fileKey),
+                          url: await storage.getFileUrl({
+                              key: invoice.fileKey,
+                              isPublic: false,
+                          }),
                       }
                     : null,
         }))
@@ -613,23 +618,23 @@ export async function updateProjectAccess(
         .select({
             userId: projectAccessTable.userId,
             accessType: projectAccessTable.accessType,
-            sHours: projectAccessTable.sHours,
-            nsHours: projectAccessTable.nsHours,
+            bHours: projectAccessTable.bHours,
+            nbHours: projectAccessTable.nbHours,
         })
         .from(projectAccessTable)
         .where(eq(projectAccessTable.projectId, projectId));
 
-    // Map of existing: key = userId, value = { accessType, sHours, nsHours }
+    // Map of existing: key = userId, value = { accessType, bHours, nbHours }
     const existingMap = new Map<
         string,
-        { accessType: string; sHours: number; nsHours: number }
+        { accessType: string; bHours: number; nbHours: number }
     >();
 
     for (const entry of existingAccessList) {
         existingMap.set(entry.userId, {
             accessType: entry.accessType,
-            sHours: parseFloat(entry.sHours ?? "0"),
-            nsHours: parseFloat(entry.nsHours ?? "0"),
+            bHours: parseFloat(entry.bHours ?? "0"),
+            nbHours: parseFloat(entry.nbHours ?? "0"),
         });
     }
 
@@ -637,16 +642,16 @@ export async function updateProjectAccess(
     const toUpdate: {
         userId: string;
         accessType: ProjectAccessTypeValue;
-        sHours: number;
-        nsHours: number;
+        bHours: number;
+        nbHours: number;
     }[] = [];
     const toInsert: NewProjectAccess[] = [];
     const toRevoke: string[] = [];
 
     for (const item of items) {
         const existing = existingMap.get(item.userId);
-        const normalizedSHours = Number(item.sHours) || 0;
-        const normalizedNsHours = Number(item.nsHours) || 0;
+        const normalizedBHours = Number(item.bHours) || 0;
+        const normalizedNbHours = Number(item.nbHours) || 0;
 
         // If user should no longer have access
         if (!item.access) {
@@ -662,8 +667,8 @@ export async function updateProjectAccess(
                 userId: item.userId,
                 projectId,
                 accessType: item.accessType!,
-                sHours: normalizedSHours.toFixed(2),
-                nsHours: normalizedNsHours.toFixed(2),
+                bHours: normalizedBHours.toFixed(2),
+                nbHours: normalizedNbHours.toFixed(2),
             });
             continue;
         }
@@ -671,15 +676,15 @@ export async function updateProjectAccess(
         // If changed → update
         const hasChanged =
             existing.accessType !== item.accessType ||
-            existing.sHours !== normalizedSHours ||
-            existing.nsHours !== normalizedNsHours;
+            existing.bHours !== normalizedBHours ||
+            existing.nbHours !== normalizedNbHours;
 
         if (hasChanged) {
             toUpdate.push({
                 userId: item.userId,
                 accessType: item.accessType!,
-                sHours: normalizedSHours,
-                nsHours: normalizedNsHours,
+                bHours: normalizedBHours,
+                nbHours: normalizedNbHours,
             });
         }
     }
@@ -704,13 +709,13 @@ export async function updateProjectAccess(
         }
 
         // Batch update (still N UPDATEs but fewer)
-        for (const { userId, accessType, sHours, nsHours } of toUpdate) {
+        for (const { userId, accessType, bHours, nbHours } of toUpdate) {
             await tx
                 .update(projectAccessTable)
                 .set({
                     accessType,
-                    sHours: sHours.toFixed(2),
-                    nsHours: nsHours.toFixed(2),
+                    bHours: bHours.toFixed(2),
+                    nbHours: nbHours.toFixed(2),
                 })
                 .where(
                     and(
