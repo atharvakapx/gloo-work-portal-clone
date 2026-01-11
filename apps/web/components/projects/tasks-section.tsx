@@ -1,7 +1,8 @@
 "use client";
 
-import { columns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
+import { getColumns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
+import { useSession } from "@/lib/auth";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
 import { PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
@@ -12,18 +13,22 @@ import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { CheckSquare, Kanban } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import { CreateTask } from "../tasks/create-task";
 
 interface TasksSectionProps {
     projectId: string;
     userProjectAccessType: ProjectAccessTypeValue | null;
+    currentUserId?: string;
 }
 
 export function TasksSection({
     projectId,
     userProjectAccessType,
+    currentUserId,
 }: TasksSectionProps) {
     const router = useRouter();
+    const { data: session } = useSession();
     const { data, isLoading, isError } = useProjectTasks({
         projectId,
         limit: "20",
@@ -33,6 +38,15 @@ export function TasksSection({
     const canCreateTask =
         userProjectAccessType === PROJECT_ACCESS_TYPES.MANAGER ||
         userProjectAccessType === PROJECT_ACCESS_TYPES.TEAM;
+
+    const columns = useMemo(
+        () =>
+            getColumns({
+                userAccessType: userProjectAccessType ?? undefined,
+                currentUserId: currentUserId ?? session?.user.id,
+            }),
+        [userProjectAccessType, currentUserId, session?.user.id]
+    );
 
     if (isLoading) {
         return (

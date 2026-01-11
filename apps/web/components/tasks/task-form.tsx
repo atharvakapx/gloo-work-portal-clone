@@ -6,6 +6,8 @@ import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
+import { Clock } from "lucide-react";
+import { useEffect, useMemo } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { TextEditor } from "../text-editor/text-editor";
 import {
@@ -14,6 +16,75 @@ import {
     GlassInputField,
     GlassSelectField,
 } from "../ui/glass";
+
+/**
+ * Generate time slot options in 15-minute intervals
+ * Starts from 10:00 AM (office hours) for convenience, with earlier times at the end
+ */
+function generateTimeSlots(): { value: string; label: string }[] {
+    const slots: { value: string; label: string }[] = [];
+
+    // Start from 10:00 AM (hour 10) and go to 23:45, then 00:00 to 09:45
+    const startHour = 10;
+
+    for (let i = 0; i < 24 * 4; i++) {
+        // 96 slots (24 hours * 4 slots per hour)
+        const totalSlots = i;
+        const adjustedSlot = (startHour * 4 + totalSlots) % (24 * 4);
+        const hour = Math.floor(adjustedSlot / 4);
+        const minute = (adjustedSlot % 4) * 15;
+
+        const hourStr = hour.toString().padStart(2, "0");
+        const minuteStr = minute.toString().padStart(2, "0");
+        const value = `${hourStr}:${minuteStr}`;
+
+        // Format label as 12-hour time for better readability
+        const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+        const ampm = hour < 12 ? "AM" : "PM";
+        const label = `${hour12}:${minuteStr} ${ampm}`;
+
+        slots.push({ value, label });
+    }
+
+    return slots;
+}
+
+/**
+ * Calculate estimated hours from start and end time
+ */
+function calculateEstimatedHours(
+    startTime: string | null | undefined,
+    endTime: string | null | undefined
+): number | null {
+    if (!startTime || !endTime) return null;
+
+    const [startH, startM] = startTime.split(":").map(Number);
+    const [endH, endM] = endTime.split(":").map(Number);
+
+    const startMinutes = startH * 60 + startM;
+    const endMinutes = endH * 60 + endM;
+
+    // Handle cases where end time is before start time (invalid)
+    if (endMinutes <= startMinutes) return null;
+
+    const diffMinutes = endMinutes - startMinutes;
+    return diffMinutes / 60;
+}
+
+/**
+ * Format hours as a readable string
+ */
+function formatHours(hours: number | null): string {
+    if (hours === null) return "-";
+    if (hours < 1) {
+        const minutes = Math.round(hours * 60);
+        return `${minutes} min`;
+    }
+    return `${hours.toFixed(2)} hrs`;
+}
+
+// Generate time slots once
+const TIME_SLOTS = generateTimeSlots();
 
 export function TaskForm({
     defaultData,
@@ -30,6 +101,18 @@ export function TaskForm({
     } = useFormContext();
 
     const description = watch("description", defaultData?.description ?? "");
+    const startTime = watch("startTime");
+    const endTime = watch("endTime");
+
+    // Calculate estimated hours automatically
+    const estimatedHours = useMemo(() => {
+        return calculateEstimatedHours(startTime, endTime);
+    }, [startTime, endTime]);
+
+    // Update the form value when estimated hours changes
+    useEffect(() => {
+        setValue("estimatedHours", estimatedHours);
+    }, [estimatedHours, setValue]);
 
     return (
         <div className="flex flex-col gap-6">
@@ -145,40 +228,42 @@ export function TaskForm({
                 description="Set time slots for this task (optional - for time manager integration)"
             >
                 <div className="grid grid-cols-3 gap-6">
-                    <GlassInputField
+                    <GlassSelectField
                         name="startTime"
                         label="Start Time"
-                        type="time"
-                        register={register}
-                        defaultValue={defaultData?.startTime ?? undefined}
+                        placeholder="Select start time"
+                        control={control}
                         error={errors.startTime?.message as string}
+                        options={TIME_SLOTS}
                     />
 
-                    <GlassInputField
+                    <GlassSelectField
                         name="endTime"
                         label="End Time"
-                        type="time"
-                        register={register}
-                        defaultValue={defaultData?.endTime ?? undefined}
+                        placeholder="Select end time"
+                        control={control}
                         error={errors.endTime?.message as string}
+                        options={TIME_SLOTS}
                     />
 
-                    <GlassInputField
-                        name="estimatedHours"
-                        label="Estimated Hours"
-                        type="number"
-                        step="0.5"
-                        min={0}
-                        placeholder="e.g. 2.5"
-                        register={register}
-                        registerOptions={{ valueAsNumber: true }}
-                        defaultValue={
-                            defaultData?.estimatedHours
-                                ? Number(defaultData.estimatedHours)
-                                : undefined
-                        }
-                        error={errors.estimatedHours?.message as string}
-                    />
+                    {/* Estimated Hours - Display only, auto-calculated */}
+                    <div className="flex flex-col gap-2">
+                        <Label className="text-card-foreground text-sm font-semibold">
+                            Estimated Hours
+                        </Label>
+                        <div className="bg-card/20 border-border/30 flex h-10 items-center gap-2 rounded-lg border px-3">
+                            <Clock
+                                size={16}
+                                className="text-muted-foreground"
+                            />
+                            <span className="text-foreground text-sm font-medium">
+                                {formatHours(estimatedHours)}
+                            </span>
+                        </div>
+                        <p className="text-muted-foreground text-xs">
+                            Auto-calculated from start and end time
+                        </p>
+                    </div>
                 </div>
             </GlassFormSection>
 
@@ -197,10 +282,13 @@ export function TaskForm({
             {/* Assignees */}
             <GlassFormSection
                 title="Assignees"
-                description="Assign users to this task"
+                description="Assign users to this task (at least one required)"
             >
                 <div className="flex w-full flex-col gap-2">
-                    <Label htmlFor="assignees">Assignees</Label>
+                    <Label htmlFor="assignees">
+                        Assignees
+                        <span className="ml-1 text-red-500">*</span>
+                    </Label>
 
                     <SelectUsers
                         onValueChange={(value) => setValue("assignees", value)}

@@ -6,7 +6,11 @@ import {
     verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import type { Task } from "@gloo-work-portal/api-types";
-import type { TaskStatusValue } from "@gloo-work-portal/types/db";
+import { PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import type {
+    ProjectAccessTypeValue,
+    TaskStatusValue,
+} from "@gloo-work-portal/types/db";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { useEffect, useRef, useState } from "react";
 import TaskCard from "./task-card";
@@ -15,12 +19,39 @@ type TaskColumnProps = {
     id: TaskStatusValue;
     title: string;
     tasks: Task[];
+    userAccessType?: ProjectAccessTypeValue;
+    currentUserId?: string;
 };
 
-export default function TaskColumn({ id, title, tasks }: TaskColumnProps) {
+export default function TaskColumn({
+    id,
+    title,
+    tasks,
+    userAccessType,
+    currentUserId,
+}: TaskColumnProps) {
     const { setNodeRef, isOver } = useDroppable({ id });
     const [isDragging, setIsDragging] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
+
+    const canEditTask = (task: Task): boolean => {
+        // External users cannot edit
+        if (userAccessType === PROJECT_ACCESS_TYPES.EXTERNAL) return false;
+
+        // Managers can edit all tasks
+        if (userAccessType === PROJECT_ACCESS_TYPES.MANAGER) return true;
+
+        // Team members can only edit tasks assigned to them
+        if (userAccessType === PROJECT_ACCESS_TYPES.TEAM) {
+            return (
+                task.assignees?.some(
+                    (assignee) => assignee.id === currentUserId
+                ) ?? false
+            );
+        }
+
+        return false;
+    };
 
     // Monitor drag state to conditionally disable overflow
     useDndMonitor({
@@ -103,7 +134,11 @@ export default function TaskColumn({ id, title, tasks }: TaskColumnProps) {
                     className="flex min-h-20 flex-1 flex-col gap-3 overflow-y-auto"
                 >
                     {tasks.map((task) => (
-                        <TaskCard key={task.id} task={task} />
+                        <TaskCard
+                            key={task.id}
+                            task={task}
+                            canEditTask={canEditTask(task)}
+                        />
                     ))}
 
                     {/* Empty space at bottom to ensure drop area when column is full */}

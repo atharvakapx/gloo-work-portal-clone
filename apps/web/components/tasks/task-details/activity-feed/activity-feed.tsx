@@ -4,8 +4,10 @@ import { CreateTask } from "@/components/tasks/create-task";
 import { useTaskLogs } from "@/hooks/task-logs/useTaskLogs";
 import { useTaskNotes } from "@/hooks/task-notes/useTaskNotes";
 import { useTaskSubmissions } from "@/hooks/task-submissions/useTaskSubmissions";
+import { useSession } from "@/lib/auth";
 import type { Project, Task, TaskNote } from "@gloo-work-portal/api-types";
-import { useState } from "react";
+import { PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import { useMemo, useState } from "react";
 import { NoteDialog } from "./note-dialog";
 import { NotesPanel } from "./notes-panel";
 import { RequestResponseDialog } from "./request-response-dialog";
@@ -18,9 +20,17 @@ type ActivityFeedProps = {
 };
 
 export function ActivityFeed({ task, project }: ActivityFeedProps) {
+    const { data: session } = useSession();
     const [isNoteDialogOpen, setIsNoteDialogOpen] = useState(false);
     const [selectedNote, setSelectedNote] = useState<TaskNote | null>(null);
     const [isRequestDialogOpen, setIsRequestDialogOpen] = useState(false);
+
+    const isExternalUser = useMemo(() => {
+        const userProjectAccess = project.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        return userProjectAccess?.accessType === PROJECT_ACCESS_TYPES.EXTERNAL;
+    }, [project.team, session?.user.id]);
 
     const { data: logsResult, isLoading: logsLoading } = useTaskLogs(
         { taskId: task.id },
@@ -54,11 +64,13 @@ export function ActivityFeed({ task, project }: ActivityFeedProps) {
                 <h2 className="text-foreground text-lg font-semibold">
                     Activity
                 </h2>
-                <CreateTask
-                    projectId={task.projectId}
-                    parentTaskId={task.id}
-                    triggerText="Add Subtask"
-                />
+                {!isExternalUser && (
+                    <CreateTask
+                        projectId={task.projectId}
+                        parentTaskId={task.id}
+                        triggerText="Add Subtask"
+                    />
+                )}
             </div>
 
             <StatusTimeline logs={logs} isLoading={logsLoading} />

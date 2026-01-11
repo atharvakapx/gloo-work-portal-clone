@@ -1,7 +1,9 @@
 "use client";
 
+import { useProject } from "@/hooks/projects/useProject";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
 import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
+import { useSession } from "@/lib/auth";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
 import {
     DndContext,
@@ -25,7 +27,7 @@ import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import type { UpdateTaskSchema } from "@gloo-work-portal/validators/task";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import TaskCard from "./task-card";
 import TaskColumn from "./task-column";
 
@@ -35,6 +37,8 @@ type RenderTasksProps = {
 };
 
 export function RenderTasks({ projectId, filter }: RenderTasksProps) {
+    const { data: session } = useSession();
+    const { data: project } = useProject(projectId);
     const { data, isLoading, isError } = useProjectTasks({
         projectId,
         noPagination: true,
@@ -44,6 +48,13 @@ export function RenderTasks({ projectId, filter }: RenderTasksProps) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [activeTask, setActiveTask] = useState<Task | null>(null);
     const { mutateAsync } = useUpdateTask();
+
+    const userAccessType = useMemo(() => {
+        const userProjectAccess = project?.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        return userProjectAccess?.accessType;
+    }, [project?.team, session?.user.id]);
 
     // Configure sensors for better drag interaction
     const sensors = useSensors(
@@ -164,6 +175,8 @@ export function RenderTasks({ projectId, filter }: RenderTasksProps) {
                         id={TASK_STATUS[key as keyof typeof TASK_STATUS]}
                         title={label}
                         tasks={tasks}
+                        userAccessType={userAccessType}
+                        currentUserId={session?.user.id}
                     />
                 ))}
             </div>

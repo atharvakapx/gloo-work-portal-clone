@@ -247,44 +247,38 @@ export async function createTask(
                 });
             }
 
-            // Auto-create time entries for each assignee
-            // If time is provided, use it; otherwise create in "no slot" mode (0 duration)
-            const timeEntriesData: NewTimeEntry[] = assignees.map((userId) => {
-                // Calculate duration if both start and end time are provided
-                let durationInHours = "0";
-                if (startTime && endTime) {
-                    const [startH, startM] = startTime.split(":").map(Number);
-                    const [endH, endM] = endTime.split(":").map(Number);
-                    const startMinutes = startH * 60 + startM;
-                    const endMinutes = endH * 60 + endM;
-                    durationInHours = (
-                        (endMinutes - startMinutes) /
-                        60
-                    ).toFixed(2);
-                } else if (estimatedHours) {
-                    durationInHours = estimatedHours.toString();
-                }
+            // Auto-create time entries for each assignee only if scheduling data is provided
+            // Time entries require duration > 0, so only create when we have valid time slots
+            if (startTime && endTime) {
+                const [startH, startM] = startTime.split(":").map(Number);
+                const [endH, endM] = endTime.split(":").map(Number);
+                const startMinutes = startH * 60 + startM;
+                const endMinutes = endH * 60 + endM;
+                const durationInHours = (
+                    (endMinutes - startMinutes) /
+                    60
+                ).toFixed(2);
 
-                return {
-                    title,
-                    type: "task" as const,
-                    status: "draft" as const,
-                    userId,
-                    createdBy: submittedBy.id,
-                    projectId,
-                    taskId: task.id,
-                    date: new Date(startDate).toISOString().split("T")[0],
-                    startTime: startTime ?? "00:00",
-                    endTime: endTime ?? "00:00",
-                    durationInHours,
-                    category: "projects" as const,
-                    isBillable: true,
-                    hourlyRate: "0", // Will be calculated based on user rate
-                    isHighPriority: isUrgent ?? false,
-                };
-            });
+                const timeEntriesData: NewTimeEntry[] = assignees.map(
+                    (userId) => ({
+                        title,
+                        type: "task" as const,
+                        status: "draft" as const,
+                        userId,
+                        createdBy: submittedBy.id,
+                        projectId,
+                        taskId: task.id,
+                        date: new Date(startDate).toISOString().split("T")[0],
+                        startTime,
+                        endTime,
+                        durationInHours,
+                        category: "projects" as const,
+                        isBillable: false, // Set to false initially; rate will be set when time entry is submitted
+                        hourlyRate: "0",
+                        isHighPriority: isUrgent ?? false,
+                    })
+                );
 
-            if (timeEntriesData.length > 0) {
                 await trx.insert(timeEntryTable).values(timeEntriesData);
             }
         }

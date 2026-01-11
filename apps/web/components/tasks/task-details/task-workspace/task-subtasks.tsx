@@ -4,22 +4,35 @@ import { CreateTask } from "@/components/tasks/create-task";
 import { getTaskStatusClass } from "@/components/tasks/status-styles";
 import { UpdateTask } from "@/components/tasks/update-task";
 import { formatMinutesToLabel } from "@/lib/date-time";
-import type { Task } from "@gloo-work-portal/api-types";
-import { TASK_STATUS } from "@gloo-work-portal/constants/db";
+import { useSession } from "@/lib/auth";
+import type { Project, Task } from "@gloo-work-portal/api-types";
+import {
+    PROJECT_ACCESS_TYPES,
+    TASK_STATUS,
+} from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { AlertTriangle, Calendar, Clock, Edit, Zap } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 type TaskSubtasksProps = {
     task: Task;
+    project: Project;
 };
 
-export function TaskSubtasks({ task }: TaskSubtasksProps) {
+export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
+    const { data: session } = useSession();
     const [editingSubtask, setEditingSubtask] = useState<Task | null>(null);
+
+    const isExternalUser = useMemo(() => {
+        const userProjectAccess = project.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        return userProjectAccess?.accessType === PROJECT_ACCESS_TYPES.EXTERNAL;
+    }, [project.team, session?.user.id]);
 
     const completedCount =
         task.subtasks?.filter((st) => st.status === TASK_STATUS.CLOSED)
@@ -40,11 +53,13 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
                     </p>
                 </div>
 
-                <CreateTask
-                    projectId={task.projectId}
-                    parentTaskId={task.id}
-                    triggerText="Add Subtask"
-                />
+                {!isExternalUser && (
+                    <CreateTask
+                        projectId={task.projectId}
+                        parentTaskId={task.id}
+                        triggerText="Add Subtask"
+                    />
+                )}
             </div>
 
             {/* Subtasks Table */}
@@ -176,20 +191,22 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
                                     </div>
 
                                     {/* Actions */}
-                                    <div className="col-span-1 flex items-center justify-end">
-                                        <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                e.preventDefault();
-                                                setEditingSubtask(subtask);
-                                            }}
-                                            className="opacity-0 transition-opacity group-hover:opacity-100"
-                                        >
-                                            <Edit size={14} />
-                                        </Button>
-                                    </div>
+                                    {!isExternalUser && (
+                                        <div className="col-span-1 flex items-center justify-end">
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    e.preventDefault();
+                                                    setEditingSubtask(subtask);
+                                                }}
+                                                className="opacity-0 transition-opacity group-hover:opacity-100"
+                                            >
+                                                <Edit size={14} />
+                                            </Button>
+                                        </div>
+                                    )}
                                 </Link>
                             );
                         })}
@@ -205,13 +222,17 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
                         No subtasks yet
                     </h3>
                     <p className="text-muted-foreground mb-4 text-sm">
-                        Break down this task into smaller, manageable subtasks
+                        {isExternalUser
+                            ? "This task has no subtasks"
+                            : "Break down this task into smaller, manageable subtasks"}
                     </p>
-                    <CreateTask
-                        projectId={task.projectId}
-                        parentTaskId={task.id}
-                        triggerText="Create First Subtask"
-                    />
+                    {!isExternalUser && (
+                        <CreateTask
+                            projectId={task.projectId}
+                            parentTaskId={task.id}
+                            triggerText="Create First Subtask"
+                        />
+                    )}
                 </div>
             )}
 
@@ -237,7 +258,7 @@ export function TaskSubtasks({ task }: TaskSubtasksProps) {
             )}
 
             {/* Edit Subtask Modal */}
-            {editingSubtask && (
+            {!isExternalUser && editingSubtask && (
                 <UpdateTask
                     open={!!editingSubtask}
                     setOpen={(open) => !open && setEditingSubtask(null)}

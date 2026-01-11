@@ -2,13 +2,45 @@ import { SortableHeader } from "@/components/shared/sortable-header";
 import { getTaskStatusClass } from "@/components/tasks/status-styles";
 import { TaskActionCell } from "@/components/tasks/task-action-cell";
 import type { Task } from "@gloo-work-portal/api-types";
+import { PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { type ColumnDef } from "@tanstack/react-table";
 import { AlertCircle } from "lucide-react";
 
-export const columns: ColumnDef<Task>[] = [
+type GetColumnsParams = {
+    userAccessType?: ProjectAccessTypeValue;
+    currentUserId?: string;
+};
+
+const canEditTask = (
+    task: Task,
+    userAccessType?: ProjectAccessTypeValue,
+    currentUserId?: string
+): boolean => {
+    // External users cannot edit
+    if (userAccessType === PROJECT_ACCESS_TYPES.EXTERNAL) return false;
+
+    // Managers can edit all tasks
+    if (userAccessType === PROJECT_ACCESS_TYPES.MANAGER) return true;
+
+    // Team members can only edit tasks assigned to them
+    if (userAccessType === PROJECT_ACCESS_TYPES.TEAM) {
+        return (
+            task.assignees?.some((assignee) => assignee.id === currentUserId) ??
+            false
+        );
+    }
+
+    return false;
+};
+
+export const getColumns = ({
+    userAccessType,
+    currentUserId,
+}: GetColumnsParams): ColumnDef<Task>[] => [
     {
         accessorKey: "title",
         header: "Task",
@@ -73,6 +105,15 @@ export const columns: ColumnDef<Task>[] = [
     },
     {
         id: "action",
-        cell: ({ row }) => <TaskActionCell task={row.original} />,
+        cell: ({ row }: { row: { original: Task } }) => (
+            <TaskActionCell
+                task={row.original}
+                canEdit={canEditTask(
+                    row.original,
+                    userAccessType,
+                    currentUserId
+                )}
+            />
+        ),
     },
 ];

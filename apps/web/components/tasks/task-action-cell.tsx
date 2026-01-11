@@ -14,10 +14,16 @@ import { UpdateTask } from "./update-task";
 
 type TaskActionCellProps = {
     task: Task;
+    canEdit?: boolean;
 };
 
-export function TaskActionCell({ task }: TaskActionCellProps) {
+export function TaskActionCell({ task, canEdit = true }: TaskActionCellProps) {
     const [openUpdate, setOpenUpdate] = useState(false);
+
+    // Don't render anything if user cannot edit
+    if (!canEdit) {
+        return null;
+    }
 
     return (
         <>

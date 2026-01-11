@@ -1,12 +1,8 @@
 "use client";
 
-import { formatMinutesToLabel } from "@/lib/date-time";
 import type { Task } from "@gloo-work-portal/api-types";
-import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
-import { Capitalize } from "@gloo-work-portal/utils/string";
-import { AlertTriangle, Calendar, Clock, Users } from "lucide-react";
-import { getTaskStatusClass } from "../../status-styles";
+import { Calendar, Users } from "lucide-react";
 
 type TaskMetadataProps = {
     task: Task;
@@ -15,29 +11,6 @@ type TaskMetadataProps = {
 export function TaskMetadata({ task }: TaskMetadataProps) {
     return (
         <div className="border-border bg-muted/40 space-y-6 rounded-xl border p-5 shadow-sm">
-            {/* ---------------------------------------------------- */}
-            {/* STATUS + URGENT */}
-            {/* ---------------------------------------------------- */}
-            <div className="flex items-center gap-3">
-                {/* Status Capsule */}
-                <span
-                    className={cn(
-                        "rounded-full border px-3 py-1 text-xs font-medium",
-                        getTaskStatusClass(task.status)
-                    )}
-                >
-                    {Capitalize(task.status)}
-                </span>
-
-                {/* Improved URGENT Badge */}
-                {task.isUrgent && (
-                    <span className="bg-destructive/20 text-destructive border-destructive/30 dark:bg-destructive/10 dark:text-destructive-foreground dark:border-destructive flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold">
-                        <AlertTriangle size={14} />
-                        URGENT
-                    </span>
-                )}
-            </div>
-
             {/* ---------------------------------------------------- */}
             {/* ASSIGNEES */}
             {/* ---------------------------------------------------- */}
@@ -92,19 +65,6 @@ export function TaskMetadata({ task }: TaskMetadataProps) {
                             : "Not set"}
                     </span>
                 </div>
-            </div>
-
-            {/* ---------------------------------------------------- */}
-            {/* TIME ESTIMATE */}
-            {/* ---------------------------------------------------- */}
-            <div className="space-y-1">
-                <div className="text-foreground flex items-center gap-2 text-sm font-medium">
-                    <Clock size={16} className="text-muted-foreground" />
-                    Estimated Time
-                </div>
-                <span className="text-muted-foreground pl-6 text-sm">
-                    {formatMinutesToLabel(task.totalTimeMinutes) || "Not set"}
-                </span>
             </div>
         </div>
     );

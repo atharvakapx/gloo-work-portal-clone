@@ -4,7 +4,11 @@ import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
 import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { Project, Task } from "@gloo-work-portal/api-types";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    PROJECT_ACCESS_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -14,8 +18,10 @@ import {
     BreadcrumbSeparator,
 } from "@gloo-work-portal/ui/components/breadcrumb";
 import { Button } from "@gloo-work-portal/ui/components/button";
-import { Pencil } from "lucide-react";
+import { AlertTriangle, Clock, Pencil } from "lucide-react";
 import { useMemo, useState } from "react";
+import { formatMinutesToLabel } from "@/lib/date-time";
+import { TaskStatusDropdown } from "../../task-status-dropdown";
 import { UpdateTask } from "../../update-task";
 
 type TaskHeaderProps = {
@@ -29,12 +35,36 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
     const [isUpdateTaskOpen, setIsUpdateTaskOpen] = useState(false);
 
     const canEdit = useMemo(() => {
-        return hasAppAccess({
+        const hasAppPermission = hasAppAccess({
             user,
             app: APPS.PROJECT_MANAGER,
             requiredAccessType: APP_ACCESS_TYPES.USER,
         });
-    }, [user]);
+
+        if (!hasAppPermission) return false;
+
+        // Check user's project access type
+        const userProjectAccess = project.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        const accessType = userProjectAccess?.accessType;
+
+        // External users cannot edit
+        if (accessType === PROJECT_ACCESS_TYPES.EXTERNAL) return false;
+
+        // Managers can edit all tasks
+        if (accessType === PROJECT_ACCESS_TYPES.MANAGER) return true;
+
+        // Team members can only edit tasks assigned to them
+        if (accessType === PROJECT_ACCESS_TYPES.TEAM) {
+            const isAssignedToTask = task.assignees?.some(
+                (assignee) => assignee.id === session?.user.id
+            );
+            return isAssignedToTask;
+        }
+
+        return false;
+    }, [user, project.team, session?.user.id, task.assignees]);
 
     return (
         <div className="space-y-4">
@@ -73,7 +103,7 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
             </Breadcrumb>
 
             {/* TITLES */}
-            <div className="space-y-2">
+            <div className="space-y-3">
                 {/* Project Name */}
                 <h1 className="text-muted-foreground text-2xl font-semibold leading-tight">
                     {project.title}
@@ -94,6 +124,30 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
                             <Pencil size={14} />
                             Edit Task
                         </Button>
+                    )}
+                </div>
+
+                {/* Quick Info Bar - Status, Estimated Time, Urgent */}
+                <div className="flex flex-wrap items-center gap-3">
+                    {/* Status Dropdown */}
+                    <TaskStatusDropdown
+                        taskId={task.id}
+                        currentStatus={task.status}
+                    />
+
+                    {/* Estimated Time */}
+                    <div className="bg-muted/60 text-muted-foreground flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium">
+                        <Clock size={14} />
+                        {formatMinutesToLabel(task.totalTimeMinutes) ||
+                            "No estimate"}
+                    </div>
+
+                    {/* Urgent Badge */}
+                    {task.isUrgent && (
+                        <span className="bg-destructive/20 text-destructive border-destructive/30 dark:bg-destructive/10 dark:text-destructive-foreground dark:border-destructive flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold">
+                            <AlertTriangle size={14} />
+                            URGENT
+                        </span>
                     )}
                 </div>
             </div>

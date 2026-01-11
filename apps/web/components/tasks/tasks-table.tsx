@@ -1,14 +1,17 @@
 "use client";
 
-import { columns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
+import { getColumns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
 import { PaginationControls } from "@/components/ui/PaginationControls";
+import { useProject } from "@/hooks/projects/useProject";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
+import { useSession } from "@/lib/auth";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
 import type { Filter } from "@gloo-work-portal/types/api";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 
 export function TasksTable({
     projectId,
@@ -21,11 +24,29 @@ export function TasksTable({
 }) {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { data: session } = useSession();
+    const { data: project } = useProject(projectId);
     const sortBy = searchParams.get("sortBy") || "";
     const sortOrder =
         (searchParams.get("sortOrder") as "asc" | "desc") || "asc";
     const page = searchParams.get("page") as string;
     const limit = (searchParams.get("limit") as string) ?? undefined;
+
+    const userAccessType = useMemo(() => {
+        const userProjectAccess = project?.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        return userProjectAccess?.accessType;
+    }, [project?.team, session?.user.id]);
+
+    const columns = useMemo(
+        () =>
+            getColumns({
+                userAccessType,
+                currentUserId: session?.user.id,
+            }),
+        [userAccessType, session?.user.id]
+    );
 
     const { data, isLoading, isError } = useProjectTasks({
         projectId,
