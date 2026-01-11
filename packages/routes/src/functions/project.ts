@@ -21,9 +21,9 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
-import { storage } from "@gloo-work-portal/services/storage";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
+import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import type {
@@ -69,8 +69,6 @@ function getProjectSelect() {
         status: projectTable.status,
         type: projectTable.type,
         title: projectTable.title,
-        estimatedHours: projectTable.estimatedHours,
-        estimatedCost: projectTable.estimatedCost,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -322,8 +320,6 @@ export async function getAllProjectsOfUser(
 
     const projects = await query;
 
-    console.log(projects);
-
     const result = [];
 
     for (const project of projects) {
@@ -336,11 +332,13 @@ export async function getAllProjectsOfUser(
         result.push({ ...project, team });
     }
 
-    const [{ totalItemsCount }] = await db
+    const countResult = await db
         .select({ totalItemsCount: count(projectTable.id) })
         .from(projectTable)
         .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
         .where(defaultWhere);
+
+    const totalItemsCount = countResult[0]?.totalItemsCount ?? 0;
 
     return {
         projects: result,
@@ -419,10 +417,12 @@ export async function getAllProjects(params: ApiParams) {
         result.push({ ...project, team });
     }
 
-    const [{ totalItemsCount }] = await db
+    const countResult = await db
         .select({ totalItemsCount: countDistinct(projectTable.id) })
         .from(projectTable)
         .where(defaultWhere);
+
+    const totalItemsCount = countResult[0]?.totalItemsCount ?? 0;
 
     return {
         projects: result,

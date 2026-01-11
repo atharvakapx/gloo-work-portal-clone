@@ -83,6 +83,10 @@ export function buildSortQuery({
     ) {
         const sortBy = table[sort.by as keyof typeof table] as AnyColumn;
 
+        if (!sortBy) {
+            return undefined;
+        }
+
         return sort.value === "asc" ? asc(sortBy) : desc(sortBy);
     } else {
         return undefined;
