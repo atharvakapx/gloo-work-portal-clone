@@ -19,7 +19,6 @@ import {
     LEAVE_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
-import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import {
     format,
     startOfMonth,
@@ -28,6 +27,7 @@ import {
     subMonths,
 } from "date-fns";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 type CalendarEvent = {
@@ -205,10 +205,6 @@ export function LeaveManagerCalendar() {
         calendarApi.addEventSource(calendarEvents as EventSourceInput);
     }, [calendarEvents]);
 
-    if (isLoading) {
-        return <PageLoading />;
-    }
-
     if (isError) {
         return <PageError />;
     }
@@ -227,7 +223,14 @@ export function LeaveManagerCalendar() {
         const middleDate = new Date(
             (dateInfo.start.getTime() + dateInfo.end.getTime()) / 2
         );
-        setCurrentMonth(middleDate);
+
+        // Only update if month actually changed to prevent unnecessary re-renders
+        if (
+            middleDate.getMonth() !== currentMonth.getMonth() ||
+            middleDate.getFullYear() !== currentMonth.getFullYear()
+        ) {
+            setCurrentMonth(middleDate);
+        }
     }
 
     return (
@@ -276,10 +279,16 @@ export function LeaveManagerCalendar() {
                 </div>
             </div>
 
-            <div className="bg-card border-border [&_.fc-button]:bg-background [&_.fc-button]:border-border [&_.fc-button]:text-foreground [&_.fc-button]:shadow-xs [&_.fc-button:hover]:bg-accent [&_.fc-button:hover]:text-accent-foreground [&_.fc-button-primary:not(:disabled):active]:bg-primary [&_.fc-button-primary:not(:disabled):active]:text-primary-foreground [&_.fc-button-primary:not(:disabled):active]:border-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:bg-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:text-primary-foreground [&_.fc-button-primary:not(:disabled).fc-button-active]:border-primary [&_.fc-toolbar-title]:text-foreground rounded-lg border p-4 [&_.fc-button]:rounded-md [&_.fc-button]:px-3 [&_.fc-button]:py-1.5 [&_.fc-button]:text-sm [&_.fc-button]:font-medium [&_.fc-toolbar-title]:font-semibold">
+            <div className="bg-card border-border [&_.fc-button]:bg-background [&_.fc-button]:border-border [&_.fc-button]:text-foreground [&_.fc-button]:shadow-xs [&_.fc-button:hover]:bg-accent [&_.fc-button:hover]:text-accent-foreground [&_.fc-button-primary:not(:disabled):active]:bg-primary [&_.fc-button-primary:not(:disabled):active]:text-primary-foreground [&_.fc-button-primary:not(:disabled):active]:border-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:bg-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:text-primary-foreground [&_.fc-button-primary:not(:disabled).fc-button-active]:border-primary [&_.fc-toolbar-title]:text-foreground relative rounded-lg border p-4 [&_.fc-button]:rounded-md [&_.fc-button]:px-3 [&_.fc-button]:py-1.5 [&_.fc-button]:text-sm [&_.fc-button]:font-medium [&_.fc-toolbar-title]:font-semibold">
+                {isLoading && (
+                    <div className="bg-background/50 absolute inset-0 z-10 flex items-center justify-center rounded-lg">
+                        <Loader2 className="text-muted-foreground h-8 w-8 animate-spin" />
+                    </div>
+                )}
                 <FullCalendar
                     ref={calendarRef}
                     plugins={[dayGridPlugin, interactionPlugin]}
+                    initialDate={currentMonth}
                     headerToolbar={{
                         left: "prev,next today",
                         center: "title",
