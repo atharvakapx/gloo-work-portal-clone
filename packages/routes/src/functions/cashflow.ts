@@ -128,11 +128,18 @@ async function getProjectRevenueForMonth(
             total: sql<number>`COALESCE(SUM(${projectInvoiceTable.amount}), 0)`,
         })
         .from(projectInvoiceTable)
+        .innerJoin(
+            projectTable,
+            eq(projectInvoiceTable.projectId, projectTable.id)
+        )
         .where(
-            between(
-                projectInvoiceTable.invoiceDate,
-                monthStart.toISOString().split("T")[0],
-                monthEnd.toISOString().split("T")[0]
+            and(
+                eq(projectTable.isDeleted, false),
+                between(
+                    projectInvoiceTable.invoiceDate,
+                    monthStart.toISOString().split("T")[0],
+                    monthEnd.toISOString().split("T")[0]
+                )
             )
         );
 
@@ -482,11 +489,18 @@ async function getProjectRevenueForDateRange(
             total: sql<number>`COALESCE(SUM(${projectInvoiceTable.amount}), 0)`,
         })
         .from(projectInvoiceTable)
+        .innerJoin(
+            projectTable,
+            eq(projectInvoiceTable.projectId, projectTable.id)
+        )
         .where(
-            between(
-                projectInvoiceTable.invoiceDate,
-                startDate.toISOString().split("T")[0],
-                endDate.toISOString().split("T")[0]
+            and(
+                eq(projectTable.isDeleted, false),
+                between(
+                    projectInvoiceTable.invoiceDate,
+                    startDate.toISOString().split("T")[0],
+                    endDate.toISOString().split("T")[0]
+                )
             )
         );
 
@@ -513,10 +527,13 @@ async function getProjectRevenueByTypeForDateRange(
             eq(projectInvoiceTable.projectId, projectTable.id)
         )
         .where(
-            between(
-                projectInvoiceTable.invoiceDate,
-                startDate.toISOString().split("T")[0],
-                endDate.toISOString().split("T")[0]
+            and(
+                eq(projectTable.isDeleted, false),
+                between(
+                    projectInvoiceTable.invoiceDate,
+                    startDate.toISOString().split("T")[0],
+                    endDate.toISOString().split("T")[0]
+                )
             )
         );
 
@@ -548,11 +565,18 @@ async function getInvoiceTotalsForDateRange(
             isPaid: projectInvoiceTable.isPaid,
         })
         .from(projectInvoiceTable)
+        .innerJoin(
+            projectTable,
+            eq(projectInvoiceTable.projectId, projectTable.id)
+        )
         .where(
-            between(
-                projectInvoiceTable.invoiceDate,
-                startDate.toISOString().split("T")[0],
-                endDate.toISOString().split("T")[0]
+            and(
+                eq(projectTable.isDeleted, false),
+                between(
+                    projectInvoiceTable.invoiceDate,
+                    startDate.toISOString().split("T")[0],
+                    endDate.toISOString().split("T")[0]
+                )
             )
         );
 
@@ -585,10 +609,13 @@ async function getExpensesForDateRange(
         })
         .from(expenseTable)
         .where(
-            between(
-                expenseTable.paymentDate,
-                startDate.toISOString().split("T")[0],
-                endDate.toISOString().split("T")[0]
+            and(
+                eq(expenseTable.isDeleted, false),
+                between(
+                    expenseTable.paymentDate,
+                    startDate.toISOString().split("T")[0],
+                    endDate.toISOString().split("T")[0]
+                )
             )
         );
 
