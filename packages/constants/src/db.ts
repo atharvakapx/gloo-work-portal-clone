@@ -337,3 +337,17 @@ export const LEAVE_BALANCE_ADJUSTMENT_TYPES = {
     ADD: "add",
     DEDUCT: "deduct",
 } as const;
+
+export const ALL_REGIONS_VALUE = "ALL" as const;
+
+export const SUPPORTED_COUNTRIES = {
+    SG: "Singapore",
+    MY: "Malaysia",
+    ID: "Indonesia",
+    IN: "India",
+    PH: "Philippines",
+    VN: "Vietnam",
+    TH: "Thailand",
+} as const;
+
+export type SupportedCountryCode = keyof typeof SUPPORTED_COUNTRIES;

@@ -6,6 +6,7 @@ import type {
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
+    ALL_REGIONS_VALUE,
     APPS,
     APP_ACCESS_TYPES,
     USER_TYPES,
@@ -23,6 +24,7 @@ import {
 import { Hono } from "hono";
 import {
     createPublicHoliday,
+    createPublicHolidaysForAllRegions,
     deletePublicHoliday,
     getPublicHolidays,
     updatePublicHoliday,
@@ -83,6 +85,40 @@ adminPublicHolidaysRoutes.post(
             return c.json(
                 getErrorApiResponse(error),
                 API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const isAllRegions = data.country === ALL_REGIONS_VALUE;
+
+        if (isAllRegions) {
+            const [result, createError] = await tryCatch(
+                createPublicHolidaysForAllRegions({
+                    name: data.name,
+                    date: data.date,
+                    createdBy: user.id,
+                })
+            );
+
+            if (createError) {
+                const errorMessage = getErrorMessage(createError);
+
+                return c.json(
+                    getErrorApiResponse(errorMessage),
+                    API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                );
+            }
+
+            const message =
+                result.skippedCount > 0
+                    ? `Created ${result.createdCount} holidays (${result.skippedCount} skipped - already exist)`
+                    : `Created ${result.createdCount} holidays for all regions`;
+
+            return c.json(
+                getSuccessApiResponse(
+                    { id: result.createdIds[0] },
+                    message
+                ) satisfies CreatePublicHolidayApiResponse,
+                API_RESPONSE_STATUS_CODES.CREATED
             );
         }
 
