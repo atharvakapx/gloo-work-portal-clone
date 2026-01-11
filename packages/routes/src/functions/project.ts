@@ -21,9 +21,9 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
-import { storage } from "@gloo-work-portal/services/storage";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
+import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import type {
@@ -475,7 +475,10 @@ export async function getProjectById(id: string) {
                 invoice.fileId && invoice.fileKey
                     ? {
                           id: invoice.fileId,
-                          url: await storage.getFileUrl(invoice.fileKey),
+                          url: await storage.getFileUrl({
+                              key: invoice.fileKey,
+                              isPublic: false,
+                          }),
                       }
                     : null,
         }))

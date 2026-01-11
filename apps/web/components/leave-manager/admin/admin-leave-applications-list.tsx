@@ -3,9 +3,12 @@
 import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
 import {
     useAdminLeaveApplications,
+    useAdminUpdateLeaveApplication,
     useApproveLeave,
     useDeclineLeave,
 } from "@/hooks/leaves";
+import type { UpdateLeaveApplicationSchema } from "@gloo-work-portal/validators/leave";
+import { EditLeaveApplicationDialog } from "../edit-leave-application-dialog";
 import type { LeaveApplication } from "@gloo-work-portal/api-types";
 import {
     LEAVE_APPLICATION_STATUS,
@@ -59,10 +62,12 @@ function AdminLeaveApplicationCard({
     application,
     onApprove,
     onDecline,
+    onEdit,
 }: {
     application: LeaveApplication;
     onApprove: (id: string) => void;
     onDecline: (id: string, reason: string) => void;
+    onEdit: (application: LeaveApplication) => void;
 }) {
     const [showDeclineDialog, setShowDeclineDialog] = useState(false);
     const [declineReason, setDeclineReason] = useState("");
@@ -149,6 +154,15 @@ function AdminLeaveApplicationCard({
                 {/* Action Buttons - Only for Pending */}
                 {isPending && (
                     <div className="flex gap-2 px-5 pb-5 sm:px-6 sm:pb-6">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={(e) =>
+                                handleButtonClick(e, () => onEdit(application))
+                            }
+                        >
+                            Edit
+                        </Button>
                         <Button
                             variant="default"
                             size="sm"
@@ -275,8 +289,13 @@ export function AdminLeaveApplicationsList({
 
     const { ref } = useInfiniteScrollTrigger({ fetchNextPage });
 
+    const [editingApplication, setEditingApplication] =
+        useState<LeaveApplication | null>(null);
+
     const { mutateAsync: approveApplication } = useApproveLeave();
     const { mutateAsync: declineApplication } = useDeclineLeave();
+    const { mutateAsync: updateApplication, isPending: isUpdating } =
+        useAdminUpdateLeaveApplication();
 
     // Flatten pages and deduplicate
     const allApplications = data?.pages
@@ -328,6 +347,31 @@ export function AdminLeaveApplicationsList({
         }
     }
 
+    async function handleEdit(data: UpdateLeaveApplicationSchema) {
+        if (!editingApplication) return;
+
+        const toast = new ToastNotification("edit-leave");
+
+        try {
+            toast.loading("Updating leave application");
+            const response = await updateApplication({
+                id: editingApplication.id,
+                ...data,
+            });
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Leave application updated successfully!");
+            setEditingApplication(null);
+        } catch (error) {
+            toast.error("Failed to update leave application", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
+
     if (isLoading) {
         return <PageLoading />;
     }
@@ -353,6 +397,7 @@ export function AdminLeaveApplicationsList({
                             application={application}
                             onApprove={handleApprove}
                             onDecline={handleDecline}
+                            onEdit={setEditingApplication}
                         />
                     ))}
 
@@ -368,6 +413,18 @@ export function AdminLeaveApplicationsList({
                         </div>
                     )}
                 </div>
+            )}
+
+            {/* Edit Dialog */}
+            {editingApplication && (
+                <EditLeaveApplicationDialog
+                    key={editingApplication.id}
+                    open={!!editingApplication}
+                    onClose={() => setEditingApplication(null)}
+                    application={editingApplication}
+                    onSubmit={handleEdit}
+                    isLoading={isUpdating}
+                />
             )}
         </div>
     );

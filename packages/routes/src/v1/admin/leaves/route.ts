@@ -8,6 +8,7 @@ import type {
     GetLeaveApplicationsApiResponse,
     GetLeaveSettingsApiResponse,
     SetLeaveQuotaApiResponse,
+    UpdateLeaveApplicationApiResponse,
     UpdateLeaveSettingsApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -30,6 +31,7 @@ import {
     declineLeaveApplicationSchema,
     setAnnualLeaveQuotaSchema,
     setConcurrentLeaveLimitSchema,
+    updateLeaveApplicationSchema,
 } from "@gloo-work-portal/validators/leave";
 import { Hono } from "hono";
 import {
@@ -42,6 +44,7 @@ import {
     getLeaveApplications,
     getLeaveSettings,
     setLeaveQuota,
+    updateLeaveApplication,
     updateLeaveSettings,
 } from "../../../functions/leave";
 import type { HonoVariables } from "../../../types";
@@ -277,6 +280,64 @@ adminLeavesRoutes.patch(
                 result,
                 "Leave application cancelled successfully!"
             ) satisfies CancelLeaveApplicationApiResponse
+        );
+    }
+);
+
+adminLeavesRoutes.patch(
+    "/admin/leaves/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.LEAVE_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+        const user = c.get("user");
+
+        const { data, error } = await validateReqBody(
+            c.req,
+            updateLeaveApplicationSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [result, updateError] = await tryCatch(
+            updateLeaveApplication({
+                ...data,
+                id,
+                userId: user.id,
+            })
+        );
+
+        if (updateError) {
+            const errorMessage = getErrorMessage(updateError);
+
+            if (errorMessage.includes("not found")) {
+                return c.json(
+                    getErrorApiResponse(errorMessage),
+                    API_RESPONSE_STATUS_CODES.NOT_FOUND
+                );
+            }
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Leave application updated successfully!"
+            ) satisfies UpdateLeaveApplicationApiResponse
         );
     }
 );
