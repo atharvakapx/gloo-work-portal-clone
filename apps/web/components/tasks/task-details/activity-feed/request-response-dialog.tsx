@@ -72,12 +72,12 @@ export function RequestResponseDialog({
             {open && (
                 <FormProvider {...methods}>
                     <GlassDialogContent
-                        title="Add Submission"
+                        title="Request Response"
                         icon={<UserRound className="size-5" />}
                         maxWidth="4xl"
                         onCancel={onClose}
                         onSubmit={methods.handleSubmit(handleSubmit)}
-                        submitText="Save Submission"
+                        submitText="Send Request"
                         isSubmitting={isPending}
                     >
                         <SubmissionForm project={project} />

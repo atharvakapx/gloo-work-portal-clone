@@ -89,6 +89,8 @@ export const projectSubmissionTable = pgTable("project_submissions", {
     responseBy: text("response_by").references(() => users.id),
     description: text("description"),
     responseDeadline: date("response_deadline"),
+    isRead: boolean("is_read").notNull().default(false),
+    isAnswered: boolean("is_answered").notNull().default(false),
     additionalLinks: jsonb("additional_links")
         .default([])
         .$type<{ description: string; link: string }[]>(),

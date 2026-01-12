@@ -289,6 +289,9 @@ export const NOTIFICATION_TYPES = {
         OFF_IN_LIEU_ADDED: "off_in_lieu_added",
         UPCOMING_BIRTHDAY: "upcoming_birthday",
     },
+    SUBMISSIONS: {
+        SUBMISSION_ANSWERED: "submission_answered",
+    },
 } as const;
 
 export const QUOTATION_PRICING_TYPES = {

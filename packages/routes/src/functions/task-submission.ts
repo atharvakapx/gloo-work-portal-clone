@@ -277,3 +277,42 @@ export async function markTaskSubmissionAsRead({
 
     return { id: submissionId };
 }
+
+export async function getTaskSubmissionById(submissionId: string) {
+    const [submission] = await db
+        .select({
+            id: taskSubmissionTable.id,
+            taskId: taskSubmissionTable.taskId,
+            submittedBy: taskSubmissionTable.submittedBy,
+            responseBy: taskSubmissionTable.responseBy,
+            isAnswered: taskSubmissionTable.isAnswered,
+        })
+        .from(taskSubmissionTable)
+        .where(eq(taskSubmissionTable.id, submissionId));
+
+    return submission;
+}
+
+export async function markTaskSubmissionAsAnswered({
+    submissionId,
+    isAnswered,
+}: {
+    submissionId: string;
+    isAnswered: boolean;
+}) {
+    const [submission] = await db
+        .select({ id: taskSubmissionTable.id })
+        .from(taskSubmissionTable)
+        .where(eq(taskSubmissionTable.id, submissionId));
+
+    if (!submission) {
+        throw new Error("Task submission not found!");
+    }
+
+    await db
+        .update(taskSubmissionTable)
+        .set({ isAnswered })
+        .where(eq(taskSubmissionTable.id, submissionId));
+
+    return { id: submissionId, isAnswered };
+}

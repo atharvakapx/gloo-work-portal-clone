@@ -6,7 +6,10 @@ import { useTaskNotes } from "@/hooks/task-notes/useTaskNotes";
 import { useTaskSubmissions } from "@/hooks/task-submissions/useTaskSubmissions";
 import { useSession } from "@/lib/auth";
 import type { Project, Task, TaskNote } from "@gloo-work-portal/api-types";
-import { PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { useMemo, useState } from "react";
 import { NoteDialog } from "./note-dialog";
 import { NotesPanel } from "./notes-panel";
@@ -87,6 +90,9 @@ export function ActivityFeed({ task, project }: ActivityFeedProps) {
                 submissions={submissions}
                 isLoading={submissionsLoading}
                 onAddSubmission={() => setIsRequestDialogOpen(true)}
+                taskId={task.id}
+                currentUserId={session?.user.id ?? ""}
+                isAdmin={session?.user.type === USER_TYPES.ADMIN}
             />
 
             <NoteDialog

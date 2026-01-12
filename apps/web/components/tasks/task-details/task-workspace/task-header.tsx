@@ -8,6 +8,7 @@ import {
     APPS,
     APP_ACCESS_TYPES,
     PROJECT_ACCESS_TYPES,
+    USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import {
     Breadcrumb,
@@ -43,6 +44,9 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
 
         if (!hasAppPermission) return false;
 
+        // Admin users can always edit
+        if (session?.user.type === USER_TYPES.ADMIN) return true;
+
         // Check user's project access type
         const userProjectAccess = project.team?.find(
             (member) => member.user.id === session?.user.id
@@ -64,7 +68,13 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
         }
 
         return false;
-    }, [user, project.team, session?.user.id, task.assignees]);
+    }, [
+        user,
+        project.team,
+        session?.user.id,
+        session?.user.type,
+        task.assignees,
+    ]);
 
     return (
         <div className="space-y-4">

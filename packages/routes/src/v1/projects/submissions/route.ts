@@ -1,9 +1,17 @@
 import type {
     CreateProjectSubmissionApiResponse,
     GetAllProjectSubmissionsApiResponse,
+    MarkProjectSubmissionAsAnsweredApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    NOTIFICATION_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -16,6 +24,8 @@ import { Hono } from "hono";
 import {
     createProjectSubmission,
     getAllSubmissionsOfUser,
+    getProjectSubmissionById,
+    markProjectSubmissionAsAnswered,
 } from "../../../functions/project-submission";
 import type { HonoVariables } from "../../../types";
 import {
@@ -104,6 +114,99 @@ projectsSubmissionsRoutes.get(
                 submissions,
                 "Project submissions fetched successfully!"
             ) satisfies GetAllProjectSubmissionsApiResponse
+        );
+    }
+);
+
+/**
+ * Toggle isAnswered on project submission - Access control:
+ * - Submission creator (submittedBy) can toggle
+ * - Respondee (responseBy) can toggle
+ * - Admin users can toggle
+ */
+projectsSubmissionsRoutes.patch(
+    "/:submissionId/answer",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+    }),
+    async (c) => {
+        const projectId = c.req.param("projectId");
+        const submissionId = c.req.param("submissionId");
+        const user = c.get("user");
+
+        // Get submission to verify ownership/permissions
+        const submission = await getProjectSubmissionById(submissionId);
+
+        if (!submission) {
+            return c.json(
+                getErrorApiResponse("Submission not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        // Verify submission belongs to the project
+        if (submission.projectId !== projectId) {
+            return c.json(
+                getErrorApiResponse(
+                    "Submission does not belong to this project!"
+                ),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        // Access control: Only creator, respondee, or admin can toggle
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+        const isCreator = submission.submittedBy === user.id;
+        const isRespondee = submission.responseBy === user.id;
+
+        if (!isAdmin && !isCreator && !isRespondee) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! Only the submission creator, respondee, or admin can mark as answered."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        // Toggle the isAnswered status
+        const newIsAnswered = !submission.isAnswered;
+
+        const [result, error] = await tryCatch(
+            markProjectSubmissionAsAnswered({
+                submissionId,
+                isAnswered: newIsAnswered,
+            })
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(getErrorMessage(error)),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        // Send notification to submittedBy when marked as answered
+        if (newIsAnswered && submission.submittedBy !== user.id) {
+            await notificationService.sendToUser(submission.submittedBy, {
+                type: NOTIFICATION_TYPES.SUBMISSIONS.SUBMISSION_ANSWERED,
+                title: "Response Request Answered",
+                description:
+                    "Your response request has been marked as answered",
+                link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
+                triggeredByUserId: user.id,
+            });
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                newIsAnswered
+                    ? "Submission marked as answered!"
+                    : "Submission marked as pending!"
+            ) satisfies MarkProjectSubmissionAsAnsweredApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );

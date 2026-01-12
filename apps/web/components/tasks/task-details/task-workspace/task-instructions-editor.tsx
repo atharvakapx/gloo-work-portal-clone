@@ -4,7 +4,10 @@ import { TextEditor } from "@/components/text-editor/text-editor";
 import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
 import { useSession } from "@/lib/auth";
 import type { Project, Task } from "@gloo-work-portal/api-types";
-import { PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
@@ -27,6 +30,9 @@ export function TaskInstructionsEditor({
     const { mutateAsync, isPending } = useUpdateTask();
 
     const canEdit = useMemo(() => {
+        // Admin users can always edit
+        if (session?.user.type === USER_TYPES.ADMIN) return true;
+
         // Check user's project access type
         const userProjectAccess = project.team?.find(
             (member) => member.user.id === session?.user.id
@@ -48,7 +54,7 @@ export function TaskInstructionsEditor({
         }
 
         return false;
-    }, [project.team, session?.user.id, task.assignees]);
+    }, [project.team, session?.user.id, session?.user.type, task.assignees]);
 
     async function onSubmit() {
         const toast = new ToastNotification("update-task");
