@@ -47,11 +47,12 @@ export function SelectTask({ defaultData }: { defaultData?: TaskType }) {
         },
     });
 
-    if (
-        type !== TIME_ENTRY_TYPES.TASK ||
-        category !== TIME_ENTRY_CATEGORIES.PROJECTS ||
-        !projectId
-    ) {
+    // Show task selector for both PROJECTS and RETAINERS categories when type is TASK
+    const isProjectOrRetainer =
+        category === TIME_ENTRY_CATEGORIES.PROJECTS ||
+        category === TIME_ENTRY_CATEGORIES.RETAINERS;
+
+    if (type !== TIME_ENTRY_TYPES.TASK || !isProjectOrRetainer || !projectId) {
         return null;
     }
 

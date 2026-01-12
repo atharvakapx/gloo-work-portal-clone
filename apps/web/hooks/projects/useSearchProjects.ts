@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 type Params = {
     q: string;
+    type?: "retainer" | "project";
 };
 
 export async function getSearchProjects(params: Params) {
@@ -11,6 +12,10 @@ export async function getSearchProjects(params: Params) {
 
     if (params?.q) {
         searchParams.append("q", params.q);
+    }
+
+    if (params?.type) {
+        searchParams.append("type", params.type);
     }
 
     const url = `/projects/search?${searchParams.toString()}`;

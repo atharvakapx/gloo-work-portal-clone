@@ -758,8 +758,22 @@ export async function updateProjectAccess(
     return projectId;
 }
 
-export async function searchProjectsByName(query: string) {
+export async function searchProjectsByName(
+    query: string,
+    type?: "retainer" | "project"
+) {
     const trimmedQuery = query.trim();
+
+    // Build base where condition
+    let baseWhere = and(
+        eq(projectTable.status, PROJECT_STATUS.ACTIVE),
+        eq(projectTable.isDeleted, false)
+    );
+
+    // Add type filter if provided
+    if (type) {
+        baseWhere = and(baseWhere, eq(projectTable.type, type));
+    }
 
     // If query is empty, return any 20 projects
     if (!trimmedQuery) {
@@ -769,17 +783,18 @@ export async function searchProjectsByName(query: string) {
                 title: projectTable.title,
             })
             .from(projectTable)
-            .where(
-                and(
-                    eq(projectTable.status, PROJECT_STATUS.ACTIVE),
-                    eq(projectTable.isDeleted, false)
-                )
-            )
+            .where(baseWhere)
             .orderBy(projectTable.createdAt)
             .limit(20);
     }
 
     const tsQuery = trimmedQuery.toLowerCase() + ":*";
+
+    // Build search condition
+    const searchCondition = or(
+        sql`to_tsvector('english', ${projectTable.title}) @@ to_tsquery('english', ${tsQuery})`,
+        ilike(projectTable.title, "%" + trimmedQuery + "%")
+    );
 
     const projects = await db
         .select({
@@ -787,13 +802,7 @@ export async function searchProjectsByName(query: string) {
             title: projectTable.title,
         })
         .from(projectTable)
-        .where(
-            sql`
-              to_tsvector('english', ${projectTable.title}) 
-              @@ to_tsquery('english', ${tsQuery})
-              OR ${projectTable.title} ILIKE ${"%" + trimmedQuery + "%"}
-            `
-        )
+        .where(and(baseWhere, searchCondition))
         .limit(6);
 
     return projects;

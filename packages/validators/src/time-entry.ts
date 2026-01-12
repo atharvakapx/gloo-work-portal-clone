@@ -43,10 +43,11 @@ export const createTimeEntrySchema = z
         // User associations
         userId: z.string().min(1, "User ID is required"),
 
-        // Project/Client associations
+        // Project/Client/Lead associations
         clientId: z.string().optional(),
         projectId: z.string().optional(),
         taskId: z.string().optional().nullable(),
+        leadId: z.string().optional(),
 
         // Time details
         date: isoDateString,
@@ -107,17 +108,17 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 2. clientId check
-        if (ctx.value.category === "pitch" && !ctx.value.clientId) {
+        // 2. leadId check for pitch category
+        if (ctx.value.category === "pitch" && !ctx.value.leadId) {
             ctx.issues.push({
                 code: "custom",
-                path: ["clientId"],
+                path: ["leadId"],
                 input: ctx.value,
-                message: "Client is required.",
+                message: "Lead is required for pitch category.",
             });
         }
 
-        // 3. projectId check
+        // 3. projectId check for projects category
         if (ctx.value.category === "projects" && !ctx.value.projectId) {
             ctx.issues.push({
                 code: "custom",
@@ -127,7 +128,17 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 4. Billable check: hourlyRate is required and > 0 if isBillable is true
+        // 4. projectId check for retainers category
+        if (ctx.value.category === "retainers" && !ctx.value.projectId) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["projectId"],
+                input: ctx.value,
+                message: "Retainer is required.",
+            });
+        }
+
+        // 5. Billable check: hourlyRate is required and > 0 if isBillable is true
         if (
             ctx.value.isBillable &&
             (!ctx.value.hourlyRate || ctx.value.hourlyRate <= 0)
@@ -142,7 +153,7 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 5. Recurrence exception check
+        // 6. Recurrence exception check
         if (ctx.value.isRecurrenceException && !ctx.value.originalDate) {
             ctx.issues.push({
                 code: "custom",

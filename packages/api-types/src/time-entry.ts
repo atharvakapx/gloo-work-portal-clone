@@ -45,6 +45,11 @@ export type TimeEntry = {
         id: string;
         title: string;
     } | null;
+    lead: {
+        id: string;
+        projectName: string | null;
+        companyName: string;
+    } | null;
 };
 
 export type CreateTimeEntryApiResponse = ApiResponseSuccess<{

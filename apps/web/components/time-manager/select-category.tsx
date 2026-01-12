@@ -1,5 +1,8 @@
 import type { TimeEntry } from "@gloo-work-portal/api-types";
-import { TIME_ENTRY_CATEGORIES } from "@gloo-work-portal/constants/db";
+import {
+    PROJECT_TYPE,
+    TIME_ENTRY_CATEGORIES,
+} from "@gloo-work-portal/constants/db";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import {
     Select,
@@ -11,7 +14,7 @@ import {
 } from "@gloo-work-portal/ui/components/select";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
-import { SelectClient } from "./select-client";
+import { SelectLead } from "./select-lead";
 import { SelectProject } from "./select-project";
 
 export function SelectCategory({ defaultData }: { defaultData?: TimeEntry }) {
@@ -63,11 +66,21 @@ export function SelectCategory({ defaultData }: { defaultData?: TimeEntry }) {
             {category === TIME_ENTRY_CATEGORIES.PROJECTS && (
                 <SelectProject
                     defaultData={defaultData?.project ?? undefined}
+                    projectType={PROJECT_TYPE.PROJECT}
+                    label="Project"
+                />
+            )}
+
+            {category === TIME_ENTRY_CATEGORIES.RETAINERS && (
+                <SelectProject
+                    defaultData={defaultData?.project ?? undefined}
+                    projectType={PROJECT_TYPE.RETAINER}
+                    label="Retainer"
                 />
             )}
 
             {category === TIME_ENTRY_CATEGORIES.PITCH && (
-                <SelectClient defaultData={defaultData?.client ?? undefined} />
+                <SelectLead defaultData={defaultData?.lead ?? undefined} />
             )}
         </>
     );

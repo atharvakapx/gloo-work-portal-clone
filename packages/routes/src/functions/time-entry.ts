@@ -6,6 +6,7 @@ import {
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
+    leadTable,
     projectTable,
     recurrencePatternTable,
     taskTable,
@@ -60,6 +61,11 @@ function getTimeEntrySelect() {
             id: taskTable.id,
             title: taskTable.title,
         },
+        lead: {
+            id: leadTable.id,
+            projectName: leadTable.projectName,
+            companyName: leadTable.companyName,
+        },
     };
 }
 
@@ -97,6 +103,17 @@ export async function createTimeEntry(
         }
     }
 
+    if (data.leadId) {
+        const [existingLead] = await db
+            .select({ id: leadTable.id })
+            .from(leadTable)
+            .where(eq(leadTable.id, data.leadId));
+
+        if (!existingLead) {
+            throw new Error("Lead not found!");
+        }
+    }
+
     const entryData: NewTimeEntry = {
         category: data.category,
         createdBy: data.submittedBy,
@@ -126,6 +143,7 @@ export async function createTimeEntry(
         projectId: data.projectId,
         isRecurrenceException: data.isRecurrenceException,
         taskId: data.taskId,
+        leadId: data.leadId,
     };
 
     const [timeEntry] = await db
@@ -178,6 +196,7 @@ export async function getAllTimeEntriesOfUser(
         .leftJoin(projectTable, eq(timeEntryTable.projectId, projectTable.id))
         .leftJoin(clientTable, eq(timeEntryTable.clientId, clientTable.id))
         .leftJoin(taskTable, eq(timeEntryTable.taskId, taskTable.id))
+        .leftJoin(leadTable, eq(timeEntryTable.leadId, leadTable.id))
         .leftJoin(
             recurrencePatternTable,
             eq(timeEntryTable.recurrencePatternId, recurrencePatternTable.id)
@@ -258,6 +277,19 @@ export async function updateTimeEntry(
 
     if (data.taskId) {
         entryData.taskId = data.taskId;
+    }
+
+    if (data.leadId) {
+        const [lead] = await db
+            .select({ id: leadTable.id })
+            .from(leadTable)
+            .where(eq(leadTable.id, data.leadId));
+
+        if (!lead) {
+            throw new Error("Lead not found.");
+        }
+
+        entryData.leadId = data.leadId;
     }
 
     // Time

@@ -14,6 +14,7 @@ import {
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
+import { leadTable } from "./lead";
 import { projectTable } from "./project";
 import { taskTable } from "./task";
 
@@ -69,10 +70,11 @@ export const timeEntryTable = pgTable(
             .notNull()
             .references(() => users.id),
 
-        // Project/Client associations
+        // Project/Client/Lead associations
         clientId: text("client_id").references(() => clientTable.id),
         projectId: text("project_id").references(() => projectTable.id),
         taskId: text("task_id").references(() => taskTable.id),
+        leadId: text("lead_id").references(() => leadTable.id),
 
         // Time details
         date: date("date").notNull(),

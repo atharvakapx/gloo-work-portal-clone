@@ -13,6 +13,7 @@ import {
     PROJECT_ACCESS_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
+import type { ProjectTypeValue } from "@gloo-work-portal/types/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -112,8 +113,9 @@ projectsRoutes.get(
 
 projectsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
     const q = c.req.query("q") ?? "";
+    const type = c.req.query("type") as ProjectTypeValue | undefined;
 
-    const projects = await searchProjectsByName(q);
+    const projects = await searchProjectsByName(q, type);
 
     return c.json(
         getSuccessApiResponse(
