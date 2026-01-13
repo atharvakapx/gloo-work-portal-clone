@@ -1,9 +1,19 @@
 "use client";
 
+import { TIME_MANAGER_COLORS } from "@/lib/calendar";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { Clock, GripVertical, Folder, AlertCircle } from "lucide-react";
+import {
+    AlertCircle,
+    Briefcase,
+    Clock,
+    Folder,
+    GripVertical,
+    Megaphone,
+    RefreshCw,
+} from "lucide-react";
+import { useTheme } from "next-themes";
 import type { RefObject } from "react";
 import { useMemo } from "react";
 
@@ -27,23 +37,40 @@ function formatDuration(hours: string | number): string {
 }
 
 /**
- * Get category styling
+ * Get category icon
  */
-function getCategoryStyles(category: string, isHighPriority: boolean): string {
-    if (isHighPriority) {
-        return "border-l-primary bg-primary/5 hover:bg-primary/10";
-    }
+function getCategoryIcon(category: string) {
     switch (category) {
         case "projects":
-            return "hover:bg-accent";
+            return <Folder size={12} />;
         case "retainers":
-            return "hover:bg-accent";
+            return <RefreshCw size={12} />;
         case "pitch":
-            return "hover:bg-accent";
+            return <Megaphone size={12} />;
         case "administrative":
-            return "hover:bg-accent";
+            return <Briefcase size={12} />;
         default:
-            return "hover:bg-accent";
+            return <Folder size={12} />;
+    }
+}
+
+/**
+ * Get category color key
+ */
+function getCategoryColorKey(
+    category: string
+): keyof typeof TIME_MANAGER_COLORS {
+    switch (category) {
+        case "projects":
+            return "projects";
+        case "retainers":
+            return "retainers";
+        case "pitch":
+            return "pitch";
+        case "administrative":
+            return "administrative";
+        default:
+            return "projects";
     }
 }
 
@@ -51,6 +78,9 @@ export function UnscheduledTasksRow({
     entries,
     containerRef,
 }: UnscheduledTasksRowProps) {
+    const { resolvedTheme } = useTheme();
+    const isDarkMode = resolvedTheme === "dark";
+
     // Filter to only show unscheduled entries
     const unscheduledEntries = useMemo(() => {
         return entries.filter((entry) => entry.isUnscheduled);
@@ -60,86 +90,114 @@ export function UnscheduledTasksRow({
         return null;
     }
 
+    const themeKey = isDarkMode ? "dark" : "light";
+
     return (
-        <div className="bg-card border-border mb-4 rounded-lg border">
+        <div className="bg-card border-border mb-4 overflow-hidden rounded-xl border shadow-sm">
             {/* Header */}
-            <div className="border-border flex items-center justify-between border-b px-4 py-3">
-                <div className="flex items-center gap-2">
-                    <Clock size={16} className="text-muted-foreground" />
-                    <h3 className="text-foreground text-sm font-semibold">
-                        No Time Slot
-                    </h3>
-                    <Badge variant="secondary" className="ml-1">
-                        {unscheduledEntries.length}
-                    </Badge>
+            <div className="bg-muted/30 border-border flex items-center justify-between border-b px-4 py-3">
+                <div className="flex items-center gap-3">
+                    <div className="bg-primary/10 flex size-8 items-center justify-center rounded-lg">
+                        <Clock size={16} className="text-primary" />
+                    </div>
+                    <div>
+                        <h3 className="text-foreground text-sm font-semibold">
+                            No Time Slot
+                        </h3>
+                        <p className="text-muted-foreground text-xs">
+                            Drag to schedule on calendar
+                        </p>
+                    </div>
                 </div>
-                <span className="text-muted-foreground text-xs">
-                    Drag to schedule on calendar
-                </span>
+                <Badge
+                    variant="secondary"
+                    className="bg-primary/10 text-primary border-0 px-3 py-1"
+                >
+                    {unscheduledEntries.length}{" "}
+                    {unscheduledEntries.length === 1 ? "item" : "items"}
+                </Badge>
             </div>
 
             {/* Draggable items container */}
             <div ref={containerRef} className="p-4">
-                <div className="flex flex-wrap gap-2">
-                    {unscheduledEntries.map((entry) => (
-                        <div
-                            key={entry.id}
-                            data-event="true"
-                            data-entry-id={entry.id}
-                            data-duration={entry.durationInHours}
-                            data-title={entry.title}
-                            data-task-id={entry.task?.id || ""}
-                            data-task-due-date={entry.task?.dueDate || ""}
-                            className={cn(
-                                "bg-background border-border group flex cursor-grab items-center gap-3 rounded-lg border px-3 py-2.5 transition-all",
-                                "active:cursor-grabbing active:shadow-md",
-                                "border-l-4",
-                                getCategoryStyles(
-                                    entry.category,
-                                    entry.isHighPriority ?? false
-                                )
-                            )}
-                        >
-                            <GripVertical
-                                size={14}
-                                className="text-muted-foreground shrink-0 opacity-50 transition-opacity group-hover:opacity-100"
-                            />
-                            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                                <div className="flex items-center gap-2">
-                                    <span className="text-foreground max-w-[180px] truncate text-sm font-medium">
-                                        {entry.title}
-                                    </span>
-                                    {entry.isHighPriority && (
-                                        <AlertCircle
-                                            size={12}
-                                            className="text-primary shrink-0"
-                                        />
-                                    )}
-                                </div>
-                                <div className="flex items-center gap-2">
-                                    <Badge
-                                        variant="outline"
-                                        className="text-muted-foreground h-5 border-0 bg-transparent px-0 text-xs font-normal"
-                                    >
-                                        <Clock size={10} className="mr-1" />
-                                        {formatDuration(entry.durationInHours)}
-                                    </Badge>
-                                    {entry.project && (
-                                        <Badge
-                                            variant="secondary"
-                                            className="h-5 max-w-[120px] truncate px-1.5 text-[10px] font-normal"
-                                        >
-                                            <Folder
-                                                size={10}
-                                                className="mr-1 shrink-0"
+                <div className="flex flex-wrap gap-3">
+                    {unscheduledEntries.map((entry) => {
+                        const colorKey = entry.isHighPriority
+                            ? "highPriority"
+                            : getCategoryColorKey(entry.category);
+                        const colors = TIME_MANAGER_COLORS[colorKey][themeKey];
+
+                        return (
+                            <div
+                                key={entry.id}
+                                data-event="true"
+                                data-entry-id={entry.id}
+                                data-duration={entry.durationInHours}
+                                data-title={entry.title}
+                                data-task-id={entry.task?.id || ""}
+                                data-task-due-date={entry.task?.dueDate || ""}
+                                className={cn(
+                                    "group flex cursor-grab items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 transition-all",
+                                    "hover:shadow-md active:cursor-grabbing active:shadow-lg",
+                                    "min-w-[200px] max-w-[280px]"
+                                )}
+                                style={{
+                                    backgroundColor: colors.bgFallback,
+                                    borderLeftColor: colors.borderFallback,
+                                }}
+                            >
+                                <GripVertical
+                                    size={14}
+                                    className="shrink-0 opacity-40 transition-opacity group-hover:opacity-100"
+                                    style={{ color: colors.borderFallback }}
+                                />
+                                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-foreground max-w-[180px] truncate text-sm font-medium">
+                                            {entry.title}
+                                        </span>
+                                        {entry.isHighPriority && (
+                                            <AlertCircle
+                                                size={12}
+                                                className="text-primary shrink-0"
                                             />
-                                            {entry.project.title}
-                                        </Badge>
-                                    )}
+                                        )}
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        <div
+                                            className="flex items-center gap-1 text-xs"
+                                            style={{
+                                                color: colors.borderFallback,
+                                            }}
+                                        >
+                                            <Clock size={10} />
+                                            <span className="font-medium">
+                                                {formatDuration(
+                                                    entry.durationInHours
+                                                )}
+                                            </span>
+                                        </div>
+                                        {entry.project && (
+                                            <div
+                                                className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px]"
+                                                style={{
+                                                    backgroundColor: `${colors.borderFallback}20`,
+                                                    color: colors.borderFallback,
+                                                }}
+                                            >
+                                                {getCategoryIcon(
+                                                    entry.category
+                                                )}
+                                                <span className="max-w-[80px] truncate font-medium">
+                                                    {entry.project.title}
+                                                </span>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    ))}
+                        );
+                    })}
                 </div>
             </div>
         </div>

@@ -1,4 +1,5 @@
 import type { TaskSubmission } from "@gloo-work-portal/api-types";
+import { NOTIFICATION_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     taskSubmissionFilesTable,
@@ -8,6 +9,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewTaskSubmission } from "@gloo-work-portal/db/types";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { CreateTaskSubmissionSchema } from "@gloo-work-portal/validators/task-submission";
 import { and, desc, eq } from "drizzle-orm";
@@ -49,15 +51,25 @@ export async function createTaskSubmission(
         additionalLinks,
     } = data;
 
-    // Check if the task exists
+    // Check if the task exists and get its details
     const [existingTask] = await db
-        .select({ id: taskTable.id })
+        .select({
+            id: taskTable.id,
+            title: taskTable.title,
+            projectId: taskTable.projectId,
+        })
         .from(taskTable)
         .where(eq(taskTable.id, taskId));
 
     if (!existingTask) {
         throw new Error(`Task with ID "${taskId}" not found.`);
     }
+
+    // Get the submitter's name for the notification
+    const [submitter] = await db
+        .select({ name: users.name })
+        .from(users)
+        .where(eq(users.id, submittedBy));
 
     const submissionData: NewTaskSubmission = {
         taskId,
@@ -109,6 +121,32 @@ export async function createTaskSubmission(
             return createdSubmission;
         }
     );
+
+    // Send notification to the person who needs to respond
+    if (responseBy) {
+        try {
+            await notificationService.sendToUser(responseBy, {
+                type: NOTIFICATION_TYPES.SUBMISSIONS.RESPONSE_REQUESTED,
+                title: "Response Requested",
+                description: `${submitter?.name || "Someone"} requested a response from you on task "${existingTask.title}"`,
+                link: `/dashboard/projects/${existingTask.projectId}/tasks/${taskId}`,
+                triggeredByUserId: submittedBy,
+                metadata: {
+                    taskId,
+                    taskTitle: existingTask.title,
+                    submissionId: createdSubmission.id,
+                    submittedBy,
+                    submitterName: submitter?.name,
+                },
+            });
+        } catch (error) {
+            // Log the error but don't fail the submission creation
+            console.error(
+                "Failed to send response request notification:",
+                error
+            );
+        }
+    }
 
     return createdSubmission;
 }
@@ -202,7 +240,7 @@ export async function getPendingResponseRequests({
         .where(
             and(
                 eq(taskSubmissionTable.responseBy, userId),
-                eq(taskSubmissionTable.isRead, false)
+                eq(taskSubmissionTable.isAnswered, false)
             )
         )
         .orderBy(desc(taskSubmissionTable.createdAt));

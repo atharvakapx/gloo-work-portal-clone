@@ -51,8 +51,17 @@ usersTimeEntriesRoutes.get(
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
+        const startDate = c.req.query("startDate");
+        const dueDatePeriod = c.req.query("dueDatePeriod") as
+            | "this-week"
+            | "this-month"
+            | "next-month"
+            | undefined;
+
         const tasks = await getUserTasksForTimeManager({
             userId: c.req.param("userId"),
+            startDate,
+            dueDatePeriod,
         });
 
         return c.json(

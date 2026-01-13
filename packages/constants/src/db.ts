@@ -291,6 +291,7 @@ export const NOTIFICATION_TYPES = {
     },
     SUBMISSIONS: {
         SUBMISSION_ANSWERED: "submission_answered",
+        RESPONSE_REQUESTED: "response_requested",
     },
 } as const;
 

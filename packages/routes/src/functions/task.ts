@@ -926,22 +926,106 @@ export async function getUserProjectTasks(
 
 export async function getUserTasksForTimeManager({
     userId,
+    startDate,
+    dueDatePeriod,
 }: {
     userId: string;
+    startDate?: string;
+    dueDatePeriod?: "this-week" | "this-month" | "next-month";
 }) {
+    const conditions: SQL<unknown>[] = [
+        eq(taskTable.isDeleted, false),
+        ne(taskTable.status, TASK_STATUS.CLOSED),
+        eq(taskAssigneeTable.userId, userId),
+    ];
+
+    // Apply only one filter at a time: dueDatePeriod takes precedence over startDate
+    if (dueDatePeriod) {
+        // Filter by due date period
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+
+        switch (dueDatePeriod) {
+            case "this-week": {
+                // Get start of week (Sunday) and end of week (Saturday)
+                const dayOfWeek = now.getDay();
+                const weekStart = new Date(now);
+                weekStart.setDate(now.getDate() - dayOfWeek);
+                const weekEnd = new Date(weekStart);
+                weekEnd.setDate(weekStart.getDate() + 6);
+                weekEnd.setHours(23, 59, 59, 999);
+
+                conditions.push(
+                    and(
+                        sql`${taskTable.dueDate} IS NOT NULL`,
+                        sql`DATE(${taskTable.dueDate}) >= DATE(${weekStart.toISOString().split("T")[0]})`,
+                        sql`DATE(${taskTable.dueDate}) <= DATE(${weekEnd.toISOString().split("T")[0]})`
+                    ) as SQL<unknown>
+                );
+                break;
+            }
+            case "this-month": {
+                const monthStart = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    1
+                );
+                const monthEnd = new Date(
+                    now.getFullYear(),
+                    now.getMonth() + 1,
+                    0
+                );
+                monthEnd.setHours(23, 59, 59, 999);
+
+                conditions.push(
+                    and(
+                        sql`${taskTable.dueDate} IS NOT NULL`,
+                        sql`DATE(${taskTable.dueDate}) >= DATE(${monthStart.toISOString().split("T")[0]})`,
+                        sql`DATE(${taskTable.dueDate}) <= DATE(${monthEnd.toISOString().split("T")[0]})`
+                    ) as SQL<unknown>
+                );
+                break;
+            }
+            case "next-month": {
+                const nextMonth = new Date(
+                    now.getFullYear(),
+                    now.getMonth() + 1,
+                    1
+                );
+                const nextMonthEnd = new Date(
+                    now.getFullYear(),
+                    now.getMonth() + 2,
+                    0
+                );
+                nextMonthEnd.setHours(23, 59, 59, 999);
+
+                conditions.push(
+                    and(
+                        sql`${taskTable.dueDate} IS NOT NULL`,
+                        sql`DATE(${taskTable.dueDate}) >= DATE(${nextMonth.toISOString().split("T")[0]})`,
+                        sql`DATE(${taskTable.dueDate}) <= DATE(${nextMonthEnd.toISOString().split("T")[0]})`
+                    ) as SQL<unknown>
+                );
+                break;
+            }
+        }
+    } else if (startDate) {
+        // Filter by start date only if no period filter is applied
+        conditions.push(
+            and(
+                sql`${taskTable.startDate} IS NOT NULL`,
+                sql`DATE(${taskTable.startDate}) = DATE(${startDate})`
+            ) as SQL<unknown>
+        );
+    }
+
     // Get all tasks assigned to or created by the user
     const allTasks = await db
         .select(getTaskSelect())
         .from(taskTable)
         .innerJoin(users, eq(taskTable.createdBy, users.id))
         .leftJoin(taskAssigneeTable, eq(taskTable.id, taskAssigneeTable.taskId))
-        .where(
-            and(
-                eq(taskTable.isDeleted, false),
-                ne(taskTable.status, TASK_STATUS.CLOSED),
-                eq(taskAssigneeTable.userId, userId)
-            )
-        )
+        .where(and(...conditions))
         .orderBy(desc(taskTable.isUrgent), asc(taskTable.dueDate));
 
     const result: Task[] = [];
@@ -956,29 +1040,8 @@ export async function getUserTasksForTimeManager({
         result.push({ ...task, assignees });
     }
 
-    // Separate scheduled vs unscheduled tasks
-    // A task is scheduled if it has at least one time entry
-    const scheduledTaskIds = new Set(
-        (
-            await db
-                .selectDistinct({ taskId: timeEntryTable.taskId })
-                .from(timeEntryTable)
-                .where(
-                    and(
-                        eq(timeEntryTable.userId, userId),
-                        sql`${timeEntryTable.taskId} IS NOT NULL`
-                    )
-                )
-        ).map((t) => t.taskId)
-    );
-
-    const scheduled = result.filter((task) => scheduledTaskIds.has(task.id));
-    const unscheduled = result.filter((task) => !scheduledTaskIds.has(task.id));
-
-    return {
-        scheduled,
-        unscheduled,
-    };
+    // Return all tasks (both scheduled and unscheduled)
+    return result;
 }
 
 /**
