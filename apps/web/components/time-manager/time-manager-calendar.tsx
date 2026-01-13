@@ -12,6 +12,8 @@ import type {
 } from "@fullcalendar/core/index.js";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin, {
+    Draggable,
+    type DropArg,
     type EventResizeDoneArg,
 } from "@fullcalendar/interaction";
 import FullCalendar from "@fullcalendar/react";
@@ -27,14 +29,60 @@ import type { UpdateTimeEntrySchema } from "@gloo-work-portal/validators/time-en
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { CreateTimeEntry } from "./create-time-entry";
+import { UnscheduledTasksRow } from "./unscheduled-tasks-row";
 import { UpdateTimeEntry } from "./update-time-entry";
+
+// Helper functions for date/time formatting
+function formatLocalDateOnly(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function formatLocalTime(date: Date): string {
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    const seconds = String(date.getSeconds()).padStart(2, "0");
+    return `${hours}:${minutes}:${seconds}`;
+}
+
+// Helper to check if a date is in the past
+function isDateInPast(date: Date, isAllDay: boolean): boolean {
+    const now = new Date();
+
+    if (isAllDay) {
+        const checkDate = new Date(date);
+        checkDate.setHours(0, 0, 0, 0);
+        const today = new Date(now);
+        today.setHours(0, 0, 0, 0);
+        return checkDate < today;
+    }
+
+    return date < now;
+}
+
+// Helper to check if a date is beyond the due date
+function isDateBeyondDueDate(date: Date, dueDate: string | null): boolean {
+    if (!dueDate) return false;
+
+    const checkDate = new Date(date);
+    checkDate.setHours(0, 0, 0, 0);
+
+    const dueDateObj = new Date(dueDate);
+    dueDateObj.setHours(0, 0, 0, 0);
+
+    return checkDate > dueDateObj;
+}
 
 export function TimeManagerCalendar({ userId }: { userId: string }) {
     const { data: session } = useSession();
     const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
     const { data, isLoading, isError } = useUserTimeEntries({ userId });
-    const { mutateAsync } = useUpdateTimeEntry();
+    const { mutateAsync: updateTimeEntry } = useUpdateTimeEntry();
     const calendarRef = useRef<FullCalendar | null>(null);
+    const unscheduledContainerRef = useRef<HTMLDivElement | null>(null);
+    const draggableRef = useRef<Draggable | null>(null);
     const { theme, resolvedTheme } = useTheme();
     const isDarkMode = resolvedTheme === "dark" || theme === "dark";
 
@@ -61,6 +109,54 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         calendarApi.addEventSource(calendarEvents as EventSourceInput); // add new ones
     }, [calendarEvents]);
 
+    // Initialize FullCalendar Draggable for external drag and drop
+    useEffect(() => {
+        if (!unscheduledContainerRef.current) return;
+
+        // Destroy previous instance if it exists
+        if (draggableRef.current) {
+            draggableRef.current.destroy();
+        }
+
+        // Create new Draggable instance
+        draggableRef.current = new Draggable(unscheduledContainerRef.current, {
+            itemSelector: "[data-event]",
+            eventData: (eventEl) => {
+                const entryId = eventEl.getAttribute("data-entry-id");
+                const title = eventEl.getAttribute("data-title") || "";
+                const duration = parseFloat(
+                    eventEl.getAttribute("data-duration") || "0.5"
+                );
+                const taskId = eventEl.getAttribute("data-task-id") || "";
+                const taskDueDate =
+                    eventEl.getAttribute("data-task-due-date") || "";
+
+                return {
+                    id: entryId,
+                    title,
+                    duration: `${Math.floor(duration)}:${Math.round(
+                        (duration % 1) * 60
+                    )
+                        .toString()
+                        .padStart(2, "0")}`,
+                    extendedProps: {
+                        entryId,
+                        taskId,
+                        taskDueDate,
+                        isFromUnscheduled: true,
+                    },
+                };
+            },
+        });
+
+        return () => {
+            if (draggableRef.current) {
+                draggableRef.current.destroy();
+                draggableRef.current = null;
+            }
+        };
+    }, [data?.entries]);
+
     if (isLoading) {
         return <PageLoading />;
     }
@@ -76,33 +172,16 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
     function handleDateSelect(selectInfo: DateSelectArg) {
         // Check if selected time is in the past (only for non-admins)
         if (!isAdmin) {
-            const now = new Date();
             const selectedStart = new Date(selectInfo.start);
 
-            // If allDay, compare dates only; otherwise compare full datetime
-            if (selectInfo.allDay) {
-                const selectedDate = new Date(selectedStart);
-                selectedDate.setHours(0, 0, 0, 0);
-                const today = new Date(now);
-                today.setHours(0, 0, 0, 0);
-
-                if (selectedDate < today) {
-                    const toast = new ToastNotification("past-time-validation");
-                    toast.error("Cannot add time entries in the past", {
-                        description:
-                            "You can't add time entries for past dates.",
-                    });
-                    return;
-                }
-            } else {
-                if (selectedStart < now) {
-                    const toast = new ToastNotification("past-time-validation");
-                    toast.error("Cannot add time entries in the past", {
-                        description:
-                            "You can't add time entries for past times.",
-                    });
-                    return;
-                }
+            if (isDateInPast(selectedStart, selectInfo.allDay)) {
+                const toast = new ToastNotification("past-time-validation");
+                toast.error("Cannot add time entries in the past", {
+                    description: selectInfo.allDay
+                        ? "You can't add time entries for past dates."
+                        : "You can't add time entries for past times.",
+                });
+                return;
             }
         }
 
@@ -128,39 +207,38 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         setSelectedInfo(null);
     }
 
-    async function updateTimeEntryFromEvent(
-        event: { start: Date | null; end: Date | null; allDay?: boolean },
-        timeEntry: TimeEntry
-    ) {
+    async function eventDropHandler(info: EventDropArg) {
+        const { event } = info;
+        const timeEntry = event.extendedProps.timeEntry as TimeEntry;
         const toast = new ToastNotification("update-time-entry");
 
-        // Check if updated time is in the past (only for non-admins)
-        if (!isAdmin && event.start) {
-            const now = new Date();
-            const updatedStart = new Date(event.start);
+        if (!event.start) {
+            info.revert();
+            return;
+        }
 
-            if (event.allDay) {
-                const updatedDate = new Date(updatedStart);
-                updatedDate.setHours(0, 0, 0, 0);
-                const today = new Date(now);
-                today.setHours(0, 0, 0, 0);
+        // Check if moving to the past (only for non-admins)
+        if (!isAdmin && isDateInPast(event.start, event.allDay)) {
+            toast.error("Cannot move time entries to the past", {
+                description: event.allDay
+                    ? "You can't move time entries to past dates."
+                    : "You can't move time entries to past times.",
+            });
+            info.revert();
+            return;
+        }
 
-                if (updatedDate < today) {
-                    toast.error("Cannot move time entries to the past", {
-                        description:
-                            "You can't move time entries to past dates.",
-                    });
-                    return;
-                }
-            } else {
-                if (updatedStart < now) {
-                    toast.error("Cannot move time entries to the past", {
-                        description:
-                            "You can't move time entries to past times.",
-                    });
-                    return;
-                }
-            }
+        // Check if moving beyond the task's due date (only for non-admins)
+        if (
+            !isAdmin &&
+            timeEntry.task?.dueDate &&
+            isDateBeyondDueDate(event.start, timeEntry.task.dueDate)
+        ) {
+            toast.error("Cannot move beyond due date", {
+                description: `This task is due on ${new Date(timeEntry.task.dueDate).toLocaleDateString()}. You cannot schedule it after the due date.`,
+            });
+            info.revert();
+            return;
         }
 
         let timeDiffInHours = undefined;
@@ -170,35 +248,18 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         }
 
         try {
-            // Format date and time using local methods to avoid UTC conversion
-            const formatLocalDateOnly = (date: Date): string => {
-                const year = date.getFullYear();
-                const month = String(date.getMonth() + 1).padStart(2, "0");
-                const day = String(date.getDate()).padStart(2, "0");
-                return `${year}-${month}-${day}`;
-            };
-
-            const formatLocalTime = (date: Date): string => {
-                const hours = String(date.getHours()).padStart(2, "0");
-                const minutes = String(date.getMinutes()).padStart(2, "0");
-                const seconds = String(date.getSeconds()).padStart(2, "0");
-                return `${hours}:${minutes}:${seconds}`;
-            };
-
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 id: timeEntry.id,
-                ...(event.start && {
-                    startTime: formatLocalTime(event.start),
-                    date: new Date(formatLocalDateOnly(event.start)),
-                }),
+                startTime: formatLocalTime(event.start),
+                date: new Date(formatLocalDateOnly(event.start)),
                 ...(event.end && { endTime: formatLocalTime(event.end) }),
-                allDay: event?.allDay,
+                allDay: event.allDay,
                 durationInHours: timeDiffInHours,
             };
 
             toast.loading("Updating time entry");
 
-            const response = await mutateAsync(payload);
+            const response = await updateTimeEntry(payload);
 
             if (!response.success) {
                 throw new Error(response.message);
@@ -209,19 +270,63 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
             toast.error("Failed to update time entry", {
                 description: getErrorMessage(error),
             });
+            info.revert();
         }
-    }
-
-    async function eventDropHandler(info: EventDropArg) {
-        const { event } = info;
-        const timeEntry = event.extendedProps.timeEntry as TimeEntry;
-        await updateTimeEntryFromEvent(event, timeEntry);
     }
 
     async function eventResizeHandler(info: EventResizeDoneArg) {
         const { event } = info;
         const timeEntry = event.extendedProps.timeEntry as TimeEntry;
-        await updateTimeEntryFromEvent(event, timeEntry);
+        const toast = new ToastNotification("update-time-entry");
+
+        if (!event.start || !event.end) {
+            info.revert();
+            return;
+        }
+
+        // Check if resizing extends beyond the task's due date (only for non-admins)
+        if (
+            !isAdmin &&
+            timeEntry.task?.dueDate &&
+            isDateBeyondDueDate(event.end, timeEntry.task.dueDate)
+        ) {
+            toast.error("Cannot extend beyond due date", {
+                description: `This task is due on ${new Date(timeEntry.task.dueDate).toLocaleDateString()}. You cannot extend it past the due date.`,
+            });
+            info.revert();
+            return;
+        }
+
+        const timeDiffInHours = getDateDifferenceInHours(
+            event.end,
+            event.start
+        );
+
+        try {
+            const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
+                id: timeEntry.id,
+                startTime: formatLocalTime(event.start),
+                date: new Date(formatLocalDateOnly(event.start)),
+                endTime: formatLocalTime(event.end),
+                allDay: event.allDay,
+                durationInHours: timeDiffInHours,
+            };
+
+            toast.loading("Updating time entry");
+
+            const response = await updateTimeEntry(payload);
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Time Entry updated successfully!");
+        } catch (error) {
+            toast.error("Failed to update time entry", {
+                description: getErrorMessage(error),
+            });
+            info.revert();
+        }
     }
 
     function eventClickHandler(info: EventClickArg) {
@@ -232,6 +337,89 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         const timeEntry = info.event.extendedProps.timeEntry as TimeEntry;
         setClickedEvent(timeEntry);
         setViewModalOpen(true);
+    }
+
+    // Handle drop from unscheduled tasks row to calendar
+    async function handleExternalDrop(info: DropArg) {
+        const toast = new ToastNotification("schedule-time-entry");
+
+        // Get entry data from the dragged element
+        const entryId = info.draggedEl.dataset.entryId;
+        const duration = parseFloat(info.draggedEl.dataset.duration || "0.5");
+        const taskDueDate = info.draggedEl.dataset.taskDueDate || "";
+
+        if (!entryId) {
+            toast.error("Failed to schedule entry", {
+                description: "Could not identify the time entry",
+            });
+            // Remove the event from the calendar
+            const calendarApi = calendarRef.current?.getApi();
+            const event = calendarApi?.getEventById(entryId ?? "");
+            event?.remove();
+            return;
+        }
+
+        // Calculate start and end times
+        const dropDate = info.date;
+        const endDate = new Date(
+            dropDate.getTime() + duration * 60 * 60 * 1000
+        );
+
+        // Check if dropping in the past (only for non-admins)
+        if (!isAdmin && isDateInPast(dropDate, info.allDay)) {
+            toast.error("Cannot schedule in the past", {
+                description: info.allDay
+                    ? "You can't schedule time entries for past dates."
+                    : "You can't schedule time entries for past times.",
+            });
+            // Remove the event from the calendar
+            const calendarApi = calendarRef.current?.getApi();
+            const event = calendarApi?.getEventById(entryId);
+            event?.remove();
+            return;
+        }
+
+        // Check if dropping beyond the task's due date (only for non-admins)
+        if (
+            !isAdmin &&
+            taskDueDate &&
+            isDateBeyondDueDate(dropDate, taskDueDate)
+        ) {
+            toast.error("Cannot schedule beyond due date", {
+                description: `This task is due on ${new Date(taskDueDate).toLocaleDateString()}. You cannot schedule it after the due date.`,
+            });
+            // Remove the event from the calendar
+            const calendarApi = calendarRef.current?.getApi();
+            const event = calendarApi?.getEventById(entryId);
+            event?.remove();
+            return;
+        }
+
+        try {
+            toast.loading("Scheduling time entry...");
+
+            const response = await updateTimeEntry({
+                id: entryId,
+                date: new Date(formatLocalDateOnly(dropDate)),
+                startTime: formatLocalTime(dropDate),
+                endTime: formatLocalTime(endDate),
+                isUnscheduled: false, // Mark as scheduled now
+            });
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Time entry scheduled successfully!");
+        } catch (error) {
+            toast.error("Failed to schedule time entry", {
+                description: getErrorMessage(error),
+            });
+            // Remove the event from the calendar on failure
+            const calendarApi = calendarRef.current?.getApi();
+            const event = calendarApi?.getEventById(entryId);
+            event?.remove();
+        }
     }
 
     return (
@@ -253,6 +441,12 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                     open={viewModalOpen}
                 />
             )}
+
+            {/* Unscheduled Tasks Row - Drag tasks from here to schedule */}
+            <UnscheduledTasksRow
+                entries={data.entries}
+                containerRef={unscheduledContainerRef}
+            />
 
             <div className="bg-card border-border [&_.fc-button]:bg-background [&_.fc-button]:border-border [&_.fc-button]:text-foreground [&_.fc-button]:shadow-xs [&_.fc-button:hover]:bg-accent [&_.fc-button:hover]:text-accent-foreground [&_.fc-button-primary:not(:disabled):active]:bg-primary [&_.fc-button-primary:not(:disabled):active]:text-primary-foreground [&_.fc-button-primary:not(:disabled):active]:border-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:bg-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:text-primary-foreground [&_.fc-button-primary:not(:disabled).fc-button-active]:border-primary [&_.fc-toolbar-title]:text-foreground [&_.fc-event-urgent]:border-l-primary rounded-lg border p-4 [&_.fc-button]:rounded-md [&_.fc-button]:px-3 [&_.fc-button]:py-1.5 [&_.fc-button]:text-sm [&_.fc-button]:font-medium [&_.fc-event-urgent]:border-l-4 [&_.fc-toolbar-title]:font-semibold">
                 <FullCalendar
@@ -291,6 +485,8 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                     eventClick={eventClickHandler}
                     select={handleDateSelect}
                     eventDrop={eventDropHandler}
+                    droppable={true}
+                    drop={handleExternalDrop}
                     slotLabelFormat={{
                         hour: "numeric",
                         minute: "2-digit",

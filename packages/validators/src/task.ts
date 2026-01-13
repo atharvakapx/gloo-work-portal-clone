@@ -64,7 +64,16 @@ export const createTaskSchema = z
             .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Invalid time format (HH:MM)")
             .optional()
             .nullable(),
-        estimatedHours: z.number().min(0).optional().nullable(),
+        estimatedHours: z
+            .union([z.string(), z.number()])
+            .optional()
+            .nullable()
+            .transform((val) => {
+                if (val === null || val === undefined || val === "")
+                    return null;
+                const num = typeof val === "string" ? parseFloat(val) : val;
+                return isNaN(num) ? null : num;
+            }),
 
         assignees: z
             .array(z.string().trim().min(1, "Assignee ID is required"))

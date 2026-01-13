@@ -4,7 +4,10 @@ import { getColumns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
 import { useSession } from "@/lib/auth";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
-import { PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
@@ -39,13 +42,16 @@ export function TasksSection({
         userProjectAccessType === PROJECT_ACCESS_TYPES.MANAGER ||
         userProjectAccessType === PROJECT_ACCESS_TYPES.TEAM;
 
+    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
+
     const columns = useMemo(
         () =>
             getColumns({
                 userAccessType: userProjectAccessType ?? undefined,
                 currentUserId: currentUserId ?? session?.user.id,
+                isAdmin,
             }),
-        [userProjectAccessType, currentUserId, session?.user.id]
+        [userProjectAccessType, currentUserId, session?.user.id, isAdmin]
     );
 
     if (isLoading) {

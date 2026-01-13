@@ -63,6 +63,15 @@ export function UpdateTask({
                 cleaned.assignees = defaultData.assignees.map((a) => a.id);
             }
 
+            // Convert startTime and endTime from "HH:MM:SS" to "HH:MM" format
+            // (database stores HH:MM:SS, but form options use HH:MM)
+            if (cleaned.startTime && cleaned.startTime.length > 5) {
+                cleaned.startTime = cleaned.startTime.substring(0, 5);
+            }
+            if (cleaned.endTime && cleaned.endTime.length > 5) {
+                cleaned.endTime = cleaned.endTime.substring(0, 5);
+            }
+
             methods.reset(cleaned);
         }
     }, [defaultData, open, methods]);

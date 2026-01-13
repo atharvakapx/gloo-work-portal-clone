@@ -13,6 +13,7 @@ import { AlertCircle } from "lucide-react";
 type GetColumnsParams = {
     userAccessType?: ProjectAccessTypeValue;
     currentUserId?: string;
+    isAdmin?: boolean;
 };
 
 const canEditTask = (
@@ -40,6 +41,7 @@ const canEditTask = (
 export const getColumns = ({
     userAccessType,
     currentUserId,
+    isAdmin,
 }: GetColumnsParams): ColumnDef<Task>[] => [
     {
         accessorKey: "title",
@@ -113,6 +115,9 @@ export const getColumns = ({
                     userAccessType,
                     currentUserId
                 )}
+                canDelete={
+                    isAdmin || row.original.createdBy.id === currentUserId
+                }
             />
         ),
     },

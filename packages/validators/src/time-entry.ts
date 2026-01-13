@@ -51,10 +51,11 @@ export const createTimeEntrySchema = z
 
         // Time details
         date: isoDateString,
-        startTime: timeString,
-        endTime: timeString,
+        startTime: timeString.optional().nullable(),
+        endTime: timeString.optional().nullable(),
         timezone: z.string(),
         allDay: z.boolean().default(false),
+        isUnscheduled: z.boolean().default(false), // True for tasks without specific time slots
 
         // Duration
         durationInHours: z
@@ -98,13 +99,39 @@ export const createTimeEntrySchema = z
             .optional(),
     })
     .check((ctx) => {
-        // 1. Time range check: endTime must be after startTime unless allDay = true
-        if (!ctx.value.allDay && ctx.value.startTime >= ctx.value.endTime) {
+        // 1. Time range check: endTime must be after startTime unless allDay = true or isUnscheduled = true
+        const hasStartTime =
+            ctx.value.startTime !== null && ctx.value.startTime !== undefined;
+        const hasEndTime =
+            ctx.value.endTime !== null && ctx.value.endTime !== undefined;
+
+        if (
+            !ctx.value.allDay &&
+            !ctx.value.isUnscheduled &&
+            hasStartTime &&
+            hasEndTime &&
+            ctx.value.startTime! >= ctx.value.endTime!
+        ) {
             ctx.issues.push({
                 code: "custom",
                 path: ["endTime"],
                 input: ctx.value,
                 message: "End time must be after start time.",
+            });
+        }
+
+        // If not unscheduled and not allDay, both times are required
+        if (
+            !ctx.value.isUnscheduled &&
+            !ctx.value.allDay &&
+            (!hasStartTime || !hasEndTime)
+        ) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["startTime"],
+                input: ctx.value,
+                message:
+                    "Start and end times are required for scheduled entries.",
             });
         }
 

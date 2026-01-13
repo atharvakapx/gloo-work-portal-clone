@@ -2,13 +2,28 @@
 
 import type { Task } from "@gloo-work-portal/api-types";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
-import { Calendar, Users } from "lucide-react";
+import { Calendar, Clock, Users } from "lucide-react";
 
 type TaskMetadataProps = {
     task: Task;
 };
 
+/**
+ * Format time from HH:MM:SS or HH:MM to 12-hour format
+ */
+function formatTime(time: string | null): string {
+    if (!time) return "";
+    const [hourStr, minuteStr] = time.split(":");
+    const hour = parseInt(hourStr, 10);
+    const minute = minuteStr;
+    const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+    const ampm = hour < 12 ? "AM" : "PM";
+    return `${hour12}:${minute} ${ampm}`;
+}
+
 export function TaskMetadata({ task }: TaskMetadataProps) {
+    const hasScheduledTime = task.startTime && task.endTime;
+
     return (
         <div className="border-border bg-muted/40 space-y-6 rounded-xl border p-5 shadow-sm">
             {/* ---------------------------------------------------- */}
@@ -66,6 +81,22 @@ export function TaskMetadata({ task }: TaskMetadataProps) {
                     </span>
                 </div>
             </div>
+
+            {/* ---------------------------------------------------- */}
+            {/* SCHEDULED TIME */}
+            {/* ---------------------------------------------------- */}
+            {hasScheduledTime && (
+                <div className="flex flex-col gap-1">
+                    <div className="text-foreground flex items-center gap-2 text-sm font-medium">
+                        <Clock size={16} className="text-muted-foreground" />
+                        Scheduled Time
+                    </div>
+                    <span className="pl-6 text-sm">
+                        {formatTime(task.startTime)} -{" "}
+                        {formatTime(task.endTime)}
+                    </span>
+                </div>
+            )}
         </div>
     );
 }

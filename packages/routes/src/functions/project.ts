@@ -17,6 +17,7 @@ import {
     projectInvoiceTable,
     projectTable,
     taskTable,
+    timeEntryTable,
     uploadTable,
     users,
 } from "@gloo-work-portal/db/schemas";
@@ -41,6 +42,7 @@ import {
     inArray,
     or,
     sql,
+    sum,
 } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -824,4 +826,90 @@ export async function deleteProject(id: string) {
         .where(eq(projectTable.id, id));
 
     return id;
+}
+
+/**
+ * Get project time statistics including estimated vs actual hours
+ * and per-member breakdown with delta calculations
+ */
+export async function getProjectTimeStats(projectId: string) {
+    // 1. Get all team members with their allocated hours (bHours, nbHours)
+    const teamMembers = await db
+        .select({
+            userId: projectAccessTable.userId,
+            userName: users.name,
+            bHours: projectAccessTable.bHours,
+            nbHours: projectAccessTable.nbHours,
+        })
+        .from(projectAccessTable)
+        .innerJoin(users, eq(users.id, projectAccessTable.userId))
+        .where(eq(projectAccessTable.projectId, projectId));
+
+    // 2. Get actual hours per user from time entries for this project
+    const actualTimeByUser = await db
+        .select({
+            userId: timeEntryTable.userId,
+            totalHours: sum(timeEntryTable.durationInHours),
+            billableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
+            nonBillableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
+        })
+        .from(timeEntryTable)
+        .where(eq(timeEntryTable.projectId, projectId))
+        .groupBy(timeEntryTable.userId);
+
+    // Create a map for quick lookup of actual hours by user
+    const actualHoursMap = new Map<
+        string,
+        { total: number; billable: number; nonBillable: number }
+    >();
+
+    for (const entry of actualTimeByUser) {
+        actualHoursMap.set(entry.userId, {
+            total: parseFloat(entry.totalHours ?? "0"),
+            billable: parseFloat(entry.billableHours ?? "0"),
+            nonBillable: parseFloat(entry.nonBillableHours ?? "0"),
+        });
+    }
+
+    // 3. Calculate per-member stats
+    const byMember = teamMembers.map((member) => {
+        const estimatedBillable = parseFloat(member.bHours ?? "0");
+        const estimatedNonBillable = parseFloat(member.nbHours ?? "0");
+        const estimatedTotal = estimatedBillable + estimatedNonBillable;
+
+        const actual = actualHoursMap.get(member.userId) ?? {
+            total: 0,
+            billable: 0,
+            nonBillable: 0,
+        };
+
+        return {
+            userId: member.userId,
+            userName: member.userName ?? "Unknown",
+            estimated: {
+                billable: estimatedBillable,
+                nonBillable: estimatedNonBillable,
+                total: estimatedTotal,
+            },
+            actual: {
+                billable: actual.billable,
+                nonBillable: actual.nonBillable,
+                total: actual.total,
+            },
+            delta: actual.total - estimatedTotal, // Positive = over budget, Negative = under budget
+        };
+    });
+
+    // 4. Calculate project totals
+    const projectTotal = {
+        estimatedHours: byMember.reduce((sum, m) => sum + m.estimated.total, 0),
+        actualHours: byMember.reduce((sum, m) => sum + m.actual.total, 0),
+        delta: 0,
+    };
+    projectTotal.delta = projectTotal.actualHours - projectTotal.estimatedHours;
+
+    return {
+        projectTotal,
+        byMember,
+    };
 }

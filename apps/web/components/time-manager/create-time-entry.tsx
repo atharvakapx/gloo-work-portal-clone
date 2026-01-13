@@ -134,13 +134,18 @@ export function CreateTimeEntry({
         const toast = new ToastNotification("create-time-entry");
 
         // Check if time entry is in the past (only for non-admins)
+        // Skip time-based check for unscheduled entries (no startTime)
         if (!isAdmin) {
             const now = new Date();
             const entryDate = new Date(data.date);
-            const [hours, minutes] = data.startTime.split(":").map(Number);
-            entryDate.setHours(hours, minutes || 0, 0, 0);
 
-            if (data.allDay) {
+            // Only check time if startTime is provided (not unscheduled)
+            if (data.startTime) {
+                const [hours, minutes] = data.startTime.split(":").map(Number);
+                entryDate.setHours(hours, minutes || 0, 0, 0);
+            }
+
+            if (data.allDay || data.isUnscheduled) {
                 const entryDateOnly = new Date(entryDate);
                 entryDateOnly.setHours(0, 0, 0, 0);
                 const today = new Date(now);

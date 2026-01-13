@@ -144,7 +144,11 @@ export async function createTask(
     } = data;
 
     const [project] = await db
-        .select({ id: projectTable.id, title: projectTable.title })
+        .select({
+            id: projectTable.id,
+            title: projectTable.title,
+            type: projectTable.type,
+        })
         .from(projectTable)
         .where(eq(projectTable.id, projectId));
 
@@ -247,40 +251,48 @@ export async function createTask(
                 });
             }
 
-            // Auto-create time entries for each assignee only if scheduling data is provided
-            // Time entries require duration > 0, so only create when we have valid time slots
-            if (startTime && endTime) {
+            // Auto-create time entries for ALL assignees
+            // If times provided: create scheduled entry
+            // If no times: create unscheduled entry with estimatedHours (default 0.5 = 30 mins)
+            const hasSpecificTimes = startTime && endTime;
+
+            let durationInHours: string;
+            if (hasSpecificTimes) {
+                // Calculate duration from times
                 const [startH, startM] = startTime.split(":").map(Number);
                 const [endH, endM] = endTime.split(":").map(Number);
                 const startMinutes = startH * 60 + startM;
                 const endMinutes = endH * 60 + endM;
-                const durationInHours = (
-                    (endMinutes - startMinutes) /
-                    60
-                ).toFixed(2);
-
-                const timeEntriesData: NewTimeEntry[] = assignees.map(
-                    (userId) => ({
-                        title,
-                        type: "task" as const,
-                        status: "draft" as const,
-                        userId,
-                        createdBy: submittedBy.id,
-                        projectId,
-                        taskId: task.id,
-                        date: new Date(startDate).toISOString().split("T")[0],
-                        startTime,
-                        endTime,
-                        durationInHours,
-                        category: "projects" as const,
-                        isBillable: false, // Set to false initially; rate will be set when time entry is submitted
-                        hourlyRate: "0",
-                        isHighPriority: isUrgent ?? false,
-                    })
-                );
-
-                await trx.insert(timeEntryTable).values(timeEntriesData);
+                durationInHours = ((endMinutes - startMinutes) / 60).toFixed(2);
+            } else {
+                // Use estimatedHours or default to 0.5 (30 mins)
+                durationInHours = (estimatedHours ?? 0.5).toFixed(2);
             }
+
+            // Determine category based on project type
+            const timeEntryCategory =
+                project.type === "retainer" ? "retainers" : "projects";
+
+            const timeEntriesData: NewTimeEntry[] = assignees.map((userId) => ({
+                title,
+                type: "task" as const,
+                status: "draft" as const,
+                userId,
+                createdBy: submittedBy.id,
+                projectId,
+                taskId: task.id,
+                date: new Date(startDate).toISOString().split("T")[0],
+                startTime: hasSpecificTimes ? startTime : null,
+                endTime: hasSpecificTimes ? endTime : null,
+                durationInHours,
+                category: timeEntryCategory as "projects" | "retainers",
+                isBillable: false, // Set to false initially; rate will be set when time entry is submitted
+                hourlyRate: "0",
+                isHighPriority: isUrgent ?? false,
+                isUnscheduled: !hasSpecificTimes, // Mark as unscheduled if no specific times
+            }));
+
+            await trx.insert(timeEntryTable).values(timeEntriesData);
         }
 
         return task;
@@ -508,6 +520,9 @@ export async function updateTask(
         isUrgent,
         assignees,
         userId,
+        startTime,
+        endTime,
+        estimatedHours,
     } = data;
 
     // Track status change
@@ -543,6 +558,19 @@ export async function updateTask(
 
     if (dueDate !== undefined) {
         taskData.dueDate = new Date(dueDate).toISOString();
+    }
+
+    // Handle scheduling fields for time manager integration
+    if (startTime !== undefined) {
+        taskData.startTime = startTime;
+    }
+
+    if (endTime !== undefined) {
+        taskData.endTime = endTime;
+    }
+
+    if (estimatedHours !== undefined) {
+        taskData.estimatedHours = estimatedHours?.toString() ?? null;
     }
 
     // Get project details for notifications
@@ -622,6 +650,53 @@ export async function updateTask(
                 .update(taskTable)
                 .set(taskData)
                 .where(eq(taskTable.id, data.id));
+        }
+
+        // Sync time entries when task date/time changes
+        // task startDate -> time entry date
+        // task startTime -> time entry startTime
+        // task endTime -> time entry endTime
+        if (
+            startDate !== undefined ||
+            startTime !== undefined ||
+            endTime !== undefined
+        ) {
+            const timeEntryUpdateData: {
+                date?: string;
+                startTime?: string | null;
+                endTime?: string | null;
+                isUnscheduled?: boolean;
+            } = {};
+
+            // Sync date: task startDate -> time entry date
+            if (startDate !== undefined) {
+                timeEntryUpdateData.date = new Date(startDate).toISOString();
+            }
+
+            // Sync times: task startTime/endTime -> time entry startTime/endTime
+            // Task uses HH:MM format, time entry uses HH:MM:SS format
+            if (startTime !== undefined) {
+                timeEntryUpdateData.startTime = startTime
+                    ? `${startTime}:00`
+                    : null;
+            }
+
+            if (endTime !== undefined) {
+                timeEntryUpdateData.endTime = endTime ? `${endTime}:00` : null;
+            }
+
+            // If times are set, mark the entry as scheduled
+            if (startTime && endTime) {
+                timeEntryUpdateData.isUnscheduled = false;
+            }
+
+            // Only update if we have data
+            if (Object.keys(timeEntryUpdateData).length > 0) {
+                await trx
+                    .update(timeEntryTable)
+                    .set(timeEntryUpdateData)
+                    .where(eq(timeEntryTable.taskId, data.id));
+            }
         }
 
         // If task is being closed, close all subtasks recursively
@@ -904,4 +979,53 @@ export async function getUserTasksForTimeManager({
         scheduled,
         unscheduled,
     };
+}
+
+/**
+ * Soft delete a task (set isDeleted = true)
+ * Only Admin users or the task creator can delete
+ */
+export async function deleteTask(taskId: string) {
+    const [existingTask] = await db
+        .select({
+            id: taskTable.id,
+            createdBy: taskTable.createdBy,
+            title: taskTable.title,
+            projectId: taskTable.projectId,
+        })
+        .from(taskTable)
+        .where(and(eq(taskTable.id, taskId), eq(taskTable.isDeleted, false)));
+
+    if (!existingTask) {
+        throw new Error("Task not found!");
+    }
+
+    // Soft delete the task
+    await db
+        .update(taskTable)
+        .set({ isDeleted: true })
+        .where(eq(taskTable.id, taskId));
+
+    // Also soft delete any associated time entries
+    await db
+        .update(timeEntryTable)
+        .set({ status: "cancelled" })
+        .where(eq(timeEntryTable.taskId, taskId));
+
+    return { id: taskId };
+}
+
+/**
+ * Check if a user is the creator of a task
+ */
+export async function isUserTaskCreator(
+    taskId: string,
+    userId: string
+): Promise<boolean> {
+    const [task] = await db
+        .select({ createdBy: taskTable.createdBy })
+        .from(taskTable)
+        .where(eq(taskTable.id, taskId));
+
+    return task?.createdBy === userId;
 }

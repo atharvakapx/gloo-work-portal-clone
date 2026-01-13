@@ -1,4 +1,5 @@
 import type {
+    DeleteTaskApiResponse,
     GetTaskByIdApiResponse,
     UpdateTaskApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -17,8 +18,10 @@ import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { updateTaskSchema } from "@gloo-work-portal/validators/task";
 import { Hono } from "hono";
 import {
+    deleteTask,
     getTaskById,
     isUserTaskAssignee,
+    isUserTaskCreator,
     updateTask,
 } from "../../functions/task";
 import type { HonoVariables } from "../../types";
@@ -217,6 +220,65 @@ tasksRoutes.get(
                 task,
                 "Task fetched successfully!"
             ) satisfies GetTaskByIdApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+/**
+ * Delete task (soft delete) - Access control:
+ * - Admin: Can delete any task
+ * - Creator: Can delete tasks they created
+ */
+tasksRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
+    async (c) => {
+        const id = c.req.param("id");
+        const user = c.get("user");
+
+        // First, get the task to check permissions
+        const existingTask = await getTaskById(id);
+
+        if (!existingTask) {
+            return c.json(
+                getErrorApiResponse("Task not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        // Check if user is admin or creator
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+        const isCreator = await isUserTaskCreator(id, user.id);
+
+        if (!isAdmin && !isCreator) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! Only admins or the task creator can delete this task."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        const [result, deleteError] = await tryCatch(deleteTask(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Task deleted successfully!"
+            ) satisfies DeleteTaskApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

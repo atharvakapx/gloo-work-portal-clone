@@ -3,6 +3,7 @@ import type {
     DeleteProjectApiResponse,
     GetAllProjectsApiResponse,
     GetProjectByIdApiResponse,
+    GetProjectTimeStatsApiResponse,
     GetSearchProjectsApiResponse,
     UpdateProjectApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -31,6 +32,7 @@ import {
     deleteProject,
     getAllProjects,
     getProjectById,
+    getProjectTimeStats,
     searchProjectsByName,
     updateProject,
 } from "../../functions/project";
@@ -181,6 +183,62 @@ projectsRoutes.get(
                 filteredProject,
                 "Project fetched successfully!"
             ) satisfies GetProjectByIdApiResponse
+        );
+    }
+);
+
+/**
+ * Get project time statistics - Access control:
+ * - Admin: Full access
+ * - Manager: Full access
+ * - Team/External: Cannot access (need manager access to see budget info)
+ */
+projectsRoutes.get(
+    "/:id/time-stats",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+        const user = c.get("user");
+
+        // Check project access level
+        const { hasAccess, accessType } = await checkProjectAccess(user.id, id);
+
+        // Admin users bypass project-level checks
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+
+        // Only Manager and Admin can see time stats (budget information)
+        const canSeeTimeStats =
+            isAdmin || accessType === PROJECT_ACCESS_TYPES.MANAGER;
+
+        if (!canSeeTimeStats || (!isAdmin && !hasAccess)) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You do not have access to project time statistics."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        const [timeStats, error] = await tryCatch(getProjectTimeStats(id));
+
+        if (error) {
+            const errorMessage = getErrorMessage(error);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                timeStats,
+                "Project time statistics fetched successfully!"
+            ) satisfies GetProjectTimeStatsApiResponse
         );
     }
 );

@@ -84,11 +84,41 @@ function formatHours(hours: number | null): string {
         const minutes = Math.round(hours * 60);
         return `${minutes} min`;
     }
-    return `${hours.toFixed(2)} hrs`;
+    const h = Math.floor(hours);
+    const m = Math.round((hours - h) * 60);
+    if (m === 0) return `${h}h`;
+    return `${h}h ${m}min`;
+}
+
+/**
+ * Generate duration options in 15-minute intervals (up to 8 hours)
+ */
+function generateDurationOptions(): { value: string; label: string }[] {
+    const options: { value: string; label: string }[] = [];
+
+    // 15 min to 8 hours in 15-min increments
+    for (let minutes = 15; minutes <= 480; minutes += 15) {
+        const hours = minutes / 60;
+        const value = hours.toString();
+
+        let label: string;
+        if (minutes < 60) {
+            label = `${minutes} min`;
+        } else {
+            const h = Math.floor(hours);
+            const m = minutes % 60;
+            label = m > 0 ? `${h}h ${m}min` : `${h}h`;
+        }
+
+        options.push({ value, label });
+    }
+
+    return options;
 }
 
 // Generate time slots once
 const TIME_SLOTS = generateTimeSlots();
+const DURATION_OPTIONS = generateDurationOptions();
 
 type TaskFormProps = {
     defaultData?: Task;
@@ -245,12 +275,12 @@ export function TaskForm({
             {/* Scheduling - Time Manager Integration */}
             <GlassFormSection
                 title="Scheduling"
-                description="Set time slots for this task (optional - for time manager integration)"
+                description="Set time slots and estimated duration for this task. Tasks without times will appear in 'No Time Slot' area."
             >
-                <div className="grid grid-cols-3 gap-6">
+                <div className="grid grid-cols-2 gap-6">
                     <GlassSelectField
                         name="startTime"
-                        label="Start Time"
+                        label="Start Time (Optional)"
                         placeholder="Select start time"
                         control={control}
                         error={errors.startTime?.message as string}
@@ -259,31 +289,46 @@ export function TaskForm({
 
                     <GlassSelectField
                         name="endTime"
-                        label="End Time"
+                        label="End Time (Optional)"
                         placeholder="Select end time"
                         control={control}
                         error={errors.endTime?.message as string}
                         options={TIME_SLOTS}
                     />
+                </div>
 
-                    {/* Estimated Hours - Display only, auto-calculated */}
-                    <div className="flex flex-col gap-2">
-                        <Label className="text-card-foreground text-sm font-semibold">
-                            Estimated Hours
-                        </Label>
-                        <div className="bg-card/20 border-border/30 flex h-10 items-center gap-2 rounded-lg border px-3">
-                            <Clock
-                                size={16}
-                                className="text-muted-foreground"
-                            />
-                            <span className="text-foreground text-sm font-medium">
-                                {formatHours(estimatedHours)}
-                            </span>
+                {/* Estimated Hours - Show dropdown if no times, show auto-calculated if times are set */}
+                <div className="mt-4">
+                    {startTime && endTime ? (
+                        // Auto-calculated from times (read-only)
+                        <div className="flex flex-col gap-2">
+                            <Label className="text-card-foreground text-sm font-semibold">
+                                Estimated Duration
+                            </Label>
+                            <div className="bg-card/20 border-border/30 flex h-10 items-center gap-2 rounded-lg border px-3">
+                                <Clock
+                                    size={16}
+                                    className="text-muted-foreground"
+                                />
+                                <span className="text-foreground text-sm font-medium">
+                                    {formatHours(estimatedHours)}
+                                </span>
+                            </div>
+                            <p className="text-muted-foreground text-xs">
+                                Auto-calculated from start and end time
+                            </p>
                         </div>
-                        <p className="text-muted-foreground text-xs">
-                            Auto-calculated from start and end time
-                        </p>
-                    </div>
+                    ) : (
+                        // Manual selection dropdown (15-min increments)
+                        <GlassSelectField
+                            name="estimatedHours"
+                            label="Estimated Duration"
+                            placeholder="Select duration"
+                            control={control}
+                            error={errors.estimatedHours?.message as string}
+                            options={DURATION_OPTIONS}
+                        />
+                    )}
                 </div>
             </GlassFormSection>
 

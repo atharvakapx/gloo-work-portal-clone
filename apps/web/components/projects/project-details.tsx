@@ -36,9 +36,9 @@ import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
-import { CreateTimeEntryFromProject } from "./create-time-entry-from-project";
 import { InvoicesSection } from "./invoices-section";
 import { ProjectAccess as ProjectAccessModal } from "./project-access";
+import { ProjectTimeStats } from "./project-time-stats";
 import { SubmissionsSection } from "./submissions-section";
 import { TasksSection } from "./tasks-section";
 import { UpdateProject } from "./update-project";
@@ -77,7 +77,6 @@ export function ProjectDetails() {
 
     const [isUpdateProjectOpen, setIsUpdateProjectOpen] = useState(false);
     const [isProjectAccessOpen, setIsProjectAccessOpen] = useState(false);
-    const [isCreateTimeEntryOpen, setIsCreateTimeEntryOpen] = useState(false);
 
     // Check if user is app admin
     const isAppAdmin = useMemo(() => {
@@ -160,16 +159,6 @@ export function ProjectDetails() {
                         Back to Projects
                     </Link>
                 </Button>
-
-                {canEditProject && (
-                    <Button
-                        onClick={() => setIsCreateTimeEntryOpen(true)}
-                        className="gap-2"
-                    >
-                        <Clock size={16} />
-                        Add Time Entry
-                    </Button>
-                )}
             </div>
 
             {/* --- Project Details Section --- */}
@@ -331,6 +320,9 @@ export function ProjectDetails() {
                 userProjectAccessType={userProjectAccessType}
             />
 
+            {/* --- Time Stats Section - Only visible to managers --- */}
+            {canSeeEstimates && <ProjectTimeStats projectId={projectId} />}
+
             {/* --- Invoices Section - Only visible to managers --- */}
             {canSeeInvoices && <InvoicesSection project={project} />}
 
@@ -340,11 +332,6 @@ export function ProjectDetails() {
             {/* Edit Modals */}
             {canEditProject && (
                 <>
-                    <CreateTimeEntryFromProject
-                        open={isCreateTimeEntryOpen}
-                        setOpen={setIsCreateTimeEntryOpen}
-                        project={project}
-                    />
                     <UpdateProject
                         open={isUpdateProjectOpen}
                         setOpen={setIsUpdateProjectOpen}

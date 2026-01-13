@@ -43,4 +43,8 @@ export type UpdateTaskApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 
+export type DeleteTaskApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
 export type GetTaskByIdApiResponse = ApiResponseSuccess<Task>;

@@ -1,7 +1,9 @@
 "use client";
 
+import { useDeleteTask } from "@/hooks/tasks/useDeleteTask";
 import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
+import { formatMinutesToLabel } from "@/lib/date-time";
 import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { Project, Task } from "@gloo-work-portal/api-types";
 import {
@@ -11,6 +13,16 @@ import {
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@gloo-work-portal/ui/components/alert-dialog";
+import {
     Breadcrumb,
     BreadcrumbItem,
     BreadcrumbLink,
@@ -19,9 +31,11 @@ import {
     BreadcrumbSeparator,
 } from "@gloo-work-portal/ui/components/breadcrumb";
 import { Button } from "@gloo-work-portal/ui/components/button";
-import { AlertTriangle, Clock, Pencil } from "lucide-react";
+import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import { AlertTriangle, Clock, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { formatMinutesToLabel } from "@/lib/date-time";
 import { TaskStatusDropdown } from "../../task-status-dropdown";
 import { UpdateTask } from "../../update-task";
 
@@ -31,9 +45,18 @@ type TaskHeaderProps = {
 };
 
 export function TaskHeader({ task, project }: TaskHeaderProps) {
+    const router = useRouter();
     const { data: session } = useSession();
     const { data: user } = useUser(session?.user.id as string);
     const [isUpdateTaskOpen, setIsUpdateTaskOpen] = useState(false);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+    const { mutateAsync: deleteTask, isPending: isDeleting } = useDeleteTask();
+
+    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
+    const isCreator = task.createdBy.id === session?.user.id;
+
+    // Only Admin or Creator can delete
+    const canDelete = isAdmin || isCreator;
 
     const canEdit = useMemo(() => {
         const hasAppPermission = hasAppAccess({
@@ -75,6 +98,27 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
         session?.user.type,
         task.assignees,
     ]);
+
+    async function handleDelete() {
+        const toast = new ToastNotification("delete-task");
+        try {
+            toast.loading("Deleting task...");
+            const response = await deleteTask(task.id);
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Task deleted successfully!");
+            setIsDeleteDialogOpen(false);
+            // Navigate back to project detail page
+            router.push(`/dashboard/projects/${task.projectId}`);
+        } catch (error) {
+            toast.error("Failed to delete task", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
 
     return (
         <div className="space-y-4">
@@ -119,22 +163,35 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
                     {project.title}
                 </h1>
 
-                {/* Task Title with Edit Button */}
+                {/* Task Title with Edit and Delete Buttons */}
                 <div className="flex items-start justify-between gap-4">
                     <h2 className="text-foreground flex-1 break-words text-3xl font-bold leading-tight">
                         {task.title}
                     </h2>
-                    {canEdit && (
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setIsUpdateTaskOpen(true)}
-                            className="h-8 flex-shrink-0 gap-2"
-                        >
-                            <Pencil size={14} />
-                            Edit Task
-                        </Button>
-                    )}
+                    <div className="flex flex-shrink-0 items-center gap-2">
+                        {canEdit && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setIsUpdateTaskOpen(true)}
+                                className="h-8 gap-2"
+                            >
+                                <Pencil size={14} />
+                                Edit Task
+                            </Button>
+                        )}
+                        {canDelete && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setIsDeleteDialogOpen(true)}
+                                className="text-destructive hover:bg-destructive/10 h-8 gap-2"
+                            >
+                                <Trash2 size={14} />
+                                Delete
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Quick Info Bar - Status, Estimated Time, Urgent */}
@@ -169,6 +226,38 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
                     setOpen={setIsUpdateTaskOpen}
                     defaultData={task}
                 />
+            )}
+
+            {/* Delete Confirmation Dialog */}
+            {canDelete && (
+                <AlertDialog
+                    open={isDeleteDialogOpen}
+                    onOpenChange={setIsDeleteDialogOpen}
+                >
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Delete Task</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                Are you sure you want to delete &quot;
+                                {task.title}&quot;? This action cannot be
+                                undone. All associated time entries will also be
+                                cancelled.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel disabled={isDeleting}>
+                                Cancel
+                            </AlertDialogCancel>
+                            <AlertDialogAction
+                                onClick={handleDelete}
+                                disabled={isDeleting}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            >
+                                {isDeleting ? "Deleting..." : "Delete"}
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             )}
         </div>
     );
