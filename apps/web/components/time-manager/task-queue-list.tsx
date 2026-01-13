@@ -164,11 +164,9 @@ export function TaskQueueList() {
                 <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
                         <div className="bg-secondary/20 flex size-8 items-center justify-center rounded-lg">
-                            <ListTodo
-                                size={16}
-                                className="text-secondary-foreground"
-                            />
+                            <ListTodo size={16} className="text-foreground" />
                         </div>
+
                         <div className="flex flex-col gap-1">
                             <h3 className="text-foreground font-semibold">
                                 Task Queue
@@ -188,10 +186,7 @@ export function TaskQueueList() {
                             )}
                         </div>
                     </div>
-                    <Badge
-                        variant="secondary"
-                        className="bg-secondary/20 text-secondary-foreground border-0 px-3 py-1"
-                    >
+                    <Badge variant="secondary">
                         {sortedTasks.length}{" "}
                         {sortedTasks.length === 1 ? "task" : "tasks"}
                     </Badge>
