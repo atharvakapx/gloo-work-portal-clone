@@ -44,36 +44,36 @@ export function AssignedUsersSection() {
                             {/* User Selection */}
                             <SelectUser index={index} />
 
-                            {/* S Hours */}
+                            {/* Billable Hours */}
                             <GlassInputField
-                                label="S Hours"
+                                label="B Hours"
                                 className="w-full"
                                 type="number"
                                 placeholder="0.00"
                                 min={0}
                                 step="0.5"
                                 register={register}
-                                name={`assignedUsers.${index}.sHours`}
+                                name={`assignedUsers.${index}.bHours`}
                                 registerOptions={{ valueAsNumber: true }}
                                 error={getItemError(
                                     errors.assignedUsers as
                                         | FieldErrors[]
                                         | undefined,
                                     index,
-                                    "sHours"
+                                    "bHours"
                                 )}
                             />
 
-                            {/* NS Hours */}
+                            {/* Non-Billable Hours */}
                             <GlassInputField
-                                label="NS Hours"
+                                label="NB Hours"
                                 type="number"
                                 placeholder="0.00"
                                 className="w-full"
                                 min={0}
                                 step="0.5"
                                 register={register}
-                                name={`assignedUsers.${index}.nsHours`}
+                                name={`assignedUsers.${index}.nbHours`}
                                 registerOptions={{ valueAsNumber: true }}
                                 error={getItemError(
                                     errors.assignedUsers as
@@ -81,7 +81,7 @@ export function AssignedUsersSection() {
                                         | undefined,
 
                                     index,
-                                    "nsHours"
+                                    "nbHours"
                                 )}
                             />
 
@@ -114,7 +114,7 @@ export function AssignedUsersSection() {
                     variant="outline"
                     className="bg-primary/5 hover:bg-primary/10 border-primary/20 text-primary w-fit font-semibold"
                     onClick={() =>
-                        append({ userId: "", sHours: 0, nsHours: 0 })
+                        append({ userId: "", bHours: 0, nbHours: 0 })
                     }
                 >
                     + Add User

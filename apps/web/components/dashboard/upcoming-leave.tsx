@@ -1,0 +1,113 @@
+"use client";
+
+import { useLeaveApplications } from "@/hooks/leaves/useLeaveApplications";
+import {
+    Card,
+    CardContent,
+    CardHeader,
+    CardTitle,
+} from "@gloo-work-portal/ui/components/card";
+import { LEAVE_APPLICATION_STATUS } from "@gloo-work-portal/constants/db";
+import { formatDateOnly } from "@gloo-work-portal/utils/date";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import { CalendarDays, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+
+type UpcomingLeaveProps = {
+    userId: string;
+};
+
+export function UpcomingLeave({ userId }: UpcomingLeaveProps) {
+    const { data, isLoading } = useLeaveApplications({
+        userId,
+        status: LEAVE_APPLICATION_STATUS.APPROVED,
+        limit: "10",
+    });
+
+    if (isLoading) {
+        return (
+            <Card>
+                <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                        <CalendarDays className="size-5" />
+                        Upcoming Leave
+                    </CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="text-muted-foreground animate-pulse">
+                        Loading...
+                    </div>
+                </CardContent>
+            </Card>
+        );
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // Filter for upcoming leaves (start date >= today)
+    const upcomingLeaves =
+        data?.applications?.filter((leave) => {
+            const startDate = new Date(leave.startDate);
+            startDate.setHours(0, 0, 0, 0);
+            return startDate >= today;
+        }) ?? [];
+
+    return (
+        <Card>
+            <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                    <CalendarDays className="size-5" />
+                    Upcoming Leave
+                    {upcomingLeaves.length > 0 && (
+                        <span className="ml-auto rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-500">
+                            {upcomingLeaves.length}
+                        </span>
+                    )}
+                </CardTitle>
+            </CardHeader>
+            <CardContent>
+                {upcomingLeaves.length === 0 ? (
+                    <div className="text-muted-foreground flex flex-col items-center justify-center py-6 text-center text-sm">
+                        <CheckCircle2 className="text-muted-foreground mb-2 size-8" />
+                        <p>No upcoming leave scheduled</p>
+                    </div>
+                ) : (
+                    <div className="flex flex-col gap-2">
+                        {upcomingLeaves.slice(0, 5).map((leave) => (
+                            <div
+                                key={leave.id}
+                                className="bg-muted/50 hover:bg-muted flex items-center justify-between rounded-lg p-3 transition-colors"
+                            >
+                                <div className="flex flex-col gap-1">
+                                    <span className="text-foreground text-sm font-medium">
+                                        {Capitalize(leave.leaveType)}
+                                    </span>
+                                    <div className="text-muted-foreground text-xs">
+                                        {formatDateOnly(
+                                            new Date(leave.startDate)
+                                        )}
+                                        {leave.endDate &&
+                                            leave.endDate !== leave.startDate &&
+                                            ` - ${formatDateOnly(new Date(leave.endDate))}`}
+                                    </div>
+                                </div>
+                                <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900 dark:text-green-300">
+                                    Approved
+                                </span>
+                            </div>
+                        ))}
+                        {upcomingLeaves.length > 5 && (
+                            <Link
+                                href="/dashboard/leave-manager"
+                                className="text-primary mt-2 text-center text-sm hover:underline"
+                            >
+                                View all {upcomingLeaves.length} leaves
+                            </Link>
+                        )}
+                    </div>
+                )}
+            </CardContent>
+        </Card>
+    );
+}

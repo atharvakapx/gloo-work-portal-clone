@@ -1,8 +1,14 @@
 "use client";
 
-import { columns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
+import { getColumns } from "@/app/dashboard/projects/[projectId]/tasks/columns";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
+import { useSession } from "@/lib/auth";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
+import {
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
+import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -10,14 +16,43 @@ import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { CheckSquare, Kanban } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import { CreateTask } from "../tasks/create-task";
 
-export function TasksSection({ projectId }: { projectId: string }) {
+interface TasksSectionProps {
+    projectId: string;
+    userProjectAccessType: ProjectAccessTypeValue | null;
+    currentUserId?: string;
+}
+
+export function TasksSection({
+    projectId,
+    userProjectAccessType,
+    currentUserId,
+}: TasksSectionProps) {
     const router = useRouter();
+    const { data: session } = useSession();
     const { data, isLoading, isError } = useProjectTasks({
         projectId,
         limit: "20",
     });
+
+    // Manager and Team can create tasks, External cannot
+    const canCreateTask =
+        userProjectAccessType === PROJECT_ACCESS_TYPES.MANAGER ||
+        userProjectAccessType === PROJECT_ACCESS_TYPES.TEAM;
+
+    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
+
+    const columns = useMemo(
+        () =>
+            getColumns({
+                userAccessType: userProjectAccessType ?? undefined,
+                currentUserId: currentUserId ?? session?.user.id,
+                isAdmin,
+            }),
+        [userProjectAccessType, currentUserId, session?.user.id, isAdmin]
+    );
 
     if (isLoading) {
         return (
@@ -57,7 +92,7 @@ export function TasksSection({ projectId }: { projectId: string }) {
                         </Button>
                     </Link>
 
-                    <CreateTask projectId={projectId} />
+                    {canCreateTask && <CreateTask projectId={projectId} />}
                 </div>
             </div>
 

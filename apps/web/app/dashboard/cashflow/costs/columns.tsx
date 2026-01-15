@@ -27,16 +27,24 @@ export const columns: ColumnDef<Cost>[] = [
     {
         header: "Renewal Type",
         accessorKey: "renewalType",
-        cell: ({ row }) => (
-            <span className="border-border rounded-full border px-3 py-1">
-                {Capitalize(row.original.renewalType)}
-            </span>
-        ),
+        cell: ({ row }) =>
+            row.original.renewalType ? (
+                <span className="border-border rounded-full border px-3 py-1">
+                    {Capitalize(row.original.renewalType)}
+                </span>
+            ) : (
+                <span className="text-muted-foreground">-</span>
+            ),
     },
     {
         header: "Renewal Date",
         accessorKey: "renewalDate",
-        cell: ({ row }) => formatDate(row.original.renewalDate),
+        cell: ({ row }) =>
+            row.original.renewalDate ? (
+                formatDate(row.original.renewalDate)
+            ) : (
+                <span className="text-muted-foreground">-</span>
+            ),
     },
     {
         header: "Created By",

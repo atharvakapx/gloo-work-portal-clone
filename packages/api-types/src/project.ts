@@ -18,8 +18,8 @@ export type SearchProjectResult = {
 export type ProjectAccess = {
     projectId: string;
     accessType: ProjectAccessTypeValue;
-    sHours: string | null;
-    nsHours: string | null;
+    bHours: string | null;
+    nbHours: string | null;
     user: {
         id: string;
         name: string;
@@ -78,3 +78,32 @@ export type GetProjectTasksApiResponse = ApiResponseSuccess<
         tasks: Task[];
     }
 >;
+
+// Project Time Statistics
+export type MemberTimeStats = {
+    userId: string;
+    userName: string;
+    estimated: {
+        billable: number;
+        nonBillable: number;
+        total: number;
+    };
+    actual: {
+        billable: number;
+        nonBillable: number;
+        total: number;
+    };
+    delta: number; // Positive = over budget, Negative = under budget
+};
+
+export type ProjectTimeStats = {
+    projectTotal: {
+        estimatedHours: number;
+        actualHours: number;
+        delta: number;
+    };
+    byMember: MemberTimeStats[];
+};
+
+export type GetProjectTimeStatsApiResponse =
+    ApiResponseSuccess<ProjectTimeStats>;

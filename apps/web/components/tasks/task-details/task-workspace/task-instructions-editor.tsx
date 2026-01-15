@@ -2,22 +2,59 @@
 
 import { TextEditor } from "@/components/text-editor/text-editor";
 import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
-import type { Task } from "@gloo-work-portal/api-types";
+import { useSession } from "@/lib/auth";
+import type { Project, Task } from "@gloo-work-portal/api-types";
+import {
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import type { UpdateTaskSchema } from "@gloo-work-portal/validators/task";
 import DOMPurify from "dompurify";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 type TaskInstructionsEditorProps = {
     task: Task;
+    project: Project;
 };
 
-export function TaskInstructionsEditor({ task }: TaskInstructionsEditorProps) {
+export function TaskInstructionsEditor({
+    task,
+    project,
+}: TaskInstructionsEditorProps) {
+    const { data: session } = useSession();
     const [isEditing, setIsEditing] = useState(false);
     const [description, setDescription] = useState(task.description || "");
     const { mutateAsync, isPending } = useUpdateTask();
+
+    const canEdit = useMemo(() => {
+        // Admin users can always edit
+        if (session?.user.type === USER_TYPES.ADMIN) return true;
+
+        // Check user's project access type
+        const userProjectAccess = project.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        const accessType = userProjectAccess?.accessType;
+
+        // External users cannot edit
+        if (accessType === PROJECT_ACCESS_TYPES.EXTERNAL) return false;
+
+        // Managers can edit all tasks
+        if (accessType === PROJECT_ACCESS_TYPES.MANAGER) return true;
+
+        // Team members can only edit tasks assigned to them
+        if (accessType === PROJECT_ACCESS_TYPES.TEAM) {
+            const isAssignedToTask = task.assignees?.some(
+                (assignee) => assignee.id === session?.user.id
+            );
+            return isAssignedToTask;
+        }
+
+        return false;
+    }, [project.team, session?.user.id, session?.user.type, task.assignees]);
 
     async function onSubmit() {
         const toast = new ToastNotification("update-task");
@@ -52,24 +89,25 @@ export function TaskInstructionsEditor({ task }: TaskInstructionsEditorProps) {
             <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold">Task Description</h2>
 
-                {!isEditing ? (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsEditing(true)}
-                    >
-                        Edit
-                    </Button>
-                ) : (
-                    <Button
-                        variant="default"
-                        size="sm"
-                        isLoading={isPending}
-                        onClick={onSubmit}
-                    >
-                        Save
-                    </Button>
-                )}
+                {canEdit &&
+                    (!isEditing ? (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setIsEditing(true)}
+                        >
+                            Edit
+                        </Button>
+                    ) : (
+                        <Button
+                            variant="default"
+                            size="sm"
+                            isLoading={isPending}
+                            onClick={onSubmit}
+                        >
+                            Save
+                        </Button>
+                    ))}
             </div>
 
             <div className="rounded-lg border">

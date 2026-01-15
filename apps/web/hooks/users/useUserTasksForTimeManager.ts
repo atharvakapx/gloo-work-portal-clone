@@ -4,10 +4,23 @@ import { useQuery } from "@tanstack/react-query";
 
 type Params = {
     userId: string;
+    startDate?: string;
+    dueDatePeriod?: "this-week" | "this-month" | "next-month";
 };
 
 export async function getUserTasksForTimeManager(params: Params) {
-    const url = `/users/${params.userId}/time-entries/tasks`;
+    const searchParams = new URLSearchParams();
+
+    if (params.startDate) {
+        searchParams.append("startDate", params.startDate);
+    }
+
+    if (params.dueDatePeriod) {
+        searchParams.append("dueDatePeriod", params.dueDatePeriod);
+    }
+
+    const queryString = searchParams.toString();
+    const url = `/users/${params.userId}/time-entries/tasks${queryString ? `?${queryString}` : ""}`;
 
     const response = await apiInstance.get(url);
 

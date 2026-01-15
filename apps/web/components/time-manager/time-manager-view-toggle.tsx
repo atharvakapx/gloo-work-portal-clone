@@ -1,8 +1,7 @@
 "use client";
 
-import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { Calendar, List } from "lucide-react";
+import { Calendar, ListTodo } from "lucide-react";
 
 type ViewType = "calendar" | "queue";
 
@@ -16,31 +15,33 @@ export function TimeManagerViewToggle({
     onViewChange,
 }: TimeManagerViewToggleProps) {
     return (
-        <div className="flex items-center rounded-lg border p-1">
-            <Button
-                variant="ghost"
-                size="sm"
+        <div className="bg-muted/50 border-border flex items-center gap-1 rounded-lg border p-1">
+            <button
+                type="button"
                 onClick={() => onViewChange("calendar")}
                 className={cn(
-                    "h-8 px-3",
-                    view === "calendar" && "bg-muted shadow-sm"
+                    "flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all",
+                    view === "calendar"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
             >
-                <Calendar className="mr-2 h-4 w-4" />
-                Calendar
-            </Button>
-            <Button
-                variant="ghost"
-                size="sm"
+                <Calendar className="size-4" />
+                <span>Calendar</span>
+            </button>
+            <button
+                type="button"
                 onClick={() => onViewChange("queue")}
                 className={cn(
-                    "h-8 px-3",
-                    view === "queue" && "bg-muted shadow-sm"
+                    "flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-all",
+                    view === "queue"
+                        ? "bg-background text-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                 )}
             >
-                <List className="mr-2 h-4 w-4" />
-                Task Queue
-            </Button>
+                <ListTodo className="size-4" />
+                <span>Task Queue</span>
+            </button>
         </div>
     );
 }

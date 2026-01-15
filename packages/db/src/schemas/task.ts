@@ -7,9 +7,11 @@ import {
     foreignKey,
     index,
     jsonb,
+    numeric,
     pgTable,
     primaryKey,
     text,
+    time,
 } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -34,6 +36,10 @@ export const taskTable = pgTable(
         isUrgent: boolean("is_urgent").default(false),
         startDate: date("start_date").notNull(),
         dueDate: date("due_date"),
+        // Scheduling fields for time manager integration
+        startTime: time("start_time"),
+        endTime: time("end_time"),
+        estimatedHours: numeric("estimated_hours", { precision: 5, scale: 2 }),
         status: text("status")
             .notNull()
             .$type<TaskStatusValue>()
@@ -116,6 +122,7 @@ export const taskSubmissionTable = pgTable("task_submissions", {
     description: text("description"),
     responseDeadline: date("response_deadline"),
     isRead: boolean("is_read").notNull().default(false),
+    isAnswered: boolean("is_answered").notNull().default(false),
     additionalLinks: jsonb("additional_links")
         .default([])
         .$type<{ description: string; link: string }[]>(),

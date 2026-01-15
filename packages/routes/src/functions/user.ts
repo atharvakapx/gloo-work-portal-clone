@@ -79,6 +79,16 @@ export async function createUser(data: CreateUserSchema) {
         departmentId,
     } = data;
 
+    // Check if email already exists
+    const [existingUser] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, email));
+
+    if (existingUser) {
+        throw new Error("A user with this email already exists!");
+    }
+
     const [department] = await db
         .select({ id: departmentTable.id })
         .from(departmentTable)

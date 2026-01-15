@@ -2,6 +2,8 @@
 
 import { PaginationControls } from "@/components/ui/PaginationControls";
 import { useExpenses } from "@/hooks/expenses/useExpenses";
+import { useSession } from "@/lib/auth";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
@@ -13,6 +15,9 @@ export default function AllExpensesPage() {
     const searchParams = useSearchParams();
     const page = searchParams.get("page") as string;
     const limit = (searchParams.get("limit") as string) ?? undefined;
+
+    const { data: session } = useSession();
+    const isSuperAdmin = session?.user?.type === USER_TYPES.ADMIN;
 
     const { data, isLoading, isError } = useExpenses({
         limit,
@@ -43,7 +48,7 @@ export default function AllExpensesPage() {
 
             <div className="flex h-full w-full flex-1 flex-col justify-between overflow-auto p-8 pt-4">
                 <DataTable
-                    columns={columns(true)}
+                    columns={columns({ isAdmin: true, isSuperAdmin })}
                     data={data?.expenses}
                     onRowClick={(data) =>
                         router.push(`/dashboard/expenses/${data.id}`)

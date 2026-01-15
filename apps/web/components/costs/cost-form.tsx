@@ -27,7 +27,10 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
         formState: { errors },
         control,
         setValue,
+        watch,
     } = useFormContext();
+
+    const selectedType = watch("type");
 
     return (
         <div className="flex w-full flex-col gap-6">
@@ -165,10 +168,15 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
                 </div>
             </GlassFormSection>
 
-            {/* renewal type | date */}
+            {/* renewal type | date - show for subscription and fixed types */}
+
             <GlassFormSection
                 title="Renewal Details"
-                description="Specify how and when this cost renews"
+                description={
+                    selectedType === COST_TYPES.SUBSCRIPTION
+                        ? "Specify how and when this cost renews"
+                        : "Optionally specify renewal details for this cost"
+                }
                 icon={<CalendarClock className="size-5" />}
             >
                 <div className="grid grid-cols-2 gap-8">
@@ -176,7 +184,7 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
                     <GlassSelectField
                         name="renewalType"
                         label="Renewal Type"
-                        required
+                        required={selectedType === COST_TYPES.SUBSCRIPTION}
                         placeholder="Select a type"
                         control={control}
                         error={errors.renewalType?.message as string}
@@ -190,7 +198,7 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
                     <GlassDateField
                         name="renewalDate"
                         label="Renewal Date"
-                        required
+                        required={selectedType === COST_TYPES.SUBSCRIPTION}
                         control={control}
                         error={errors.renewalDate?.message as string}
                         onDateSelect={(date: Date | undefined) => {

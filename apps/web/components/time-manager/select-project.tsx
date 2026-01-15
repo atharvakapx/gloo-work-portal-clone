@@ -10,7 +10,17 @@ type ProjectType = {
     title: string;
 };
 
-export function SelectProject({ defaultData }: { defaultData?: ProjectType }) {
+type SelectProjectProps = {
+    defaultData?: ProjectType;
+    projectType?: "retainer" | "project";
+    label?: string;
+};
+
+export function SelectProject({
+    defaultData,
+    projectType,
+    label = "Project",
+}: SelectProjectProps) {
     const [query, setQuery] = useState("");
     const [selected, setSelected] = useState<ProjectType | null>(
         defaultData ?? null
@@ -25,6 +35,7 @@ export function SelectProject({ defaultData }: { defaultData?: ProjectType }) {
 
     const { data: searchResults, isLoading } = useSearchProjects({
         q: debouncedQuery,
+        type: projectType,
     });
 
     useEffect(() => {
@@ -49,7 +60,7 @@ export function SelectProject({ defaultData }: { defaultData?: ProjectType }) {
 
     return (
         <div className="flex w-full flex-col gap-2">
-            <Label htmlFor="projectId">Project</Label>
+            <Label htmlFor="projectId">{label}</Label>
             <Combobox
                 options={options}
                 value={selected?.id || ""}

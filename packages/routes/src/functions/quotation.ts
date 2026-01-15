@@ -44,8 +44,8 @@ function getQuotationServiceSelect() {
 function getQuotationServiceUsersSelect() {
     return {
         userId: serviceUsersTable.userId,
-        sHours: serviceUsersTable.sHours,
-        nsHours: serviceUsersTable.nsHours,
+        bHours: serviceUsersTable.bHours,
+        nbHours: serviceUsersTable.nbHours,
         user: {
             id: users.id,
             name: users.name,
@@ -106,8 +106,8 @@ async function syncProjectTeamFromQuotation(
     const serviceUsers = await tx
         .select({
             userId: serviceUsersTable.userId,
-            sHours: serviceUsersTable.sHours,
-            nsHours: serviceUsersTable.nsHours,
+            bHours: serviceUsersTable.bHours,
+            nbHours: serviceUsersTable.nbHours,
         })
         .from(quotationServiceTable)
         .innerJoin(
@@ -120,24 +120,24 @@ async function syncProjectTeamFromQuotation(
         return;
     }
 
-    const userHours = new Map<string, { sHours: number; nsHours: number }>();
+    const userHours = new Map<string, { bHours: number; nbHours: number }>();
 
     for (const entry of serviceUsers) {
-        const sHours = entry.sHours ? parseFloat(entry.sHours) : 0;
-        const nsHours = entry.nsHours ? parseFloat(entry.nsHours) : 0;
+        const bHours = entry.bHours ? parseFloat(entry.bHours) : 0;
+        const nbHours = entry.nbHours ? parseFloat(entry.nbHours) : 0;
 
-        if (sHours <= 0 && nsHours <= 0) {
+        if (bHours <= 0 && nbHours <= 0) {
             continue;
         }
 
         const existing = userHours.get(entry.userId) ?? {
-            sHours: 0,
-            nsHours: 0,
+            bHours: 0,
+            nbHours: 0,
         };
 
         userHours.set(entry.userId, {
-            sHours: Number((existing.sHours + sHours).toFixed(2)),
-            nsHours: Number((existing.nsHours + nsHours).toFixed(2)),
+            bHours: Number((existing.bHours + bHours).toFixed(2)),
+            nbHours: Number((existing.nbHours + nbHours).toFixed(2)),
         });
     }
 
@@ -148,8 +148,8 @@ async function syncProjectTeamFromQuotation(
     const existingAccess = await tx
         .select({
             userId: projectAccessTable.userId,
-            sHours: projectAccessTable.sHours,
-            nsHours: projectAccessTable.nsHours,
+            bHours: projectAccessTable.bHours,
+            nbHours: projectAccessTable.nbHours,
         })
         .from(projectAccessTable)
         .where(eq(projectAccessTable.projectId, projectId));
@@ -157,8 +157,8 @@ async function syncProjectTeamFromQuotation(
     const inserts: NewProjectAccess[] = [];
     const updates: {
         userId: string;
-        sHours: number;
-        nsHours: number;
+        bHours: number;
+        nbHours: number;
     }[] = [];
 
     for (const [userId, hours] of userHours.entries()) {
@@ -170,28 +170,28 @@ async function syncProjectTeamFromQuotation(
             inserts.push({
                 projectId,
                 userId,
-                accessType: PROJECT_ACCESS_TYPES.EDITOR,
-                sHours: hours.sHours.toFixed(2),
-                nsHours: hours.nsHours.toFixed(2),
+                accessType: PROJECT_ACCESS_TYPES.EXTERNAL,
+                bHours: hours.bHours.toFixed(2),
+                nbHours: hours.nbHours.toFixed(2),
             });
             continue;
         }
 
-        const existingSHours = existing.sHours
-            ? parseFloat(existing.sHours)
+        const existingBHours = existing.bHours
+            ? parseFloat(existing.bHours)
             : 0;
-        const existingNsHours = existing.nsHours
-            ? parseFloat(existing.nsHours)
+        const existingNbHours = existing.nbHours
+            ? parseFloat(existing.nbHours)
             : 0;
 
         if (
-            Number(existingSHours.toFixed(2)) !== hours.sHours ||
-            Number(existingNsHours.toFixed(2)) !== hours.nsHours
+            Number(existingBHours.toFixed(2)) !== hours.bHours ||
+            Number(existingNbHours.toFixed(2)) !== hours.nbHours
         ) {
             updates.push({
                 userId,
-                sHours: hours.sHours,
-                nsHours: hours.nsHours,
+                bHours: hours.bHours,
+                nbHours: hours.nbHours,
             });
         }
     }
@@ -204,8 +204,8 @@ async function syncProjectTeamFromQuotation(
         await tx
             .update(projectAccessTable)
             .set({
-                sHours: update.sHours.toFixed(2),
-                nsHours: update.nsHours.toFixed(2),
+                bHours: update.bHours.toFixed(2),
+                nbHours: update.nbHours.toFixed(2),
             })
             .where(
                 and(
@@ -366,7 +366,7 @@ export async function getQuotationById(id: string) {
             };
 
             const totalHours = (au: (typeof serviceUsers)[number]) =>
-                Number(au.sHours) + Number(au.nsHours);
+                Number(au.bHours) + Number(au.nbHours);
 
             const agencyCost = serviceUsers
                 .reduce(
@@ -383,8 +383,8 @@ export async function getQuotationById(id: string) {
                 .reduce(
                     (acc, au) =>
                         acc +
-                        getAgencyRate(au) * Number(au.sHours) +
-                        getBaseRate(au) * Number(au.nsHours),
+                        getAgencyRate(au) * Number(au.bHours) +
+                        getBaseRate(au) * Number(au.nbHours),
                     0
                 )
                 .toFixed(2);

@@ -10,6 +10,7 @@ import { CreateCampaign } from "@/components/poof/create-campaign";
 import { RenderCampaign } from "@/components/poof/render-campaign";
 import { useCampaigns } from "@/hooks/campaigns/useCampaigns";
 import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
+import type { Campaign } from "@gloo-work-portal/api-types";
 import type { Filter, Search, Sort } from "@gloo-work-portal/types/api";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -119,17 +120,15 @@ export default function PoofTrackerPage() {
     });
 
     // Flatten the pages and deduplicate by campaign id
-    const allCampaigns = data?.pages
-        .flatMap((page) => page.campaigns)
-        .reduce(
-            (unique, campaign) => {
+    const allCampaigns =
+        data?.pages
+            ?.flatMap((page) => page.campaigns)
+            ?.reduce((unique, campaign) => {
                 if (!unique.find((c) => c.id === campaign.id)) {
                     unique.push(campaign);
                 }
                 return unique;
-            },
-            [] as (typeof data.pages)[0]["campaigns"]
-        );
+            }, [] as Campaign[]) ?? [];
 
     return (
         <>

@@ -14,6 +14,7 @@ import {
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
+import { leadTable } from "./lead";
 import { projectTable } from "./project";
 import { taskTable } from "./task";
 
@@ -69,17 +70,19 @@ export const timeEntryTable = pgTable(
             .notNull()
             .references(() => users.id),
 
-        // Project/Client associations
+        // Project/Client/Lead associations
         clientId: text("client_id").references(() => clientTable.id),
         projectId: text("project_id").references(() => projectTable.id),
         taskId: text("task_id").references(() => taskTable.id),
+        leadId: text("lead_id").references(() => leadTable.id),
 
         // Time details
         date: date("date").notNull(),
-        startTime: time("start_time").notNull(),
-        endTime: time("end_time").notNull(),
+        startTime: time("start_time"), // Nullable for unscheduled entries
+        endTime: time("end_time"), // Nullable for unscheduled entries
         timezone: text("timezone").notNull().default("UTC"),
         allDay: boolean("all_day").notNull().default(false),
+        isUnscheduled: boolean("is_unscheduled").notNull().default(false), // True for tasks without specific time slots
 
         // Duration (computed field - consider making this generated)
         durationInHours: numeric("duration_in_hours", {
@@ -116,10 +119,10 @@ export const timeEntryTable = pgTable(
             .$type<{ description: string; link: string }[]>(),
     },
     (table) => [
-        // Time validation
+        // Time validation - allow unscheduled entries (no times) or valid time ranges
         check(
             "time_range_check",
-            sql`${table.endTime} > ${table.startTime} OR ${table.allDay} = true`
+            sql`${table.isUnscheduled} = true OR ${table.allDay} = true OR (${table.startTime} IS NOT NULL AND ${table.endTime} IS NOT NULL AND ${table.endTime} > ${table.startTime})`
         ),
         check("duration_positive", sql`${table.durationInHours} > 0`),
         check("duration_reasonable", sql`${table.durationInHours} <= 24`),

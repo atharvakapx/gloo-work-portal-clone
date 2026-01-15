@@ -17,13 +17,14 @@ import {
     projectInvoiceTable,
     projectTable,
     taskTable,
+    timeEntryTable,
     uploadTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
-import { storage } from "@gloo-work-portal/services/storage";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
+import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import type {
@@ -41,6 +42,7 @@ import {
     inArray,
     or,
     sql,
+    sum,
 } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -83,8 +85,8 @@ function getProjectSelect() {
 function getProjectAccessSelect() {
     return {
         projectId: projectAccessTable.projectId,
-        sHours: projectAccessTable.sHours,
-        nsHours: projectAccessTable.nsHours,
+        bHours: projectAccessTable.bHours,
+        nbHours: projectAccessTable.nbHours,
         accessType: projectAccessTable.accessType,
         user: {
             id: users.id,
@@ -320,8 +322,6 @@ export async function getAllProjectsOfUser(
 
     const projects = await query;
 
-    console.log(projects);
-
     const result = [];
 
     for (const project of projects) {
@@ -334,11 +334,13 @@ export async function getAllProjectsOfUser(
         result.push({ ...project, team });
     }
 
-    const [{ totalItemsCount }] = await db
+    const countResult = await db
         .select({ totalItemsCount: count(projectTable.id) })
         .from(projectTable)
         .leftJoin(taskTable, eq(taskTable.projectId, projectTable.id))
         .where(defaultWhere);
+
+    const totalItemsCount = countResult[0]?.totalItemsCount ?? 0;
 
     return {
         projects: result,
@@ -417,10 +419,12 @@ export async function getAllProjects(params: ApiParams) {
         result.push({ ...project, team });
     }
 
-    const [{ totalItemsCount }] = await db
+    const countResult = await db
         .select({ totalItemsCount: countDistinct(projectTable.id) })
         .from(projectTable)
         .where(defaultWhere);
+
+    const totalItemsCount = countResult[0]?.totalItemsCount ?? 0;
 
     return {
         projects: result,
@@ -475,7 +479,10 @@ export async function getProjectById(id: string) {
                 invoice.fileId && invoice.fileKey
                     ? {
                           id: invoice.fileId,
-                          url: await storage.getFileUrl(invoice.fileKey),
+                          url: await storage.getFileUrl({
+                              key: invoice.fileKey,
+                              isPublic: false,
+                          }),
                       }
                     : null,
         }))
@@ -613,23 +620,23 @@ export async function updateProjectAccess(
         .select({
             userId: projectAccessTable.userId,
             accessType: projectAccessTable.accessType,
-            sHours: projectAccessTable.sHours,
-            nsHours: projectAccessTable.nsHours,
+            bHours: projectAccessTable.bHours,
+            nbHours: projectAccessTable.nbHours,
         })
         .from(projectAccessTable)
         .where(eq(projectAccessTable.projectId, projectId));
 
-    // Map of existing: key = userId, value = { accessType, sHours, nsHours }
+    // Map of existing: key = userId, value = { accessType, bHours, nbHours }
     const existingMap = new Map<
         string,
-        { accessType: string; sHours: number; nsHours: number }
+        { accessType: string; bHours: number; nbHours: number }
     >();
 
     for (const entry of existingAccessList) {
         existingMap.set(entry.userId, {
             accessType: entry.accessType,
-            sHours: parseFloat(entry.sHours ?? "0"),
-            nsHours: parseFloat(entry.nsHours ?? "0"),
+            bHours: parseFloat(entry.bHours ?? "0"),
+            nbHours: parseFloat(entry.nbHours ?? "0"),
         });
     }
 
@@ -637,16 +644,16 @@ export async function updateProjectAccess(
     const toUpdate: {
         userId: string;
         accessType: ProjectAccessTypeValue;
-        sHours: number;
-        nsHours: number;
+        bHours: number;
+        nbHours: number;
     }[] = [];
     const toInsert: NewProjectAccess[] = [];
     const toRevoke: string[] = [];
 
     for (const item of items) {
         const existing = existingMap.get(item.userId);
-        const normalizedSHours = Number(item.sHours) || 0;
-        const normalizedNsHours = Number(item.nsHours) || 0;
+        const normalizedBHours = Number(item.bHours) || 0;
+        const normalizedNbHours = Number(item.nbHours) || 0;
 
         // If user should no longer have access
         if (!item.access) {
@@ -662,8 +669,8 @@ export async function updateProjectAccess(
                 userId: item.userId,
                 projectId,
                 accessType: item.accessType!,
-                sHours: normalizedSHours.toFixed(2),
-                nsHours: normalizedNsHours.toFixed(2),
+                bHours: normalizedBHours.toFixed(2),
+                nbHours: normalizedNbHours.toFixed(2),
             });
             continue;
         }
@@ -671,15 +678,15 @@ export async function updateProjectAccess(
         // If changed → update
         const hasChanged =
             existing.accessType !== item.accessType ||
-            existing.sHours !== normalizedSHours ||
-            existing.nsHours !== normalizedNsHours;
+            existing.bHours !== normalizedBHours ||
+            existing.nbHours !== normalizedNbHours;
 
         if (hasChanged) {
             toUpdate.push({
                 userId: item.userId,
                 accessType: item.accessType!,
-                sHours: normalizedSHours,
-                nsHours: normalizedNsHours,
+                bHours: normalizedBHours,
+                nbHours: normalizedNbHours,
             });
         }
     }
@@ -704,13 +711,13 @@ export async function updateProjectAccess(
         }
 
         // Batch update (still N UPDATEs but fewer)
-        for (const { userId, accessType, sHours, nsHours } of toUpdate) {
+        for (const { userId, accessType, bHours, nbHours } of toUpdate) {
             await tx
                 .update(projectAccessTable)
                 .set({
                     accessType,
-                    sHours: sHours.toFixed(2),
-                    nsHours: nsHours.toFixed(2),
+                    bHours: bHours.toFixed(2),
+                    nbHours: nbHours.toFixed(2),
                 })
                 .where(
                     and(
@@ -753,8 +760,22 @@ export async function updateProjectAccess(
     return projectId;
 }
 
-export async function searchProjectsByName(query: string) {
+export async function searchProjectsByName(
+    query: string,
+    type?: "retainer" | "project"
+) {
     const trimmedQuery = query.trim();
+
+    // Build base where condition
+    let baseWhere = and(
+        eq(projectTable.status, PROJECT_STATUS.ACTIVE),
+        eq(projectTable.isDeleted, false)
+    );
+
+    // Add type filter if provided
+    if (type) {
+        baseWhere = and(baseWhere, eq(projectTable.type, type));
+    }
 
     // If query is empty, return any 20 projects
     if (!trimmedQuery) {
@@ -764,17 +785,18 @@ export async function searchProjectsByName(query: string) {
                 title: projectTable.title,
             })
             .from(projectTable)
-            .where(
-                and(
-                    eq(projectTable.status, PROJECT_STATUS.ACTIVE),
-                    eq(projectTable.isDeleted, false)
-                )
-            )
+            .where(baseWhere)
             .orderBy(projectTable.createdAt)
             .limit(20);
     }
 
     const tsQuery = trimmedQuery.toLowerCase() + ":*";
+
+    // Build search condition
+    const searchCondition = or(
+        sql`to_tsvector('english', ${projectTable.title}) @@ to_tsquery('english', ${tsQuery})`,
+        ilike(projectTable.title, "%" + trimmedQuery + "%")
+    );
 
     const projects = await db
         .select({
@@ -782,13 +804,7 @@ export async function searchProjectsByName(query: string) {
             title: projectTable.title,
         })
         .from(projectTable)
-        .where(
-            sql`
-              to_tsvector('english', ${projectTable.title}) 
-              @@ to_tsquery('english', ${tsQuery})
-              OR ${projectTable.title} ILIKE ${"%" + trimmedQuery + "%"}
-            `
-        )
+        .where(and(baseWhere, searchCondition))
         .limit(6);
 
     return projects;
@@ -810,4 +826,90 @@ export async function deleteProject(id: string) {
         .where(eq(projectTable.id, id));
 
     return id;
+}
+
+/**
+ * Get project time statistics including estimated vs actual hours
+ * and per-member breakdown with delta calculations
+ */
+export async function getProjectTimeStats(projectId: string) {
+    // 1. Get all team members with their allocated hours (bHours, nbHours)
+    const teamMembers = await db
+        .select({
+            userId: projectAccessTable.userId,
+            userName: users.name,
+            bHours: projectAccessTable.bHours,
+            nbHours: projectAccessTable.nbHours,
+        })
+        .from(projectAccessTable)
+        .innerJoin(users, eq(users.id, projectAccessTable.userId))
+        .where(eq(projectAccessTable.projectId, projectId));
+
+    // 2. Get actual hours per user from time entries for this project
+    const actualTimeByUser = await db
+        .select({
+            userId: timeEntryTable.userId,
+            totalHours: sum(timeEntryTable.durationInHours),
+            billableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
+            nonBillableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
+        })
+        .from(timeEntryTable)
+        .where(eq(timeEntryTable.projectId, projectId))
+        .groupBy(timeEntryTable.userId);
+
+    // Create a map for quick lookup of actual hours by user
+    const actualHoursMap = new Map<
+        string,
+        { total: number; billable: number; nonBillable: number }
+    >();
+
+    for (const entry of actualTimeByUser) {
+        actualHoursMap.set(entry.userId, {
+            total: parseFloat(entry.totalHours ?? "0"),
+            billable: parseFloat(entry.billableHours ?? "0"),
+            nonBillable: parseFloat(entry.nonBillableHours ?? "0"),
+        });
+    }
+
+    // 3. Calculate per-member stats
+    const byMember = teamMembers.map((member) => {
+        const estimatedBillable = parseFloat(member.bHours ?? "0");
+        const estimatedNonBillable = parseFloat(member.nbHours ?? "0");
+        const estimatedTotal = estimatedBillable + estimatedNonBillable;
+
+        const actual = actualHoursMap.get(member.userId) ?? {
+            total: 0,
+            billable: 0,
+            nonBillable: 0,
+        };
+
+        return {
+            userId: member.userId,
+            userName: member.userName ?? "Unknown",
+            estimated: {
+                billable: estimatedBillable,
+                nonBillable: estimatedNonBillable,
+                total: estimatedTotal,
+            },
+            actual: {
+                billable: actual.billable,
+                nonBillable: actual.nonBillable,
+                total: actual.total,
+            },
+            delta: actual.total - estimatedTotal, // Positive = over budget, Negative = under budget
+        };
+    });
+
+    // 4. Calculate project totals
+    const projectTotal = {
+        estimatedHours: byMember.reduce((sum, m) => sum + m.estimated.total, 0),
+        actualHours: byMember.reduce((sum, m) => sum + m.actual.total, 0),
+        delta: 0,
+    };
+    projectTotal.delta = projectTotal.actualHours - projectTotal.estimatedHours;
+
+    return {
+        projectTotal,
+        byMember,
+    };
 }

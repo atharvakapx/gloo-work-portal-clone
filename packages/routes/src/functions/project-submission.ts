@@ -29,6 +29,8 @@ function getSubmissionSelect() {
         projectId: projectSubmissionTable.projectId,
         responseDeadline: projectSubmissionTable.responseDeadline,
         additionalLinks: projectSubmissionTable.additionalLinks,
+        isRead: projectSubmissionTable.isRead,
+        isAnswered: projectSubmissionTable.isAnswered,
         responseBy: {
             id: alias(users, "response_by").id,
             name: alias(users, "response_by").name,
@@ -259,4 +261,43 @@ export async function getAllSubmissionsOfUser(
             totalItemsCount,
         }),
     };
+}
+
+export async function getProjectSubmissionById(submissionId: string) {
+    const [submission] = await db
+        .select({
+            id: projectSubmissionTable.id,
+            projectId: projectSubmissionTable.projectId,
+            submittedBy: projectSubmissionTable.submittedBy,
+            responseBy: projectSubmissionTable.responseBy,
+            isAnswered: projectSubmissionTable.isAnswered,
+        })
+        .from(projectSubmissionTable)
+        .where(eq(projectSubmissionTable.id, submissionId));
+
+    return submission;
+}
+
+export async function markProjectSubmissionAsAnswered({
+    submissionId,
+    isAnswered,
+}: {
+    submissionId: string;
+    isAnswered: boolean;
+}) {
+    const [submission] = await db
+        .select({ id: projectSubmissionTable.id })
+        .from(projectSubmissionTable)
+        .where(eq(projectSubmissionTable.id, submissionId));
+
+    if (!submission) {
+        throw new Error("Project submission not found!");
+    }
+
+    await db
+        .update(projectSubmissionTable)
+        .set({ isAnswered })
+        .where(eq(projectSubmissionTable.id, submissionId));
+
+    return { id: submissionId, isAnswered };
 }

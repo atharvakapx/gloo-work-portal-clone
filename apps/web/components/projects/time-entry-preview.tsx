@@ -45,7 +45,7 @@ export function TimeEntryPreview({
     }, []);
 
     // Format time for display (convert HH:MM:SS to readable format)
-    const formatTimeDisplay = (time: string | undefined): string => {
+    const formatTimeDisplay = (time: string | null | undefined): string => {
         if (!time) return "N/A";
         const [hour, minute] = time.split(":").map(Number);
         const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;

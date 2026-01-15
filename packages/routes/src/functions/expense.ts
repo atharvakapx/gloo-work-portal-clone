@@ -76,11 +76,16 @@ export async function getAllExpenses(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildSearchQuery({
+    const searchWhere = buildSearchQuery({
         table: expenseTable,
         search,
         searchColumns: ["type"],
     });
+
+    // Combine search filter with isDeleted check
+    const where = searchWhere
+        ? and(searchWhere, eq(expenseTable.isDeleted, false))
+        : eq(expenseTable.isDeleted, false);
 
     const sortingQuery = buildSortQuery({
         table: expenseTable,
@@ -120,7 +125,11 @@ export async function getAllExpensesOfUser(
         searchColumns: ["type"],
     });
 
-    let defaultWhere = eq(expenseTable.submittedBy, userId);
+    // Start with user filter and isDeleted check
+    let defaultWhere: SQL<unknown> = and(
+        eq(expenseTable.submittedBy, userId),
+        eq(expenseTable.isDeleted, false)
+    ) as SQL<unknown>;
 
     // If there's a search filter, combine with AND
     if (searchWhere) {
@@ -169,7 +178,7 @@ export async function getExpenseById(id: string) {
         .from(expenseTable)
         .leftJoin(projectTable, eq(expenseTable.projectId, projectTable.id))
         .innerJoin(users, eq(expenseTable.submittedBy, users.id))
-        .where(eq(expenseTable.id, id));
+        .where(and(eq(expenseTable.id, id), eq(expenseTable.isDeleted, false)));
 
     if (!expense) {
         return null;
@@ -179,7 +188,12 @@ export async function getExpenseById(id: string) {
         .select(getExpenseItemSelect())
         .from(expenseItemsTable)
         .leftJoin(uploadTable, eq(expenseItemsTable.fileId, uploadTable.id))
-        .where(eq(expenseItemsTable.expenseId, id));
+        .where(
+            and(
+                eq(expenseItemsTable.expenseId, id),
+                eq(expenseItemsTable.isDeleted, false)
+            )
+        );
 
     const items = await Promise.all(
         expenseItems.map(async (item) => {
@@ -327,7 +341,7 @@ export async function markExpenseAsPaid(id: string) {
             totalAmount: expenseTable.totalAmount,
         })
         .from(expenseTable)
-        .where(eq(expenseTable.id, id));
+        .where(and(eq(expenseTable.id, id), eq(expenseTable.isDeleted, false)));
 
     if (!existingExpense) {
         throw new Error("Expense not found!");
@@ -353,6 +367,33 @@ export async function markExpenseAsPaid(id: string) {
         link: `${API_ENV.WEBAPP_URL}/dashboard/expenses`,
         priority: "high",
     });
+
+    return { id };
+}
+
+export async function deleteExpense(id: string, deletedBy: string) {
+    const [existingExpense] = await db
+        .select({
+            id: expenseTable.id,
+        })
+        .from(expenseTable)
+        .where(and(eq(expenseTable.id, id), eq(expenseTable.isDeleted, false)));
+
+    if (!existingExpense) {
+        throw new Error("Expense not found!");
+    }
+
+    // Soft delete expense items first
+    await db
+        .update(expenseItemsTable)
+        .set({ isDeleted: true, deletedBy })
+        .where(eq(expenseItemsTable.expenseId, id));
+
+    // Soft delete the expense
+    await db
+        .update(expenseTable)
+        .set({ isDeleted: true, deletedBy })
+        .where(eq(expenseTable.id, id));
 
     return { id };
 }

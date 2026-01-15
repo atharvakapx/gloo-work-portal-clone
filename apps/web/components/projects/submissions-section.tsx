@@ -1,8 +1,12 @@
 "use client";
 
 import { GlassCard } from "@/components/ui/glass";
+import { useMarkProjectSubmissionAsAnswered } from "@/hooks/projects/useMarkProjectSubmissionAsAnswered";
 import { useProjectSubmissions } from "@/hooks/projects/useProjectSubmissions";
-import type { Project } from "@gloo-work-portal/api-types";
+import { useSession } from "@/lib/auth";
+import type { Project, ProjectSubmission } from "@gloo-work-portal/api-types";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import { Badge } from "@gloo-work-portal/ui/components/badge";
 import {
     Collapsible,
     CollapsibleContent,
@@ -11,20 +15,25 @@ import {
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { formatDate } from "@gloo-work-portal/utils/date";
+import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Calendar,
+    CheckCircle2,
     ChevronDown,
     Download,
     ExternalLink,
     FileText,
+    Loader2,
+    MessageSquare,
     Reply,
     Send,
-    Upload,
+    Undo2,
 } from "lucide-react";
 import { useState } from "react";
 import { AddSubmission } from "./add-submission";
 
 export function SubmissionsSection({ project }: { project: Project }) {
+    const { data: session } = useSession();
     const {
         data: submissions,
         isLoading,
@@ -32,6 +41,9 @@ export function SubmissionsSection({ project }: { project: Project }) {
     } = useProjectSubmissions({
         projectId: project.id,
     });
+
+    const currentUserId = session?.user.id ?? "";
+    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
 
     if (isLoading) {
         return (
@@ -51,13 +63,13 @@ export function SubmissionsSection({ project }: { project: Project }) {
             <div className="flex items-center justify-between gap-5">
                 <div className="flex flex-col">
                     <h2 className="text-foreground mb-2 flex items-center gap-2 text-2xl font-bold">
-                        <Upload size={24} className="text-primary" />
-                        Project Submissions
+                        <MessageSquare size={24} className="text-primary" />
+                        Response Requests
                     </h2>
 
                     <p className="text-muted-foreground text-sm">
-                        View all submissions and track responses for this
-                        project
+                        View all response requests and track their status for
+                        this project
                     </p>
                 </div>
 
@@ -71,11 +83,14 @@ export function SubmissionsSection({ project }: { project: Project }) {
                         <SubmissionCard
                             key={submission.id}
                             submission={submission}
+                            projectId={project.id}
+                            currentUserId={currentUserId}
+                            isAdmin={isAdmin}
                         />
                     ))
                 ) : (
                     <div className="bg-muted border-border text-muted-foreground rounded-xl border p-6 text-center">
-                        No submissions found for this project.
+                        No response requests found for this project.
                     </div>
                 )}
             </div>
@@ -85,16 +100,49 @@ export function SubmissionsSection({ project }: { project: Project }) {
 
 function SubmissionCard({
     submission,
+    projectId,
+    currentUserId,
+    isAdmin,
 }: {
-    submission: import("@gloo-work-portal/api-types").ProjectSubmission;
+    submission: ProjectSubmission;
+    projectId: string;
+    currentUserId: string;
+    isAdmin: boolean;
 }) {
     const hasLinks =
         submission.additionalLinks && submission.additionalLinks.length > 0;
     const [isLinksOpen, setIsLinksOpen] = useState(false);
 
+    const { mutate: toggleAnswered, isPending } =
+        useMarkProjectSubmissionAsAnswered();
+
+    // Check if user can toggle (creator, respondee, or admin)
+    const isCreator = currentUserId === submission.submittedBy.id;
+    const isRespondee = currentUserId === submission.responseBy?.id;
+    const canToggle = isAdmin || isCreator || isRespondee;
+
+    const handleToggleAnswered = () => {
+        if (!canToggle || isPending) return;
+        toggleAnswered({ projectId, submissionId: submission.id });
+    };
+
     return (
         <div className="bg-card border-border rounded-xl border p-6 shadow-sm">
             <div className="mb-4">
+                {/* Status Badge */}
+                <div className="mb-3 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                        {submission.isAnswered ? (
+                            <Badge variant="default" className="bg-green-600">
+                                <CheckCircle2 className="mr-1 size-3" />
+                                Answered
+                            </Badge>
+                        ) : (
+                            <Badge variant="secondary">Pending</Badge>
+                        )}
+                    </div>
+                </div>
+
                 {submission.description && (
                     <p className="text-foreground mb-2 text-base">
                         <span className="flex items-center gap-2 font-semibold">
@@ -112,7 +160,7 @@ function SubmissionCard({
                                 className="text-muted-foreground flex-shrink-0"
                             />
                         }
-                        label="Submitted By"
+                        label="Requested By"
                         value={submission.submittedBy.name}
                     />
                     <DetailItem
@@ -122,7 +170,7 @@ function SubmissionCard({
                                 className="text-muted-foreground flex-shrink-0"
                             />
                         }
-                        label="Response By"
+                        label="Assigned To"
                         value={submission.responseBy.name}
                     />
                     <DetailItem
@@ -219,6 +267,36 @@ function SubmissionCard({
                             </div>
                         </CollapsibleContent>
                     </Collapsible>
+                </div>
+            )}
+
+            {/* Action Button - Only visible to admin, requestor, or respondee */}
+            {canToggle && (
+                <div className="border-border/50 mt-4 flex justify-end border-t pt-4">
+                    <Button
+                        variant={submission.isAnswered ? "outline" : "default"}
+                        size="sm"
+                        onClick={handleToggleAnswered}
+                        disabled={isPending}
+                        className={
+                            submission.isAnswered
+                                ? ""
+                                : "bg-green-600 hover:bg-green-700"
+                        }
+                    >
+                        {isPending ? (
+                            <Loader2 className="mr-2 size-4 animate-spin" />
+                        ) : submission.isAnswered ? (
+                            <Undo2 className="mr-2 size-4" />
+                        ) : (
+                            <CheckCircle2 className="mr-2 size-4" />
+                        )}
+                        {isPending
+                            ? "Updating..."
+                            : submission.isAnswered
+                              ? "Mark as Pending"
+                              : "Mark as Answered"}
+                    </Button>
                 </div>
             )}
         </div>

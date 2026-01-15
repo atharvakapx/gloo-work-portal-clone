@@ -69,8 +69,8 @@ export const serviceUsersTable = pgTable(
             .references(() => users.id),
 
         // hours tracking (specific to each user)
-        sHours: numeric("s_hours", { precision: 5, scale: 2 }).notNull(),
-        nsHours: numeric("ns_hours", { precision: 5, scale: 2 }).notNull(),
+        bHours: numeric("b_hours", { precision: 5, scale: 2 }).notNull(),
+        nbHours: numeric("nb_hours", { precision: 5, scale: 2 }).notNull(),
     },
     (table) => [
         // avoid duplicates of the same user-service pair

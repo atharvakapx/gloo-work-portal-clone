@@ -14,11 +14,13 @@ import { UpdateTask } from "./update-task";
 type TaskCardProps = {
     task: Task;
     isDragOverlay?: boolean;
+    canEditTask?: boolean;
 };
 
 export default function TaskCard({
     task,
     isDragOverlay = false,
+    canEditTask = true,
 }: TaskCardProps) {
     const [openUpdate, setOpenUpdate] = useState(false);
 
@@ -129,8 +131,8 @@ export default function TaskCard({
                     <div className="mt-2 flex h-6 items-center justify-between">
                         {task.isUrgent ? <UrgentBadge /> : <div />}
 
-                        {/* Action Button - Only show when not drag overlay */}
-                        {!isDragOverlay && (
+                        {/* Action Button - Only show when not drag overlay and can edit */}
+                        {!isDragOverlay && canEditTask && (
                             <div className="flex gap-1">
                                 <Button
                                     size="icon"
@@ -147,11 +149,13 @@ export default function TaskCard({
                 </div>
             </div>
 
-            <UpdateTask
-                open={openUpdate}
-                defaultData={task}
-                setOpen={(v) => setOpenUpdate(v)}
-            />
+            {canEditTask && (
+                <UpdateTask
+                    open={openUpdate}
+                    defaultData={task}
+                    setOpen={(v) => setOpenUpdate(v)}
+                />
+            )}
         </>
     );
 }

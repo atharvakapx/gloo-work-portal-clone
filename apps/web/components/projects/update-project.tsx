@@ -1,5 +1,6 @@
 "use client";
 
+import { useProject } from "@/hooks/projects/useProject";
 import { useUpdateProject } from "@/hooks/projects/useUpdateProject";
 import type { Project } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
@@ -13,7 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { GlassDialogContent } from "@/components/ui/glass";
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, Loader2 } from "lucide-react";
 import { ProjectForm } from "./project-form";
 
 type Props = {
@@ -32,20 +33,29 @@ export function UpdateProject({
     const { mutateAsync } = useUpdateProject();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    // Fetch full project data (including invoices) when dialog opens
+    const { data: fullProjectData, isLoading: isLoadingProject } = useProject(
+        defaultData.id,
+        { enabled: open }
+    );
+
+    // Use fetched data if available, otherwise fall back to defaultData
+    const projectData = fullProjectData ?? defaultData;
+
     const methods = useForm({
         resolver: zodResolver(updateProjectSchema),
     });
 
     useEffect(() => {
-        if (defaultData && open) {
+        if (projectData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { id, ...rest } = defaultData;
+            const { id, ...rest } = projectData;
 
             const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
 
             methods.reset(cleaned);
         }
-    }, [defaultData, open, methods]);
+    }, [projectData, open, methods]);
 
     async function onSubmit(data: UpdateProjectSchema) {
         const toast = new ToastNotification("update-project");
@@ -64,9 +74,9 @@ export function UpdateProject({
                 // Normalize values for comparison
                 const newValue = normalize(data[key]);
 
-                // Access defaultData with the specific key
+                // Access projectData with the specific key
                 const oldValue = normalize(
-                    defaultData[key as keyof typeof defaultData]
+                    projectData[key as keyof typeof projectData]
                 );
 
                 // If the values are different, add it to the updatedFields object
@@ -125,9 +135,15 @@ export function UpdateProject({
                         onCancel={() => setOpen(false)}
                         onSubmit={methods.handleSubmit(onSubmit)}
                         submitText="Save Changes"
-                        isSubmitting={isSubmitting}
+                        isSubmitting={isSubmitting || isLoadingProject}
                     >
-                        <ProjectForm defaultData={defaultData} />
+                        {isLoadingProject ? (
+                            <div className="flex min-h-[200px] items-center justify-center">
+                                <Loader2 className="text-muted-foreground size-8 animate-spin" />
+                            </div>
+                        ) : (
+                            <ProjectForm defaultData={projectData} />
+                        )}
                     </GlassDialogContent>
                 </Dialog>
             </FormProvider>

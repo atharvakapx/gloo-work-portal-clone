@@ -143,13 +143,15 @@ export function CreateTimeEntryFromProject({
 
             // Prepare base entry data
             // Ensure time strings are in HH:MM:SS format
-            const formatTimeString = (time: string | undefined): string => {
-                if (!time) return "00:00:00";
+            const formatTimeString = (
+                time: string | null | undefined
+            ): string | null => {
+                if (!time) return null; // Return null for unscheduled entries
                 // If already in HH:MM:SS format, return as is
                 if (time.split(":").length === 3) return time;
                 // If in HH:MM format, add :00
                 if (time.split(":").length === 2) return `${time}:00`;
-                return "00:00:00";
+                return null;
             };
 
             const baseEntryData = {

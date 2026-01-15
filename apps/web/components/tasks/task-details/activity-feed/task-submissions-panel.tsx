@@ -1,6 +1,7 @@
 "use client";
 
 import { GlassCard } from "@/components/ui/glass";
+import { useMarkTaskSubmissionAsAnswered } from "@/hooks/task-submissions/useMarkTaskSubmissionAsAnswered";
 import type { TaskSubmission } from "@gloo-work-portal/api-types";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -10,13 +11,22 @@ import {
     CollapsibleTrigger,
 } from "@gloo-work-portal/ui/components/collapsible";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@gloo-work-portal/ui/components/tooltip";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
 import {
+    CheckCircle2,
     ChevronDown,
     Clock,
     ExternalLink,
+    Loader2,
     Paperclip,
     Plus,
+    Undo2,
 } from "lucide-react";
 import { useState } from "react";
 
@@ -27,22 +37,28 @@ type TaskSubmissionsPanelProps = {
     submissions: TaskSubmission[];
     isLoading: boolean;
     onAddSubmission: () => void;
+    taskId: string;
+    currentUserId: string;
+    isAdmin?: boolean;
 };
 
 export function TaskSubmissionsPanel({
     submissions,
     isLoading,
     onAddSubmission,
+    taskId,
+    currentUserId,
+    isAdmin = false,
 }: TaskSubmissionsPanelProps) {
     return (
         <GlassCard className="space-y-5" variant="elevated">
             <div className="flex items-center justify-between gap-3">
                 <h3 className="text-foreground text-lg font-semibold">
-                    Submissions
+                    Response Requests
                 </h3>
                 <Button variant={"outline"} onClick={onAddSubmission}>
-                    <Plus className="mr-2 size-4" />
-                    Add Submission
+                    <Plus className="size-4" />
+                    Create
                 </Button>
             </div>
 
@@ -54,6 +70,9 @@ export function TaskSubmissionsPanel({
                         <SubmissionCard
                             key={submission.id}
                             submission={submission}
+                            taskId={taskId}
+                            currentUserId={currentUserId}
+                            isAdmin={isAdmin}
                         />
                     ))
                 ) : (
@@ -81,12 +100,35 @@ function SubmissionsSkeleton() {
     );
 }
 
-function SubmissionCard({ submission }: { submission: TaskSubmission }) {
+function SubmissionCard({
+    submission,
+    taskId,
+    currentUserId,
+    isAdmin,
+}: {
+    submission: TaskSubmission;
+    taskId: string;
+    currentUserId: string;
+    isAdmin: boolean;
+}) {
     const attachment = submission.attachment;
     const hasAttachment = Boolean(attachment?.key);
     const hasLinks =
         submission.additionalLinks && submission.additionalLinks.length > 0;
     const [isLinksOpen, setIsLinksOpen] = useState(false);
+
+    const { mutate: toggleAnswered, isPending } =
+        useMarkTaskSubmissionAsAnswered();
+
+    // Check if user can toggle (creator, respondee, or admin)
+    const isCreator = currentUserId === submission.submittedBy.id;
+    const isRespondee = currentUserId === submission.responseBy?.id;
+    const canToggle = isAdmin || isCreator || isRespondee;
+
+    const handleToggleAnswered = () => {
+        if (!canToggle || isPending) return;
+        toggleAnswered({ taskId, submissionId: submission.id });
+    };
 
     return (
         <article className="border-border/60 bg-card/70 rounded-2xl border p-4 shadow-sm">
@@ -100,11 +142,74 @@ function SubmissionCard({ submission }: { submission: TaskSubmission }) {
                         {submission.responseBy?.name ?? "Unassigned"}
                     </p>
                 </div>
-                <Badge variant="outline">
-                    {submission.responseDeadline
-                        ? `Due ${formatDateShort(submission.responseDeadline)}`
-                        : "No deadline"}
-                </Badge>
+                <div className="flex items-center gap-2">
+                    {submission.isAnswered ? (
+                        <Badge variant="default" className="bg-green-600">
+                            <CheckCircle2 className="mr-1 size-3" />
+                            Answered
+                        </Badge>
+                    ) : (
+                        <Badge variant="secondary">Pending</Badge>
+                    )}
+                    <Badge variant="outline">
+                        {submission.responseDeadline
+                            ? `Due ${formatDateShort(submission.responseDeadline)}`
+                            : "No deadline"}
+                    </Badge>
+                    {canToggle && (
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button
+                                        variant={
+                                            submission.isAnswered
+                                                ? "outline"
+                                                : "default"
+                                        }
+                                        size="sm"
+                                        onClick={handleToggleAnswered}
+                                        disabled={isPending}
+                                        className={
+                                            submission.isAnswered
+                                                ? "h-7"
+                                                : "h-7 bg-green-600 hover:bg-green-700"
+                                        }
+                                    >
+                                        {isPending ? (
+                                            <>
+                                                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                                                <span className="text-xs">
+                                                    Updating
+                                                </span>
+                                            </>
+                                        ) : submission.isAnswered ? (
+                                            <>
+                                                <Undo2 className="mr-1.5 size-3.5" />
+                                                <span className="text-xs">
+                                                    Reopen
+                                                </span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <CheckCircle2 className="mr-1.5 size-3.5" />
+                                                <span className="text-xs">
+                                                    Mark Done
+                                                </span>
+                                            </>
+                                        )}
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {isPending
+                                        ? "Updating status..."
+                                        : submission.isAnswered
+                                          ? "Mark this request as pending again"
+                                          : "Mark this request as answered"}
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
+                </div>
             </div>
 
             {submission.description && (

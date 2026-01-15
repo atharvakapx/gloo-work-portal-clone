@@ -46,8 +46,8 @@ function getServiceSelect() {
 function getServiceUsersSelect() {
     return {
         userId: serviceUsersTable.userId,
-        sHours: serviceUsersTable.sHours,
-        nsHours: serviceUsersTable.nsHours,
+        bHours: serviceUsersTable.bHours,
+        nbHours: serviceUsersTable.nbHours,
         user: {
             id: users.id,
             name: users.name,
@@ -108,8 +108,8 @@ export async function createService(
         const serviceUsersData: NewServiceUser[] = assignedUsers.map((user) => {
             return {
                 userId: user.userId,
-                sHours: user.sHours.toString(),
-                nsHours: user.nsHours.toString(),
+                bHours: user.bHours.toString(),
+                nbHours: user.nbHours.toString(),
                 serviceId: service.id,
             };
         });
@@ -257,7 +257,7 @@ export async function getAllServices(params: ApiParams) {
         };
 
         const totalHours = (au: (typeof serviceUsers)[number]) =>
-            Number(au.sHours) + Number(au.nsHours);
+            Number(au.bHours) + Number(au.nbHours);
 
         const agencyCost = serviceUsers
             .reduce((acc, au) => acc + getAgencyRate(au) * totalHours(au), 0)
@@ -271,8 +271,8 @@ export async function getAllServices(params: ApiParams) {
             .reduce(
                 (acc, au) =>
                     acc +
-                    getAgencyRate(au) * Number(au.sHours) +
-                    getBaseRate(au) * Number(au.nsHours),
+                    getAgencyRate(au) * Number(au.bHours) +
+                    getBaseRate(au) * Number(au.nbHours),
                 0
             )
             .toFixed(2);
@@ -321,7 +321,7 @@ export async function getServiceById(id: string) {
             (acc, au) =>
                 acc +
                 (au.user.agencyCostPerHour ?? 0) *
-                    (Number(au.sHours) + Number(au.nsHours)),
+                    (Number(au.bHours) + Number(au.nbHours)),
             0
         )
         .toFixed(2);
@@ -331,7 +331,7 @@ export async function getServiceById(id: string) {
             (acc, au) =>
                 acc +
                 (au.user.baseCostPerHour ?? 0) *
-                    (Number(au.sHours) + Number(au.nsHours)),
+                    (Number(au.bHours) + Number(au.nbHours)),
             0
         )
         .toFixed(2);
@@ -340,8 +340,8 @@ export async function getServiceById(id: string) {
         .reduce(
             (acc, au) =>
                 acc +
-                ((au.user.agencyCostPerHour ?? 0) * Number(au.sHours) +
-                    (au.user.baseCostPerHour ?? 0) * Number(au.nsHours)),
+                ((au.user.agencyCostPerHour ?? 0) * Number(au.bHours) +
+                    (au.user.baseCostPerHour ?? 0) * Number(au.nbHours)),
             0
         )
         .toFixed(2);
@@ -417,8 +417,8 @@ export async function updateService(
         assignedUsers.forEach((user) => {
             serviceUsersData.push({
                 userId: user.userId,
-                sHours: user.sHours.toString(),
-                nsHours: user.nsHours.toString(),
+                bHours: user.bHours.toString(),
+                nbHours: user.nbHours.toString(),
                 serviceId: data.id,
             });
         });

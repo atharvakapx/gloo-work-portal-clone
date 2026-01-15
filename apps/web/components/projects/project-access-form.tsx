@@ -48,8 +48,8 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
             userId: "",
             accessType: "",
             access: true,
-            sHours: 0,
-            nsHours: 0,
+            bHours: 0,
+            nbHours: 0,
         });
     }
 
@@ -158,14 +158,14 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                 )}
                             </div>
 
-                            {/* S Hours */}
+                            {/* Billable Hours */}
                             <div className="col-span-2 flex flex-col gap-2">
-                                <Label htmlFor={`sHours-${realIndex}`}>
-                                    Billable Hours (S)
+                                <Label htmlFor={`bHours-${realIndex}`}>
+                                    Billable Hours (B)
                                 </Label>
                                 <Input
-                                    id={`sHours-${realIndex}`}
-                                    {...register(`items.${realIndex}.sHours`, {
+                                    id={`bHours-${realIndex}`}
+                                    {...register(`items.${realIndex}.bHours`, {
                                         valueAsNumber: true,
                                     })}
                                     type="number"
@@ -177,7 +177,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                 {getItemError(
                                     errors.items as FieldErrors[] | undefined,
                                     realIndex,
-                                    "sHours"
+                                    "bHours"
                                 ) && (
                                     <p className="mt-1 text-sm text-red-500">
                                         {getItemError(
@@ -185,20 +185,20 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                                 | FieldErrors[]
                                                 | undefined,
                                             realIndex,
-                                            "sHours"
+                                            "bHours"
                                         )}
                                     </p>
                                 )}
                             </div>
 
-                            {/* NS Hours */}
+                            {/* Non-Billable Hours */}
                             <div className="col-span-2 flex flex-col gap-2">
-                                <Label htmlFor={`nsHours-${realIndex}`}>
-                                    Non-billable Hours (NS)
+                                <Label htmlFor={`nbHours-${realIndex}`}>
+                                    Non-Billable Hours (NB)
                                 </Label>
                                 <Input
-                                    id={`nsHours-${realIndex}`}
-                                    {...register(`items.${realIndex}.nsHours`, {
+                                    id={`nbHours-${realIndex}`}
+                                    {...register(`items.${realIndex}.nbHours`, {
                                         valueAsNumber: true,
                                     })}
                                     type="number"
@@ -210,7 +210,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                 {getItemError(
                                     errors.items as FieldErrors[] | undefined,
                                     realIndex,
-                                    "nsHours"
+                                    "nbHours"
                                 ) && (
                                     <p className="mt-1 text-sm text-red-500">
                                         {getItemError(
@@ -218,7 +218,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                                 | FieldErrors[]
                                                 | undefined,
                                             realIndex,
-                                            "nsHours"
+                                            "nbHours"
                                         )}
                                     </p>
                                 )}

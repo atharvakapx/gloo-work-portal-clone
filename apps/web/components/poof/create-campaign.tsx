@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreateCampaign } from "@/hooks/campaigns/useCreateCampaign";
 import {
     BILLING_STATUS,
@@ -15,10 +16,9 @@ import {
     type CreateCampaignSchema,
 } from "@gloo-work-portal/validators/campaign";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Megaphone } from "lucide-react";
+import { Megaphone, Plus } from "lucide-react";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
 import { CampaignForm } from "./campaign-form";
 
 export function CreateCampaign({

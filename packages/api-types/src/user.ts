@@ -78,7 +78,4 @@ export type GetUserNotificationsApiResponse = ApiResponseSuccess<
     Notification[]
 >;
 
-export type GetUserTasksForTimeManagerApiResponse = ApiResponseSuccess<{
-    scheduled: Task[];
-    unscheduled: Task[];
-}>;
+export type GetUserTasksForTimeManagerApiResponse = ApiResponseSuccess<Task[]>;

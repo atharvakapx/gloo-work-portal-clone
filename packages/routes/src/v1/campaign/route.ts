@@ -55,7 +55,7 @@ campaignsRoutes.post(
             );
         }
 
-        // Validate billedAmount doesn't exceed project's total revenue
+        // Validate billedAmount doesn't exceed project's total invoices
         const validation = await validateCampaignBilledAmount(
             data.projectId,
             data.billedAmount
@@ -64,10 +64,7 @@ campaignsRoutes.post(
         if (!validation.valid) {
             return c.json(
                 getErrorApiResponse(
-                    `Campaign billed amount ($${data.billedAmount.toFixed(2)}) exceeds available project revenue. ` +
-                        `Project total revenue: $${validation.projectRevenue.toFixed(2)}, ` +
-                        `Existing campaigns total: $${validation.existingCampaignTotal.toFixed(2)}, ` +
-                        `Available: $${validation.availableAmount.toFixed(2)}`
+                    `Campaign billed amount ($${data.billedAmount.toFixed(2)}) exceeds project total invoices ($${validation.totalInvoices.toFixed(2)})`
                 ),
                 API_RESPONSE_STATUS_CODES.BAD_REQUEST
             );
@@ -186,17 +183,13 @@ campaignsRoutes.patch(
 
             const validation = await validateCampaignBilledAmount(
                 campaign.project.id,
-                data.billedAmount,
-                id // Exclude current campaign from total
+                data.billedAmount
             );
 
             if (!validation.valid) {
                 return c.json(
                     getErrorApiResponse(
-                        `Campaign billed amount ($${data.billedAmount.toFixed(2)}) exceeds available project revenue. ` +
-                            `Project total revenue: $${validation.projectRevenue.toFixed(2)}, ` +
-                            `Other campaigns total: $${validation.existingCampaignTotal.toFixed(2)}, ` +
-                            `Available: $${validation.availableAmount.toFixed(2)}`
+                        `Campaign billed amount ($${data.billedAmount.toFixed(2)}) exceeds project total invoices ($${validation.totalInvoices.toFixed(2)})`
                     ),
                     API_RESPONSE_STATUS_CODES.BAD_REQUEST
                 );

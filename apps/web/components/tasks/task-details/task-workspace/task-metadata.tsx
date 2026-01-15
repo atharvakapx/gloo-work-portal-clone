@@ -1,43 +1,31 @@
 "use client";
 
-import { formatMinutesToLabel } from "@/lib/date-time";
 import type { Task } from "@gloo-work-portal/api-types";
-import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
-import { Capitalize } from "@gloo-work-portal/utils/string";
-import { AlertTriangle, Calendar, Clock, Users } from "lucide-react";
-import { getTaskStatusClass } from "../../status-styles";
+import { Calendar, Clock, Users } from "lucide-react";
 
 type TaskMetadataProps = {
     task: Task;
 };
 
+/**
+ * Format time from HH:MM:SS or HH:MM to 12-hour format
+ */
+function formatTime(time: string | null): string {
+    if (!time) return "";
+    const [hourStr, minuteStr] = time.split(":");
+    const hour = parseInt(hourStr, 10);
+    const minute = minuteStr;
+    const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+    const ampm = hour < 12 ? "AM" : "PM";
+    return `${hour12}:${minute} ${ampm}`;
+}
+
 export function TaskMetadata({ task }: TaskMetadataProps) {
+    const hasScheduledTime = task.startTime && task.endTime;
+
     return (
         <div className="border-border bg-muted/40 space-y-6 rounded-xl border p-5 shadow-sm">
-            {/* ---------------------------------------------------- */}
-            {/* STATUS + URGENT */}
-            {/* ---------------------------------------------------- */}
-            <div className="flex items-center gap-3">
-                {/* Status Capsule */}
-                <span
-                    className={cn(
-                        "rounded-full border px-3 py-1 text-xs font-medium",
-                        getTaskStatusClass(task.status)
-                    )}
-                >
-                    {Capitalize(task.status)}
-                </span>
-
-                {/* Improved URGENT Badge */}
-                {task.isUrgent && (
-                    <span className="bg-destructive/20 text-destructive border-destructive/30 dark:bg-destructive/10 dark:text-destructive-foreground dark:border-destructive flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-semibold">
-                        <AlertTriangle size={14} />
-                        URGENT
-                    </span>
-                )}
-            </div>
-
             {/* ---------------------------------------------------- */}
             {/* ASSIGNEES */}
             {/* ---------------------------------------------------- */}
@@ -95,17 +83,20 @@ export function TaskMetadata({ task }: TaskMetadataProps) {
             </div>
 
             {/* ---------------------------------------------------- */}
-            {/* TIME ESTIMATE */}
+            {/* SCHEDULED TIME */}
             {/* ---------------------------------------------------- */}
-            <div className="space-y-1">
-                <div className="text-foreground flex items-center gap-2 text-sm font-medium">
-                    <Clock size={16} className="text-muted-foreground" />
-                    Estimated Time
+            {hasScheduledTime && (
+                <div className="flex flex-col gap-1">
+                    <div className="text-foreground flex items-center gap-2 text-sm font-medium">
+                        <Clock size={16} className="text-muted-foreground" />
+                        Scheduled Time
+                    </div>
+                    <span className="pl-6 text-sm">
+                        {formatTime(task.startTime)} -{" "}
+                        {formatTime(task.endTime)}
+                    </span>
                 </div>
-                <span className="text-muted-foreground pl-6 text-sm">
-                    {formatMinutesToLabel(task.totalTimeMinutes) || "Not set"}
-                </span>
-            </div>
+            )}
         </div>
     );
 }

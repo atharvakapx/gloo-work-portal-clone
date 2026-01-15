@@ -69,6 +69,20 @@ body,
     --spacing: 0.25rem;
 
     --fc-border-color: #e5e5e5;
+
+    /* Time Manager Category Colors */
+    --tm-projects: #3b82f6;
+    --tm-projects-bg: rgba(59, 130, 246, 0.15);
+    --tm-retainers: #10b981;
+    --tm-retainers-bg: rgba(16, 185, 129, 0.15);
+    --tm-pitch: #f59e0b;
+    --tm-pitch-bg: rgba(245, 158, 11, 0.15);
+    --tm-administrative: #8b5cf6;
+    --tm-administrative-bg: rgba(139, 92, 246, 0.15);
+    --tm-leave: #ec4899;
+    --tm-leave-bg: rgba(236, 72, 153, 0.15);
+    --tm-busy: #6b7280;
+    --tm-busy-bg: rgba(107, 114, 128, 0.15);
 }
 
 .dark {
@@ -124,6 +138,20 @@ body,
     --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
 
     --fc-border-color: #282828;
+
+    /* Time Manager Category Colors - Dark Mode */
+    --tm-projects: #60a5fa;
+    --tm-projects-bg: rgba(59, 130, 246, 0.25);
+    --tm-retainers: #34d399;
+    --tm-retainers-bg: rgba(16, 185, 129, 0.25);
+    --tm-pitch: #fbbf24;
+    --tm-pitch-bg: rgba(245, 158, 11, 0.25);
+    --tm-administrative: #a78bfa;
+    --tm-administrative-bg: rgba(139, 92, 246, 0.25);
+    --tm-leave: #f472b6;
+    --tm-leave-bg: rgba(236, 72, 153, 0.25);
+    --tm-busy: #9ca3af;
+    --tm-busy-bg: rgba(107, 114, 128, 0.25);
 }
 
 @theme inline {

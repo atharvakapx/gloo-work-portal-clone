@@ -24,6 +24,7 @@ import type {
     NewProjectAccess,
     NewTask,
     NewTaskAssignee,
+    NewTimeEntry,
 } from "@gloo-work-portal/db/types";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
@@ -64,11 +65,15 @@ function getTaskSelect() {
         isUrgent: taskTable.isUrgent,
         additionalLinks: taskTable.additionalLinks,
         parentTaskId: taskTable.parentTaskId,
+        // Scheduling fields for time manager integration
+        startTime: taskTable.startTime,
+        endTime: taskTable.endTime,
+        estimatedHours: taskTable.estimatedHours,
         subtaskCount: sql<number>`
             COALESCE(
-                (SELECT COUNT(*) 
-                 FROM ${taskTable} AS subtasks 
-                 WHERE subtasks.parent_task_id = ${taskTable.id} 
+                (SELECT COUNT(*)
+                 FROM ${taskTable} AS subtasks
+                 WHERE subtasks.parent_task_id = ${taskTable.id}
                  AND subtasks.is_deleted = false),
                 0
             )
@@ -95,6 +100,26 @@ function getTaskAssigneeSelect() {
     };
 }
 
+/**
+ * Check if a user is an assignee of a specific task
+ */
+export async function isUserTaskAssignee(
+    taskId: string,
+    userId: string
+): Promise<boolean> {
+    const [assignee] = await db
+        .select({ userId: taskAssigneeTable.userId })
+        .from(taskAssigneeTable)
+        .where(
+            and(
+                eq(taskAssigneeTable.taskId, taskId),
+                eq(taskAssigneeTable.userId, userId)
+            )
+        );
+
+    return !!assignee;
+}
+
 export async function createTask(
     data: CreateTaskSchema & {
         submittedBy: Pick<User, "id" | "name">;
@@ -113,10 +138,17 @@ export async function createTask(
         projectId,
         parentTaskId,
         assignees,
+        startTime,
+        endTime,
+        estimatedHours,
     } = data;
 
     const [project] = await db
-        .select({ id: projectTable.id, title: projectTable.title })
+        .select({
+            id: projectTable.id,
+            title: projectTable.title,
+            type: projectTable.type,
+        })
         .from(projectTable)
         .where(eq(projectTable.id, projectId));
 
@@ -149,6 +181,9 @@ export async function createTask(
                 status,
                 isUrgent,
                 additionalLinks,
+                startTime: startTime ?? undefined,
+                endTime: endTime ?? undefined,
+                estimatedHours: estimatedHours?.toString() ?? undefined,
             })
             .returning({
                 id: taskTable.id,
@@ -194,15 +229,15 @@ export async function createTask(
                 (userId) => !existingUserIds.has(userId)
             );
 
-            // Add new project members with EDITOR access
+            // Add new project members with TEAM access
             if (newProjectMembers.length > 0) {
                 const projectAccessData: NewProjectAccess[] =
                     newProjectMembers.map((userId) => ({
                         projectId,
                         userId,
-                        accessType: PROJECT_ACCESS_TYPES.EDITOR,
-                        sHours: "0",
-                        nsHours: "0",
+                        accessType: PROJECT_ACCESS_TYPES.EXTERNAL,
+                        bHours: "0",
+                        nbHours: "0",
                     }));
 
                 await trx.insert(projectAccessTable).values(projectAccessData);
@@ -215,6 +250,49 @@ export async function createTask(
                     priority: isUrgent ? "urgent" : "high",
                 });
             }
+
+            // Auto-create time entries for ALL assignees
+            // If times provided: create scheduled entry
+            // If no times: create unscheduled entry with estimatedHours (default 0.5 = 30 mins)
+            const hasSpecificTimes = startTime && endTime;
+
+            let durationInHours: string;
+            if (hasSpecificTimes) {
+                // Calculate duration from times
+                const [startH, startM] = startTime.split(":").map(Number);
+                const [endH, endM] = endTime.split(":").map(Number);
+                const startMinutes = startH * 60 + startM;
+                const endMinutes = endH * 60 + endM;
+                durationInHours = ((endMinutes - startMinutes) / 60).toFixed(2);
+            } else {
+                // Use estimatedHours or default to 0.5 (30 mins)
+                durationInHours = (estimatedHours ?? 0.5).toFixed(2);
+            }
+
+            // Determine category based on project type
+            const timeEntryCategory =
+                project.type === "retainer" ? "retainers" : "projects";
+
+            const timeEntriesData: NewTimeEntry[] = assignees.map((userId) => ({
+                title,
+                type: "task" as const,
+                status: "draft" as const,
+                userId,
+                createdBy: submittedBy.id,
+                projectId,
+                taskId: task.id,
+                date: new Date(startDate).toISOString().split("T")[0],
+                startTime: hasSpecificTimes ? startTime : null,
+                endTime: hasSpecificTimes ? endTime : null,
+                durationInHours,
+                category: timeEntryCategory as "projects" | "retainers",
+                isBillable: false, // Set to false initially; rate will be set when time entry is submitted
+                hourlyRate: "0",
+                isHighPriority: isUrgent ?? false,
+                isUnscheduled: !hasSpecificTimes, // Mark as unscheduled if no specific times
+            }));
+
+            await trx.insert(timeEntryTable).values(timeEntriesData);
         }
 
         return task;
@@ -236,14 +314,25 @@ export async function createTask(
 
 export async function getTasksByProjectId(
     params: ApiParams,
-    { projectId }: { projectId: string }
+    { projectId, userId }: { projectId: string; userId?: string }
 ) {
     const { sort, search, filter } = params;
+
+    // If userId is provided (External user), we need to filter tasks by assignee
+    const needsAssigneeJoin = !!userId;
 
     const query = db
         .select(getTaskSelect())
         .from(taskTable)
         .innerJoin(users, eq(taskTable.createdBy, users.id));
+
+    // Join with task assignees if we need to filter by user
+    if (needsAssigneeJoin) {
+        query.innerJoin(
+            taskAssigneeTable,
+            eq(taskTable.id, taskAssigneeTable.taskId)
+        );
+    }
 
     // Apply pagination only if limit > 0 (use limit=0 to get all results for kanban)
     if (params.limit && params.limit > 0) {
@@ -255,6 +344,14 @@ export async function getTasksByProjectId(
         eq(taskTable.projectId, projectId),
         isNull(taskTable.parentTaskId)
     );
+
+    // Filter by assignee if userId is provided (External users only see their assigned tasks)
+    if (userId) {
+        defaultWhere = and(
+            defaultWhere,
+            eq(taskAssigneeTable.userId, userId)
+        ) as SQL<unknown>;
+    }
 
     // build search query
     const searchWhere = buildSearchQuery({
@@ -317,10 +414,26 @@ export async function getTasksByProjectId(
         result.push({ ...task, assignees: assignees });
     }
 
-    const totalItemsCount = await getTotalCount({
-        table: taskTable,
-        where: defaultWhere,
-    });
+    // For count query, we need to include the join if filtering by userId
+    let totalItemsCount: number;
+    if (userId) {
+        const countQuery = db
+            .select({ count: count(taskTable.id) })
+            .from(taskTable)
+            .innerJoin(
+                taskAssigneeTable,
+                eq(taskTable.id, taskAssigneeTable.taskId)
+            )
+            .where(defaultWhere);
+
+        const [countResult] = await countQuery;
+        totalItemsCount = countResult?.count ?? 0;
+    } else {
+        totalItemsCount = await getTotalCount({
+            table: taskTable,
+            where: defaultWhere,
+        });
+    }
 
     return {
         tasks: result,
@@ -407,6 +520,9 @@ export async function updateTask(
         isUrgent,
         assignees,
         userId,
+        startTime,
+        endTime,
+        estimatedHours,
     } = data;
 
     // Track status change
@@ -442,6 +558,19 @@ export async function updateTask(
 
     if (dueDate !== undefined) {
         taskData.dueDate = new Date(dueDate).toISOString();
+    }
+
+    // Handle scheduling fields for time manager integration
+    if (startTime !== undefined) {
+        taskData.startTime = startTime;
+    }
+
+    if (endTime !== undefined) {
+        taskData.endTime = endTime;
+    }
+
+    if (estimatedHours !== undefined) {
+        taskData.estimatedHours = estimatedHours?.toString() ?? null;
     }
 
     // Get project details for notifications
@@ -523,6 +652,53 @@ export async function updateTask(
                 .where(eq(taskTable.id, data.id));
         }
 
+        // Sync time entries when task date/time changes
+        // task startDate -> time entry date
+        // task startTime -> time entry startTime
+        // task endTime -> time entry endTime
+        if (
+            startDate !== undefined ||
+            startTime !== undefined ||
+            endTime !== undefined
+        ) {
+            const timeEntryUpdateData: {
+                date?: string;
+                startTime?: string | null;
+                endTime?: string | null;
+                isUnscheduled?: boolean;
+            } = {};
+
+            // Sync date: task startDate -> time entry date
+            if (startDate !== undefined) {
+                timeEntryUpdateData.date = new Date(startDate).toISOString();
+            }
+
+            // Sync times: task startTime/endTime -> time entry startTime/endTime
+            // Task uses HH:MM format, time entry uses HH:MM:SS format
+            if (startTime !== undefined) {
+                timeEntryUpdateData.startTime = startTime
+                    ? `${startTime}:00`
+                    : null;
+            }
+
+            if (endTime !== undefined) {
+                timeEntryUpdateData.endTime = endTime ? `${endTime}:00` : null;
+            }
+
+            // If times are set, mark the entry as scheduled
+            if (startTime && endTime) {
+                timeEntryUpdateData.isUnscheduled = false;
+            }
+
+            // Only update if we have data
+            if (Object.keys(timeEntryUpdateData).length > 0) {
+                await trx
+                    .update(timeEntryTable)
+                    .set(timeEntryUpdateData)
+                    .where(eq(timeEntryTable.taskId, data.id));
+            }
+        }
+
         // If task is being closed, close all subtasks recursively
         if (
             statusTo === TASK_STATUS.CLOSED &&
@@ -596,15 +772,15 @@ export async function updateTask(
                     (userId) => !existingUserIds.has(userId)
                 );
 
-                // Add new project members with EDITOR access
+                // Add new project members with TEAM access
                 if (newProjectMembers.length > 0) {
                     const projectAccessData: NewProjectAccess[] =
                         newProjectMembers.map((userId) => ({
                             projectId: existingTask.projectId,
                             userId,
-                            accessType: PROJECT_ACCESS_TYPES.EDITOR,
-                            sHours: "0",
-                            nsHours: "0",
+                            accessType: PROJECT_ACCESS_TYPES.EXTERNAL,
+                            bHours: "0",
+                            nbHours: "0",
                         }));
 
                     await trx
@@ -750,22 +926,106 @@ export async function getUserProjectTasks(
 
 export async function getUserTasksForTimeManager({
     userId,
+    startDate,
+    dueDatePeriod,
 }: {
     userId: string;
+    startDate?: string;
+    dueDatePeriod?: "this-week" | "this-month" | "next-month";
 }) {
+    const conditions: SQL<unknown>[] = [
+        eq(taskTable.isDeleted, false),
+        ne(taskTable.status, TASK_STATUS.CLOSED),
+        eq(taskAssigneeTable.userId, userId),
+    ];
+
+    // Apply only one filter at a time: dueDatePeriod takes precedence over startDate
+    if (dueDatePeriod) {
+        // Filter by due date period
+        const now = new Date();
+        now.setHours(0, 0, 0, 0);
+
+        switch (dueDatePeriod) {
+            case "this-week": {
+                // Get start of week (Sunday) and end of week (Saturday)
+                const dayOfWeek = now.getDay();
+                const weekStart = new Date(now);
+                weekStart.setDate(now.getDate() - dayOfWeek);
+                const weekEnd = new Date(weekStart);
+                weekEnd.setDate(weekStart.getDate() + 6);
+                weekEnd.setHours(23, 59, 59, 999);
+
+                conditions.push(
+                    and(
+                        sql`${taskTable.dueDate} IS NOT NULL`,
+                        sql`DATE(${taskTable.dueDate}) >= DATE(${weekStart.toISOString().split("T")[0]})`,
+                        sql`DATE(${taskTable.dueDate}) <= DATE(${weekEnd.toISOString().split("T")[0]})`
+                    ) as SQL<unknown>
+                );
+                break;
+            }
+            case "this-month": {
+                const monthStart = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    1
+                );
+                const monthEnd = new Date(
+                    now.getFullYear(),
+                    now.getMonth() + 1,
+                    0
+                );
+                monthEnd.setHours(23, 59, 59, 999);
+
+                conditions.push(
+                    and(
+                        sql`${taskTable.dueDate} IS NOT NULL`,
+                        sql`DATE(${taskTable.dueDate}) >= DATE(${monthStart.toISOString().split("T")[0]})`,
+                        sql`DATE(${taskTable.dueDate}) <= DATE(${monthEnd.toISOString().split("T")[0]})`
+                    ) as SQL<unknown>
+                );
+                break;
+            }
+            case "next-month": {
+                const nextMonth = new Date(
+                    now.getFullYear(),
+                    now.getMonth() + 1,
+                    1
+                );
+                const nextMonthEnd = new Date(
+                    now.getFullYear(),
+                    now.getMonth() + 2,
+                    0
+                );
+                nextMonthEnd.setHours(23, 59, 59, 999);
+
+                conditions.push(
+                    and(
+                        sql`${taskTable.dueDate} IS NOT NULL`,
+                        sql`DATE(${taskTable.dueDate}) >= DATE(${nextMonth.toISOString().split("T")[0]})`,
+                        sql`DATE(${taskTable.dueDate}) <= DATE(${nextMonthEnd.toISOString().split("T")[0]})`
+                    ) as SQL<unknown>
+                );
+                break;
+            }
+        }
+    } else if (startDate) {
+        // Filter by start date only if no period filter is applied
+        conditions.push(
+            and(
+                sql`${taskTable.startDate} IS NOT NULL`,
+                sql`DATE(${taskTable.startDate}) = DATE(${startDate})`
+            ) as SQL<unknown>
+        );
+    }
+
     // Get all tasks assigned to or created by the user
     const allTasks = await db
         .select(getTaskSelect())
         .from(taskTable)
         .innerJoin(users, eq(taskTable.createdBy, users.id))
         .leftJoin(taskAssigneeTable, eq(taskTable.id, taskAssigneeTable.taskId))
-        .where(
-            and(
-                eq(taskTable.isDeleted, false),
-                ne(taskTable.status, TASK_STATUS.CLOSED),
-                eq(taskAssigneeTable.userId, userId)
-            )
-        )
+        .where(and(...conditions))
         .orderBy(desc(taskTable.isUrgent), asc(taskTable.dueDate));
 
     const result: Task[] = [];
@@ -780,27 +1040,55 @@ export async function getUserTasksForTimeManager({
         result.push({ ...task, assignees });
     }
 
-    // Separate scheduled vs unscheduled tasks
-    // A task is scheduled if it has at least one time entry
-    const scheduledTaskIds = new Set(
-        (
-            await db
-                .selectDistinct({ taskId: timeEntryTable.taskId })
-                .from(timeEntryTable)
-                .where(
-                    and(
-                        eq(timeEntryTable.userId, userId),
-                        sql`${timeEntryTable.taskId} IS NOT NULL`
-                    )
-                )
-        ).map((t) => t.taskId)
-    );
+    // Return all tasks (both scheduled and unscheduled)
+    return result;
+}
 
-    const scheduled = result.filter((task) => scheduledTaskIds.has(task.id));
-    const unscheduled = result.filter((task) => !scheduledTaskIds.has(task.id));
+/**
+ * Soft delete a task (set isDeleted = true)
+ * Only Admin users or the task creator can delete
+ */
+export async function deleteTask(taskId: string) {
+    const [existingTask] = await db
+        .select({
+            id: taskTable.id,
+            createdBy: taskTable.createdBy,
+            title: taskTable.title,
+            projectId: taskTable.projectId,
+        })
+        .from(taskTable)
+        .where(and(eq(taskTable.id, taskId), eq(taskTable.isDeleted, false)));
 
-    return {
-        scheduled,
-        unscheduled,
-    };
+    if (!existingTask) {
+        throw new Error("Task not found!");
+    }
+
+    // Soft delete the task
+    await db
+        .update(taskTable)
+        .set({ isDeleted: true })
+        .where(eq(taskTable.id, taskId));
+
+    // Also soft delete any associated time entries
+    await db
+        .update(timeEntryTable)
+        .set({ status: "cancelled" })
+        .where(eq(timeEntryTable.taskId, taskId));
+
+    return { id: taskId };
+}
+
+/**
+ * Check if a user is the creator of a task
+ */
+export async function isUserTaskCreator(
+    taskId: string,
+    userId: string
+): Promise<boolean> {
+    const [task] = await db
+        .select({ createdBy: taskTable.createdBy })
+        .from(taskTable)
+        .where(eq(taskTable.id, taskId));
+
+    return task?.createdBy === userId;
 }

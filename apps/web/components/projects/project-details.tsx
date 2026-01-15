@@ -5,8 +5,16 @@ import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
 import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { ProjectAccess } from "@gloo-work-portal/api-types";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
-import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
+import type {
+    ProjectAccessTypeValue,
+    ProjectStatusValue,
+} from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
@@ -28,12 +36,33 @@ import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
-import { CreateTimeEntryFromProject } from "./create-time-entry-from-project";
 import { InvoicesSection } from "./invoices-section";
 import { ProjectAccess as ProjectAccessModal } from "./project-access";
+import { ProjectTimeStats } from "./project-time-stats";
 import { SubmissionsSection } from "./submissions-section";
 import { TasksSection } from "./tasks-section";
 import { UpdateProject } from "./update-project";
+
+/**
+ * Get the current user's access level for a project
+ */
+function getUserProjectAccessType(
+    projectTeam: ProjectAccess[] | undefined,
+    userId: string | undefined,
+    userType: string | undefined
+): ProjectAccessTypeValue | null {
+    // Admin users are treated as managers
+    if (userType === USER_TYPES.ADMIN) {
+        return PROJECT_ACCESS_TYPES.MANAGER;
+    }
+
+    if (!projectTeam || !userId) {
+        return null;
+    }
+
+    const userAccess = projectTeam.find((member) => member.user.id === userId);
+    return userAccess?.accessType ?? null;
+}
 
 export function ProjectDetails() {
     const params = useParams();
@@ -48,15 +77,33 @@ export function ProjectDetails() {
 
     const [isUpdateProjectOpen, setIsUpdateProjectOpen] = useState(false);
     const [isProjectAccessOpen, setIsProjectAccessOpen] = useState(false);
-    const [isCreateTimeEntryOpen, setIsCreateTimeEntryOpen] = useState(false);
 
-    const canEdit = useMemo(() => {
+    // Check if user is app admin
+    const isAppAdmin = useMemo(() => {
         return hasAppAccess({
             user,
             app: APPS.PROJECT_MANAGER,
             requiredAccessType: APP_ACCESS_TYPES.ADMIN,
         });
     }, [user]);
+
+    // Get user's project access level
+    const userProjectAccessType = useMemo(() => {
+        return getUserProjectAccessType(
+            project?.team,
+            session?.user.id,
+            session?.user.type
+        );
+    }, [project?.team, session?.user.id, session?.user.type]);
+
+    // Determine permissions based on project access level
+    const isManager = userProjectAccessType === PROJECT_ACCESS_TYPES.MANAGER;
+
+    // Access control flags
+    const canEditProject = isAppAdmin; // Only app admins can edit project details
+    const canEditTeam = isManager; // Only managers can edit team/access
+    const canSeeInvoices = isManager; // Only managers can see invoices
+    const canSeeEstimates = isManager; // Only managers can see hourly estimates
 
     if (isLoading) {
         return <PageLoading />;
@@ -70,11 +117,13 @@ export function ProjectDetails() {
         return null;
     }
 
-    // Calculate total revenue from invoices
-    const totalRevenue = (project.invoices || []).reduce(
-        (sum, inv) => sum + Number(inv.amount || 0),
-        0
-    );
+    // Calculate total revenue from invoices (only visible to managers)
+    const totalRevenue = canSeeInvoices
+        ? (project.invoices || []).reduce(
+              (sum, inv) => sum + Number(inv.amount || 0),
+              0
+          )
+        : 0;
 
     // Function to determine status badge styling based on ProjectStatusValue
     const getStatusClasses = (status: ProjectStatusValue) => {
@@ -110,16 +159,6 @@ export function ProjectDetails() {
                         Back to Projects
                     </Link>
                 </Button>
-
-                {canEdit && (
-                    <Button
-                        onClick={() => setIsCreateTimeEntryOpen(true)}
-                        className="gap-2"
-                    >
-                        <Clock size={16} />
-                        Add Time Entry
-                    </Button>
-                )}
             </div>
 
             {/* --- Project Details Section --- */}
@@ -130,16 +169,18 @@ export function ProjectDetails() {
                         <h1 className="text-foreground mr-4 truncate text-2xl font-bold">
                             {project.title}
                         </h1>
-                        {/* Total Revenue */}
-                        <div className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
-                            <Receipt size={16} className="text-primary" />
-                            <span>
-                                Total Revenue:{" "}
-                                <span className="text-foreground font-semibold">
-                                    S${formatNumber(totalRevenue)}
+                        {/* Total Revenue - Only visible to managers */}
+                        {canSeeInvoices && (
+                            <div className="text-muted-foreground mt-2 flex items-center gap-2 text-sm">
+                                <Receipt size={16} className="text-primary" />
+                                <span>
+                                    Total Revenue:{" "}
+                                    <span className="text-foreground font-semibold">
+                                        S${formatNumber(totalRevenue)}
+                                    </span>
                                 </span>
-                            </span>
-                        </div>
+                            </div>
+                        )}
                     </div>
                     <div className="flex items-center gap-3">
                         <div
@@ -150,7 +191,7 @@ export function ProjectDetails() {
                             {getStatusIcon(project.status)}
                             <span>{project.status}</span>
                         </div>
-                        {canEdit && (
+                        {canEditProject && (
                             <Button
                                 variant="ghost"
                                 size="sm"
@@ -218,14 +259,15 @@ export function ProjectDetails() {
                     </div>
 
                     {/* Team Members Section */}
-                    {(project.team && project.team.length > 0) || canEdit ? (
+                    {(project.team && project.team.length > 0) ||
+                    canEditTeam ? (
                         <div className="border-border mt-8 border-t pt-6">
                             <div className="text-foreground mb-4 flex items-center justify-between">
                                 <h3 className="flex items-center gap-2 text-lg font-semibold">
                                     <Users size={20} className="text-primary" />{" "}
                                     Project Team ({project.team?.length ?? 0})
                                 </h3>
-                                {canEdit && (
+                                {canEditTeam && (
                                     <Button
                                         variant="outline"
                                         size="sm"
@@ -253,13 +295,16 @@ export function ProjectDetails() {
                                             <span className="text-foreground truncate font-medium">
                                                 {member.user.name}
                                             </span>
-                                            <span className="ml-auto flex items-center gap-1 text-xs">
-                                                <Clock
-                                                    size={12}
-                                                    className="text-muted-foreground"
-                                                />
-                                                {formatAccessHours(member)}
-                                            </span>
+                                            {/* Hourly estimates only visible to managers */}
+                                            {canSeeEstimates && (
+                                                <span className="ml-auto flex items-center gap-1 text-xs">
+                                                    <Clock
+                                                        size={12}
+                                                        className="text-muted-foreground"
+                                                    />
+                                                    {formatAccessHours(member)}
+                                                </span>
+                                            )}
                                         </div>
                                     ))}
                                 </div>
@@ -270,33 +315,36 @@ export function ProjectDetails() {
             </div>
 
             {/* --- Tasks Section --- */}
-            <TasksSection projectId={projectId} />
+            <TasksSection
+                projectId={projectId}
+                userProjectAccessType={userProjectAccessType}
+            />
 
-            {/* --- Invoices Section --- */}
-            <InvoicesSection project={project} />
+            {/* --- Time Stats Section - Only visible to managers --- */}
+            {canSeeEstimates && <ProjectTimeStats projectId={projectId} />}
+
+            {/* --- Invoices Section - Only visible to managers --- */}
+            {canSeeInvoices && <InvoicesSection project={project} />}
 
             {/* --- Submissions Section --- */}
             <SubmissionsSection project={project} />
 
             {/* Edit Modals */}
-            {canEdit && (
-                <div className="">
-                    <CreateTimeEntryFromProject
-                        open={isCreateTimeEntryOpen}
-                        setOpen={setIsCreateTimeEntryOpen}
-                        project={project}
-                    />
+            {canEditProject && (
+                <>
                     <UpdateProject
                         open={isUpdateProjectOpen}
                         setOpen={setIsUpdateProjectOpen}
                         defaultData={project}
                     />
-                    <ProjectAccessModal
-                        open={isProjectAccessOpen}
-                        setOpen={setIsProjectAccessOpen}
-                        defaultData={project}
-                    />
-                </div>
+                </>
+            )}
+            {canEditTeam && (
+                <ProjectAccessModal
+                    open={isProjectAccessOpen}
+                    setOpen={setIsProjectAccessOpen}
+                    defaultData={project}
+                />
             )}
         </div>
     );
@@ -326,16 +374,16 @@ function DetailItem({
 }
 
 function formatAccessHours(member: ProjectAccess) {
-    const sHours = Number(member.sHours ?? "0");
-    const nsHours = Number(member.nsHours ?? "0");
+    const bHours = Number(member.bHours ?? "0");
+    const nbHours = Number(member.nbHours ?? "0");
     const parts: string[] = [];
 
-    if (sHours > 0) {
-        parts.push(`${sHours}h S`);
+    if (bHours > 0) {
+        parts.push(`${bHours}h B`);
     }
 
-    if (nsHours > 0) {
-        parts.push(`${nsHours}h NS`);
+    if (nbHours > 0) {
+        parts.push(`${nbHours}h NB`);
     }
 
     if (parts.length === 0) {

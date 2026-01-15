@@ -24,13 +24,13 @@ export function TaskWorkspace({ task, project }: TaskWorkspaceProps) {
                     <TaskMetadata task={task} />
 
                     {/* Task Instructions - Rich Text Editor */}
-                    <TaskInstructionsEditor task={task} />
+                    <TaskInstructionsEditor task={task} project={project} />
 
                     {/* additional links */}
                     <AdditionalLinks task={task} />
 
                     {/* Subtasks Module */}
-                    <TaskSubtasks task={task} />
+                    <TaskSubtasks task={task} project={project} />
                 </div>
             </div>
         </div>

@@ -10,10 +10,10 @@ export type CashflowMonth = {
 };
 
 export type CashflowPeriodSummary = {
-    last1Month: number;
-    last3Months: number;
-    last6Months: number;
-    last12Months: number;
+    next1Month: number;
+    next3Months: number;
+    next6Months: number;
+    next12Months: number;
 };
 
 // Detailed current month breakdown
@@ -35,7 +35,7 @@ export type CashflowCurrentMonthDetails = {
 
 export type CashflowOverview = {
     currentMonth: CashflowCurrentMonthDetails;
-    monthlyTrend: CashflowMonth[]; // last 12 months flow
+    monthlyTrend: CashflowMonth[]; // next 12 months flow
     summary: CashflowPeriodSummary; // quick numbers (1,3,6,12)
 };
 

@@ -66,8 +66,8 @@ export const projectAccessTable = pgTable(
         accessType: text("access_type")
             .notNull()
             .$type<ProjectAccessTypeValue>(),
-        sHours: numeric("s_hours", { precision: 5, scale: 2 }).default("0"),
-        nsHours: numeric("ns_hours", { precision: 5, scale: 2 }).default("0"),
+        bHours: numeric("b_hours", { precision: 5, scale: 2 }).default("0"),
+        nbHours: numeric("nb_hours", { precision: 5, scale: 2 }).default("0"),
     },
     (table) => [
         primaryKey({
@@ -89,6 +89,8 @@ export const projectSubmissionTable = pgTable("project_submissions", {
     responseBy: text("response_by").references(() => users.id),
     description: text("description"),
     responseDeadline: date("response_deadline"),
+    isRead: boolean("is_read").notNull().default(false),
+    isAnswered: boolean("is_answered").notNull().default(false),
     additionalLinks: jsonb("additional_links")
         .default([])
         .$type<{ description: string; link: string }[]>(),

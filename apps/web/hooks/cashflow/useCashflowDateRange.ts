@@ -1,5 +1,6 @@
 import { apiInstance } from "@/lib/api";
 import type { GetCashflowMonthDetailsResponse } from "@gloo-work-portal/api-types";
+import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
 import { useQuery } from "@tanstack/react-query";
 
 export async function getCashflowDateRange(startDate: string, endDate: string) {
@@ -23,16 +24,16 @@ export function useCashflowDateRange(
     return useQuery({
         queryKey: [
             "cashflow-date-range",
-            startDate?.toISOString().split("T")[0],
-            endDate?.toISOString().split("T")[0],
+            startDate ? formatToLocalDateString(startDate) : null,
+            endDate ? formatToLocalDateString(endDate) : null,
         ],
         queryFn: () => {
             if (!startDate || !endDate) {
                 throw new Error("Start date and end date are required");
             }
             return getCashflowDateRange(
-                startDate.toISOString().split("T")[0],
-                endDate.toISOString().split("T")[0]
+                formatToLocalDateString(startDate),
+                formatToLocalDateString(endDate)
             );
         },
         enabled: !!startDate && !!endDate,

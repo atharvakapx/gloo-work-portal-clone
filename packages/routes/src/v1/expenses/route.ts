@@ -1,5 +1,6 @@
 import {
     type CreateExpenseApiResponse,
+    type DeleteExpenseApiResponse,
     type GetAllExpensesApiResponse,
     type GetExpenseByIdApiResponse,
     type UpdateExpenseApiResponse,
@@ -21,6 +22,7 @@ import { createExpenseSchema } from "@gloo-work-portal/validators/expense";
 import { Hono } from "hono";
 import {
     createExpense,
+    deleteExpense,
     getAllExpenses,
     getExpenseById,
     markExpenseAsPaid,
@@ -264,6 +266,60 @@ expensesRoutes.patch(
                 expense,
                 "Expense marked as paid successfully!"
             ) satisfies UpdateExpenseApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+/**
+ * DELETE /expenses/:id
+ *
+ * Soft deletes an expense and its items.
+ *
+ * @route DELETE /expenses/:id
+ * @access Admin only
+ * @auth Required
+ *
+ * @param {string} id - The expense ID
+ *
+ * @returns {Object} 200 - Success response with deleted expense ID
+ * @returns {Object} 404 - Expense not found
+ * @returns {Object} 403 - Not authorized (non-Admin)
+ */
+expensesRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+        const user = c.get("user");
+
+        const [result, deleteExpenseError] = await tryCatch(
+            deleteExpense(id, user.id)
+        );
+
+        if (deleteExpenseError) {
+            const errorMessage = getErrorMessage(deleteExpenseError);
+
+            if (errorMessage.includes("not found")) {
+                return c.json(
+                    getErrorApiResponse(errorMessage),
+                    API_RESPONSE_STATUS_CODES.NOT_FOUND
+                );
+            }
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Expense deleted successfully!"
+            ) satisfies DeleteExpenseApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

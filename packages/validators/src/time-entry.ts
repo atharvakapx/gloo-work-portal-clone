@@ -43,17 +43,19 @@ export const createTimeEntrySchema = z
         // User associations
         userId: z.string().min(1, "User ID is required"),
 
-        // Project/Client associations
+        // Project/Client/Lead associations
         clientId: z.string().optional(),
         projectId: z.string().optional(),
         taskId: z.string().optional().nullable(),
+        leadId: z.string().optional(),
 
         // Time details
         date: isoDateString,
-        startTime: timeString,
-        endTime: timeString,
+        startTime: timeString.optional().nullable(),
+        endTime: timeString.optional().nullable(),
         timezone: z.string(),
         allDay: z.boolean().default(false),
+        isUnscheduled: z.boolean().default(false), // True for tasks without specific time slots
 
         // Duration
         durationInHours: z
@@ -97,8 +99,19 @@ export const createTimeEntrySchema = z
             .optional(),
     })
     .check((ctx) => {
-        // 1. Time range check: endTime must be after startTime unless allDay = true
-        if (!ctx.value.allDay && ctx.value.startTime >= ctx.value.endTime) {
+        // 1. Time range check: endTime must be after startTime unless allDay = true or isUnscheduled = true
+        const hasStartTime =
+            ctx.value.startTime !== null && ctx.value.startTime !== undefined;
+        const hasEndTime =
+            ctx.value.endTime !== null && ctx.value.endTime !== undefined;
+
+        if (
+            !ctx.value.allDay &&
+            !ctx.value.isUnscheduled &&
+            hasStartTime &&
+            hasEndTime &&
+            ctx.value.startTime! >= ctx.value.endTime!
+        ) {
             ctx.issues.push({
                 code: "custom",
                 path: ["endTime"],
@@ -107,17 +120,32 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 2. clientId check
-        if (ctx.value.category === "pitch" && !ctx.value.clientId) {
+        // If not unscheduled and not allDay, both times are required
+        if (
+            !ctx.value.isUnscheduled &&
+            !ctx.value.allDay &&
+            (!hasStartTime || !hasEndTime)
+        ) {
             ctx.issues.push({
                 code: "custom",
-                path: ["clientId"],
+                path: ["startTime"],
                 input: ctx.value,
-                message: "Client is required.",
+                message:
+                    "Start and end times are required for scheduled entries.",
             });
         }
 
-        // 3. projectId check
+        // 2. leadId check for pitch category
+        if (ctx.value.category === "pitch" && !ctx.value.leadId) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["leadId"],
+                input: ctx.value,
+                message: "Lead is required for pitch category.",
+            });
+        }
+
+        // 3. projectId check for projects category
         if (ctx.value.category === "projects" && !ctx.value.projectId) {
             ctx.issues.push({
                 code: "custom",
@@ -127,7 +155,17 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 4. Billable check: hourlyRate is required and > 0 if isBillable is true
+        // 4. projectId check for retainers category
+        if (ctx.value.category === "retainers" && !ctx.value.projectId) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["projectId"],
+                input: ctx.value,
+                message: "Retainer is required.",
+            });
+        }
+
+        // 5. Billable check: hourlyRate is required and > 0 if isBillable is true
         if (
             ctx.value.isBillable &&
             (!ctx.value.hourlyRate || ctx.value.hourlyRate <= 0)
@@ -142,7 +180,7 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 5. Recurrence exception check
+        // 6. Recurrence exception check
         if (ctx.value.isRecurrenceException && !ctx.value.originalDate) {
             ctx.issues.push({
                 code: "custom",

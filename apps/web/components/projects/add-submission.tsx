@@ -43,7 +43,7 @@ export function AddSubmission({ project, className, ...props }: Props) {
         const toast = new ToastNotification("create-project-submission");
 
         try {
-            toast.loading("Creating submission");
+            toast.loading("Creating response request");
 
             const response = await mutateAsync({
                 ...data,
@@ -54,12 +54,12 @@ export function AddSubmission({ project, className, ...props }: Props) {
                 throw new Error(response.message);
             }
 
-            toast.success("Submission created successfully!");
+            toast.success("Response request created successfully!");
 
             methods.reset();
             closeRef.current?.click();
         } catch (error) {
-            toast.error("Failed to create submission", {
+            toast.error("Failed to create response request", {
                 description: getErrorMessage(error),
             });
         }
@@ -71,14 +71,14 @@ export function AddSubmission({ project, className, ...props }: Props) {
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button variant="outline" type="button">
-                            <Plus /> Add Submission
+                            <Plus /> Request Response
                         </Button>
                     </DialogTrigger>
 
                     <DialogContent className="p-8 sm:max-w-3xl">
                         <form onSubmit={methods.handleSubmit(onSubmit)}>
                             <DialogHeader className="mb-8">
-                                <DialogTitle>Add Submission</DialogTitle>
+                                <DialogTitle>Request Response</DialogTitle>
                             </DialogHeader>
 
                             <SubmissionForm project={project} />

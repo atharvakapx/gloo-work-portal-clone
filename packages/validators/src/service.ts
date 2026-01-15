@@ -5,8 +5,8 @@ import { z } from "zod";
  */
 const serviceUserSchema = z.object({
     userId: z.string().trim().min(1, "User is required"),
-    sHours: z.number().min(0, "Scoped hours is required"),
-    nsHours: z.number().min(0, "Non-scoped hours is required"),
+    bHours: z.number().min(0, "Billable hours is required"),
+    nbHours: z.number().min(0, "Non-billable hours is required"),
 });
 
 export const createServiceSchema = z.object({

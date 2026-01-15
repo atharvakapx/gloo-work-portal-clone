@@ -1,7 +1,9 @@
 "use client";
 
 import { GlassDialogContent } from "@/components/ui/glass";
+import { useProject } from "@/hooks/projects/useProject";
 import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
+import { useSession } from "@/lib/auth";
 import type { Task } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
@@ -12,7 +14,7 @@ import {
 } from "@gloo-work-portal/validators/task";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckSquare } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { TaskForm } from "./task-form";
 
@@ -29,8 +31,17 @@ export function UpdateTask({
     className,
     ...props
 }: Props) {
+    const { data: session } = useSession();
+    const { data: project } = useProject(defaultData.projectId);
     const { mutateAsync } = useUpdateTask();
     const [isSubmitting, setIsSubmitting] = useState(false);
+
+    const userAccessType = useMemo(() => {
+        const userProjectAccess = project?.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        return userProjectAccess?.accessType;
+    }, [project?.team, session?.user.id]);
 
     const methods = useForm({
         resolver: zodResolver(updateTaskSchema),
@@ -50,6 +61,15 @@ export function UpdateTask({
             // Convert assignees to just IDs
             if (defaultData.assignees) {
                 cleaned.assignees = defaultData.assignees.map((a) => a.id);
+            }
+
+            // Convert startTime and endTime from "HH:MM:SS" to "HH:MM" format
+            // (database stores HH:MM:SS, but form options use HH:MM)
+            if (cleaned.startTime && cleaned.startTime.length > 5) {
+                cleaned.startTime = cleaned.startTime.substring(0, 5);
+            }
+            if (cleaned.endTime && cleaned.endTime.length > 5) {
+                cleaned.endTime = cleaned.endTime.substring(0, 5);
             }
 
             methods.reset(cleaned);
@@ -158,6 +178,8 @@ export function UpdateTask({
                         <TaskForm
                             projectId={defaultData.projectId}
                             defaultData={defaultData}
+                            userAccessType={userAccessType}
+                            currentUserId={session?.user.id}
                         />
                     </GlassDialogContent>
                 </Dialog>

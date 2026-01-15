@@ -20,12 +20,16 @@ export const useCreateProjectTask = () => {
     return useMutation({
         mutationFn: (data: Data) => createProjectTask(data),
         mutationKey: ["project-tasks", { type: "create" }],
-        onSuccess: async () => {
+        onSuccess: async (_, variables) => {
             await queryClient.invalidateQueries({
                 queryKey: ["project-tasks"],
             });
             await queryClient.invalidateQueries({
                 queryKey: ["tasks"],
+            });
+            // Invalidate time stats for the project
+            await queryClient.invalidateQueries({
+                queryKey: ["project-time-stats", variables.projectId],
             });
         },
     });

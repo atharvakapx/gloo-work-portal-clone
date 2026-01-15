@@ -6,6 +6,7 @@ import {
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
+    leadTable,
     projectTable,
     recurrencePatternTable,
     taskTable,
@@ -37,6 +38,7 @@ function getTimeEntrySelect() {
         notes: timeEntryTable.notes,
         additionalLinks: timeEntryTable.additionalLinks,
         isHighPriority: timeEntryTable.isHighPriority,
+        isUnscheduled: timeEntryTable.isUnscheduled,
         status: timeEntryTable.status,
         timezone: timeEntryTable.timezone,
         type: timeEntryTable.type,
@@ -59,6 +61,12 @@ function getTimeEntrySelect() {
         task: {
             id: taskTable.id,
             title: taskTable.title,
+            dueDate: taskTable.dueDate,
+        },
+        lead: {
+            id: leadTable.id,
+            projectName: leadTable.projectName,
+            companyName: leadTable.companyName,
         },
     };
 }
@@ -97,12 +105,23 @@ export async function createTimeEntry(
         }
     }
 
+    if (data.leadId) {
+        const [existingLead] = await db
+            .select({ id: leadTable.id })
+            .from(leadTable)
+            .where(eq(leadTable.id, data.leadId));
+
+        if (!existingLead) {
+            throw new Error("Lead not found!");
+        }
+    }
+
     const entryData: NewTimeEntry = {
         category: data.category,
         createdBy: data.submittedBy,
         durationInHours: data.durationInHours.toString(),
-        endTime: data.endTime,
-        startTime: data.startTime,
+        endTime: data.endTime ?? null,
+        startTime: data.startTime ?? null,
         date: new Date(data.date).toISOString(),
         title: data.title,
         userId: data.userId,
@@ -113,6 +132,7 @@ export async function createTimeEntry(
         hourlyRate: data.hourlyRate?.toFixed(2),
         isBillable: data.isBillable,
         isHighPriority: data.isHighPriority,
+        isUnscheduled: data.isUnscheduled ?? false,
         notes: data.notes,
         additionalLinks: data.additionalLinks,
         location: data.location,
@@ -126,6 +146,7 @@ export async function createTimeEntry(
         projectId: data.projectId,
         isRecurrenceException: data.isRecurrenceException,
         taskId: data.taskId,
+        leadId: data.leadId,
     };
 
     const [timeEntry] = await db
@@ -178,6 +199,7 @@ export async function getAllTimeEntriesOfUser(
         .leftJoin(projectTable, eq(timeEntryTable.projectId, projectTable.id))
         .leftJoin(clientTable, eq(timeEntryTable.clientId, clientTable.id))
         .leftJoin(taskTable, eq(timeEntryTable.taskId, taskTable.id))
+        .leftJoin(leadTable, eq(timeEntryTable.leadId, leadTable.id))
         .leftJoin(
             recurrencePatternTable,
             eq(timeEntryTable.recurrencePatternId, recurrencePatternTable.id)
@@ -213,6 +235,7 @@ export async function updateTimeEntry(
     const [existingEntry] = await db
         .select({
             id: timeEntryTable.id,
+            taskId: timeEntryTable.taskId,
         })
         .from(timeEntryTable)
         .where(eq(timeEntryTable.id, data.id));
@@ -260,12 +283,27 @@ export async function updateTimeEntry(
         entryData.taskId = data.taskId;
     }
 
+    if (data.leadId) {
+        const [lead] = await db
+            .select({ id: leadTable.id })
+            .from(leadTable)
+            .where(eq(leadTable.id, data.leadId));
+
+        if (!lead) {
+            throw new Error("Lead not found.");
+        }
+
+        entryData.leadId = data.leadId;
+    }
+
     // Time
     if (data.date) entryData.date = new Date(data.date).toISOString();
-    if (data.startTime) entryData.startTime = data.startTime;
-    if (data.endTime) entryData.endTime = data.endTime;
+    if (data.startTime !== undefined) entryData.startTime = data.startTime;
+    if (data.endTime !== undefined) entryData.endTime = data.endTime;
     if (data.timezone) entryData.timezone = data.timezone;
     if (data.allDay !== undefined) entryData.allDay = data.allDay;
+    if (data.isUnscheduled !== undefined)
+        entryData.isUnscheduled = data.isUnscheduled;
 
     // Duration
     if (data.durationInHours)
@@ -306,6 +344,45 @@ export async function updateTimeEntry(
         .update(timeEntryTable)
         .set(entryData)
         .where(eq(timeEntryTable.id, data.id));
+
+    // Sync task schedule when time entry date/time changes
+    // Get the taskId from either the update data or existing entry
+    const taskIdToSync = data.taskId || existingEntry.taskId;
+
+    if (taskIdToSync && (data.date || data.startTime || data.endTime)) {
+        const taskUpdateData: {
+            startDate?: string;
+            startTime?: string | null;
+            endTime?: string | null;
+        } = {};
+
+        // Sync date: time entry date -> task startDate
+        if (data.date) {
+            taskUpdateData.startDate = new Date(data.date).toISOString();
+        }
+
+        // Sync times: time entry startTime/endTime -> task startTime/endTime
+        // Convert HH:MM:SS to HH:MM format for task
+        if (data.startTime !== undefined) {
+            taskUpdateData.startTime = data.startTime
+                ? data.startTime.substring(0, 5)
+                : null;
+        }
+
+        if (data.endTime !== undefined) {
+            taskUpdateData.endTime = data.endTime
+                ? data.endTime.substring(0, 5)
+                : null;
+        }
+
+        // Only update task if we have data to update
+        if (Object.keys(taskUpdateData).length > 0) {
+            await db
+                .update(taskTable)
+                .set(taskUpdateData)
+                .where(eq(taskTable.id, taskIdToSync));
+        }
+    }
 
     return { id: data.id };
 }

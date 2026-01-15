@@ -15,13 +15,14 @@ export type TimeEntry = {
     allDay: boolean;
     category: TimeEntryCategoryValue;
     date: string;
-    startTime: string;
-    endTime: string;
+    startTime: string | null; // Nullable for unscheduled entries
+    endTime: string | null; // Nullable for unscheduled entries
     durationInHours: string;
     description: string | null;
     notes: string[];
     additionalLinks: { description: string; link: string }[] | null;
     isHighPriority: boolean;
+    isUnscheduled: boolean; // True for tasks without specific time slots
     status: TimeEntryStatusValue;
     timezone: string;
     type: TimeEntryTypeValue;
@@ -44,6 +45,12 @@ export type TimeEntry = {
     task: {
         id: string;
         title: string;
+        dueDate: string | null;
+    } | null;
+    lead: {
+        id: string;
+        projectName: string | null;
+        companyName: string;
     } | null;
 };
 
