@@ -7,6 +7,13 @@ import { db } from "@gloo-work-portal/db";
 import { appAccessTable, users } from "@gloo-work-portal/db/schemas";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
+import {
+    differenceInCalendarDays,
+    isBefore,
+    parse,
+    setYear,
+    startOfDay,
+} from "date-fns";
 import { and, eq, sql } from "drizzle-orm";
 
 type UpcomingBirthday = {
@@ -19,7 +26,7 @@ type UpcomingBirthday = {
 export async function getUpcomingBirthdays(
     daysAhead: number = 10
 ): Promise<UpcomingBirthday[]> {
-    const today = new Date();
+    const today = startOfDay(new Date());
     const currentYear = today.getFullYear();
 
     const usersWithBirthdays = await db
@@ -36,19 +43,16 @@ export async function getUpcomingBirthdays(
     for (const user of usersWithBirthdays) {
         if (!user.birthday) continue;
 
-        const birthdayDate = new Date(user.birthday);
-        const birthdayThisYear = new Date(
-            currentYear,
-            birthdayDate.getMonth(),
-            birthdayDate.getDate()
-        );
+        // Parse birthday string (YYYY-MM-DD) and set to current year
+        const parsedBirthday = parse(user.birthday, "yyyy-MM-dd", new Date());
+        let birthdayThisYear = setYear(parsedBirthday, currentYear);
 
-        if (birthdayThisYear < today) {
-            birthdayThisYear.setFullYear(currentYear + 1);
+        // If birthday already passed this year, check next year
+        if (isBefore(birthdayThisYear, today)) {
+            birthdayThisYear = setYear(parsedBirthday, currentYear + 1);
         }
 
-        const timeDiff = birthdayThisYear.getTime() - today.getTime();
-        const daysUntil = Math.ceil(timeDiff / (1000 * 60 * 60 * 24));
+        const daysUntil = differenceInCalendarDays(birthdayThisYear, today);
 
         if (daysUntil >= 0 && daysUntil <= daysAhead) {
             upcomingBirthdays.push({

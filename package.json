@@ -19,6 +19,7 @@
         "format": "prettier --write --ignore-unknown . ",
         "check-types": "turbo run check-types",
         "api:worker": "cd apps/api && pnpm dev:worker",
+        "api:cron": "cd apps/api && pnpm dev:cron",
         "shadcn:add": "cd apps/web && pnpm dlx shadcn@canary add",
         "db:generate": "cd packages/db && pnpm db:generate",
         "db:migrate": "cd packages/db && pnpm db:migrate",

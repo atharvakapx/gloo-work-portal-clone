@@ -25,6 +25,9 @@ import {
     endOfMonth,
     addMonths,
     subMonths,
+    parse,
+    setYear,
+    addDays,
 } from "date-fns";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -89,8 +92,8 @@ function transformToCalendarEvents(
                 border: "#4F46E5",
             };
 
-            const endDatePlusOne = new Date(leave.endDate);
-            endDatePlusOne.setDate(endDatePlusOne.getDate() + 1);
+            const endDate = parse(leave.endDate, "yyyy-MM-dd", new Date());
+            const endDatePlusOne = addDays(endDate, 1);
 
             events.push({
                 id: `leave-${leave.id}`,
@@ -126,8 +129,12 @@ function transformToCalendarEvents(
 
     birthdays.forEach((birthday) => {
         const currentYear = new Date().getFullYear();
-        const birthdayDate = new Date(birthday.birthday);
-        birthdayDate.setFullYear(currentYear);
+        const parsedBirthday = parse(
+            birthday.birthday,
+            "yyyy-MM-dd",
+            new Date()
+        );
+        const birthdayDate = setYear(parsedBirthday, currentYear);
 
         events.push({
             id: `birthday-${birthday.id}`,
@@ -145,8 +152,8 @@ function transformToCalendarEvents(
     });
 
     blockOutDates.forEach((blockOut) => {
-        const endDatePlusOne = new Date(blockOut.endDate);
-        endDatePlusOne.setDate(endDatePlusOne.getDate() + 1);
+        const endDate = parse(blockOut.endDate, "yyyy-MM-dd", new Date());
+        const endDatePlusOne = addDays(endDate, 1);
 
         events.push({
             id: `blockout-${blockOut.id}`,

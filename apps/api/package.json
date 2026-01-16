@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "dotenvx run -- tsx watch src/index.ts",
         "dev:worker": "dotenvx run -- tsx watch src/workers/queue-worker.ts",
+        "dev:cron": "dotenvx run -- tsx watch src/workers/cron-worker.ts",
         "build": "dotenvx run -- node build.mjs",
         "start": "dotenvx run --ignore=MISSING_ENV_FILE -- node dist/index.js",
         "start:worker": "dotenvx run --ignore=MISSING_ENV_FILE -- node dist/workers/queue-worker.js",
