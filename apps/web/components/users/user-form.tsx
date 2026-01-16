@@ -2,6 +2,7 @@ import { FileUploader } from "@/components/upload/file-uploader";
 import { getPhonePrefix } from "@/lib/getPhonePrefix";
 import type { User } from "@gloo-work-portal/api-types";
 import { UPLOAD_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
+import { BirthdayDatePicker } from "@gloo-work-portal/ui/components/birthday-date-picker";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import {
@@ -14,6 +15,7 @@ import {
 } from "@gloo-work-portal/ui/components/select";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { Capitalize } from "@gloo-work-portal/utils/string";
+import { format, parse } from "date-fns";
 import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { CountrySelector } from "./country-selector";
@@ -267,6 +269,39 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                 {errors.description && (
                     <p className="text-sm text-red-500">
                         {errors.description.message as string}
+                    </p>
+                )}
+            </div>
+
+            {/* birthday */}
+            <div className="flex flex-col gap-2">
+                <Label htmlFor="birthday">Birthday</Label>
+                <Controller
+                    control={control}
+                    name="birthday"
+                    render={({ field }) => {
+                        // Convert YYYY-MM-DD string to Date, or use default data
+                        const dateStr = field.value || defaultData?.birthday;
+                        const selectedDate = dateStr
+                            ? parse(dateStr, "yyyy-MM-dd", new Date())
+                            : undefined;
+
+                        return (
+                            <BirthdayDatePicker
+                                selected={selectedDate}
+                                onSelect={(date) =>
+                                    field.onChange(
+                                        date ? format(date, "yyyy-MM-dd") : null
+                                    )
+                                }
+                            />
+                        );
+                    }}
+                />
+
+                {errors.birthday && (
+                    <p className="text-sm text-red-500">
+                        {errors.birthday.message as string}
                     </p>
                 )}
             </div>

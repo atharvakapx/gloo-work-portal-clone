@@ -18,6 +18,7 @@ import {
     appAccessTable,
     leaveApplicationTable,
     leaveDocumentTable,
+    publicHolidayTable,
     timeEntryTable,
     uploadTable,
     users,
@@ -47,7 +48,7 @@ import {
     checkBlockOutDates,
     checkConcurrentLeaveLimit,
 } from "./calculations";
-import { getLeaveApplicationSelect } from "./utils";
+import { getLeaveApplicationSelect, isWeekend } from "./utils";
 
 const TIME_FORMAT_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -600,40 +601,107 @@ async function syncLeaveToTimeManager(leaveApplication: {
     startDate: string;
     endDate: string;
     totalDays: string;
+    isHalfDay: boolean;
+    halfDayPeriod: string | null;
     approvedBy: string;
 }): Promise<string> {
     const title = getLeaveTypeLabel(leaveApplication.leaveType);
-    const totalHours = parseFloat(leaveApplication.totalDays) * 8;
+    const FULL_DAY_HOURS = 8;
+    const HALF_DAY_HOURS = 4;
 
-    const timeEntryData: NewTimeEntry = {
-        title,
-        type: TIME_ENTRY_TYPES.LEAVE,
-        status: "confirmed",
-        userId: leaveApplication.userId,
-        createdBy: leaveApplication.approvedBy,
-        date: leaveApplication.startDate,
-        startTime: "09:00",
-        endTime: "18:00",
-        durationInHours: totalHours.toFixed(2),
-        category: TIME_ENTRY_CATEGORIES.ADMINISTRATIVE,
-        allDay: true,
-        isBillable: false,
-        isHighPriority: false,
-    };
+    const [userInfo] = await db
+        .select({ country: users.country })
+        .from(users)
+        .where(eq(users.id, leaveApplication.userId));
 
-    const [timeEntry] = await db
+    const start = new Date(leaveApplication.startDate);
+    const end = new Date(leaveApplication.endDate);
+    const year = start.getFullYear();
+
+    const holidays = await db
+        .select({ date: publicHolidayTable.date })
+        .from(publicHolidayTable)
+        .where(
+            and(
+                eq(publicHolidayTable.year, year),
+                userInfo?.country
+                    ? eq(publicHolidayTable.country, userInfo.country)
+                    : undefined
+            )
+        );
+
+    const holidayDates = new Set(
+        holidays.map((h) => new Date(h.date).toDateString())
+    );
+
+    const leaveDates: Date[] = [];
+    const current = new Date(start);
+
+    while (current <= end) {
+        if (!isWeekend(current) && !holidayDates.has(current.toDateString())) {
+            leaveDates.push(new Date(current));
+        }
+        current.setDate(current.getDate() + 1);
+    }
+
+    if (leaveDates.length === 0) {
+        return JSON.stringify([]);
+    }
+
+    const isHalfDay = leaveApplication.isHalfDay;
+    const hours = isHalfDay ? HALF_DAY_HOURS : FULL_DAY_HOURS;
+    const isMorning = leaveApplication.halfDayPeriod === "morning";
+
+    const timeEntryDataArray: NewTimeEntry[] = leaveDates.map((date) => {
+        const dateString = date.toISOString().split("T")[0];
+        return {
+            title,
+            type: TIME_ENTRY_TYPES.LEAVE,
+            status: "confirmed",
+            userId: leaveApplication.userId,
+            createdBy: leaveApplication.approvedBy,
+            date: dateString,
+            startTime: isHalfDay ? (isMorning ? "09:00" : "14:00") : "09:00",
+            endTime: isHalfDay ? (isMorning ? "13:00" : "18:00") : "18:00",
+            durationInHours: hours.toFixed(2),
+            category: TIME_ENTRY_CATEGORIES.ADMINISTRATIVE,
+            allDay: !isHalfDay,
+            isBillable: false,
+            isHighPriority: false,
+        };
+    });
+
+    const insertedEntries = await db
         .insert(timeEntryTable)
-        .values(timeEntryData)
+        .values(timeEntryDataArray)
         .returning({ id: timeEntryTable.id });
 
-    return timeEntry.id;
+    const timeEntryIds = insertedEntries.map((entry) => entry.id);
+
+    return JSON.stringify(timeEntryIds);
 }
 
-async function cancelTimeEntry(timeEntryId: string): Promise<void> {
+async function cancelTimeEntry(timeEntryIdJson: string): Promise<void> {
+    let timeEntryIds: string[];
+
+    if (timeEntryIdJson.startsWith("[")) {
+        try {
+            timeEntryIds = JSON.parse(timeEntryIdJson) as string[];
+        } catch {
+            timeEntryIds = [timeEntryIdJson];
+        }
+    } else {
+        timeEntryIds = [timeEntryIdJson];
+    }
+
+    if (timeEntryIds.length === 0) {
+        return;
+    }
+
     await db
         .update(timeEntryTable)
         .set({ status: "cancelled" })
-        .where(eq(timeEntryTable.id, timeEntryId));
+        .where(inArray(timeEntryTable.id, timeEntryIds));
 }
 
 export async function approveLeaveApplication(id: string, approvedBy: string) {
@@ -646,6 +714,8 @@ export async function approveLeaveApplication(id: string, approvedBy: string) {
             totalDays: leaveApplicationTable.totalDays,
             startDate: leaveApplicationTable.startDate,
             endDate: leaveApplicationTable.endDate,
+            isHalfDay: leaveApplicationTable.isHalfDay,
+            halfDayPeriod: leaveApplicationTable.halfDayPeriod,
         })
         .from(leaveApplicationTable)
         .where(eq(leaveApplicationTable.id, id));
@@ -665,6 +735,8 @@ export async function approveLeaveApplication(id: string, approvedBy: string) {
         startDate: existing.startDate,
         endDate: existing.endDate,
         totalDays: existing.totalDays,
+        isHalfDay: existing.isHalfDay,
+        halfDayPeriod: existing.halfDayPeriod,
         approvedBy,
     });
 

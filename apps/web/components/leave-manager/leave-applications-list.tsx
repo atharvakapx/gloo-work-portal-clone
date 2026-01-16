@@ -3,7 +3,10 @@
 import {
     useCancelLeaveApplication,
     useLeaveApplications,
+    useUpdateLeaveApplication,
 } from "@/hooks/leaves";
+import type { UpdateLeaveApplicationSchema } from "@gloo-work-portal/validators/leave";
+import { EditLeaveApplicationDialog } from "./edit-leave-application-dialog";
 import type { LeaveApplication } from "@gloo-work-portal/api-types";
 import {
     LEAVE_APPLICATION_STATUS,
@@ -72,14 +75,17 @@ const LEAVE_TYPE_LABELS: Record<string, string> = {
 function LeaveApplicationCard({
     application,
     onCancel,
+    onEdit,
 }: {
     application: LeaveApplication;
     onCancel: (id: string) => void;
+    onEdit: (application: LeaveApplication) => void;
 }) {
     const [showCancelDialog, setShowCancelDialog] = useState(false);
     const canCancel =
         application.status === LEAVE_APPLICATION_STATUS.PENDING ||
         application.status === LEAVE_APPLICATION_STATUS.APPROVED;
+    const canEdit = application.status === LEAVE_APPLICATION_STATUS.PENDING;
 
     return (
         <>
@@ -127,6 +133,15 @@ function LeaveApplicationCard({
                                     View Details
                                 </Link>
                             </Button>
+                            {canEdit && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => onEdit(application)}
+                                >
+                                    Edit
+                                </Button>
+                            )}
                             {canCancel && (
                                 <Button
                                     variant="destructive"
@@ -176,6 +191,8 @@ export function LeaveApplicationsList({ userId }: LeaveApplicationsListProps) {
     const [statusFilter, setStatusFilter] = useState<
         LeaveApplicationStatusValue | "all"
     >("all");
+    const [editingApplication, setEditingApplication] =
+        useState<LeaveApplication | null>(null);
 
     const { data, isLoading, isError } = useLeaveApplications({
         userId,
@@ -184,6 +201,8 @@ export function LeaveApplicationsList({ userId }: LeaveApplicationsListProps) {
     });
 
     const { mutateAsync: cancelApplication } = useCancelLeaveApplication();
+    const { mutateAsync: updateApplication, isPending: isUpdating } =
+        useUpdateLeaveApplication();
 
     async function handleCancel(id: string) {
         const toast = new ToastNotification("cancel-leave");
@@ -199,6 +218,31 @@ export function LeaveApplicationsList({ userId }: LeaveApplicationsListProps) {
             toast.success("Leave application cancelled successfully!");
         } catch (error) {
             toast.error("Failed to cancel leave application", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
+
+    async function handleEdit(data: UpdateLeaveApplicationSchema) {
+        if (!editingApplication) return;
+
+        const toast = new ToastNotification("edit-leave");
+
+        try {
+            toast.loading("Updating leave application");
+            const response = await updateApplication({
+                id: editingApplication.id,
+                ...data,
+            });
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Leave application updated successfully!");
+            setEditingApplication(null);
+        } catch (error) {
+            toast.error("Failed to update leave application", {
                 description: getErrorMessage(error),
             });
         }
@@ -257,9 +301,22 @@ export function LeaveApplicationsList({ userId }: LeaveApplicationsListProps) {
                             key={application.id}
                             application={application}
                             onCancel={handleCancel}
+                            onEdit={setEditingApplication}
                         />
                     ))}
                 </div>
+            )}
+
+            {/* Edit Dialog */}
+            {editingApplication && (
+                <EditLeaveApplicationDialog
+                    key={editingApplication.id}
+                    open={!!editingApplication}
+                    onClose={() => setEditingApplication(null)}
+                    application={editingApplication}
+                    onSubmit={handleEdit}
+                    isLoading={isUpdating}
+                />
             )}
         </div>
     );

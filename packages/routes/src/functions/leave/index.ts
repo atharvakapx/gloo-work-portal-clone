@@ -35,6 +35,7 @@ export { addOffInLieu, getOffInLieu } from "./off-in-lieu";
 export {
     getPublicHolidays,
     createPublicHoliday,
+    createPublicHolidaysForAllRegions,
     updatePublicHoliday,
     deletePublicHoliday,
 } from "./public-holidays";

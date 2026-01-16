@@ -9,7 +9,9 @@ import {
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { IconBrandDiscord } from "@tabler/icons-react";
+import { format, parse } from "date-fns";
 import {
+    Cake,
     FileText,
     Key,
     Mail,
@@ -142,6 +144,22 @@ export function UserDetails({
                                 icon={<IconBrandDiscord size={16} />}
                                 label="Discord"
                                 value={user.discordUsername || "N/A"}
+                            />
+                            <ContactItem
+                                icon={<Cake size={16} />}
+                                label="Birthday"
+                                value={
+                                    user.birthday
+                                        ? format(
+                                              parse(
+                                                  user.birthday,
+                                                  "yyyy-MM-dd",
+                                                  new Date()
+                                              ),
+                                              "MMMM d"
+                                          )
+                                        : "N/A"
+                                }
                             />
                         </div>
                     </div>

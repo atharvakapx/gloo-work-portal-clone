@@ -11,6 +11,7 @@ export { useApplyOnBehalf } from "./useApplyOnBehalf";
 export { useApproveLeave } from "./useApproveLeave";
 export { useDeclineLeave } from "./useDeclineLeave";
 export { useAdminCancelLeave } from "./useAdminCancelLeave";
+export { useAdminUpdateLeaveApplication } from "./useAdminUpdateLeaveApplication";
 export { useAddOffInLieu } from "./useAddOffInLieu";
 export { useAdjustLeaveBalance } from "./useAdjustLeaveBalance";
 export { useSetLeaveQuota } from "./useSetLeaveQuota";

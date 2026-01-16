@@ -41,12 +41,13 @@ function getUserSelect() {
         phone: users.phone,
         name: users.name,
         title: users.title,
+        birthday: users.birthday,
         hasGoogleCalendar: sql<boolean>`(
-            CASE 
-                WHEN ${users.googleAccessToken} IS NOT NULL 
-                AND ${users.googleRefreshToken} IS NOT NULL 
-                THEN true 
-                ELSE false 
+            CASE
+                WHEN ${users.googleAccessToken} IS NOT NULL
+                AND ${users.googleRefreshToken} IS NOT NULL
+                THEN true
+                ELSE false
             END
         )`.as("has_google_calendar"),
         image: {
@@ -77,6 +78,7 @@ export async function createUser(data: CreateUserSchema) {
         role,
         title,
         departmentId,
+        birthday,
     } = data;
 
     // Check if email already exists
@@ -110,6 +112,7 @@ export async function createUser(data: CreateUserSchema) {
         phone,
         role,
         title,
+        birthday: birthday ?? null,
     };
 
     if (imageId) {
@@ -351,6 +354,7 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         title,
         type,
         departmentId,
+        birthday,
     } = data;
 
     const userData: Partial<NewUser> = {};
@@ -364,6 +368,9 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
     if (phone) userData.phone = phone;
     if (role) userData.role = role;
     if (title) userData.title = title;
+    if (birthday !== undefined) {
+        userData.birthday = birthday ?? null;
+    }
 
     if (type) {
         userData.type = type;

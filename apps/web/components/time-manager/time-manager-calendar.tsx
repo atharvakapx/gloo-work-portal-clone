@@ -330,7 +330,8 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
     }
 
     function eventClickHandler(info: EventClickArg) {
-        if (info.event.extendedProps.type === "busy-slot") {
+        const eventType = info.event.extendedProps.type;
+        if (eventType === "busy-slot") {
             return;
         }
 

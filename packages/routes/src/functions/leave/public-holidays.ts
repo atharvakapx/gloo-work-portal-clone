@@ -1,11 +1,12 @@
 import { db } from "@gloo-work-portal/db";
 import { publicHolidayTable, users } from "@gloo-work-portal/db/schemas";
 import type { NewPublicHoliday } from "@gloo-work-portal/db/types";
+import { SUPPORTED_COUNTRIES } from "@gloo-work-portal/constants/db";
 import type {
     CreatePublicHolidaySchema,
     UpdatePublicHolidaySchema,
 } from "@gloo-work-portal/validators/leave";
-import { SQL, and, eq } from "drizzle-orm";
+import { SQL, and, eq, inArray } from "drizzle-orm";
 
 function parseYearFromDateString(dateString: string): number {
     const date = new Date(dateString);
@@ -75,6 +76,62 @@ export async function createPublicHoliday(
         .returning({ id: publicHolidayTable.id });
 
     return holiday;
+}
+
+export async function createPublicHolidaysForAllRegions(data: {
+    name: string;
+    date: string;
+    createdBy: string;
+}) {
+    const countryCodes = Object.keys(SUPPORTED_COUNTRIES);
+
+    const existingHolidays = await db
+        .select({
+            country: publicHolidayTable.country,
+        })
+        .from(publicHolidayTable)
+        .where(
+            and(
+                eq(publicHolidayTable.date, data.date),
+                inArray(publicHolidayTable.country, countryCodes)
+            )
+        );
+
+    const existingCountries = new Set(existingHolidays.map((h) => h.country));
+    const countriesToCreate = countryCodes.filter(
+        (code) => !existingCountries.has(code)
+    );
+
+    if (countriesToCreate.length === 0) {
+        throw new Error(
+            `A public holiday already exists on ${data.date} for all countries`
+        );
+    }
+
+    const year = parseYearFromDateString(data.date);
+
+    const valuesToInsert: NewPublicHoliday[] = countriesToCreate.map(
+        (country) => ({
+            name: data.name,
+            date: data.date,
+            country,
+            year,
+            createdBy: data.createdBy,
+        })
+    );
+
+    const holidays = await db
+        .insert(publicHolidayTable)
+        .values(valuesToInsert)
+        .returning({ id: publicHolidayTable.id });
+
+    const skippedCount = countryCodes.length - countriesToCreate.length;
+
+    return {
+        createdIds: holidays.map((h) => h.id),
+        createdCount: holidays.length,
+        skippedCount,
+    };
 }
 
 export async function updatePublicHoliday(

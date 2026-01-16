@@ -38,6 +38,7 @@ export type User = {
     phone: string | null;
     name: string;
     title: string | null;
+    birthday: string | null;
     image: UserImage;
     hasGoogleCalendar?: boolean;
     appAccesses?: {

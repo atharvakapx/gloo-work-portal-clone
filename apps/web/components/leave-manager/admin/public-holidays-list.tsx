@@ -46,6 +46,10 @@ import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import {
+    ALL_REGIONS_VALUE,
+    SUPPORTED_COUNTRIES,
+} from "@gloo-work-portal/constants/db";
 import { IconEdit, IconPlus, IconTrash } from "@tabler/icons-react";
 import { format } from "date-fns";
 import { useEffect, useState } from "react";
@@ -57,12 +61,11 @@ type HolidayFormData = {
 };
 
 const COUNTRIES = [
-    { value: "SG", label: "Singapore" },
-    { value: "MY", label: "Malaysia" },
-    { value: "ID", label: "Indonesia" },
-    { value: "PH", label: "Philippines" },
-    { value: "VN", label: "Vietnam" },
-    { value: "TH", label: "Thailand" },
+    { value: ALL_REGIONS_VALUE, label: "All Regions" },
+    ...Object.entries(SUPPORTED_COUNTRIES).map(([code, name]) => ({
+        value: code,
+        label: name,
+    })),
 ];
 
 function HolidayFormDialog({
