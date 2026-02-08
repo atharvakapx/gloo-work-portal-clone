@@ -36,6 +36,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
+import { ExpensesSection } from "./expenses-section";
 import { InvoicesSection } from "./invoices-section";
 import { ProjectAccess as ProjectAccessModal } from "./project-access";
 import { ProjectTimeStats } from "./project-time-stats";
@@ -103,6 +104,7 @@ export function ProjectDetails() {
     const canEditProject = isAppAdmin; // Only app admins can edit project details
     const canEditTeam = isManager; // Only managers can edit team/access
     const canSeeInvoices = isManager; // Only managers can see invoices
+    const canSeeExpenses = isManager; // Only managers can see expenses
     const canSeeEstimates = isManager; // Only managers can see hourly estimates
 
     if (isLoading) {
@@ -325,6 +327,9 @@ export function ProjectDetails() {
 
             {/* --- Invoices Section - Only visible to managers --- */}
             {canSeeInvoices && <InvoicesSection project={project} />}
+
+            {/* --- Expenses Section - Only visible to managers --- */}
+            {canSeeExpenses && <ExpensesSection projectId={projectId} />}
 
             {/* --- Submissions Section --- */}
             <SubmissionsSection project={project} />

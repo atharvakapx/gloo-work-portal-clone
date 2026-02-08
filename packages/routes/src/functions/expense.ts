@@ -172,6 +172,65 @@ export async function getAllExpensesOfUser(
     };
 }
 
+export async function getAllExpensesOfProject(
+    params: ApiParams,
+    { projectId }: { projectId: string }
+) {
+    const { sort, search } = params;
+
+    const searchWhere = buildSearchQuery({
+        table: expenseTable,
+        search,
+        searchColumns: ["type"],
+    });
+
+    // Start with project filter and isDeleted check
+    let defaultWhere: SQL<unknown> = and(
+        eq(expenseTable.projectId, projectId),
+        eq(expenseTable.isDeleted, false)
+    ) as SQL<unknown>;
+
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
+
+    //  Sorting
+    const sortingQuery = buildSortQuery({
+        table: expenseTable,
+        sort,
+        sortColumns: ["type", "paymentDate"],
+    });
+
+    const query = db
+        .select(getExpenseSelect())
+        .from(expenseTable)
+        .leftJoin(projectTable, eq(expenseTable.projectId, projectTable.id))
+        .innerJoin(users, eq(expenseTable.submittedBy, users.id))
+        .where(defaultWhere)
+        .limit(params.limit)
+        .offset(params.offset);
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const expenses = await query;
+
+    const totalItemsCount = await getTotalCount({
+        table: expenseTable,
+        where: defaultWhere,
+    });
+
+    return {
+        expenses,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
+    };
+}
+
 export async function getExpenseById(id: string) {
     const [expense] = await db
         .select(getExpenseSelect())
