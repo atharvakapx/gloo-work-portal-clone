@@ -2,12 +2,17 @@
 
 import { GlassCard } from "@/components/ui/glass";
 import { useProjectExpenses } from "@/hooks/projects/useProjectExpenses";
+import { useUser } from "@/hooks/users/userUser";
+import { useSession } from "@/lib/auth";
+import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { Expense } from "@gloo-work-portal/api-types";
+import { APPS } from "@gloo-work-portal/constants/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
+    ArrowRight,
     Calendar,
     CheckCircle,
     DollarSign,
@@ -15,9 +20,17 @@ import {
     User,
     XCircle,
 } from "lucide-react";
+import Link from "next/link";
 
 export function ExpensesSection({ projectId }: { projectId: string }) {
     const { data, isLoading, isError } = useProjectExpenses({ projectId });
+    const { data: session } = useSession();
+    const { data: user } = useUser(session?.user.id as string);
+
+    const canAccessExpenses = hasAppAccess({
+        user,
+        app: APPS.SUBMIT_EXPENSE_FORM,
+    });
 
     if (isLoading) {
         return (
@@ -106,7 +119,11 @@ export function ExpensesSection({ projectId }: { projectId: string }) {
             <div className="space-y-4">
                 {expenses.length > 0 ? (
                     expenses.map((expense) => (
-                        <ExpenseCard key={expense.id} expense={expense} />
+                        <ExpenseCard
+                            key={expense.id}
+                            expense={expense}
+                            canAccessExpenses={canAccessExpenses}
+                        />
                     ))
                 ) : (
                     <div className="bg-muted border-border text-muted-foreground rounded-xl border p-6 text-center">
@@ -118,58 +135,74 @@ export function ExpensesSection({ projectId }: { projectId: string }) {
     );
 }
 
-function ExpenseCard({ expense }: { expense: Expense }) {
-    return (
-        <div className="bg-card border-border rounded-xl border p-6 shadow-sm">
-            <div className="flex items-start justify-between">
-                <div className="flex-1">
-                    <div className="mb-3 flex items-center gap-3">
-                        <div
-                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-                                expense.isPaid
-                                    ? "border border-green-500/40 bg-green-500/20 text-green-500"
-                                    : "border border-orange-500/40 bg-orange-500/20 text-orange-500"
-                            }`}
-                        >
-                            {expense.isPaid ? (
-                                <CheckCircle size={12} />
-                            ) : (
-                                <XCircle size={12} />
-                            )}
-                            <span>{expense.isPaid ? "Paid" : "Unpaid"}</span>
-                        </div>
-                        <div className="border-border bg-muted/50 text-muted-foreground rounded-full border px-2 py-0.5 text-xs font-medium capitalize">
-                            {expense.type}
-                        </div>
+function ExpenseCard({
+    expense,
+    canAccessExpenses,
+}: {
+    expense: Expense;
+    canAccessExpenses: boolean;
+}) {
+    const content = (
+        <div className="flex items-start justify-between">
+            <div className="flex-1">
+                <div className="mb-3 flex items-center gap-3">
+                    <div
+                        className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                            expense.isPaid
+                                ? "border border-green-500/40 bg-green-500/20 text-green-500"
+                                : "border border-orange-500/40 bg-orange-500/20 text-orange-500"
+                        }`}
+                    >
+                        {expense.isPaid ? (
+                            <CheckCircle size={12} />
+                        ) : (
+                            <XCircle size={12} />
+                        )}
+                        <span>{expense.isPaid ? "Paid" : "Unpaid"}</span>
                     </div>
+                    <div className="border-border bg-muted/50 text-muted-foreground rounded-full border px-2 py-0.5 text-xs font-medium capitalize">
+                        {expense.type}
+                    </div>
+                </div>
 
-                    {expense.description && (
-                        <p className="text-muted-foreground mb-3 text-sm">
-                            {expense.description}
-                        </p>
-                    )}
+                {expense.description && (
+                    <p className="text-muted-foreground mb-3 text-sm">
+                        {expense.description}
+                    </p>
+                )}
 
-                    <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
-                        <DetailItem
-                            icon={
-                                <User
-                                    size={16}
-                                    className="text-muted-foreground flex-shrink-0"
-                                />
-                            }
-                            label="Submitted By"
-                            value={expense.submittedBy.name}
-                        />
-                        <DetailItem
-                            icon={
-                                <Receipt
-                                    size={16}
-                                    className="text-muted-foreground flex-shrink-0"
-                                />
-                            }
-                            label="Amount"
-                            value={`S$${formatNumber(Number(expense.totalAmount))}`}
-                        />
+                <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
+                    <DetailItem
+                        icon={
+                            <User
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                        }
+                        label="Submitted By"
+                        value={expense.submittedBy.name}
+                    />
+                    <DetailItem
+                        icon={
+                            <Receipt
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                        }
+                        label="Amount"
+                        value={`S$${formatNumber(Number(expense.totalAmount))}`}
+                    />
+                    <DetailItem
+                        icon={
+                            <Calendar
+                                size={16}
+                                className="text-muted-foreground flex-shrink-0"
+                            />
+                        }
+                        label="Payment Date"
+                        value={formatDate(expense.paymentDate)}
+                    />
+                    {expense.paidOn && (
                         <DetailItem
                             icon={
                                 <Calendar
@@ -177,24 +210,36 @@ function ExpenseCard({ expense }: { expense: Expense }) {
                                     className="text-muted-foreground flex-shrink-0"
                                 />
                             }
-                            label="Payment Date"
-                            value={formatDate(expense.paymentDate)}
+                            label="Paid On"
+                            value={formatDate(expense.paidOn)}
                         />
-                        {expense.paidOn && (
-                            <DetailItem
-                                icon={
-                                    <Calendar
-                                        size={16}
-                                        className="text-muted-foreground flex-shrink-0"
-                                    />
-                                }
-                                label="Paid On"
-                                value={formatDate(expense.paidOn)}
-                            />
-                        )}
-                    </div>
+                    )}
                 </div>
             </div>
+
+            {canAccessExpenses && (
+                <div className="text-muted-foreground flex flex-shrink-0 items-center self-center">
+                    <ArrowRight size={18} />
+                </div>
+            )}
+        </div>
+    );
+
+    if (canAccessExpenses) {
+        return (
+            <Link
+                target="_blank"
+                href={`/dashboard/expenses/${expense.id}`}
+                className="bg-card border-border hover:border-primary/30 hover:bg-accent/30 block rounded-xl border p-6 shadow-sm transition-all duration-200"
+            >
+                {content}
+            </Link>
+        );
+    }
+
+    return (
+        <div className="bg-card border-border rounded-xl border p-6 shadow-sm">
+            {content}
         </div>
     );
 }
