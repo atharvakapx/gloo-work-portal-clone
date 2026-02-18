@@ -762,7 +762,8 @@ export async function updateProjectAccess(
 
 export async function searchProjectsByName(
     query: string,
-    type?: "retainer" | "project"
+    type?: "retainer" | "project",
+    clientId?: string
 ) {
     const trimmedQuery = query.trim();
 
@@ -775,6 +776,11 @@ export async function searchProjectsByName(
     // Add type filter if provided
     if (type) {
         baseWhere = and(baseWhere, eq(projectTable.type, type));
+    }
+
+    // Add clientId filter if provided
+    if (clientId) {
+        baseWhere = and(baseWhere, eq(projectTable.clientId, clientId));
     }
 
     // If query is empty, return any 20 projects

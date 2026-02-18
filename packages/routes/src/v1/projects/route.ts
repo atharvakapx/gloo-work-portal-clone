@@ -116,8 +116,9 @@ projectsRoutes.get(
 projectsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
     const q = c.req.query("q") ?? "";
     const type = c.req.query("type") as ProjectTypeValue | undefined;
+    const clientId = c.req.query("clientId");
 
-    const projects = await searchProjectsByName(q, type);
+    const projects = await searchProjectsByName(q, type, clientId);
 
     return c.json(
         getSuccessApiResponse(
