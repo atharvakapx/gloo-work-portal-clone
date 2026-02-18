@@ -47,12 +47,23 @@ export function UpdateClient({
 
     useEffect(() => {
         if (defaultData && open) {
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { id, ...rest } = defaultData;
-
-            const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
-
-            methods.reset(cleaned);
+            methods.reset({
+                organizationName: defaultData.organizationName ?? "",
+                type: defaultData.type,
+                description: defaultData.description ?? "",
+                isActive: defaultData.isActive,
+                address: defaultData.address ?? "",
+                phone: defaultData.phone ?? "",
+                website: defaultData.website ?? "",
+                notes: defaultData.notes ?? "",
+                additionalLinks: defaultData.additionalLinks ?? [],
+                clientContacts:
+                    defaultData.clientContacts?.map((contact) => ({
+                        name: contact.name,
+                        email: contact.email ?? "",
+                        isPrimary: contact.isPrimary,
+                    })) ?? [],
+            });
         }
     }, [defaultData, open, methods]);
 
