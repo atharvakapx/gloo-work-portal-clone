@@ -36,6 +36,7 @@ export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
         control,
     } = useFormContext();
 
+    const clientId = useWatch({ control, name: "clientId" });
     const startDate = useWatch({ control, name: "startDate" });
     const endDate = useWatch({ control, name: "endDate" });
 
@@ -83,7 +84,10 @@ export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
             <SelectClient defaultData={defaultData?.client} />
 
             {/* select project */}
-            <SelectProject defaultData={defaultData?.project} />
+            <SelectProject
+                defaultData={defaultData?.project}
+                clientId={clientId ?? ""}
+            />
 
             {/* start date */}
             <div className="flex w-full flex-col gap-2">
