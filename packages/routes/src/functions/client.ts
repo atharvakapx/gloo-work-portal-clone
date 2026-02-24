@@ -203,23 +203,25 @@ export async function updateClient(data: UpdateClientSchema & { id: string }) {
 
     const clientData: Partial<NewClient> = {};
 
-    if (organizationName) clientData.organizationName = data.organizationName;
+    if (organizationName !== undefined)
+        clientData.organizationName = organizationName;
 
-    if (type) clientData.type = type;
+    if (type !== undefined) clientData.type = type;
 
-    if (phone) clientData.phone = phone;
+    if (phone !== undefined) clientData.phone = phone;
 
-    if (description) clientData.description = description;
+    if (description !== undefined) clientData.description = description;
 
-    if (address) clientData.address = address;
+    if (address !== undefined) clientData.address = address;
 
-    if (isActive) clientData.isActive = isActive;
+    if (isActive !== undefined) clientData.isActive = isActive;
 
-    if (notes) clientData.notes = notes;
+    if (notes !== undefined) clientData.notes = notes;
 
-    if (website) clientData.website = website;
+    if (website !== undefined) clientData.website = website;
 
-    if (additionalLinks) clientData.additionalLinks = additionalLinks;
+    if (additionalLinks !== undefined)
+        clientData.additionalLinks = additionalLinks;
 
     await db.transaction(async (tx) => {
         if (clientContacts) {
