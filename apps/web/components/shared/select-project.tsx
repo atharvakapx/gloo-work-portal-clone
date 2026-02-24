@@ -3,13 +3,15 @@ import type { SearchProjectResult } from "@gloo-work-portal/api-types";
 import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 
 export function SelectProject({
     defaultData,
+    clientId,
 }: {
     defaultData?: SearchProjectResult;
+    clientId?: string;
 }) {
     const [query, setQuery] = useState("");
     const [selected, setSelected] = useState<SearchProjectResult | null>(
@@ -23,9 +25,25 @@ export function SelectProject({
 
     const debouncedQuery = useDebounce(query, 500);
 
-    const { data: searchResults, isLoading } = useSearchProjects({
-        q: debouncedQuery,
-    });
+    const prevClientId = useRef(clientId);
+
+    // Reset selected project when clientId changes (but not on initial load)
+    useEffect(() => {
+        if (prevClientId.current && prevClientId.current !== clientId) {
+            setSelected(null);
+            setValue("projectId", "");
+            setQuery("");
+        }
+        prevClientId.current = clientId;
+    }, [clientId, setValue]);
+
+    const { data: searchResults, isLoading } = useSearchProjects(
+        {
+            q: debouncedQuery,
+            clientId,
+        },
+        clientId === undefined || !!clientId
+    );
 
     const handleChange = (selectedId: string) => {
         const selectedProject = searchResults?.find(
@@ -39,6 +57,8 @@ export function SelectProject({
         label: project.title,
         value: project.id,
     }));
+
+    const isDisabled = clientId !== undefined && !clientId;
 
     return (
         <div className="flex w-full flex-col gap-3">
@@ -55,7 +75,10 @@ export function SelectProject({
                 onSearchChange={setQuery}
                 searchValue={query}
                 loading={isLoading}
-                placeholder="Select a project"
+                disabled={isDisabled}
+                placeholder={
+                    isDisabled ? "Select a client first" : "Select a project"
+                }
             />
 
             {errors.projectId && (
