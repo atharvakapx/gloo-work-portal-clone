@@ -2,6 +2,7 @@
 
 import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
 import {
+    useAdminCancelLeave,
     useAdminLeaveApplications,
     useAdminUpdateLeaveApplication,
     useApproveLeave,
@@ -63,16 +64,20 @@ function AdminLeaveApplicationCard({
     onApprove,
     onDecline,
     onEdit,
+    onCancel,
 }: {
     application: LeaveApplication;
     onApprove: (id: string) => void;
     onDecline: (id: string, reason: string) => void;
     onEdit: (application: LeaveApplication) => void;
+    onCancel: (id: string) => void;
 }) {
     const [showDeclineDialog, setShowDeclineDialog] = useState(false);
+    const [showCancelDialog, setShowCancelDialog] = useState(false);
     const [declineReason, setDeclineReason] = useState("");
 
     const isPending = application.status === LEAVE_APPLICATION_STATUS.PENDING;
+    const isApproved = application.status === LEAVE_APPLICATION_STATUS.APPROVED;
 
     const handleButtonClick = (e: React.MouseEvent, action: () => void) => {
         e.stopPropagation();
@@ -190,6 +195,23 @@ function AdminLeaveApplicationCard({
                     </div>
                 )}
 
+                {/* Cancel Button - Only for Approved */}
+                {isApproved && (
+                    <div className="flex gap-2 px-5 pb-5 sm:px-6 sm:pb-6">
+                        <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={(e) =>
+                                handleButtonClick(e, () =>
+                                    setShowCancelDialog(true)
+                                )
+                            }
+                        >
+                            Cancel Leave
+                        </Button>
+                    </div>
+                )}
+
                 {/* Hover indicator */}
                 <div className="absolute right-4 top-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                     <div className="bg-primary h-2 w-2 animate-pulse rounded-full"></div>
@@ -238,6 +260,36 @@ function AdminLeaveApplicationCard({
                             disabled={!declineReason.trim()}
                         >
                             Decline Application
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+
+            <Dialog open={showCancelDialog} onOpenChange={setShowCancelDialog}>
+                <DialogContent className="max-w-xl">
+                    <DialogHeader>
+                        <DialogTitle>Cancel Leave Application</DialogTitle>
+                        <DialogDescription>
+                            Are you sure you want to cancel this approved leave
+                            application? This action will also cancel associated
+                            time entries.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <Button
+                            variant="outline"
+                            onClick={() => setShowCancelDialog(false)}
+                        >
+                            Keep Leave
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            onClick={() => {
+                                onCancel(application.id);
+                                setShowCancelDialog(false);
+                            }}
+                        >
+                            Cancel Leave
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -294,6 +346,7 @@ export function AdminLeaveApplicationsList({
 
     const { mutateAsync: approveApplication } = useApproveLeave();
     const { mutateAsync: declineApplication } = useDeclineLeave();
+    const { mutateAsync: cancelApplication } = useAdminCancelLeave();
     const { mutateAsync: updateApplication, isPending: isUpdating } =
         useAdminUpdateLeaveApplication();
 
@@ -342,6 +395,25 @@ export function AdminLeaveApplicationsList({
             toast.success("Leave application declined!");
         } catch (error) {
             toast.error("Failed to decline leave application", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
+
+    async function handleCancel(id: string) {
+        const toast = new ToastNotification("cancel-leave");
+
+        try {
+            toast.loading("Cancelling leave application");
+            const response = await cancelApplication(id);
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Leave application cancelled!");
+        } catch (error) {
+            toast.error("Failed to cancel leave application", {
                 description: getErrorMessage(error),
             });
         }
@@ -398,6 +470,7 @@ export function AdminLeaveApplicationsList({
                             onApprove={handleApprove}
                             onDecline={handleDecline}
                             onEdit={setEditingApplication}
+                            onCancel={handleCancel}
                         />
                     ))}
 

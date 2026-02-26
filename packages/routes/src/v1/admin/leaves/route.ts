@@ -5,6 +5,7 @@ import type {
     CancelLeaveApplicationApiResponse,
     CreateLeaveApplicationApiResponse,
     DeclineLeaveApplicationApiResponse,
+    GetCompanyLeaveSummaryApiResponse,
     GetLeaveApplicationsApiResponse,
     GetLeaveSettingsApiResponse,
     SetLeaveQuotaApiResponse,
@@ -41,6 +42,7 @@ import {
     cancelLeaveApplication,
     createLeaveApplication,
     declineLeaveApplication,
+    getCompanyLeaveSummary,
     getLeaveApplications,
     getLeaveSettings,
     setLeaveQuota,
@@ -142,6 +144,42 @@ adminLeavesRoutes.post(
                 "Leave application created successfully!"
             ) satisfies CreateLeaveApplicationApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+adminLeavesRoutes.get(
+    "/admin/leaves/company-summary",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.LEAVE_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const yearParam = c.req.query("year");
+        const parsedYear = yearParam ? parseInt(yearParam, 10) : null;
+        const year =
+            parsedYear && !isNaN(parsedYear)
+                ? parsedYear
+                : new Date().getFullYear();
+
+        const [result, error] = await tryCatch(getCompanyLeaveSummary(year));
+
+        if (error) {
+            const errorMessage = getErrorMessage(error);
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Company leave summary fetched successfully!"
+            ) satisfies GetCompanyLeaveSummaryApiResponse
         );
     }
 );

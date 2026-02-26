@@ -13,6 +13,7 @@ export {
     calculateLeaveBalance,
     adjustLeaveBalance,
     setLeaveQuota,
+    getCompanyLeaveSummary,
 } from "./balance";
 
 export {

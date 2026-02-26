@@ -1,6 +1,10 @@
 "use client";
 
-import { useAdminLeaveApplications, useLeaveSettings } from "@/hooks/leaves";
+import {
+    useAdminLeaveApplications,
+    useCompanyLeaveSummary,
+    useLeaveSettings,
+} from "@/hooks/leaves";
 import { LEAVE_APPLICATION_STATUS } from "@gloo-work-portal/constants/db";
 import {
     Card,
@@ -11,10 +15,21 @@ import {
 } from "@gloo-work-portal/ui/components/card";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@gloo-work-portal/ui/components/table";
+import {
     IconCalendarEvent,
     IconCalendarOff,
     IconCheck,
+    IconChevronRight,
     IconClock,
+    IconClockPause,
+    IconMinus,
     IconSettings,
     IconUsers,
     IconX,
@@ -26,20 +41,14 @@ function StatCard({
     value,
     description,
     icon: Icon,
-    href,
 }: {
     title: string;
     value: string | number;
     description: string;
     icon: React.ComponentType<{ className?: string }>;
-    href?: string;
 }) {
-    const content = (
-        <Card
-            className={
-                href ? "cursor-pointer transition-shadow hover:shadow-md" : ""
-            }
-        >
+    return (
+        <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">{title}</CardTitle>
                 <Icon className="text-muted-foreground h-4 w-4" />
@@ -50,12 +59,35 @@ function StatCard({
             </CardContent>
         </Card>
     );
+}
 
-    if (href) {
-        return <Link href={href}>{content}</Link>;
-    }
-
-    return content;
+function QuickLinkCard({
+    title,
+    description,
+    icon: Icon,
+    href,
+}: {
+    title: string;
+    description: string;
+    icon: React.ComponentType<{ className?: string; size?: number }>;
+    href: string;
+}) {
+    return (
+        <Link href={href}>
+            <Card className="hover:border-primary/40 group h-full cursor-pointer transition-all hover:shadow-md">
+                <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                        <span className="flex items-center gap-2">
+                            <Icon className="h-5 w-5" />
+                            {title}
+                        </span>
+                        <IconChevronRight className="text-muted-foreground h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </CardTitle>
+                    <CardDescription>{description}</CardDescription>
+                </CardHeader>
+            </Card>
+        </Link>
+    );
 }
 
 function StatCardSkeleton() {
@@ -87,8 +119,14 @@ export function AdminLeaveOverview() {
 
     const { data: settings, isLoading: isSettingsLoading } = useLeaveSettings();
 
+    const { data: companySummary, isLoading: isSummaryLoading } =
+        useCompanyLeaveSummary({ year: new Date().getFullYear() });
+
     const isLoading =
-        isPendingLoading || isApprovedLoading || isSettingsLoading;
+        isPendingLoading ||
+        isApprovedLoading ||
+        isSettingsLoading ||
+        isSummaryLoading;
 
     if (isLoading) {
         return (
@@ -104,79 +142,153 @@ export function AdminLeaveOverview() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <StatCard
-                    title="Pending Approvals"
-                    value={pendingData?.pages[0]?.totalItemsCount ?? 0}
-                    description="Waiting for review"
-                    icon={IconClock}
-                    href="/dashboard/leave-manager/admin/applications"
-                />
-                <StatCard
-                    title="Approved This Year"
-                    value={approvedData?.pages[0]?.totalItemsCount ?? 0}
-                    description={`Year ${new Date().getFullYear()}`}
-                    icon={IconCheck}
-                />
-                <StatCard
-                    title="Max Concurrent"
-                    value={settings?.maxConcurrentLeaves ?? 3}
-                    description="Leave limit per day"
-                    icon={IconUsers}
-                />
-                <StatCard
-                    title="Settings"
-                    value=""
-                    description="Configure leave settings"
-                    icon={IconSettings}
-                    href="/dashboard/leave-manager/admin/settings"
-                />
+        <div className="space-y-8">
+            {/* Stats Row */}
+            <div>
+                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
+                    Overview
+                </h2>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <StatCard
+                        title="Pending Approvals"
+                        value={pendingData?.pages[0]?.totalItemsCount ?? 0}
+                        description="Waiting for review"
+                        icon={IconClock}
+                    />
+                    <StatCard
+                        title="Approved This Year"
+                        value={approvedData?.pages[0]?.totalItemsCount ?? 0}
+                        description={`Year ${new Date().getFullYear()}`}
+                        icon={IconCheck}
+                    />
+                    <StatCard
+                        title="Max Concurrent"
+                        value={settings?.maxConcurrentLeaves ?? 3}
+                        description="Leave limit per day"
+                        icon={IconUsers}
+                    />
+                    <StatCard
+                        title="Total Quota"
+                        value={`${companySummary?.totalQuotaDays ?? "0"} days`}
+                        description={`All users in ${new Date().getFullYear()}`}
+                        icon={IconUsers}
+                    />
+                </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <Link href="/dashboard/leave-manager/admin/applications">
-                    <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <IconCalendarEvent className="h-5 w-5" />
-                                Manage Applications
-                            </CardTitle>
-                            <CardDescription>
-                                View and manage all leave applications
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
-                </Link>
-
-                <Link href="/dashboard/leave-manager/admin/public-holidays">
-                    <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <IconCalendarOff className="h-5 w-5" />
-                                Public Holidays
-                            </CardTitle>
-                            <CardDescription>
-                                Manage public holidays for different regions
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
-                </Link>
-
-                <Link href="/dashboard/leave-manager/admin/block-out-dates">
-                    <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <IconX className="h-5 w-5" />
-                                Block Out Dates
-                            </CardTitle>
-                            <CardDescription>
-                                Manage dates when leave cannot be taken
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
-                </Link>
+            {/* Company Summary Row */}
+            <div>
+                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
+                    Company Leave Summary
+                </h2>
+                <div className="grid gap-4 md:grid-cols-3">
+                    <StatCard
+                        title="Total Used"
+                        value={`${companySummary?.totalUsedDays ?? "0"} days`}
+                        description={`Approved leaves in ${new Date().getFullYear()}`}
+                        icon={IconCheck}
+                    />
+                    <StatCard
+                        title="Total Pending"
+                        value={`${companySummary?.totalPendingDays ?? "0"} days`}
+                        description="Awaiting approval"
+                        icon={IconClockPause}
+                    />
+                    <StatCard
+                        title="Total Unused"
+                        value={`${companySummary?.totalUnusedDays ?? "0"} days`}
+                        description={`Remaining quota in ${new Date().getFullYear()}`}
+                        icon={IconMinus}
+                    />
+                </div>
             </div>
+
+            {/* Quick Links */}
+            <div>
+                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
+                    Quick Links
+                </h2>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <QuickLinkCard
+                        title="Applications"
+                        description="View and manage all leave applications"
+                        icon={IconCalendarEvent}
+                        href="/dashboard/leave-manager/admin/applications"
+                    />
+                    <QuickLinkCard
+                        title="Public Holidays"
+                        description="Manage public holidays for different regions"
+                        icon={IconCalendarOff}
+                        href="/dashboard/leave-manager/admin/public-holidays"
+                    />
+                    <QuickLinkCard
+                        title="Block Out Dates"
+                        description="Manage dates when leave cannot be taken"
+                        icon={IconX}
+                        href="/dashboard/leave-manager/admin/block-out-dates"
+                    />
+                    <QuickLinkCard
+                        title="Settings"
+                        description="Configure leave settings"
+                        icon={IconSettings}
+                        href="/dashboard/leave-manager/admin/settings"
+                    />
+                </div>
+            </div>
+
+            {/* Per-User Breakdown */}
+            {companySummary?.perUserBreakdown &&
+                companySummary.perUserBreakdown.length > 0 && (
+                    <div>
+                        <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
+                            Per-User Breakdown
+                        </h2>
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <IconUsers className="h-5 w-5" />
+                                    Individual Leave Usage
+                                </CardTitle>
+                                <CardDescription>
+                                    Leave usage for {new Date().getFullYear()}
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Name</TableHead>
+                                            <TableHead className="text-right">
+                                                Used (days)
+                                            </TableHead>
+                                            <TableHead className="text-right">
+                                                Pending (days)
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {companySummary.perUserBreakdown.map(
+                                            (user) => (
+                                                <TableRow key={user.userId}>
+                                                    <TableCell className="font-medium">
+                                                        {user.userName ||
+                                                            "Unknown"}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {user.usedDays}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {user.pendingDays}
+                                                    </TableCell>
+                                                </TableRow>
+                                            )
+                                        )}
+                                    </TableBody>
+                                </Table>
+                            </CardContent>
+                        </Card>
+                    </div>
+                )}
         </div>
     );
 }

@@ -16,6 +16,7 @@ export { useAddOffInLieu } from "./useAddOffInLieu";
 export { useAdjustLeaveBalance } from "./useAdjustLeaveBalance";
 export { useSetLeaveQuota } from "./useSetLeaveQuota";
 export { useLeaveSettings } from "./useLeaveSettings";
+export { useCompanyLeaveSummary } from "./useCompanyLeaveSummary";
 export { useUpdateLeaveSettings } from "./useUpdateLeaveSettings";
 export { usePublicHolidays } from "./usePublicHolidays";
 export { useCreatePublicHoliday } from "./useCreatePublicHoliday";

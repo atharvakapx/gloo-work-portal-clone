@@ -247,3 +247,19 @@ export type UpdateLeaveSettingsApiResponse = ApiResponseSuccess<{
 export type SetLeaveQuotaApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
+
+export type CompanyLeaveSummary = {
+    totalUsedDays: string;
+    totalPendingDays: string;
+    totalUnusedDays: string;
+    totalQuotaDays: string;
+    perUserBreakdown: {
+        userId: string;
+        userName: string | null;
+        usedDays: string;
+        pendingDays: string;
+    }[];
+};
+
+export type GetCompanyLeaveSummaryApiResponse =
+    ApiResponseSuccess<CompanyLeaveSummary>;

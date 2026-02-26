@@ -19,7 +19,7 @@ import type {
     AdjustLeaveBalanceSchema,
     SetAnnualLeaveQuotaSchema,
 } from "@gloo-work-portal/validators/leave";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 export async function getOrCreateLeaveBalance(
     userId: string,
@@ -280,4 +280,86 @@ export async function setLeaveQuota(
         .where(eq(leaveBalanceTable.id, balance.id));
 
     return { id: balance.id };
+}
+
+export async function getCompanyLeaveSummary(year: number) {
+    const [usedResult] = await db
+        .select({
+            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
+        })
+        .from(leaveApplicationTable)
+        .where(
+            and(
+                eq(leaveApplicationTable.year, year),
+                eq(
+                    leaveApplicationTable.status,
+                    LEAVE_APPLICATION_STATUS.APPROVED
+                )
+            )
+        );
+
+    const [pendingResult] = await db
+        .select({
+            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
+        })
+        .from(leaveApplicationTable)
+        .where(
+            and(
+                eq(leaveApplicationTable.year, year),
+                eq(
+                    leaveApplicationTable.status,
+                    LEAVE_APPLICATION_STATUS.PENDING
+                )
+            )
+        );
+
+    const [quotaResult] = await db
+        .select({
+            total: sql<string>`COALESCE(SUM(
+                CAST(${leaveBalanceTable.annualQuota} AS DECIMAL) +
+                CAST(${leaveBalanceTable.medicalQuota} AS DECIMAL) +
+                CAST(${leaveBalanceTable.childcareQuota} AS DECIMAL) +
+                CAST(${leaveBalanceTable.compassionateQuota} AS DECIMAL)
+            ), 0)`,
+        })
+        .from(leaveBalanceTable)
+        .where(eq(leaveBalanceTable.year, year));
+
+    const totalUsedDays = Number(usedResult?.total ?? 0);
+    const totalPendingDays = Number(pendingResult?.total ?? 0);
+    const totalQuotaDays = Number(quotaResult?.total ?? 0);
+    const totalUnusedDays = totalQuotaDays - totalUsedDays - totalPendingDays;
+
+    const perUserBreakdown = await db
+        .select({
+            userId: leaveApplicationTable.userId,
+            userName: users.name,
+            usedDays: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+            pendingDays: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.PENDING} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+        })
+        .from(leaveApplicationTable)
+        .innerJoin(users, eq(leaveApplicationTable.userId, users.id))
+        .where(
+            and(
+                eq(leaveApplicationTable.year, year),
+                inArray(leaveApplicationTable.status, [
+                    LEAVE_APPLICATION_STATUS.APPROVED,
+                    LEAVE_APPLICATION_STATUS.PENDING,
+                ])
+            )
+        )
+        .groupBy(leaveApplicationTable.userId, users.name);
+
+    return {
+        totalUsedDays: totalUsedDays.toFixed(2),
+        totalPendingDays: totalPendingDays.toFixed(2),
+        totalUnusedDays: totalUnusedDays.toFixed(2),
+        totalQuotaDays: totalQuotaDays.toFixed(2),
+        perUserBreakdown: perUserBreakdown.map((row) => ({
+            userId: row.userId,
+            userName: row.userName,
+            usedDays: Number(row.usedDays).toFixed(2),
+            pendingDays: Number(row.pendingDays).toFixed(2),
+        })),
+    };
 }
