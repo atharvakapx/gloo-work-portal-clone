@@ -1,9 +1,10 @@
 "use client";
 
+import { PaginationControls } from "@/components/ui/PaginationControls";
 import {
     useAdminLeaveApplications,
     useCompanyLeaveSummary,
-    useLeaveSettings,
+    useUserLeaveBreakdown,
 } from "@/hooks/leaves";
 import { LEAVE_APPLICATION_STATUS } from "@gloo-work-portal/constants/db";
 import {
@@ -13,6 +14,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
+import { Input } from "@gloo-work-portal/ui/components/input";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import {
     Table,
@@ -30,11 +32,14 @@ import {
     IconClock,
     IconClockPause,
     IconMinus,
+    IconSearch,
     IconSettings,
     IconUsers,
     IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 function StatCard({
     title,
@@ -106,29 +111,41 @@ function StatCardSkeleton() {
 }
 
 export function AdminLeaveOverview() {
+    const searchParams = useSearchParams();
+    const currentYear = new Date().getFullYear();
+
+    const page = parseInt(searchParams.get("page") ?? "1", 10);
+    const limit = searchParams.get("limit") ?? "20";
+
+    const [searchInput, setSearchInput] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchInput);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchInput]);
+
     const { data: pendingData, isLoading: isPendingLoading } =
         useAdminLeaveApplications({
             status: LEAVE_APPLICATION_STATUS.PENDING,
         });
 
-    const { data: approvedData, isLoading: isApprovedLoading } =
-        useAdminLeaveApplications({
-            status: LEAVE_APPLICATION_STATUS.APPROVED,
-            year: new Date().getFullYear(),
+    const { data: companySummary, isLoading: isSummaryLoading } =
+        useCompanyLeaveSummary({ year: currentYear });
+
+    const { data: breakdownData, isLoading: isBreakdownLoading } =
+        useUserLeaveBreakdown({
+            year: currentYear,
+            page,
+            limit: parseInt(limit, 10),
+            search: debouncedSearch || undefined,
         });
 
-    const { data: settings, isLoading: isSettingsLoading } = useLeaveSettings();
+    const isOverviewLoading = isPendingLoading || isSummaryLoading;
 
-    const { data: companySummary, isLoading: isSummaryLoading } =
-        useCompanyLeaveSummary({ year: new Date().getFullYear() });
-
-    const isLoading =
-        isPendingLoading ||
-        isApprovedLoading ||
-        isSettingsLoading ||
-        isSummaryLoading;
-
-    if (isLoading) {
+    if (isOverviewLoading) {
         return (
             <div className="space-y-6">
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -143,7 +160,7 @@ export function AdminLeaveOverview() {
 
     return (
         <div className="space-y-8">
-            {/* Stats Row */}
+            {/* Overview Stats Row */}
             <div>
                 <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
                     Overview
@@ -156,36 +173,9 @@ export function AdminLeaveOverview() {
                         icon={IconClock}
                     />
                     <StatCard
-                        title="Approved This Year"
-                        value={approvedData?.pages[0]?.totalItemsCount ?? 0}
-                        description={`Year ${new Date().getFullYear()}`}
-                        icon={IconCheck}
-                    />
-                    <StatCard
-                        title="Max Concurrent"
-                        value={settings?.maxConcurrentLeaves ?? 3}
-                        description="Leave limit per day"
-                        icon={IconUsers}
-                    />
-                    <StatCard
-                        title="Total Quota"
-                        value={`${companySummary?.totalQuotaDays ?? "0"} days`}
-                        description={`All users in ${new Date().getFullYear()}`}
-                        icon={IconUsers}
-                    />
-                </div>
-            </div>
-
-            {/* Company Summary Row */}
-            <div>
-                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
-                    Company Leave Summary
-                </h2>
-                <div className="grid gap-4 md:grid-cols-3">
-                    <StatCard
                         title="Total Used"
                         value={`${companySummary?.totalUsedDays ?? "0"} days`}
-                        description={`Approved leaves in ${new Date().getFullYear()}`}
+                        description={`Approved leaves in ${currentYear}`}
                         icon={IconCheck}
                     />
                     <StatCard
@@ -197,7 +187,7 @@ export function AdminLeaveOverview() {
                     <StatCard
                         title="Total Unused"
                         value={`${companySummary?.totalUnusedDays ?? "0"} days`}
-                        description={`Remaining quota in ${new Date().getFullYear()}`}
+                        description={`Remaining quota in ${currentYear}`}
                         icon={IconMinus}
                     />
                 </div>
@@ -236,59 +226,108 @@ export function AdminLeaveOverview() {
                 </div>
             </div>
 
-            {/* Per-User Breakdown */}
-            {companySummary?.perUserBreakdown &&
-                companySummary.perUserBreakdown.length > 0 && (
-                    <div>
-                        <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
-                            Per-User Breakdown
-                        </h2>
-                        <Card>
-                            <CardHeader>
+            {/* Individual Leave Usage */}
+            <div>
+                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
+                    Individual Leave Usage
+                </h2>
+                <Card>
+                    <CardHeader>
+                        <div className="flex items-center justify-between">
+                            <div>
                                 <CardTitle className="flex items-center gap-2">
                                     <IconUsers className="h-5 w-5" />
-                                    Individual Leave Usage
+                                    Per-User Breakdown
                                 </CardTitle>
                                 <CardDescription>
-                                    Leave usage for {new Date().getFullYear()}
+                                    Leave usage for {currentYear}
                                 </CardDescription>
-                            </CardHeader>
-                            <CardContent>
+                            </div>
+                            <div className="relative w-64">
+                                <IconSearch className="text-muted-foreground absolute left-2.5 top-2.5 h-4 w-4" />
+                                <Input
+                                    placeholder="Search by name..."
+                                    value={searchInput}
+                                    onChange={(e) =>
+                                        setSearchInput(e.target.value)
+                                    }
+                                    className="pl-9"
+                                />
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {isBreakdownLoading ? (
+                            <div className="space-y-2">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                    <Skeleton key={i} className="h-10 w-full" />
+                                ))}
+                            </div>
+                        ) : breakdownData && breakdownData.users.length > 0 ? (
+                            <>
                                 <Table>
                                     <TableHeader>
                                         <TableRow>
                                             <TableHead>Name</TableHead>
                                             <TableHead className="text-right">
+                                                Quota (days)
+                                            </TableHead>
+                                            <TableHead className="text-right">
                                                 Used (days)
                                             </TableHead>
                                             <TableHead className="text-right">
-                                                Pending (days)
+                                                Pending
+                                            </TableHead>
+                                            <TableHead className="text-right">
+                                                Declined
+                                            </TableHead>
+                                            <TableHead className="text-right">
+                                                Remaining (days)
                                             </TableHead>
                                         </TableRow>
                                     </TableHeader>
                                     <TableBody>
-                                        {companySummary.perUserBreakdown.map(
-                                            (user) => (
-                                                <TableRow key={user.userId}>
-                                                    <TableCell className="font-medium">
-                                                        {user.userName ||
-                                                            "Unknown"}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {user.usedDays}
-                                                    </TableCell>
-                                                    <TableCell className="text-right">
-                                                        {user.pendingDays}
-                                                    </TableCell>
-                                                </TableRow>
-                                            )
-                                        )}
+                                        {breakdownData.users.map((user) => (
+                                            <TableRow key={user.userId}>
+                                                <TableCell className="font-medium">
+                                                    {user.userName || "Unknown"}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.totalQuota}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.usedDays}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.pendingCount}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.declinedCount}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.remainingDays}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
                                     </TableBody>
                                 </Table>
-                            </CardContent>
-                        </Card>
-                    </div>
-                )}
+                                <PaginationControls
+                                    data={breakdownData}
+                                    limit={limit}
+                                />
+                            </>
+                        ) : (
+                            <p className="text-muted-foreground py-8 text-center text-sm">
+                                No leave data found
+                                {debouncedSearch
+                                    ? ` for "${debouncedSearch}"`
+                                    : ""}
+                                .
+                            </p>
+                        )}
+                    </CardContent>
+                </Card>
+            </div>
         </div>
     );
 }

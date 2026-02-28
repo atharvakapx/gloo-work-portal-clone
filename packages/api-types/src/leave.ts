@@ -253,13 +253,23 @@ export type CompanyLeaveSummary = {
     totalPendingDays: string;
     totalUnusedDays: string;
     totalQuotaDays: string;
-    perUserBreakdown: {
-        userId: string;
-        userName: string | null;
-        usedDays: string;
-        pendingDays: string;
-    }[];
 };
 
 export type GetCompanyLeaveSummaryApiResponse =
     ApiResponseSuccess<CompanyLeaveSummary>;
+
+export type UserLeaveBreakdown = {
+    userId: string;
+    userName: string | null;
+    totalQuota: string;
+    usedDays: string;
+    pendingCount: number;
+    declinedCount: number;
+    remainingDays: string;
+};
+
+export type GetUserLeaveBreakdownApiResponse = ApiResponseSuccess<
+    ApiPaginationMetadata & {
+        users: UserLeaveBreakdown[];
+    }
+>;
