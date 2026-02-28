@@ -32,6 +32,9 @@ export function UpdateUser({
     const { mutateAsync } = useUpdateUser();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    const [initialValues, setInitialValues] =
+        useState<Partial<UpdateUserSchema> | null>(null);
+
     const methods = useForm<UpdateUserSchema>({
         resolver: zodResolver(updateUserSchema),
         defaultValues: {
@@ -46,7 +49,11 @@ export function UpdateUser({
 
             const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
 
+            // Populate imageId from image so change detection works when image is removed
+            cleaned.imageId = image?.id ?? "";
+
             methods.reset(cleaned);
+            setInitialValues(cleaned);
         }
     }, [defaultData, open, methods]);
 
@@ -67,10 +74,8 @@ export function UpdateUser({
                 // Normalize values for comparison
                 const newValue = normalize(data[key]);
 
-                // Access defaultData with the specific key
-                const oldValue = normalize(
-                    defaultData[key as keyof typeof defaultData]
-                );
+                // Compare against the form's initial values (which correctly map imageId)
+                const oldValue = normalize(initialValues?.[key]);
 
                 // If the values are different, add it to the updatedFields object
                 if (newValue !== oldValue) {

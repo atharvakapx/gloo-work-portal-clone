@@ -23,6 +23,7 @@ import {
 } from "@gloo-work-portal/ui/components/dropdown-menu";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Eye, Key, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -35,6 +36,8 @@ export function UserActionCell({ user }: { user: User }) {
     const [open, setOpen] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openAccess, setOpenAccess] = useState(false);
+
+    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
 
     const { mutateAsync } = useDeleteUser();
 
@@ -94,27 +97,31 @@ export function UserActionCell({ user }: { user: User }) {
                             Edit
                         </DropdownMenuItem>
 
-                        <DropdownMenuItem
-                            onSelect={(e) => {
-                                e.preventDefault();
-                                setOpenAccess(true);
-                            }}
-                        >
-                            <Key className="h-4 w-4" />
-                            Access
-                        </DropdownMenuItem>
+                        {isAdmin && (
+                            <DropdownMenuItem
+                                onSelect={(e) => {
+                                    e.preventDefault();
+                                    setOpenAccess(true);
+                                }}
+                            >
+                                <Key className="h-4 w-4" />
+                                Access
+                            </DropdownMenuItem>
+                        )}
 
-                        <DropdownMenuItem
-                            onSelect={(e) => {
-                                e.preventDefault();
-                                setOpen(true);
-                            }}
-                            variant="destructive"
-                            disabled={session?.user.id === user.id}
-                        >
-                            <Trash2 className="h-4 w-4" />
-                            Delete
-                        </DropdownMenuItem>
+                        {isAdmin && (
+                            <DropdownMenuItem
+                                onSelect={(e) => {
+                                    e.preventDefault();
+                                    setOpen(true);
+                                }}
+                                variant="destructive"
+                                disabled={session?.user.id === user.id}
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                Delete
+                            </DropdownMenuItem>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>

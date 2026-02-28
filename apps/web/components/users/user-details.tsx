@@ -35,10 +35,12 @@ export function UserDetails({
     user,
     canViewRates = false,
     canManageLeave = false,
+    canManageAccess = false,
 }: {
     user: User;
     canViewRates?: boolean;
     canManageLeave?: boolean;
+    canManageAccess?: boolean;
 }) {
     const [openAccess, setOpenAccess] = useState(false);
 
@@ -238,49 +240,50 @@ export function UserDetails({
                     </div>
                 </div>
 
-                {/* app access */}
-                <div className="bg-card/50 border-border/50 flex w-full flex-col rounded-2xl border p-6 shadow-lg backdrop-blur-sm">
-                    <div className="mb-6 flex w-full items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
-                                <Key className="size-4" />
+                {canManageAccess && (
+                    <div className="bg-card/50 border-border/50 flex w-full flex-col rounded-2xl border p-6 shadow-lg backdrop-blur-sm">
+                        <div className="mb-6 flex w-full items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                                    <Key className="size-4" />
+                                </div>
+                                <h2 className="text-card-foreground text-xl font-bold">
+                                    Access Details
+                                </h2>
                             </div>
-                            <h2 className="text-card-foreground text-xl font-bold">
-                                Access Details
-                            </h2>
+
+                            <Button
+                                onClick={() => {
+                                    setOpenAccess(true);
+                                }}
+                                className="text-primary hover:bg-primary/10 flex cursor-pointer items-center gap-2 transition-colors hover:text-white"
+                                variant={"ghost"}
+                            >
+                                <LuPencilLine className="size-4" />
+                                Edit Access
+                            </Button>
                         </div>
 
-                        <Button
-                            onClick={() => {
-                                setOpenAccess(true);
-                            }}
-                            className="text-primary hover:bg-primary/10 flex cursor-pointer items-center gap-2 transition-colors hover:text-white"
-                            variant={"ghost"}
-                        >
-                            <LuPencilLine className="size-4" />
-                            Edit Access
-                        </Button>
-                    </div>
+                        <div className="space-y-3">
+                            {user.appAccesses?.map((appAccess, idx) => (
+                                <div
+                                    key={idx}
+                                    className="bg-card/30 border-border/30 hover:bg-card/50 flex justify-between rounded-xl border p-4 backdrop-blur-sm transition-colors"
+                                >
+                                    <InfoItem
+                                        label="App"
+                                        value={Capitalize(appAccess.app)}
+                                    />
 
-                    <div className="space-y-3">
-                        {user.appAccesses?.map((appAccess, idx) => (
-                            <div
-                                key={idx}
-                                className="bg-card/30 border-border/30 hover:bg-card/50 flex justify-between rounded-xl border p-4 backdrop-blur-sm transition-colors"
-                            >
-                                <InfoItem
-                                    label="App"
-                                    value={Capitalize(appAccess.app)}
-                                />
-
-                                <InfoItem
-                                    label="Access Type"
-                                    value={Capitalize(appAccess.accessType)}
-                                />
-                            </div>
-                        ))}
+                                    <InfoItem
+                                        label="Access Type"
+                                        value={Capitalize(appAccess.accessType)}
+                                    />
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
 
             {canManageLeave && (
@@ -289,12 +292,14 @@ export function UserDetails({
                 </div>
             )}
 
-            <UserAccess
-                open={openAccess}
-                defaultData={user}
-                setOpen={(v) => setOpenAccess(v)}
-                className="absolute"
-            />
+            {canManageAccess && (
+                <UserAccess
+                    open={openAccess}
+                    defaultData={user}
+                    setOpen={(v) => setOpenAccess(v)}
+                    className="absolute"
+                />
+            )}
         </div>
     );
 }

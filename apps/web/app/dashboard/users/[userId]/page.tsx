@@ -32,6 +32,7 @@ export default function UserDetailsPage() {
             <UserDetails
                 canViewRates={isAdmin}
                 canManageLeave={isAdmin}
+                canManageAccess={isAdmin}
                 user={data}
             />
         </div>
