@@ -29,7 +29,11 @@ export default function UserDetailsPage() {
 
     return (
         <div className="flex max-h-full w-full justify-center overflow-auto">
-            <UserDetails canViewRates={isAdmin} user={data} />
+            <UserDetails
+                canViewRates={isAdmin}
+                canManageLeave={isAdmin}
+                user={data}
+            />
         </div>
     );
 }

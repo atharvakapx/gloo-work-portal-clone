@@ -14,12 +14,14 @@ import type {
     NewLeaveBalance,
     NewLeaveBalanceAdjustment,
 } from "@gloo-work-portal/db/types";
+import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { LeaveTypeValue } from "@gloo-work-portal/types/db";
 import type {
     AdjustLeaveBalanceSchema,
     SetAnnualLeaveQuotaSchema,
 } from "@gloo-work-portal/validators/leave";
-import { and, eq } from "drizzle-orm";
+import { and, eq, ilike, inArray, sql } from "drizzle-orm";
+import { getPaginationMetadata } from "../../utils/pagination";
 
 export async function getOrCreateLeaveBalance(
     userId: string,
@@ -280,4 +282,159 @@ export async function setLeaveQuota(
         .where(eq(leaveBalanceTable.id, balance.id));
 
     return { id: balance.id };
+}
+
+export async function getCompanyLeaveSummary(year: number) {
+    const [[usedResult], [pendingResult], [quotaResult]] = await Promise.all([
+        db
+            .select({
+                total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
+            })
+            .from(leaveApplicationTable)
+            .where(
+                and(
+                    eq(leaveApplicationTable.year, year),
+                    eq(
+                        leaveApplicationTable.status,
+                        LEAVE_APPLICATION_STATUS.APPROVED
+                    )
+                )
+            ),
+        db
+            .select({
+                total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
+            })
+            .from(leaveApplicationTable)
+            .where(
+                and(
+                    eq(leaveApplicationTable.year, year),
+                    eq(
+                        leaveApplicationTable.status,
+                        LEAVE_APPLICATION_STATUS.PENDING
+                    )
+                )
+            ),
+        db
+            .select({
+                total: sql<string>`COALESCE(SUM(
+                    CAST(${leaveBalanceTable.annualQuota} AS DECIMAL) +
+                    CAST(${leaveBalanceTable.medicalQuota} AS DECIMAL) +
+                    CAST(${leaveBalanceTable.childcareQuota} AS DECIMAL) +
+                    CAST(${leaveBalanceTable.compassionateQuota} AS DECIMAL)
+                ), 0)`,
+            })
+            .from(leaveBalanceTable)
+            .where(eq(leaveBalanceTable.year, year)),
+    ]);
+
+    const totalUsedDays = Number(usedResult?.total ?? 0);
+    const totalPendingDays = Number(pendingResult?.total ?? 0);
+    const totalQuotaDays = Number(quotaResult?.total ?? 0);
+    const totalUnusedDays = totalQuotaDays - totalUsedDays - totalPendingDays;
+
+    return {
+        totalUsedDays: totalUsedDays.toFixed(2),
+        totalPendingDays: totalPendingDays.toFixed(2),
+        totalUnusedDays: totalUnusedDays.toFixed(2),
+        totalQuotaDays: totalQuotaDays.toFixed(2),
+    };
+}
+
+export async function getUserLeaveBreakdown(
+    params: ApiParams,
+    filters: { year: number; search?: string }
+) {
+    const { year, search } = filters;
+
+    const conditions = [
+        eq(leaveApplicationTable.year, year),
+        inArray(leaveApplicationTable.status, [
+            LEAVE_APPLICATION_STATUS.APPROVED,
+            LEAVE_APPLICATION_STATUS.PENDING,
+            LEAVE_APPLICATION_STATUS.DECLINED,
+        ]),
+    ];
+
+    if (search) {
+        conditions.push(ilike(users.name, `%${search}%`));
+    }
+
+    const where = and(...conditions);
+
+    // Get total count of distinct users matching the query
+    const [{ count: totalCount }] = await db
+        .select({
+            count: sql<number>`COUNT(DISTINCT ${leaveApplicationTable.userId})`,
+        })
+        .from(leaveApplicationTable)
+        .innerJoin(users, eq(leaveApplicationTable.userId, users.id))
+        .where(where);
+
+    // Get per-user breakdown with pagination
+    const rows = await db
+        .select({
+            userId: leaveApplicationTable.userId,
+            userName: users.name,
+            usedDays: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+            pendingCount: sql<number>`COUNT(CASE WHEN ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.PENDING} THEN 1 END)`,
+            declinedCount: sql<number>`COUNT(CASE WHEN ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.DECLINED} THEN 1 END)`,
+        })
+        .from(leaveApplicationTable)
+        .innerJoin(users, eq(leaveApplicationTable.userId, users.id))
+        .where(where)
+        .groupBy(leaveApplicationTable.userId, users.name)
+        .orderBy(users.name)
+        .limit(params.limit)
+        .offset(params.offset);
+
+    // Get quotas for the users in this page
+    const userIds = rows.map((r) => r.userId);
+    const quotas =
+        userIds.length > 0
+            ? await db
+                  .select({
+                      userId: leaveBalanceTable.userId,
+                      totalQuota: sql<string>`
+                    CAST(${leaveBalanceTable.annualQuota} AS DECIMAL) +
+                    CAST(${leaveBalanceTable.medicalQuota} AS DECIMAL) +
+                    CAST(${leaveBalanceTable.childcareQuota} AS DECIMAL) +
+                    CAST(${leaveBalanceTable.compassionateQuota} AS DECIMAL)
+                `,
+                  })
+                  .from(leaveBalanceTable)
+                  .where(
+                      and(
+                          inArray(leaveBalanceTable.userId, userIds),
+                          eq(leaveBalanceTable.year, year)
+                      )
+                  )
+            : [];
+
+    const quotaMap = new Map(
+        quotas.map((q) => [q.userId, Number(q.totalQuota)])
+    );
+
+    const usersData = rows.map((row) => {
+        const used = Number(row.usedDays);
+        const quota = quotaMap.get(row.userId) ?? 0;
+        const remaining = quota - used;
+
+        return {
+            userId: row.userId,
+            userName: row.userName,
+            totalQuota: quota.toFixed(2),
+            usedDays: used.toFixed(2),
+            pendingCount: Number(row.pendingCount),
+            declinedCount: Number(row.declinedCount),
+            remainingDays: remaining.toFixed(2),
+        };
+    });
+
+    return {
+        users: usersData,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount: totalCount,
+        }),
+    };
 }

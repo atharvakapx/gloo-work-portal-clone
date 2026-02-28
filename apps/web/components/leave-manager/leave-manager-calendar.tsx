@@ -85,24 +85,29 @@ function transformToCalendarEvents(
     const events: CalendarEvent[] = [];
 
     leaves
-        .filter((leave) => leave.status === LEAVE_APPLICATION_STATUS.APPROVED)
+        .filter(
+            (leave) =>
+                leave.status === LEAVE_APPLICATION_STATUS.APPROVED ||
+                leave.status === LEAVE_APPLICATION_STATUS.PENDING
+        )
         .forEach((leave) => {
             const colors = LEAVE_TYPE_COLORS[leave.leaveType] || {
                 bg: "#6366F1",
                 border: "#4F46E5",
             };
+            const isPending = leave.status === LEAVE_APPLICATION_STATUS.PENDING;
 
             const endDate = parse(leave.endDate, "yyyy-MM-dd", new Date());
             const endDatePlusOne = addDays(endDate, 1);
 
             events.push({
                 id: `leave-${leave.id}`,
-                title: `${leave.user.name || "Unknown"} - ${getLeaveTypeLabel(leave.leaveType)}`,
+                title: `${isPending ? "[Pending] " : ""}${leave.user.name || "Unknown"} - ${getLeaveTypeLabel(leave.leaveType)}`,
                 start: leave.startDate,
                 end: format(endDatePlusOne, "yyyy-MM-dd"),
                 allDay: true,
-                backgroundColor: colors.bg,
-                borderColor: colors.border,
+                backgroundColor: isPending ? `${colors.bg}80` : colors.bg,
+                borderColor: isPending ? `${colors.border}80` : colors.border,
                 textColor: "#FFFFFF",
                 extendedProps: {
                     type: "leave",
@@ -283,6 +288,16 @@ export function LeaveManagerCalendar() {
                         style={{ backgroundColor: "#DC2626" }}
                     />
                     <span className="text-sm">Block Out</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <div
+                        className="h-3 w-3 rounded-full opacity-50"
+                        style={{
+                            backgroundColor:
+                                LEAVE_TYPE_COLORS[LEAVE_TYPES.ANNUAL].bg,
+                        }}
+                    />
+                    <span className="text-sm">Pending (muted)</span>
                 </div>
             </div>
 

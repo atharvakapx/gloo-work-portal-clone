@@ -26,6 +26,7 @@ import { useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { LuPencilLine } from "react-icons/lu";
 import { UserAccess } from "./user-access";
+import { UserLeaveSettings } from "./user-leave-settings";
 
 const defaultImg =
     "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
@@ -33,9 +34,11 @@ const defaultImg =
 export function UserDetails({
     user,
     canViewRates = false,
+    canManageLeave = false,
 }: {
     user: User;
     canViewRates?: boolean;
+    canManageLeave?: boolean;
 }) {
     const [openAccess, setOpenAccess] = useState(false);
 
@@ -279,6 +282,12 @@ export function UserDetails({
                     </div>
                 </div>
             </div>
+
+            {canManageLeave && (
+                <div className="mx-auto w-full max-w-4xl px-8">
+                    <UserLeaveSettings userId={user.id} />
+                </div>
+            )}
 
             <UserAccess
                 open={openAccess}

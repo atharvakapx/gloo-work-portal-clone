@@ -85,16 +85,6 @@ export async function createLeaveApplication(
         throw new Error("User not found!");
     }
 
-    // Users cannot apply for leave on past dates (admins applying on behalf can)
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const startDateObj = new Date(data.startDate);
-    startDateObj.setHours(0, 0, 0, 0);
-
-    if (data.appliedBy === data.userId && startDateObj < today) {
-        throw new Error("Cannot apply for leave on past dates");
-    }
-
     const blockOutCheck = await checkBlockOutDates(
         data.startDate,
         data.endDate

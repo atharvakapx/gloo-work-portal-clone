@@ -1,6 +1,11 @@
 "use client";
 
-import { useAdminLeaveApplications, useLeaveSettings } from "@/hooks/leaves";
+import { PaginationControls } from "@/components/ui/PaginationControls";
+import {
+    useAdminLeaveApplications,
+    useCompanyLeaveSummary,
+    useUserLeaveBreakdown,
+} from "@/hooks/leaves";
 import { LEAVE_APPLICATION_STATUS } from "@gloo-work-portal/constants/db";
 import {
     Card,
@@ -9,37 +14,46 @@ import {
     CardHeader,
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
+import { Input } from "@gloo-work-portal/ui/components/input";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@gloo-work-portal/ui/components/table";
 import {
     IconCalendarEvent,
     IconCalendarOff,
     IconCheck,
+    IconChevronRight,
     IconClock,
+    IconClockPause,
+    IconMinus,
+    IconSearch,
     IconSettings,
     IconUsers,
     IconX,
 } from "@tabler/icons-react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 function StatCard({
     title,
     value,
     description,
     icon: Icon,
-    href,
 }: {
     title: string;
     value: string | number;
     description: string;
     icon: React.ComponentType<{ className?: string }>;
-    href?: string;
 }) {
-    const content = (
-        <Card
-            className={
-                href ? "cursor-pointer transition-shadow hover:shadow-md" : ""
-            }
-        >
+    return (
+        <Card>
             <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">{title}</CardTitle>
                 <Icon className="text-muted-foreground h-4 w-4" />
@@ -50,12 +64,35 @@ function StatCard({
             </CardContent>
         </Card>
     );
+}
 
-    if (href) {
-        return <Link href={href}>{content}</Link>;
-    }
-
-    return content;
+function QuickLinkCard({
+    title,
+    description,
+    icon: Icon,
+    href,
+}: {
+    title: string;
+    description: string;
+    icon: React.ComponentType<{ className?: string; size?: number }>;
+    href: string;
+}) {
+    return (
+        <Link href={href}>
+            <Card className="hover:border-primary/40 group h-full cursor-pointer transition-all hover:shadow-md">
+                <CardHeader>
+                    <CardTitle className="flex items-center justify-between">
+                        <span className="flex items-center gap-2">
+                            <Icon className="h-5 w-5" />
+                            {title}
+                        </span>
+                        <IconChevronRight className="text-muted-foreground h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </CardTitle>
+                    <CardDescription>{description}</CardDescription>
+                </CardHeader>
+            </Card>
+        </Link>
+    );
 }
 
 function StatCardSkeleton() {
@@ -74,23 +111,41 @@ function StatCardSkeleton() {
 }
 
 export function AdminLeaveOverview() {
+    const searchParams = useSearchParams();
+    const currentYear = new Date().getFullYear();
+
+    const page = parseInt(searchParams.get("page") ?? "1", 10);
+    const limit = searchParams.get("limit") ?? "20";
+
+    const [searchInput, setSearchInput] = useState("");
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearch(searchInput);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [searchInput]);
+
     const { data: pendingData, isLoading: isPendingLoading } =
         useAdminLeaveApplications({
             status: LEAVE_APPLICATION_STATUS.PENDING,
         });
 
-    const { data: approvedData, isLoading: isApprovedLoading } =
-        useAdminLeaveApplications({
-            status: LEAVE_APPLICATION_STATUS.APPROVED,
-            year: new Date().getFullYear(),
+    const { data: companySummary, isLoading: isSummaryLoading } =
+        useCompanyLeaveSummary({ year: currentYear });
+
+    const { data: breakdownData, isLoading: isBreakdownLoading } =
+        useUserLeaveBreakdown({
+            year: currentYear,
+            page,
+            limit: parseInt(limit, 10),
+            search: debouncedSearch || undefined,
         });
 
-    const { data: settings, isLoading: isSettingsLoading } = useLeaveSettings();
+    const isOverviewLoading = isPendingLoading || isSummaryLoading;
 
-    const isLoading =
-        isPendingLoading || isApprovedLoading || isSettingsLoading;
-
-    if (isLoading) {
+    if (isOverviewLoading) {
         return (
             <div className="space-y-6">
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -104,78 +159,174 @@ export function AdminLeaveOverview() {
     }
 
     return (
-        <div className="space-y-6">
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <StatCard
-                    title="Pending Approvals"
-                    value={pendingData?.pages[0]?.totalItemsCount ?? 0}
-                    description="Waiting for review"
-                    icon={IconClock}
-                    href="/dashboard/leave-manager/admin/applications"
-                />
-                <StatCard
-                    title="Approved This Year"
-                    value={approvedData?.pages[0]?.totalItemsCount ?? 0}
-                    description={`Year ${new Date().getFullYear()}`}
-                    icon={IconCheck}
-                />
-                <StatCard
-                    title="Max Concurrent"
-                    value={settings?.maxConcurrentLeaves ?? 3}
-                    description="Leave limit per day"
-                    icon={IconUsers}
-                />
-                <StatCard
-                    title="Settings"
-                    value=""
-                    description="Configure leave settings"
-                    icon={IconSettings}
-                    href="/dashboard/leave-manager/admin/settings"
-                />
+        <div className="space-y-8">
+            {/* Overview Stats Row */}
+            <div>
+                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
+                    Overview
+                </h2>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <StatCard
+                        title="Pending Approvals"
+                        value={pendingData?.pages[0]?.totalItemsCount ?? 0}
+                        description="Waiting for review"
+                        icon={IconClock}
+                    />
+                    <StatCard
+                        title="Total Used"
+                        value={`${companySummary?.totalUsedDays ?? "0"} days`}
+                        description={`Approved leaves in ${currentYear}`}
+                        icon={IconCheck}
+                    />
+                    <StatCard
+                        title="Total Pending"
+                        value={`${companySummary?.totalPendingDays ?? "0"} days`}
+                        description="Awaiting approval"
+                        icon={IconClockPause}
+                    />
+                    <StatCard
+                        title="Total Unused"
+                        value={`${companySummary?.totalUnusedDays ?? "0"} days`}
+                        description={`Remaining quota in ${currentYear}`}
+                        icon={IconMinus}
+                    />
+                </div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                <Link href="/dashboard/leave-manager/admin/applications">
-                    <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <IconCalendarEvent className="h-5 w-5" />
-                                Manage Applications
-                            </CardTitle>
-                            <CardDescription>
-                                View and manage all leave applications
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
-                </Link>
+            {/* Quick Links */}
+            <div>
+                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
+                    Quick Links
+                </h2>
+                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    <QuickLinkCard
+                        title="Applications"
+                        description="View and manage all leave applications"
+                        icon={IconCalendarEvent}
+                        href="/dashboard/leave-manager/admin/applications"
+                    />
+                    <QuickLinkCard
+                        title="Public Holidays"
+                        description="Manage public holidays for different regions"
+                        icon={IconCalendarOff}
+                        href="/dashboard/leave-manager/admin/public-holidays"
+                    />
+                    <QuickLinkCard
+                        title="Block Out Dates"
+                        description="Manage dates when leave cannot be taken"
+                        icon={IconX}
+                        href="/dashboard/leave-manager/admin/block-out-dates"
+                    />
+                    <QuickLinkCard
+                        title="Settings"
+                        description="Configure leave settings"
+                        icon={IconSettings}
+                        href="/dashboard/leave-manager/admin/settings"
+                    />
+                </div>
+            </div>
 
-                <Link href="/dashboard/leave-manager/admin/public-holidays">
-                    <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <IconCalendarOff className="h-5 w-5" />
-                                Public Holidays
-                            </CardTitle>
-                            <CardDescription>
-                                Manage public holidays for different regions
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
-                </Link>
-
-                <Link href="/dashboard/leave-manager/admin/block-out-dates">
-                    <Card className="h-full cursor-pointer transition-shadow hover:shadow-md">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                <IconX className="h-5 w-5" />
-                                Block Out Dates
-                            </CardTitle>
-                            <CardDescription>
-                                Manage dates when leave cannot be taken
-                            </CardDescription>
-                        </CardHeader>
-                    </Card>
-                </Link>
+            {/* Individual Leave Usage */}
+            <div>
+                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
+                    Individual Leave Usage
+                </h2>
+                <Card>
+                    <CardHeader>
+                        <div className="flex items-center justify-between">
+                            <div>
+                                <CardTitle className="flex items-center gap-2">
+                                    <IconUsers className="h-5 w-5" />
+                                    Per-User Breakdown
+                                </CardTitle>
+                                <CardDescription>
+                                    Leave usage for {currentYear}
+                                </CardDescription>
+                            </div>
+                            <div className="relative w-64">
+                                <IconSearch className="text-muted-foreground absolute left-2.5 top-2.5 h-4 w-4" />
+                                <Input
+                                    placeholder="Search by name..."
+                                    value={searchInput}
+                                    onChange={(e) =>
+                                        setSearchInput(e.target.value)
+                                    }
+                                    className="pl-9"
+                                />
+                            </div>
+                        </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        {isBreakdownLoading ? (
+                            <div className="space-y-2">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                    <Skeleton key={i} className="h-10 w-full" />
+                                ))}
+                            </div>
+                        ) : breakdownData && breakdownData.users.length > 0 ? (
+                            <>
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead>Name</TableHead>
+                                            <TableHead className="text-right">
+                                                Quota (days)
+                                            </TableHead>
+                                            <TableHead className="text-right">
+                                                Used (days)
+                                            </TableHead>
+                                            <TableHead className="text-right">
+                                                Pending
+                                            </TableHead>
+                                            <TableHead className="text-right">
+                                                Declined
+                                            </TableHead>
+                                            <TableHead className="text-right">
+                                                Remaining (days)
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {breakdownData.users.map((user) => (
+                                            <TableRow key={user.userId}>
+                                                <TableCell className="font-medium">
+                                                    {user.userName || "Unknown"}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.totalQuota}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.usedDays}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.pendingCount}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.declinedCount}
+                                                </TableCell>
+                                                <TableCell className="text-right">
+                                                    {user.remainingDays}
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                                <PaginationControls
+                                    data={breakdownData}
+                                    limit={limit}
+                                />
+                            </>
+                        ) : (
+                            <p className="text-muted-foreground py-8 text-center text-sm">
+                                No leave data found
+                                {debouncedSearch
+                                    ? ` for "${debouncedSearch}"`
+                                    : ""}
+                                .
+                            </p>
+                        )}
+                    </CardContent>
+                </Card>
             </div>
         </div>
     );

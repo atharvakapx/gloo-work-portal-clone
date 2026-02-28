@@ -5,8 +5,10 @@ import type {
     CancelLeaveApplicationApiResponse,
     CreateLeaveApplicationApiResponse,
     DeclineLeaveApplicationApiResponse,
+    GetCompanyLeaveSummaryApiResponse,
     GetLeaveApplicationsApiResponse,
     GetLeaveSettingsApiResponse,
+    GetUserLeaveBreakdownApiResponse,
     SetLeaveQuotaApiResponse,
     UpdateLeaveApplicationApiResponse,
     UpdateLeaveSettingsApiResponse,
@@ -41,8 +43,10 @@ import {
     cancelLeaveApplication,
     createLeaveApplication,
     declineLeaveApplication,
+    getCompanyLeaveSummary,
     getLeaveApplications,
     getLeaveSettings,
+    getUserLeaveBreakdown,
     setLeaveQuota,
     updateLeaveApplication,
     updateLeaveSettings,
@@ -142,6 +146,86 @@ adminLeavesRoutes.post(
                 "Leave application created successfully!"
             ) satisfies CreateLeaveApplicationApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+adminLeavesRoutes.get(
+    "/admin/leaves/company-summary",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.LEAVE_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const yearParam = c.req.query("year");
+        const parsedYear = yearParam ? parseInt(yearParam, 10) : null;
+        const year =
+            parsedYear && !isNaN(parsedYear)
+                ? parsedYear
+                : new Date().getFullYear();
+
+        const [result, error] = await tryCatch(getCompanyLeaveSummary(year));
+
+        if (error) {
+            const errorMessage = getErrorMessage(error);
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Company leave summary fetched successfully!"
+            ) satisfies GetCompanyLeaveSummaryApiResponse
+        );
+    }
+);
+
+adminLeavesRoutes.get(
+    "/admin/leaves/user-breakdown",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.LEAVE_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const paginationParams = getRequestParams(c.req);
+        const yearParam = c.req.query("year");
+        const parsedYear = yearParam ? parseInt(yearParam, 10) : null;
+        const year =
+            parsedYear && !isNaN(parsedYear)
+                ? parsedYear
+                : new Date().getFullYear();
+
+        const searchValue = c.req.query("search.value");
+
+        const [result, error] = await tryCatch(
+            getUserLeaveBreakdown(paginationParams, {
+                year,
+                search: searchValue,
+            })
+        );
+
+        if (error) {
+            const errorMessage = getErrorMessage(error);
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "User leave breakdown fetched successfully!"
+            ) satisfies GetUserLeaveBreakdownApiResponse
         );
     }
 );
@@ -280,64 +364,6 @@ adminLeavesRoutes.patch(
                 result,
                 "Leave application cancelled successfully!"
             ) satisfies CancelLeaveApplicationApiResponse
-        );
-    }
-);
-
-adminLeavesRoutes.patch(
-    "/admin/leaves/:id",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
-    checkAppAccessOrRejectUnauthorized({
-        appName: APPS.LEAVE_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
-    }),
-    async (c) => {
-        const { id } = c.req.param();
-        const user = c.get("user");
-
-        const { data, error } = await validateReqBody(
-            c.req,
-            updateLeaveApplicationSchema
-        );
-
-        if (error) {
-            return c.json(
-                getErrorApiResponse(error),
-                API_RESPONSE_STATUS_CODES.BAD_REQUEST
-            );
-        }
-
-        const [result, updateError] = await tryCatch(
-            updateLeaveApplication({
-                ...data,
-                id,
-                userId: user.id,
-            })
-        );
-
-        if (updateError) {
-            const errorMessage = getErrorMessage(updateError);
-
-            if (errorMessage.includes("not found")) {
-                return c.json(
-                    getErrorApiResponse(errorMessage),
-                    API_RESPONSE_STATUS_CODES.NOT_FOUND
-                );
-            }
-
-            return c.json(
-                getErrorApiResponse(errorMessage),
-                API_RESPONSE_STATUS_CODES.BAD_REQUEST
-            );
-        }
-
-        return c.json(
-            getSuccessApiResponse(
-                result,
-                "Leave application updated successfully!"
-            ) satisfies UpdateLeaveApplicationApiResponse
         );
     }
 );
@@ -486,6 +512,64 @@ adminLeavesRoutes.patch(
                 result,
                 "Leave quota set successfully!"
             ) satisfies SetLeaveQuotaApiResponse
+        );
+    }
+);
+
+adminLeavesRoutes.patch(
+    "/admin/leaves/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.LEAVE_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+        const user = c.get("user");
+
+        const { data, error } = await validateReqBody(
+            c.req,
+            updateLeaveApplicationSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [result, updateError] = await tryCatch(
+            updateLeaveApplication({
+                ...data,
+                id,
+                userId: user.id,
+            })
+        );
+
+        if (updateError) {
+            const errorMessage = getErrorMessage(updateError);
+
+            if (errorMessage.includes("not found")) {
+                return c.json(
+                    getErrorApiResponse(errorMessage),
+                    API_RESPONSE_STATUS_CODES.NOT_FOUND
+                );
+            }
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Leave application updated successfully!"
+            ) satisfies UpdateLeaveApplicationApiResponse
         );
     }
 );

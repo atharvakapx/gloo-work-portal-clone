@@ -34,9 +34,15 @@ export async function getTeamLeaveCalendar(
         .innerJoin(users, eq(leaveApplicationTable.userId, users.id))
         .where(
             and(
-                eq(
-                    leaveApplicationTable.status,
-                    LEAVE_APPLICATION_STATUS.APPROVED
+                or(
+                    eq(
+                        leaveApplicationTable.status,
+                        LEAVE_APPLICATION_STATUS.APPROVED
+                    ),
+                    eq(
+                        leaveApplicationTable.status,
+                        LEAVE_APPLICATION_STATUS.PENDING
+                    )
                 ),
                 lte(leaveApplicationTable.startDate, endDate),
                 gte(leaveApplicationTable.endDate, startDate)
