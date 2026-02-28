@@ -1,11 +1,7 @@
 "use client";
 
 import { useFileDownloader } from "@/hooks/useFileDownloader";
-import { useUser } from "@/hooks/users/userUser";
-import { useSession } from "@/lib/auth";
-import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { Expense, ExpenseItem } from "@gloo-work-portal/api-types";
-import { APPS } from "@gloo-work-portal/constants/db";
 import { GST_PERCENT } from "@gloo-work-portal/constants/general";
 import { Separator } from "@gloo-work-portal/ui/components/separator";
 import {
@@ -105,14 +101,6 @@ type Props = Expense & { items: ExpenseItem[] };
 
 export function ExpenseDetails({ data }: { data: Props }) {
     const { downloadFile } = useFileDownloader();
-    const { data: session } = useSession();
-    const { data: user } = useUser(session?.user.id as string);
-
-    const canAccessProjects = hasAppAccess({
-        user,
-        app: APPS.PROJECT_MANAGER,
-    });
-
     const userName = data.submittedBy.name || "Unknown User";
     const paymentDate = formatDate(
         constructDateFromISOString(data.paymentDate)
@@ -187,26 +175,13 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                 }
                             />
 
-                            {data.project?.title &&
-                                (canAccessProjects ? (
-                                    <Link
-                                        target="_blank"
-                                        href={`/dashboard/projects/${data.project.id}`}
-                                        className="hover:ring-primary/30 rounded-xl transition-all duration-200 hover:ring-2"
-                                    >
-                                        <OverviewInfoCard
-                                            icon={<Building size={14} />}
-                                            label="Project Title"
-                                            value={data.project.title}
-                                        />
-                                    </Link>
-                                ) : (
-                                    <OverviewInfoCard
-                                        icon={<Building size={14} />}
-                                        label="Project Title"
-                                        value={data.project.title}
-                                    />
-                                ))}
+                            {data.project?.title && (
+                                <OverviewInfoCard
+                                    icon={<Building size={14} />}
+                                    label="Project Title"
+                                    value={data.project.title}
+                                />
+                            )}
                         </div>
 
                         {data.description && (

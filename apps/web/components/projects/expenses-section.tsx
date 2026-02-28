@@ -2,17 +2,12 @@
 
 import { GlassCard } from "@/components/ui/glass";
 import { useProjectExpenses } from "@/hooks/projects/useProjectExpenses";
-import { useUser } from "@/hooks/users/userUser";
-import { useSession } from "@/lib/auth";
-import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { Expense } from "@gloo-work-portal/api-types";
-import { APPS } from "@gloo-work-portal/constants/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
-    ArrowRight,
     Calendar,
     CheckCircle,
     DollarSign,
@@ -20,18 +15,9 @@ import {
     User,
     XCircle,
 } from "lucide-react";
-import Link from "next/link";
 
 export function ExpensesSection({ projectId }: { projectId: string }) {
     const { data, isLoading, isError } = useProjectExpenses({ projectId });
-    const { data: session } = useSession();
-    const { data: user } = useUser(session?.user.id as string);
-
-    const canAccessExpenses = hasAppAccess({
-        user,
-        app: APPS.SUBMIT_EXPENSE_FORM,
-    });
-
     if (isLoading) {
         return (
             <div className="bg-card border-border flex items-center justify-center rounded-xl border p-12 shadow-sm">
@@ -119,11 +105,7 @@ export function ExpensesSection({ projectId }: { projectId: string }) {
             <div className="space-y-4">
                 {expenses.length > 0 ? (
                     expenses.map((expense) => (
-                        <ExpenseCard
-                            key={expense.id}
-                            expense={expense}
-                            canAccessExpenses={canAccessExpenses}
-                        />
+                        <ExpenseCard key={expense.id} expense={expense} />
                     ))
                 ) : (
                     <div className="bg-muted border-border text-muted-foreground rounded-xl border p-6 text-center">
@@ -135,13 +117,7 @@ export function ExpensesSection({ projectId }: { projectId: string }) {
     );
 }
 
-function ExpenseCard({
-    expense,
-    canAccessExpenses,
-}: {
-    expense: Expense;
-    canAccessExpenses: boolean;
-}) {
+function ExpenseCard({ expense }: { expense: Expense }) {
     const content = (
         <div className="flex items-start justify-between">
             <div className="flex-1">
@@ -216,26 +192,8 @@ function ExpenseCard({
                     )}
                 </div>
             </div>
-
-            {canAccessExpenses && (
-                <div className="text-muted-foreground flex flex-shrink-0 items-center self-center">
-                    <ArrowRight size={18} />
-                </div>
-            )}
         </div>
     );
-
-    if (canAccessExpenses) {
-        return (
-            <Link
-                target="_blank"
-                href={`/dashboard/expenses/${expense.id}`}
-                className="bg-card border-border hover:border-primary/30 hover:bg-accent/30 block rounded-xl border p-6 shadow-sm transition-all duration-200"
-            >
-                {content}
-            </Link>
-        );
-    }
 
     return (
         <div className="bg-card border-border rounded-xl border p-6 shadow-sm">
