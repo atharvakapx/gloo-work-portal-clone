@@ -359,47 +359,57 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
 
     const userData: Partial<NewUser> = {};
 
-    if (name) userData.name = name;
-    if (baseCostPerHour) userData.baseCostPerHour = baseCostPerHour;
-    if (agencyCostPerHour) userData.agencyCostPerHour = agencyCostPerHour;
-    if (description) userData.description = description;
-    if (country) userData.country = country;
-    if (discordUsername) userData.discordUsername = discordUsername;
-    if (phone) userData.phone = phone;
-    if (role) userData.role = role;
-    if (title) userData.title = title;
+    if (name !== undefined) userData.name = name;
+    if (baseCostPerHour !== undefined)
+        userData.baseCostPerHour = baseCostPerHour;
+    if (agencyCostPerHour !== undefined)
+        userData.agencyCostPerHour = agencyCostPerHour;
+    if (description !== undefined) userData.description = description || null;
+    if (country !== undefined) userData.country = country || null;
+    if (discordUsername !== undefined)
+        userData.discordUsername = discordUsername || null;
+    if (phone !== undefined) userData.phone = phone || null;
+    if (role !== undefined) userData.role = role || null;
+    if (title !== undefined) userData.title = title || null;
     if (birthday !== undefined) {
         userData.birthday = birthday ?? null;
     }
 
-    if (type) {
+    if (type !== undefined) {
         userData.type = type;
     }
 
-    if (imageId) {
-        const [upload] = await db
-            .select({ key: uploadTable.key, isPublic: uploadTable.isPublic })
-            .from(uploadTable)
-            .where(eq(uploadTable.id, imageId));
+    if (imageId !== undefined) {
+        if (imageId) {
+            const [upload] = await db
+                .select({
+                    key: uploadTable.key,
+                    isPublic: uploadTable.isPublic,
+                })
+                .from(uploadTable)
+                .where(eq(uploadTable.id, imageId));
 
-        if (!upload) {
-            throw new Error("Upload not found!");
+            if (!upload) {
+                throw new Error("Upload not found!");
+            }
+
+            const doesFileExist = await storage.doesFileExist({
+                key: upload.key,
+                isPublic: upload.isPublic,
+            });
+
+            if (!doesFileExist) {
+                throw new Error("Upload not found!");
+            }
+
+            userData.imageId = imageId;
+        } else {
+            userData.imageId = null;
         }
-
-        const doesFileExist = await storage.doesFileExist({
-            key: upload.key,
-            isPublic: upload.isPublic,
-        });
-
-        if (!doesFileExist) {
-            throw new Error("Upload not found!");
-        }
-
-        userData.imageId = imageId;
     }
 
     await db.transaction(async (tx) => {
-        if (departmentId) {
+        if (departmentId !== undefined) {
             const [department] = await tx
                 .select({ id: departmentTable.id })
                 .from(departmentTable)

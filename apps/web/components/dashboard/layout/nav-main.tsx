@@ -29,11 +29,6 @@ import {
     SidebarMenuSubItem,
     useSidebar,
 } from "@gloo-work-portal/ui/components/sidebar";
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from "@gloo-work-portal/ui/components/tooltip";
 import { useHash } from "@gloo-work-portal/ui/hooks/use-hash";
 import { ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
@@ -279,21 +274,13 @@ export function NavMain({
 
 function LockedItem({ item }: { item: SidebarItem }) {
     return (
-        <Tooltip delayDuration={500}>
-            <TooltipTrigger asChild>
-                <div className="flex cursor-not-allowed items-center gap-2 opacity-50">
-                    {item.icon && <item.icon className="h-4 w-4" />}
-
-                    <span>{item.title}</span>
-
-                    <Lock className="ml-auto h-4 w-4" />
-                </div>
-            </TooltipTrigger>
-
-            <TooltipContent>
-                You don&apos;t have access to this app. Please ask admin to
-                provide you access.
-            </TooltipContent>
-        </Tooltip>
+        <SidebarMenuButton
+            tooltip="You don't have access to this app. Please ask admin to provide you access."
+            className="cursor-not-allowed opacity-50"
+        >
+            {item.icon && <item.icon />}
+            <span>{item.title}</span>
+            <Lock className="ml-auto h-4 w-4" />
+        </SidebarMenuButton>
     );
 }
