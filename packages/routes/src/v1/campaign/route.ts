@@ -5,7 +5,11 @@ import type {
     UpdateCampaignApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -40,7 +44,6 @@ campaignsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { data, error } = await validateReqBody(
@@ -70,8 +73,10 @@ campaignsRoutes.post(
             );
         }
 
+        const user = c.get("user");
+
         const [campaign, createCampaignError] = await tryCatch(
-            createCampaign(data)
+            createCampaign({ ...data, createdBy: user.id })
         );
 
         if (createCampaignError) {
@@ -105,17 +110,26 @@ campaignsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);
+        const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
 
-        const campaigns = await getAllCampaigns(params);
+        // Regular users can only see their own campaigns
+        const isAdmin =
+            user.type === USER_TYPES.ADMIN ||
+            userAppAccess === APP_ACCESS_TYPES.ADMIN;
+
+        const campaigns = await getAllCampaigns(
+            params,
+            isAdmin ? undefined : { createdBy: user.id }
+        );
 
         return c.json(
             getSuccessApiResponse(
                 campaigns,
-                "All leads fetched successfully!"
+                "All campaigns fetched successfully!"
             ) satisfies GetAllCampaignsApiResponse
         );
     }
@@ -129,6 +143,8 @@ campaignsRoutes.get(
     }),
     async (c) => {
         const { id } = c.req.param();
+        const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
 
         const campaign = await getCampaignById(id);
 
@@ -136,6 +152,20 @@ campaignsRoutes.get(
             return c.json(
                 getErrorApiResponse("Campaign not found!"),
                 API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        // Regular users can only view their own campaigns
+        const isAdmin =
+            user.type === USER_TYPES.ADMIN ||
+            userAppAccess === APP_ACCESS_TYPES.ADMIN;
+
+        if (!isAdmin && campaign.createdBy?.id !== user.id) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You are not allowed to access this resource."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
             );
         }
 
@@ -153,10 +183,11 @@ campaignsRoutes.patch(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
+        const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
 
         const { data, error } = await validateReqBody(
             c.req,
@@ -170,17 +201,30 @@ campaignsRoutes.patch(
             );
         }
 
+        // Check ownership for non-admin users
+        const campaign = await getCampaignById(id);
+        if (!campaign) {
+            return c.json(
+                getErrorApiResponse("Campaign not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        const isAdmin =
+            user.type === USER_TYPES.ADMIN ||
+            userAppAccess === APP_ACCESS_TYPES.ADMIN;
+
+        if (!isAdmin && campaign.createdBy?.id !== user.id) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You are not allowed to edit this campaign."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
         // Validate billedAmount if it's being updated
         if (data.billedAmount !== undefined) {
-            // Get current campaign to find projectId
-            const campaign = await getCampaignById(id);
-            if (!campaign) {
-                return c.json(
-                    getErrorApiResponse("Campaign not found!"),
-                    API_RESPONSE_STATUS_CODES.NOT_FOUND
-                );
-            }
-
             const validation = await validateCampaignBilledAmount(
                 campaign.project.id,
                 data.billedAmount
@@ -195,8 +239,6 @@ campaignsRoutes.patch(
                 );
             }
         }
-
-        const user = c.get("user");
 
         const [, updateCampaignError] = await tryCatch(
             updateCampaign({ ...data, id }, user.id)

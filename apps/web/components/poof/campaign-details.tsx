@@ -20,6 +20,7 @@ import {
     ExternalLink,
     Folder,
     Pencil,
+    User,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -250,6 +251,12 @@ export function CampaignDetails() {
                                     title="Billing Status"
                                     value={Capitalize(data.billingStatus)}
                                     icon={<DollarSign size={20} />}
+                                />
+
+                                <InfoCard
+                                    title="Created By"
+                                    value={data.createdBy?.name ?? "Unknown"}
+                                    icon={<User size={20} />}
                                 />
                             </div>
                         </div>

@@ -43,6 +43,10 @@ export type CampaignLog = {
 
 export type Campaign = {
     id: string;
+    createdBy: {
+        id: string;
+        name: string;
+    } | null;
     billedAmount: string | null;
     billingStatus: BillingStatusValue;
     endDate: string;

@@ -71,10 +71,16 @@ function getCampaignSelect() {
             id: clientTable.id,
             name: clientTable.organizationName,
         },
+        createdBy: {
+            id: users.id,
+            name: users.name,
+        },
     };
 }
 
-export async function createCampaign(data: CreateCampaignSchema) {
+export async function createCampaign(
+    data: CreateCampaignSchema & { createdBy: string }
+) {
     const [client] = await db
         .select({ id: clientTable.id })
         .from(clientTable)
@@ -94,6 +100,7 @@ export async function createCampaign(data: CreateCampaignSchema) {
     }
 
     const campaignData: NewCampaign = {
+        createdBy: data.createdBy,
         clientId: data.clientId,
         projectId: data.projectId,
         endDate: new Date(data.endDate).toISOString(),
@@ -172,13 +179,19 @@ export async function createCampaign(data: CreateCampaignSchema) {
     return campaign;
 }
 
-export async function getAllCampaigns(params: ApiParams) {
+export async function getAllCampaigns(
+    params: ApiParams,
+    options?: { createdBy?: string }
+) {
     const { sort, search, filter } = params;
 
     let defaultWhere = and(
         eq(campaignTable.isDeleted, false),
         eq(projectTable.isDeleted, false),
-        eq(clientTable.isDeleted, false)
+        eq(clientTable.isDeleted, false),
+        options?.createdBy
+            ? eq(campaignTable.createdBy, options.createdBy)
+            : undefined
     );
 
     const query = db
@@ -186,6 +199,7 @@ export async function getAllCampaigns(params: ApiParams) {
         .from(campaignTable)
         .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
         .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .leftJoin(users, eq(campaignTable.createdBy, users.id))
         .limit(params.limit)
         .offset(params.offset);
 
@@ -307,6 +321,7 @@ export async function getCampaignById(campaignId: string) {
         .from(campaignTable)
         .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
         .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .leftJoin(users, eq(campaignTable.createdBy, users.id))
         .where(eq(campaignTable.id, campaignId));
 
     if (!campaign) {
