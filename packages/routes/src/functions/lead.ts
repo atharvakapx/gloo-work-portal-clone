@@ -184,13 +184,21 @@ export async function createLead(
     return lead;
 }
 
-export async function getAllLeads(params: ApiParams) {
+export async function getAllLeads(
+    params: ApiParams,
+    options?: { createdBy?: string }
+) {
     const { sort, search, filter } = params;
 
     const ownerTable = alias(users, "owner");
     const createdByTable = alias(users, "created_by");
 
-    let defaultWhere = eq(leadTable.isDeleted, false);
+    let defaultWhere = and(
+        eq(leadTable.isDeleted, false),
+        options?.createdBy
+            ? eq(leadTable.createdBy, options.createdBy)
+            : undefined
+    ) as SQL<unknown>;
 
     const query = db
         .select(getLeadSelect())

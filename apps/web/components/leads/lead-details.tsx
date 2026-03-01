@@ -2,14 +2,7 @@
 
 import { GlassCard } from "@/components/ui/glass";
 import { useLead } from "@/hooks/leads/useLead";
-import { useUser } from "@/hooks/users/userUser";
-import { useSession } from "@/lib/auth";
-import { hasAppAccess } from "@/lib/mapAppAccesses";
-import {
-    APPS,
-    APP_ACCESS_TYPES,
-    LEAD_STATUS,
-} from "@gloo-work-portal/constants/db";
+import { LEAD_STATUS } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
@@ -37,7 +30,7 @@ import {
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { LeadLogs } from "./lead-logs";
 import { UpdateLead } from "./update-lead";
@@ -51,16 +44,6 @@ export function LeadDetails() {
 
     const { data, isLoading, isError } = useLead(leadId);
     const [editOpen, setEditOpen] = useState(false);
-    const { data: session } = useSession();
-    const { data: user } = useUser(session?.user.id as string);
-
-    const isAdmin = useMemo(() => {
-        return hasAppAccess({
-            user,
-            app: APPS.SALES_MANAGER,
-            requiredAccessType: APP_ACCESS_TYPES.ADMIN,
-        });
-    }, [user]);
 
     function handleConvertToProject() {
         if (!data) return;
@@ -92,8 +75,8 @@ export function LeadDetails() {
                     </Link>
                 </Button>
 
-                {/* Convert to Project Button - show only when status is "won" and admin */}
-                {isAdmin && data.status === LEAD_STATUS.WON && (
+                {/* Convert to Project Button - show only when status is "won" */}
+                {data.status === LEAD_STATUS.WON && (
                     <Button
                         variant="secondary"
                         size="sm"
@@ -137,18 +120,15 @@ export function LeadDetails() {
                                 )}
                             </div>
                             <div className="flex flex-col items-end gap-3">
-                                {/* Edit Button - admin only */}
-                                {isAdmin && (
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => setEditOpen(true)}
-                                        className="gap-2"
-                                    >
-                                        <Pencil className="h-4 w-4" />
-                                        Edit Lead
-                                    </Button>
-                                )}
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setEditOpen(true)}
+                                    className="gap-2"
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                    Edit Lead
+                                </Button>
                                 {/* Status Badge */}
                                 <span
                                     className={cn(
@@ -427,14 +407,11 @@ export function LeadDetails() {
                 <LeadLogs logs={data?.logs} />
             </div>
 
-            {/* Edit Lead Modal - admin only */}
-            {isAdmin && (
-                <UpdateLead
-                    open={editOpen}
-                    setOpen={setEditOpen}
-                    defaultData={data}
-                />
-            )}
+            <UpdateLead
+                open={editOpen}
+                setOpen={setEditOpen}
+                defaultData={data}
+            />
         </div>
     );
 }
