@@ -22,7 +22,7 @@ import { SQL, and, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "email", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["name", "email"];
+const ALLOWED_SEARCH_COLUMNS = ["name", "email", "organizationName"];
 
 function getClientContactSelect() {
     return {
