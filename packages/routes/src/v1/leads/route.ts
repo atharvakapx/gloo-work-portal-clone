@@ -94,7 +94,6 @@ leadsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.SALES_MANAGER,
-        allowedAccessTypes: [USER_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);

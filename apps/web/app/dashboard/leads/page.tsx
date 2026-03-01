@@ -6,6 +6,10 @@ import { LeadsTable } from "@/components/leads/leads-table";
 import { RenderLeads } from "@/components/leads/render-leads";
 import { ViewToggle } from "@/components/leads/view-toggle";
 import { DateRangeFilter } from "@/components/shared/date-range-filter";
+import { useUser } from "@/hooks/users/userUser";
+import { useSession } from "@/lib/auth";
+import { hasAppAccess } from "@/lib/mapAppAccesses";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import type { Filter } from "@gloo-work-portal/types/api";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
@@ -42,6 +46,17 @@ export default function LeadsPage() {
         from: currentYearStart,
         to: currentYearEnd,
     });
+
+    const { data: session } = useSession();
+    const { data: user } = useUser(session?.user.id as string);
+
+    const isSalesAdmin = useMemo(() => {
+        return hasAppAccess({
+            user,
+            app: APPS.SALES_MANAGER,
+            requiredAccessType: APP_ACCESS_TYPES.ADMIN,
+        });
+    }, [user]);
 
     const [fieldFilters, setFieldFilters] = useState<LeadFilters>({
         status: [],
@@ -144,16 +159,18 @@ export default function LeadsPage() {
                 {/* Title and Add Button */}
                 <div className="flex w-full justify-between p-8 pb-4">
                     <h1 className="text-4xl font-semibold">Leads</h1>
-                    <div className="flex items-center gap-4">
-                        <CreateLead />
-                    </div>
+                    {isSalesAdmin && (
+                        <div className="flex items-center gap-4">
+                            <CreateLead />
+                        </div>
+                    )}
                 </div>
 
                 {/* View Toggle, Search, and Filters */}
                 <div className="flex w-full items-center justify-between gap-4 px-8 pb-6">
                     <ViewToggle view={view} onViewChange={setView} />
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-end gap-3">
                         <LeadsFilter
                             value={fieldFilters}
                             onChange={setFieldFilters}
@@ -162,13 +179,15 @@ export default function LeadsPage() {
                         <DateRangeFilter
                             value={creationDateRange}
                             onChange={setCreationDateRange}
-                            placeholder="Creation Date"
+                            placeholder="Lead Entry"
+                            label="Lead Entry"
                         />
 
                         <DateRangeFilter
                             value={closeDateRange}
                             onChange={setCloseDateRange}
                             placeholder="Close Date"
+                            label="Close Date"
                         />
 
                         {view === "table" && (
@@ -191,7 +210,7 @@ export default function LeadsPage() {
             <div className="h-full flex-1 overflow-auto">
                 {view === "kanban" ? (
                     <div className="p-8 pt-4">
-                        <RenderLeads filter={filter} />
+                        <RenderLeads filter={filter} isAdmin={isSalesAdmin} />
                     </div>
                 ) : (
                     <LeadsTable

@@ -1,3 +1,4 @@
+import { useClients } from "@/hooks/clients/useClients";
 import type { Lead } from "@gloo-work-portal/api-types";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
@@ -10,7 +11,6 @@ import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
-import { useClients } from "@/hooks/clients/useClients";
 
 export function SelectCompany({ defaultData }: { defaultData?: Lead }) {
     const [query, setQuery] = useState(defaultData?.companyName ?? "");

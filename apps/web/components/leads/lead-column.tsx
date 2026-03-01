@@ -10,9 +10,57 @@ type LeadColumnProps = {
     id: string;
     title: string;
     leads: Lead[];
+    isAdmin?: boolean;
 };
 
-export default function LeadColumn({ id, title, leads }: LeadColumnProps) {
+export default function LeadColumn({
+    id,
+    title,
+    leads,
+    isAdmin,
+}: LeadColumnProps) {
+    if (isAdmin) {
+        return (
+            <DroppableLeadColumn
+                id={id}
+                title={title}
+                leads={leads}
+                isAdmin={isAdmin}
+            />
+        );
+    }
+
+    return <StaticLeadColumn id={id} title={title} leads={leads} />;
+}
+
+function StaticLeadColumn({ title, leads }: Omit<LeadColumnProps, "isAdmin">) {
+    return (
+        <div className="border-border bg-muted/70 flex h-full w-80 min-w-80 flex-col rounded-lg border px-4 py-3 shadow-sm transition-all duration-200">
+            <h2 className="text-foreground mb-4 text-base font-semibold tracking-tight">
+                {title}{" "}
+                {leads.length > 0 && (
+                    <span className="text-muted-foreground text-sm">
+                        ({leads.length})
+                    </span>
+                )}
+            </h2>
+
+            <div className="flex min-h-20 flex-1 flex-col gap-3 overflow-y-auto">
+                {leads.map((lead) => (
+                    <LeadCard key={lead.id} lead={lead} isAdmin={false} />
+                ))}
+
+                {leads.length === 0 && (
+                    <div className="border-muted-foreground/30 text-muted-foreground flex min-h-32 flex-1 items-center justify-center rounded-lg border-2 border-dashed transition-all duration-200">
+                        <p className="text-center text-sm">No leads</p>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+function DroppableLeadColumn({ id, title, leads, isAdmin }: LeadColumnProps) {
     const { setNodeRef, isOver } = useDroppable({ id });
     const [isDragging, setIsDragging] = useState(false);
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -93,7 +141,7 @@ export default function LeadColumn({ id, title, leads }: LeadColumnProps) {
                 className="flex min-h-20 flex-1 flex-col gap-3 overflow-y-auto"
             >
                 {leads.map((lead) => (
-                    <LeadCard key={lead.id} lead={lead} />
+                    <LeadCard key={lead.id} lead={lead} isAdmin={isAdmin} />
                 ))}
 
                 {/* Empty space at bottom to ensure drop area when column is full */}

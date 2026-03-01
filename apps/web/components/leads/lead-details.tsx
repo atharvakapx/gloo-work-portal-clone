@@ -2,7 +2,14 @@
 
 import { GlassCard } from "@/components/ui/glass";
 import { useLead } from "@/hooks/leads/useLead";
-import { LEAD_STATUS } from "@gloo-work-portal/constants/db";
+import { useUser } from "@/hooks/users/userUser";
+import { useSession } from "@/lib/auth";
+import { hasAppAccess } from "@/lib/mapAppAccesses";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    LEAD_STATUS,
+} from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
@@ -12,22 +19,25 @@ import { format } from "date-fns";
 import {
     Building2,
     Calendar,
+    Clock,
     DollarSign,
     ExternalLink,
     FileText,
     FolderPlus,
     Globe,
     Mail,
+    Paperclip,
     Pencil,
     Target,
     TrendingUp,
+    Trophy,
     User,
     Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import type React from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { LeadLogs } from "./lead-logs";
 import { UpdateLead } from "./update-lead";
@@ -41,6 +51,16 @@ export function LeadDetails() {
 
     const { data, isLoading, isError } = useLead(leadId);
     const [editOpen, setEditOpen] = useState(false);
+    const { data: session } = useSession();
+    const { data: user } = useUser(session?.user.id as string);
+
+    const isAdmin = useMemo(() => {
+        return hasAppAccess({
+            user,
+            app: APPS.SALES_MANAGER,
+            requiredAccessType: APP_ACCESS_TYPES.ADMIN,
+        });
+    }, [user]);
 
     function handleConvertToProject() {
         if (!data) return;
@@ -72,8 +92,8 @@ export function LeadDetails() {
                     </Link>
                 </Button>
 
-                {/* Convert to Project Button - show only when status is "won" */}
-                {data.status === LEAD_STATUS.WON && (
+                {/* Convert to Project Button - show only when status is "won" and admin */}
+                {isAdmin && data.status === LEAD_STATUS.WON && (
                     <Button
                         variant="secondary"
                         size="sm"
@@ -117,16 +137,18 @@ export function LeadDetails() {
                                 )}
                             </div>
                             <div className="flex flex-col items-end gap-3">
-                                {/* Edit Button */}
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setEditOpen(true)}
-                                    className="gap-2"
-                                >
-                                    <Pencil className="h-4 w-4" />
-                                    Edit Lead
-                                </Button>
+                                {/* Edit Button - admin only */}
+                                {isAdmin && (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => setEditOpen(true)}
+                                        className="gap-2"
+                                    >
+                                        <Pencil className="h-4 w-4" />
+                                        Edit Lead
+                                    </Button>
+                                )}
                                 {/* Status Badge */}
                                 <span
                                     className={cn(
@@ -241,15 +263,15 @@ export function LeadDetails() {
                         </div>
                     </div>
 
-                    {/* Financial & Timeline Information */}
+                    {/* Financial Information */}
                     <div className="space-y-6">
                         <h2 className="text-foreground text-2xl font-bold">
-                            Financial & Timeline
+                            Financial Details
                         </h2>
 
                         <div className="grid grid-cols-2 gap-4">
                             <InfoCard
-                                title="Estimated Value"
+                                title="Estimated Revenue"
                                 value={
                                     data.estimatedValue
                                         ? `$${Number(data.estimatedValue).toLocaleString()}`
@@ -269,6 +291,43 @@ export function LeadDetails() {
                             />
 
                             <InfoCard
+                                title="Net Value"
+                                value={
+                                    data.estimatedValue
+                                        ? `$${(Number(data.estimatedValue) - Number(data.estimatedCost || 0)).toLocaleString()}`
+                                        : null
+                                }
+                                icon={<TrendingUp size={20} />}
+                            />
+
+                            {data.file?.url && (
+                                <InfoCard
+                                    title="Attachment"
+                                    value={data.file.url}
+                                    icon={<Paperclip size={20} />}
+                                    type="link"
+                                />
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Timeline Information */}
+                    <div className="space-y-6">
+                        <h2 className="text-foreground text-2xl font-bold">
+                            Timeline
+                        </h2>
+
+                        <div className="grid grid-cols-2 gap-4">
+                            <InfoCard
+                                title="Created Date"
+                                value={format(
+                                    new Date(data.createdAt),
+                                    "MMMM dd, yyyy"
+                                )}
+                                icon={<Clock size={20} />}
+                            />
+
+                            <InfoCard
                                 title="Expected Close Date"
                                 value={
                                     data.estimatedCloseDate
@@ -280,11 +339,23 @@ export function LeadDetails() {
                                 }
                                 icon={<Calendar size={20} />}
                             />
+
                             <InfoCard
                                 title="Created By"
                                 value={data.createdBy.name}
                                 icon={<Users size={20} />}
                             />
+
+                            {data.wonAt && (
+                                <InfoCard
+                                    title="Won Date"
+                                    value={format(
+                                        new Date(data.wonAt),
+                                        "MMMM dd, yyyy"
+                                    )}
+                                    icon={<Trophy size={20} />}
+                                />
+                            )}
                         </div>
                     </div>
                 </div>
@@ -356,12 +427,14 @@ export function LeadDetails() {
                 <LeadLogs logs={data?.logs} />
             </div>
 
-            {/* Edit Lead Modal */}
-            <UpdateLead
-                open={editOpen}
-                setOpen={setEditOpen}
-                defaultData={data}
-            />
+            {/* Edit Lead Modal - admin only */}
+            {isAdmin && (
+                <UpdateLead
+                    open={editOpen}
+                    setOpen={setEditOpen}
+                    defaultData={data}
+                />
+            )}
         </div>
     );
 }

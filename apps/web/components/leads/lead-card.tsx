@@ -24,18 +24,20 @@ import { UpdateLead } from "./update-lead";
 type LeadCardProps = {
     lead: Lead;
     isDragOverlay?: boolean;
+    isAdmin?: boolean;
 };
 
 export default function LeadCard({
     lead,
     isDragOverlay = false,
+    isAdmin = true,
 }: LeadCardProps) {
     const [openUpdate, setOpenUpdate] = useState(false);
 
     const { attributes, listeners, setNodeRef, transform, isDragging } =
         useDraggable({
             id: lead.id,
-            disabled: isDragOverlay,
+            disabled: isDragOverlay || !isAdmin,
         });
 
     const style = { transform: CSS.Translate.toString(transform) };
@@ -57,7 +59,8 @@ export default function LeadCard({
             >
                 <div
                     className={cn(
-                        "bg-card border-border relative flex cursor-grab flex-col gap-3 rounded-lg border p-4 shadow-md transition-all duration-200 hover:shadow-lg",
+                        "bg-card border-border relative flex flex-col gap-3 rounded-lg border p-4 shadow-md transition-all duration-200 hover:shadow-lg",
+                        isAdmin ? "cursor-grab" : "cursor-default",
                         // Priority Border Style (Left side)
                         lead.classification === "project"
                             ? "border-l-destructive border-l-4"
@@ -142,8 +145,8 @@ export default function LeadCard({
                             />
                         </span>
 
-                        {/* Action Button - Only show when not drag overlay */}
-                        {!isDragOverlay && (
+                        {/* Action Button - Only show when not drag overlay and admin */}
+                        {!isDragOverlay && isAdmin && (
                             <div className="flex gap-1">
                                 <Button
                                     size="icon"
