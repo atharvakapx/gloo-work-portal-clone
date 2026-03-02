@@ -287,7 +287,65 @@ export async function setLeaveQuota(
     }
 
     const year = data.year ?? new Date().getFullYear();
-    const balance = await getOrCreateLeaveBalance(data.userId, year);
+
+    // Calculate current balance to validate quotas against usage
+    const currentBalance = await calculateLeaveBalance(data.userId, year);
+
+    const quotaChecks: {
+        label: string;
+        newQuota: number;
+        used: number;
+        pending: number;
+    }[] = [
+        {
+            label: "Annual Leave",
+            newQuota: data.annualQuota,
+            used: Number(currentBalance.annualUsed),
+            pending: Number(currentBalance.annualPending),
+        },
+    ];
+
+    if (data.medicalQuota !== undefined) {
+        quotaChecks.push({
+            label: "Medical Leave",
+            newQuota: data.medicalQuota,
+            used: Number(currentBalance.medicalUsed),
+            pending: Number(currentBalance.medicalPending),
+        });
+    }
+    if (data.childcareQuota !== undefined) {
+        quotaChecks.push({
+            label: "Childcare Leave",
+            newQuota: data.childcareQuota,
+            used: Number(currentBalance.childcareUsed),
+            pending: Number(currentBalance.childcarePending),
+        });
+    }
+    if (data.compassionateQuota !== undefined) {
+        quotaChecks.push({
+            label: "Compassionate Leave",
+            newQuota: data.compassionateQuota,
+            used: Number(currentBalance.compassionateUsed),
+            pending: Number(currentBalance.compassionatePending),
+        });
+    }
+    if (data.offInLieuQuota !== undefined) {
+        quotaChecks.push({
+            label: "Off-in-Lieu",
+            newQuota: data.offInLieuQuota,
+            used: Number(currentBalance.offInLieuUsed),
+            pending: Number(currentBalance.offInLieuPending),
+        });
+    }
+
+    for (const check of quotaChecks) {
+        const consumed = check.used + check.pending;
+        if (check.newQuota < consumed) {
+            throw new Error(
+                `${check.label} quota cannot be less than ${consumed.toFixed(2)} (used + pending)`
+            );
+        }
+    }
 
     const updateData: Partial<NewLeaveBalance> = {
         annualQuota: data.annualQuota.toFixed(2),
@@ -309,9 +367,9 @@ export async function setLeaveQuota(
     await db
         .update(leaveBalanceTable)
         .set(updateData)
-        .where(eq(leaveBalanceTable.id, balance.id));
+        .where(eq(leaveBalanceTable.id, currentBalance.id));
 
-    return { id: balance.id };
+    return { id: currentBalance.id };
 }
 
 export async function getCompanyLeaveSummary(year: number) {

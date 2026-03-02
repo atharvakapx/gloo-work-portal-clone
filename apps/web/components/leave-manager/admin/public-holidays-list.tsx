@@ -159,7 +159,7 @@ function HolidayFormDialog({
 
 export function PublicHolidaysList() {
     const [year, setYear] = useState(new Date().getFullYear());
-    const [country, setCountry] = useState<string>("");
+    const [country, setCountry] = useState<string>("all");
     const [showAddDialog, setShowAddDialog] = useState(false);
     const [editingHoliday, setEditingHoliday] = useState<PublicHoliday | null>(
         null
@@ -169,7 +169,7 @@ export function PublicHolidaysList() {
 
     const { data, isLoading, isError } = usePublicHolidays({
         year,
-        country: country || undefined,
+        country: country === "all" ? undefined : country,
     });
     const { mutateAsync: createHoliday, isPending: isCreating } =
         useCreatePublicHoliday();
@@ -277,7 +277,7 @@ export function PublicHolidaysList() {
                             <SelectValue placeholder="All Countries" />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="">All Countries</SelectItem>
+                            <SelectItem value="all">All Countries</SelectItem>
                             {Object.entries(SUPPORTED_COUNTRIES).map(
                                 ([code, name]) => (
                                     <SelectItem key={code} value={code}>

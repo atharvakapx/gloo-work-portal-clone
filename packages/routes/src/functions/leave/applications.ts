@@ -142,7 +142,7 @@ async function validateOffInLieuBalance(
 
     if (requestedHours > available) {
         throw new Error(
-            `Insufficient Off-in-Lieu balance. Available: ${available.toFixed(2)} hours, Requested: ${requestedHours.toFixed(2)} hours (Used: ${totalApprovedHours.toFixed(2)} hours, Pending: ${totalPendingHours.toFixed(2)} hours)`
+            `Insufficient Off-in-Lieu balance. Available: ${available.toFixed(2)} hrs, Requested: ${requestedHours.toFixed(2)} hrs`
         );
     }
 }
