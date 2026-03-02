@@ -262,11 +262,11 @@ export type GetCompanyLeaveSummaryApiResponse =
 export type UserLeaveBreakdown = {
     userId: string;
     userName: string | null;
-    totalQuota: string;
-    usedDays: string;
-    pendingCount: number;
-    declinedCount: number;
-    remainingDays: string;
+    annualBooked: string;
+    annualBalance: string;
+    medicalUsed: string;
+    othersUsed: string;
+    timeOffHoursUsed: string;
 };
 
 export type GetUserLeaveBreakdownApiResponse = ApiResponseSuccess<

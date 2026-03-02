@@ -270,19 +270,19 @@ export function AdminLeaveOverview() {
                                         <TableRow>
                                             <TableHead>Name</TableHead>
                                             <TableHead className="text-right">
-                                                Quota (days)
+                                                Booked
                                             </TableHead>
                                             <TableHead className="text-right">
-                                                Used (days)
+                                                Balance
                                             </TableHead>
                                             <TableHead className="text-right">
-                                                Pending
+                                                Medical
                                             </TableHead>
                                             <TableHead className="text-right">
-                                                Declined
+                                                Others
                                             </TableHead>
                                             <TableHead className="text-right">
-                                                Remaining (days)
+                                                Time Off Hours Used
                                             </TableHead>
                                         </TableRow>
                                     </TableHeader>
@@ -293,19 +293,19 @@ export function AdminLeaveOverview() {
                                                     {user.userName || "Unknown"}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {user.totalQuota}
+                                                    {user.annualBooked}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {user.usedDays}
+                                                    {user.annualBalance}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {user.pendingCount}
+                                                    {user.medicalUsed}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {user.declinedCount}
+                                                    {user.othersUsed}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {user.remainingDays}
+                                                    {user.timeOffHoursUsed}
                                                 </TableCell>
                                             </TableRow>
                                         ))}
