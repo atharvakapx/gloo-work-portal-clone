@@ -137,31 +137,36 @@ export function LeaveBalanceCards({ userId, year }: LeaveBalanceCardsProps) {
                 available={balance.medicalAvailable}
                 quota={balance.medicalQuota}
             />
-            <BalanceCard
-                type={LEAVE_TYPES.CHILDCARE}
-                used={balance.childcareUsed}
-                pending={balance.childcarePending}
-                available={balance.childcareAvailable}
-                quota={balance.childcareQuota}
-            />
-            <Card className="py-1">
-                <CardHeader className="flex-row items-center justify-between space-y-0 pb-1 pt-2">
-                    <CardTitle className="text-xs font-medium">
-                        Off-in-Lieu
-                    </CardTitle>
-                    <div className="rounded-full bg-green-500/10 p-1.5">
-                        <IconClock className="h-3 w-3 text-green-500" />
-                    </div>
-                </CardHeader>
-                <CardContent className="pb-2">
-                    <div className="text-xl font-bold">
-                        {balance.offInLieuBalance}
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                        hours available
-                    </p>
-                </CardContent>
-            </Card>
+            {(Number(balance.childcareQuota) > 0 ||
+                Number(balance.childcareUsed) > 0) && (
+                <BalanceCard
+                    type={LEAVE_TYPES.CHILDCARE}
+                    used={balance.childcareUsed}
+                    pending={balance.childcarePending}
+                    available={balance.childcareAvailable}
+                    quota={balance.childcareQuota}
+                />
+            )}
+            {Number(balance.offInLieuBalance) > 0 && (
+                <Card className="py-1">
+                    <CardHeader className="flex-row items-center justify-between space-y-0 pb-1 pt-2">
+                        <CardTitle className="text-xs font-medium">
+                            Off-in-Lieu
+                        </CardTitle>
+                        <div className="rounded-full bg-green-500/10 p-1.5">
+                            <IconClock className="h-3 w-3 text-green-500" />
+                        </div>
+                    </CardHeader>
+                    <CardContent className="pb-2">
+                        <div className="text-xl font-bold">
+                            {balance.offInLieuBalance}
+                        </div>
+                        <p className="text-muted-foreground text-xs">
+                            hours available
+                        </p>
+                    </CardContent>
+                </Card>
+            )}
         </div>
     );
 }
