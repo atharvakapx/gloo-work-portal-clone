@@ -253,6 +253,7 @@ export type CompanyLeaveSummary = {
     totalPendingDays: string;
     totalUnusedDays: string;
     totalQuotaDays: string;
+    teamLeaveBalance: string;
 };
 
 export type GetCompanyLeaveSummaryApiResponse =

@@ -285,7 +285,14 @@ export async function setLeaveQuota(
 }
 
 export async function getCompanyLeaveSummary(year: number) {
-    const [[usedResult], [pendingResult], [quotaResult]] = await Promise.all([
+    const [
+        [usedResult],
+        [pendingResult],
+        [quotaResult],
+        [annualQuotaResult],
+        [annualUsedResult],
+        [annualPendingResult],
+    ] = await Promise.all([
         db
             .select({
                 total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
@@ -325,6 +332,45 @@ export async function getCompanyLeaveSummary(year: number) {
             })
             .from(leaveBalanceTable)
             .where(eq(leaveBalanceTable.year, year)),
+        // Annual leave quota only
+        db
+            .select({
+                total: sql<string>`COALESCE(SUM(CAST(${leaveBalanceTable.annualQuota} AS DECIMAL)), 0)`,
+            })
+            .from(leaveBalanceTable)
+            .where(eq(leaveBalanceTable.year, year)),
+        // Annual leave used only
+        db
+            .select({
+                total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
+            })
+            .from(leaveApplicationTable)
+            .where(
+                and(
+                    eq(leaveApplicationTable.year, year),
+                    eq(
+                        leaveApplicationTable.status,
+                        LEAVE_APPLICATION_STATUS.APPROVED
+                    ),
+                    eq(leaveApplicationTable.leaveType, LEAVE_TYPES.ANNUAL)
+                )
+            ),
+        // Annual leave pending only
+        db
+            .select({
+                total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
+            })
+            .from(leaveApplicationTable)
+            .where(
+                and(
+                    eq(leaveApplicationTable.year, year),
+                    eq(
+                        leaveApplicationTable.status,
+                        LEAVE_APPLICATION_STATUS.PENDING
+                    ),
+                    eq(leaveApplicationTable.leaveType, LEAVE_TYPES.ANNUAL)
+                )
+            ),
     ]);
 
     const totalUsedDays = Number(usedResult?.total ?? 0);
@@ -332,11 +378,18 @@ export async function getCompanyLeaveSummary(year: number) {
     const totalQuotaDays = Number(quotaResult?.total ?? 0);
     const totalUnusedDays = totalQuotaDays - totalUsedDays - totalPendingDays;
 
+    const totalAnnualQuota = Number(annualQuotaResult?.total ?? 0);
+    const totalAnnualUsed = Number(annualUsedResult?.total ?? 0);
+    const totalAnnualPending = Number(annualPendingResult?.total ?? 0);
+    const teamLeaveBalance =
+        totalAnnualQuota - totalAnnualUsed - totalAnnualPending;
+
     return {
         totalUsedDays: totalUsedDays.toFixed(2),
         totalPendingDays: totalPendingDays.toFixed(2),
         totalUnusedDays: totalUnusedDays.toFixed(2),
         totalQuotaDays: totalQuotaDays.toFixed(2),
+        teamLeaveBalance: teamLeaveBalance.toFixed(2),
     };
 }
 

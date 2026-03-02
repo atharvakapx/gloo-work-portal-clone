@@ -185,9 +185,9 @@ export function AdminLeaveOverview() {
                         icon={IconClockPause}
                     />
                     <StatCard
-                        title="Total Unused"
-                        value={`${companySummary?.totalUnusedDays ?? "0"} days`}
-                        description={`Remaining quota in ${currentYear}`}
+                        title="Team Leave Balance"
+                        value={`${companySummary?.teamLeaveBalance ?? "0"} days`}
+                        description={`Annual leave remaining in ${currentYear}`}
                         icon={IconMinus}
                     />
                 </div>
