@@ -17,8 +17,8 @@ import { db } from "@gloo-work-portal/db";
 import {
     appAccessTable,
     leaveApplicationTable,
+    leaveBalanceTable,
     leaveDocumentTable,
-    offInLieuTable,
     publicHolidayTable,
     timeEntryTable,
     uploadTable,
@@ -80,20 +80,20 @@ async function validateOffInLieuBalance(
     requestedHours: number,
     excludeApplicationId?: string
 ) {
-    // Get total OIL hours granted
-    const [grantedResult] = await db
+    // Get OIL quota from leave balance table
+    const [balanceRecord] = await db
         .select({
-            total: sql<string>`COALESCE(SUM(CAST(${offInLieuTable.hours} AS DECIMAL)), 0)`,
+            offInLieuQuota: leaveBalanceTable.offInLieuQuota,
         })
-        .from(offInLieuTable)
+        .from(leaveBalanceTable)
         .where(
             and(
-                eq(offInLieuTable.userId, userId),
-                eq(offInLieuTable.year, year)
+                eq(leaveBalanceTable.userId, userId),
+                eq(leaveBalanceTable.year, year)
             )
         );
 
-    const totalGranted = Number(grantedResult?.total ?? 0);
+    const totalGranted = Number(balanceRecord?.offInLieuQuota ?? 0);
 
     // Get total Time Off hours already approved
     const [approvedResult] = await db

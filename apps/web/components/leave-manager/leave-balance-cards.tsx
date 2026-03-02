@@ -147,7 +147,8 @@ export function LeaveBalanceCards({ userId, year }: LeaveBalanceCardsProps) {
                     quota={balance.childcareQuota}
                 />
             )}
-            {Number(balance.offInLieuBalance) > 0 && (
+            {(Number(balance.offInLieuQuota) > 0 ||
+                Number(balance.offInLieuUsed) > 0) && (
                 <Card className="py-1">
                     <CardHeader className="flex-row items-center justify-between space-y-0 pb-1 pt-2">
                         <CardTitle className="text-xs font-medium">
@@ -159,10 +160,12 @@ export function LeaveBalanceCards({ userId, year }: LeaveBalanceCardsProps) {
                     </CardHeader>
                     <CardContent className="pb-2">
                         <div className="text-xl font-bold">
-                            {balance.offInLieuBalance}
+                            {balance.offInLieuAvailable} /{" "}
+                            {balance.offInLieuQuota}
                         </div>
                         <p className="text-muted-foreground text-xs">
-                            hours available
+                            {balance.offInLieuUsed} used,{" "}
+                            {balance.offInLieuPending} pending (hours)
                         </p>
                     </CardContent>
                 </Card>

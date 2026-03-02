@@ -206,6 +206,7 @@ export const setAnnualLeaveQuotaSchema = z.object({
     medicalQuota: z.number().min(0, "Minimum 0").optional(),
     childcareQuota: z.number().min(0, "Minimum 0").optional(),
     compassionateQuota: z.number().min(0, "Minimum 0").optional(),
+    offInLieuQuota: z.number().min(0, "Minimum 0").optional(),
     year: z.number().optional(),
 });
 

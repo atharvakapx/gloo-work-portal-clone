@@ -95,7 +95,10 @@ export type LeaveBalance = {
     compassionateUsed: string;
     compassionatePending: string;
     compassionateAvailable: string;
-    offInLieuBalance: string;
+    offInLieuQuota: string;
+    offInLieuUsed: string;
+    offInLieuPending: string;
+    offInLieuAvailable: string;
     adjustments: LeaveBalanceAdjustment[];
 };
 

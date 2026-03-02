@@ -1,9 +1,6 @@
 "use client";
 
-import { useAddOffInLieu } from "@/hooks/leaves";
 import { useLeaveBalance, useSetLeaveQuota } from "@/hooks/leaves";
-import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
-import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
@@ -34,10 +31,12 @@ type LeaveTypeConfig = {
         | "annualQuota"
         | "medicalQuota"
         | "childcareQuota"
-        | "compassionateQuota";
+        | "compassionateQuota"
+        | "offInLieuQuota";
     usedField: string;
     pendingField: string;
     availableField: string;
+    unit?: string;
 };
 
 const LEAVE_TYPES_CONFIG: LeaveTypeConfig[] = [
@@ -73,6 +72,15 @@ const LEAVE_TYPES_CONFIG: LeaveTypeConfig[] = [
         pendingField: "compassionatePending",
         availableField: "compassionateAvailable",
     },
+    {
+        key: "offInLieu",
+        label: "Off-in-Lieu (Hours)",
+        quotaField: "offInLieuQuota",
+        usedField: "offInLieuUsed",
+        pendingField: "offInLieuPending",
+        availableField: "offInLieuAvailable",
+        unit: "hrs",
+    },
 ];
 
 export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
@@ -81,10 +89,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
     const [medicalQuota, setMedicalQuota] = useState("");
     const [childcareQuota, setChildcareQuota] = useState("");
     const [compassionateQuota, setCompassionateQuota] = useState("");
-    const [oilHours, setOilHours] = useState("");
-    const [oilDate, setOilDate] = useState("");
-    const [oilReason, setOilReason] = useState("");
-    const { mutateAsync: addOil, isPending: isAddingOil } = useAddOffInLieu();
+    const [offInLieuQuota, setOffInLieuQuota] = useState("0");
 
     const { data: balance, isLoading } = useLeaveBalance({ userId, year });
     const { mutateAsync: setQuota, isPending: isSaving } = useSetLeaveQuota();
@@ -95,11 +100,13 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
             setMedicalQuota(balance.medicalQuota);
             setChildcareQuota(balance.childcareQuota);
             setCompassionateQuota(balance.compassionateQuota);
+            setOffInLieuQuota(balance.offInLieuQuota ?? "0");
         } else {
             setAnnualQuota("0");
             setMedicalQuota("0");
             setChildcareQuota("0");
             setCompassionateQuota("0");
+            setOffInLieuQuota("0");
         }
     }, [balance]);
 
@@ -108,6 +115,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
         medicalQuota,
         childcareQuota,
         compassionateQuota,
+        offInLieuQuota,
     };
 
     const setters: Record<string, (v: string) => void> = {
@@ -115,6 +123,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
         medicalQuota: setMedicalQuota,
         childcareQuota: setChildcareQuota,
         compassionateQuota: setCompassionateQuota,
+        offInLieuQuota: setOffInLieuQuota,
     };
 
     async function handleSave() {
@@ -129,6 +138,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                 medicalQuota: parseFloat(medicalQuota) || 0,
                 childcareQuota: parseFloat(childcareQuota) || 0,
                 compassionateQuota: parseFloat(compassionateQuota) || 0,
+                offInLieuQuota: parseFloat(offInLieuQuota) || 0,
             });
 
             if (!response.success) {
@@ -138,33 +148,6 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
             toast.success("Leave quotas saved successfully!");
         } catch (error) {
             toast.error("Failed to save leave quotas", {
-                description: getErrorMessage(error),
-            });
-        }
-    }
-
-    async function handleAddOffInLieu() {
-        const toast = new ToastNotification("add-off-in-lieu");
-
-        try {
-            toast.loading("Adding off-in-lieu hours");
-            const response = await addOil({
-                userId,
-                date: oilDate,
-                hours: parseFloat(oilHours) || 0,
-                reason: oilReason,
-            });
-
-            if (!response.success) {
-                throw new Error(response.message);
-            }
-
-            toast.success("Off-in-lieu hours added successfully!");
-            setOilHours("");
-            setOilDate("");
-            setOilReason("");
-        } catch (error) {
-            toast.error("Failed to add off-in-lieu hours", {
                 description: getErrorMessage(error),
             });
         }
@@ -211,15 +194,11 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                         const balanceRecord = balance as unknown as
                             | Record<string, string>
                             | undefined;
-                        const used = balanceRecord
-                            ? balanceRecord[lt.usedField]
-                            : "0.00";
-                        const pending = balanceRecord
-                            ? balanceRecord[lt.pendingField]
-                            : "0.00";
-                        const available = balanceRecord
-                            ? balanceRecord[lt.availableField]
-                            : "0.00";
+                        const used = balanceRecord?.[lt.usedField] ?? "0.00";
+                        const pending =
+                            balanceRecord?.[lt.pendingField] ?? "0.00";
+                        const available =
+                            balanceRecord?.[lt.availableField] ?? "0.00";
 
                         return (
                             <div
@@ -235,6 +214,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                                     <div className="space-y-1">
                                         <Label className="text-muted-foreground text-xs">
                                             Quota
+                                            {lt.unit ? ` (${lt.unit})` : ""}
                                         </Label>
                                         <Input
                                             type="number"
@@ -250,7 +230,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-muted-foreground text-xs">
-                                            Used
+                                            Used{lt.unit ? ` (${lt.unit})` : ""}
                                         </Label>
                                         <div className="bg-muted/50 flex h-9 items-center rounded-md px-3 text-sm">
                                             {used}
@@ -259,6 +239,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                                     <div className="space-y-1">
                                         <Label className="text-muted-foreground text-xs">
                                             Pending
+                                            {lt.unit ? ` (${lt.unit})` : ""}
                                         </Label>
                                         <div className="bg-muted/50 flex h-9 items-center rounded-md px-3 text-sm">
                                             {pending}
@@ -267,6 +248,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                                     <div className="space-y-1">
                                         <Label className="text-muted-foreground text-xs">
                                             Available
+                                            {lt.unit ? ` (${lt.unit})` : ""}
                                         </Label>
                                         <div className="bg-muted/50 flex h-9 items-center rounded-md px-3 text-sm">
                                             {available}
@@ -284,78 +266,6 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                     >
                         Save Quotas
                     </Button>
-
-                    {/* Off-in-Lieu Section */}
-                    <div className="bg-card/30 border-border/30 rounded-xl border p-4 backdrop-blur-sm">
-                        <div className="mb-3 flex items-center justify-between">
-                            <Label className="text-sm font-semibold">
-                                Off-in-Lieu
-                            </Label>
-                            <div className="bg-muted/50 rounded-md px-3 py-1 text-sm">
-                                Balance: {balance?.offInLieuBalance ?? "0.00"}{" "}
-                                hours
-                            </div>
-                        </div>
-                        <div className="space-y-3">
-                            <div className="grid grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                    <Label className="text-muted-foreground text-xs">
-                                        Hours
-                                    </Label>
-                                    <Input
-                                        type="number"
-                                        step="0.5"
-                                        min="0.5"
-                                        placeholder="e.g., 4"
-                                        value={oilHours}
-                                        onChange={(e) =>
-                                            setOilHours(e.target.value)
-                                        }
-                                    />
-                                </div>
-                                <div className="space-y-1">
-                                    <Label className="text-muted-foreground text-xs">
-                                        Date
-                                    </Label>
-                                    <DatePicker
-                                        selected={
-                                            oilDate
-                                                ? new Date(oilDate)
-                                                : undefined
-                                        }
-                                        onSelect={(d) => {
-                                            setOilDate(
-                                                d
-                                                    ? toUTCDateOnlyISOString(d)
-                                                    : ""
-                                            );
-                                        }}
-                                    />
-                                </div>
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-muted-foreground text-xs">
-                                    Reason
-                                </Label>
-                                <Input
-                                    placeholder="e.g., Overtime work on project X"
-                                    value={oilReason}
-                                    onChange={(e) =>
-                                        setOilReason(e.target.value)
-                                    }
-                                />
-                            </div>
-                            <Button
-                                variant="outline"
-                                onClick={handleAddOffInLieu}
-                                isLoading={isAddingOil}
-                                disabled={!oilHours || !oilDate || !oilReason}
-                                className="w-full"
-                            >
-                                Grant Off-in-Lieu Hours
-                            </Button>
-                        </div>
-                    </div>
                 </div>
             )}
         </div>

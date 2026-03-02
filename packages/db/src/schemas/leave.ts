@@ -89,6 +89,12 @@ export const leaveBalanceTable = pgTable(
         })
             .notNull()
             .default("3"),
+        offInLieuQuota: numeric("off_in_lieu_quota", {
+            precision: 5,
+            scale: 2,
+        })
+            .notNull()
+            .default("0"),
     },
     (table) => [
         uniqueIndex("leave_balance_user_year_idx").on(table.userId, table.year),

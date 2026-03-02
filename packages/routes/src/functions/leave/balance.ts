@@ -7,7 +7,6 @@ import {
     leaveApplicationTable,
     leaveBalanceAdjustmentTable,
     leaveBalanceTable,
-    offInLieuTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type {
@@ -62,6 +61,7 @@ export async function calculateLeaveBalance(userId: string, year: number) {
             medicalQuota: leaveBalanceTable.medicalQuota,
             childcareQuota: leaveBalanceTable.childcareQuota,
             compassionateQuota: leaveBalanceTable.compassionateQuota,
+            offInLieuQuota: leaveBalanceTable.offInLieuQuota,
         })
         .from(leaveBalanceTable)
         .where(eq(leaveBalanceTable.id, balance.id));
@@ -117,21 +117,41 @@ export async function calculateLeaveBalance(userId: string, year: number) {
         .innerJoin(users, eq(leaveBalanceAdjustmentTable.adjustedBy, users.id))
         .where(eq(leaveBalanceAdjustmentTable.leaveBalanceId, balance.id));
 
-    const offInLieuEntries = await db
-        .select({ hours: offInLieuTable.hours })
-        .from(offInLieuTable)
+    // Get approved Time Off hours (OIL used)
+    const [approvedTimeOffResult] = await db
+        .select({
+            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalHours} AS DECIMAL)), 0)`,
+        })
+        .from(leaveApplicationTable)
         .where(
             and(
-                eq(offInLieuTable.userId, userId),
-                eq(offInLieuTable.year, year),
-                eq(offInLieuTable.isUsed, false)
+                eq(leaveApplicationTable.userId, userId),
+                eq(leaveApplicationTable.year, year),
+                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.TIME_OFF),
+                eq(
+                    leaveApplicationTable.status,
+                    LEAVE_APPLICATION_STATUS.APPROVED
+                )
             )
         );
 
-    const offInLieuBalance = offInLieuEntries.reduce(
-        (acc, entry) => acc + Number(entry.hours),
-        0
-    );
+    // Get pending Time Off hours (OIL pending)
+    const [pendingTimeOffResult] = await db
+        .select({
+            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalHours} AS DECIMAL)), 0)`,
+        })
+        .from(leaveApplicationTable)
+        .where(
+            and(
+                eq(leaveApplicationTable.userId, userId),
+                eq(leaveApplicationTable.year, year),
+                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.TIME_OFF),
+                eq(
+                    leaveApplicationTable.status,
+                    LEAVE_APPLICATION_STATUS.PENDING
+                )
+            )
+        );
 
     function sumByType(
         leaves: { leaveType: LeaveTypeValue; totalDays: string }[],
@@ -209,7 +229,14 @@ export async function calculateLeaveBalance(userId: string, year: number) {
             compassionateUsed -
             compassionatePending
         ).toFixed(2),
-        offInLieuBalance: offInLieuBalance.toFixed(2),
+        offInLieuQuota: Number(balanceData.offInLieuQuota).toFixed(2),
+        offInLieuUsed: Number(approvedTimeOffResult?.total ?? 0).toFixed(2),
+        offInLieuPending: Number(pendingTimeOffResult?.total ?? 0).toFixed(2),
+        offInLieuAvailable: (
+            Number(balanceData.offInLieuQuota) -
+            Number(approvedTimeOffResult?.total ?? 0) -
+            Number(pendingTimeOffResult?.total ?? 0)
+        ).toFixed(2),
         adjustments: adjustments.map((a) => ({
             ...a,
             createdAt: a.createdAt.toISOString(),
@@ -274,6 +301,9 @@ export async function setLeaveQuota(
     }
     if (data.compassionateQuota !== undefined) {
         updateData.compassionateQuota = data.compassionateQuota.toFixed(2);
+    }
+    if (data.offInLieuQuota !== undefined) {
+        updateData.offInLieuQuota = data.offInLieuQuota.toFixed(2);
     }
 
     await db
