@@ -159,6 +159,7 @@ function HolidayFormDialog({
 
 export function PublicHolidaysList() {
     const [year, setYear] = useState(new Date().getFullYear());
+    const [country, setCountry] = useState<string>("");
     const [showAddDialog, setShowAddDialog] = useState(false);
     const [editingHoliday, setEditingHoliday] = useState<PublicHoliday | null>(
         null
@@ -166,7 +167,10 @@ export function PublicHolidaysList() {
     const [deletingHoliday, setDeletingHoliday] =
         useState<PublicHoliday | null>(null);
 
-    const { data, isLoading, isError } = usePublicHolidays({ year });
+    const { data, isLoading, isError } = usePublicHolidays({
+        year,
+        country: country || undefined,
+    });
     const { mutateAsync: createHoliday, isPending: isCreating } =
         useCreatePublicHoliday();
     const { mutateAsync: updateHoliday, isPending: isUpdating } =
@@ -251,21 +255,39 @@ export function PublicHolidaysList() {
     return (
         <div className="space-y-4">
             <div className="flex items-center justify-between">
-                <Select
-                    value={year.toString()}
-                    onValueChange={(v) => setYear(parseInt(v))}
-                >
-                    <SelectTrigger className="w-[120px]">
-                        <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {[2024, 2025, 2026].map((y) => (
-                            <SelectItem key={y} value={y.toString()}>
-                                {y}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
+                <div className="flex items-center gap-2">
+                    <Select
+                        value={year.toString()}
+                        onValueChange={(v) => setYear(parseInt(v))}
+                    >
+                        <SelectTrigger className="w-[120px]">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {[2024, 2025, 2026].map((y) => (
+                                <SelectItem key={y} value={y.toString()}>
+                                    {y}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+
+                    <Select value={country} onValueChange={setCountry}>
+                        <SelectTrigger className="w-[160px]">
+                            <SelectValue placeholder="All Countries" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="">All Countries</SelectItem>
+                            {Object.entries(SUPPORTED_COUNTRIES).map(
+                                ([code, name]) => (
+                                    <SelectItem key={code} value={code}>
+                                        {name}
+                                    </SelectItem>
+                                )
+                            )}
+                        </SelectContent>
+                    </Select>
+                </div>
 
                 <Button onClick={() => setShowAddDialog(true)}>
                     <IconPlus className="mr-2 h-4 w-4" />
