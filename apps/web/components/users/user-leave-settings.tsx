@@ -1,6 +1,9 @@
 "use client";
 
+import { useAddOffInLieu } from "@/hooks/leaves";
 import { useLeaveBalance, useSetLeaveQuota } from "@/hooks/leaves";
+import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
+import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
@@ -78,6 +81,10 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
     const [medicalQuota, setMedicalQuota] = useState("");
     const [childcareQuota, setChildcareQuota] = useState("");
     const [compassionateQuota, setCompassionateQuota] = useState("");
+    const [oilHours, setOilHours] = useState("");
+    const [oilDate, setOilDate] = useState("");
+    const [oilReason, setOilReason] = useState("");
+    const { mutateAsync: addOil, isPending: isAddingOil } = useAddOffInLieu();
 
     const { data: balance, isLoading } = useLeaveBalance({ userId, year });
     const { mutateAsync: setQuota, isPending: isSaving } = useSetLeaveQuota();
@@ -131,6 +138,33 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
             toast.success("Leave quotas saved successfully!");
         } catch (error) {
             toast.error("Failed to save leave quotas", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
+
+    async function handleAddOffInLieu() {
+        const toast = new ToastNotification("add-off-in-lieu");
+
+        try {
+            toast.loading("Adding off-in-lieu hours");
+            const response = await addOil({
+                userId,
+                date: oilDate,
+                hours: parseFloat(oilHours) || 0,
+                reason: oilReason,
+            });
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Off-in-lieu hours added successfully!");
+            setOilHours("");
+            setOilDate("");
+            setOilReason("");
+        } catch (error) {
+            toast.error("Failed to add off-in-lieu hours", {
                 description: getErrorMessage(error),
             });
         }
@@ -250,6 +284,78 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                     >
                         Save Quotas
                     </Button>
+
+                    {/* Off-in-Lieu Section */}
+                    <div className="bg-card/30 border-border/30 rounded-xl border p-4 backdrop-blur-sm">
+                        <div className="mb-3 flex items-center justify-between">
+                            <Label className="text-sm font-semibold">
+                                Off-in-Lieu
+                            </Label>
+                            <div className="bg-muted/50 rounded-md px-3 py-1 text-sm">
+                                Balance: {balance?.offInLieuBalance ?? "0.00"}{" "}
+                                hours
+                            </div>
+                        </div>
+                        <div className="space-y-3">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <Label className="text-muted-foreground text-xs">
+                                        Hours
+                                    </Label>
+                                    <Input
+                                        type="number"
+                                        step="0.5"
+                                        min="0.5"
+                                        placeholder="e.g., 4"
+                                        value={oilHours}
+                                        onChange={(e) =>
+                                            setOilHours(e.target.value)
+                                        }
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-muted-foreground text-xs">
+                                        Date
+                                    </Label>
+                                    <DatePicker
+                                        selected={
+                                            oilDate
+                                                ? new Date(oilDate)
+                                                : undefined
+                                        }
+                                        onSelect={(d) => {
+                                            setOilDate(
+                                                d
+                                                    ? toUTCDateOnlyISOString(d)
+                                                    : ""
+                                            );
+                                        }}
+                                    />
+                                </div>
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-muted-foreground text-xs">
+                                    Reason
+                                </Label>
+                                <Input
+                                    placeholder="e.g., Overtime work on project X"
+                                    value={oilReason}
+                                    onChange={(e) =>
+                                        setOilReason(e.target.value)
+                                    }
+                                />
+                            </div>
+                            <Button
+                                variant="outline"
+                                onClick={handleAddOffInLieu}
+                                isLoading={isAddingOil}
+                                disabled={!oilHours || !oilDate || !oilReason}
+                                className="w-full"
+                            >
+                                Grant Off-in-Lieu Hours
+                            </Button>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>
