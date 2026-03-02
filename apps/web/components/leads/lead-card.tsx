@@ -2,7 +2,11 @@
 
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
+import { useUser } from "@/hooks/users/userUser";
+import { useSession } from "@/lib/auth";
+import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { Lead } from "@gloo-work-portal/api-types";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import type { LeadClassificationValue } from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
@@ -17,25 +21,37 @@ import {
     User,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { DeleteLead } from "./delete-lead";
 import { UpdateLead } from "./update-lead";
 
 type LeadCardProps = {
     lead: Lead;
     isDragOverlay?: boolean;
+    isAdmin?: boolean;
 };
 
 export default function LeadCard({
     lead,
     isDragOverlay = false,
+    isAdmin = true,
 }: LeadCardProps) {
     const [openUpdate, setOpenUpdate] = useState(false);
+    const { data: session } = useSession();
+    const { data: user } = useUser(session?.user.id as string);
+
+    const canDelete = useMemo(() => {
+        return hasAppAccess({
+            user,
+            app: APPS.SALES_MANAGER,
+            requiredAccessType: APP_ACCESS_TYPES.ADMIN,
+        });
+    }, [user]);
 
     const { attributes, listeners, setNodeRef, transform, isDragging } =
         useDraggable({
             id: lead.id,
-            disabled: isDragOverlay,
+            disabled: isDragOverlay || !isAdmin,
         });
 
     const style = { transform: CSS.Translate.toString(transform) };
@@ -57,7 +73,8 @@ export default function LeadCard({
             >
                 <div
                     className={cn(
-                        "bg-card border-border relative flex cursor-grab flex-col gap-3 rounded-lg border p-4 shadow-md transition-all duration-200 hover:shadow-lg",
+                        "bg-card border-border relative flex flex-col gap-3 rounded-lg border p-4 shadow-md transition-all duration-200 hover:shadow-lg",
+                        isAdmin ? "cursor-grab" : "cursor-default",
                         // Priority Border Style (Left side)
                         lead.classification === "project"
                             ? "border-l-destructive border-l-4"
@@ -142,8 +159,8 @@ export default function LeadCard({
                             />
                         </span>
 
-                        {/* Action Button - Only show when not drag overlay */}
-                        {!isDragOverlay && (
+                        {/* Action Buttons - Edit for owner/admin, Delete for admin only */}
+                        {!isDragOverlay && isAdmin && (
                             <div className="flex gap-1">
                                 <Button
                                     size="icon"
@@ -155,10 +172,12 @@ export default function LeadCard({
                                     <Pencil className="h-4 w-4" />
                                 </Button>
 
-                                <DeleteLead
-                                    onPointerDown={stopDrag}
-                                    id={lead.id}
-                                />
+                                {canDelete && (
+                                    <DeleteLead
+                                        onPointerDown={stopDrag}
+                                        id={lead.id}
+                                    />
+                                )}
                             </div>
                         )}
                     </div>

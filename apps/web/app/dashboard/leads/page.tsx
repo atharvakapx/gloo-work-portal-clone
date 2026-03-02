@@ -153,7 +153,7 @@ export default function LeadsPage() {
                 <div className="flex w-full items-center justify-between gap-4 px-8 pb-6">
                     <ViewToggle view={view} onViewChange={setView} />
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-end gap-3">
                         <LeadsFilter
                             value={fieldFilters}
                             onChange={setFieldFilters}
@@ -162,13 +162,15 @@ export default function LeadsPage() {
                         <DateRangeFilter
                             value={creationDateRange}
                             onChange={setCreationDateRange}
-                            placeholder="Creation Date"
+                            placeholder="Lead Entry"
+                            label="Lead Entry"
                         />
 
                         <DateRangeFilter
                             value={closeDateRange}
                             onChange={setCloseDateRange}
                             placeholder="Close Date"
+                            label="Close Date"
                         />
 
                         {view === "table" && (
@@ -191,7 +193,7 @@ export default function LeadsPage() {
             <div className="h-full flex-1 overflow-auto">
                 {view === "kanban" ? (
                     <div className="p-8 pt-4">
-                        <RenderLeads filter={filter} />
+                        <RenderLeads filter={filter} isAdmin={true} />
                     </div>
                 ) : (
                     <LeadsTable

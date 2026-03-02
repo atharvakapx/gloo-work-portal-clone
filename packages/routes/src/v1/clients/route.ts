@@ -89,25 +89,18 @@ clientsRoutes.post(
     }
 );
 
-clientsRoutes.get(
-    "/",
-    checkAuthOrRejectUnauthorized(),
-    checkAppAccessOrRejectUnauthorized({
-        appName: APPS.CLIENT_MANAGER,
-    }),
-    async (c) => {
-        const params = getRequestParams(c.req);
+clientsRoutes.get("/", checkAuthOrRejectUnauthorized(), async (c) => {
+    const params = getRequestParams(c.req);
 
-        const clients = await getAllClients(params);
+    const clients = await getAllClients(params);
 
-        return c.json(
-            getSuccessApiResponse(
-                clients,
-                "All clients fetched successfully!"
-            ) satisfies GetAllClientsApiResponse
-        );
-    }
-);
+    return c.json(
+        getSuccessApiResponse(
+            clients,
+            "All clients fetched successfully!"
+        ) satisfies GetAllClientsApiResponse
+    );
+});
 
 clientsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
     const q = c.req.query("q") ?? "";

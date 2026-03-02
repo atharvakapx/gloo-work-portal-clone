@@ -22,6 +22,7 @@ import { uploadTable } from "./upload";
 export const campaignTable = pgTable("campaigns", {
     id: getTableIdColumnType("CAMPAIGN"),
     ...getTableTrackingColumns(),
+    createdBy: text("created_by").references(() => users.id),
     clientId: text("client_id")
         .notNull()
         .references(() => clientTable.id),

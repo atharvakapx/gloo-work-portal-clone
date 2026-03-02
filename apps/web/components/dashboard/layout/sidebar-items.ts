@@ -155,7 +155,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
             {
-                title: "Archive",
+                title: "Trash",
                 url: "/archived",
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },

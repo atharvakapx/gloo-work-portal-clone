@@ -21,6 +21,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Controller, useFormContext } from "react-hook-form";
 import { FileUploader } from "../upload/file-uploader";
 import { AdditionalLinks } from "./additional-links";
+import { SelectCompany } from "./select-company";
 import { SelectOwner } from "./select-owner";
 
 export function LeadForm({ defaultData }: { defaultData?: Lead }) {
@@ -54,21 +55,7 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
             </div>
 
             {/* companyName */}
-            <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="companyName">Company Name *</Label>
-                <Input
-                    id="companyName"
-                    {...register("companyName")}
-                    placeholder="Enter company name"
-                    defaultValue={defaultData?.companyName}
-                />
-
-                {errors.companyName && (
-                    <p className="text-sm text-red-500">
-                        {errors.companyName.message as string}
-                    </p>
-                )}
-            </div>
+            <SelectCompany defaultData={defaultData} />
 
             {/* companyUrl */}
             <div className="flex w-full flex-col gap-2">

@@ -93,7 +93,7 @@ export default function ArchivedLeadsPage() {
             <div className="bg-background/95 border-border sticky top-0 z-50 flex w-full shrink-0 items-center justify-between border-b p-8 backdrop-blur-sm">
                 {/* Title */}
                 <div className="flex w-full justify-between">
-                    <h1 className="text-4xl font-semibold">Archived Leads</h1>
+                    <h1 className="text-4xl font-semibold">Trash</h1>
                 </div>
 
                 {/* Filters */}

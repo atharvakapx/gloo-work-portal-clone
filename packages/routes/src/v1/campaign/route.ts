@@ -5,7 +5,7 @@ import type {
     UpdateCampaignApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import { APPS } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -40,7 +40,6 @@ campaignsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { data, error } = await validateReqBody(
@@ -70,8 +69,10 @@ campaignsRoutes.post(
             );
         }
 
+        const user = c.get("user");
+
         const [campaign, createCampaignError] = await tryCatch(
-            createCampaign(data)
+            createCampaign({ ...data, createdBy: user.id })
         );
 
         if (createCampaignError) {
@@ -105,7 +106,6 @@ campaignsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);
@@ -115,7 +115,7 @@ campaignsRoutes.get(
         return c.json(
             getSuccessApiResponse(
                 campaigns,
-                "All leads fetched successfully!"
+                "All campaigns fetched successfully!"
             ) satisfies GetAllCampaignsApiResponse
         );
     }
@@ -153,10 +153,10 @@ campaignsRoutes.patch(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
+        const user = c.get("user");
 
         const { data, error } = await validateReqBody(
             c.req,
@@ -172,7 +172,6 @@ campaignsRoutes.patch(
 
         // Validate billedAmount if it's being updated
         if (data.billedAmount !== undefined) {
-            // Get current campaign to find projectId
             const campaign = await getCampaignById(id);
             if (!campaign) {
                 return c.json(
@@ -195,8 +194,6 @@ campaignsRoutes.patch(
                 );
             }
         }
-
-        const user = c.get("user");
 
         const [, updateCampaignError] = await tryCatch(
             updateCampaign({ ...data, id }, user.id)

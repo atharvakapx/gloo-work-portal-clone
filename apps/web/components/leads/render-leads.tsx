@@ -30,9 +30,10 @@ import LeadColumn from "./lead-column";
 
 type RenderLeadsProps = {
     filter?: Filter;
+    isAdmin?: boolean;
 };
 
-export function RenderLeads({ filter }: RenderLeadsProps) {
+export function RenderLeads({ filter, isAdmin }: RenderLeadsProps) {
     const { data, isLoading, isError } = useLeads({
         noPagination: true,
         filter,
@@ -148,6 +149,24 @@ export function RenderLeads({ filter }: RenderLeadsProps) {
         }
     }
 
+    const columnsContent = (
+        <div className="flex h-[70vh] gap-8 pr-8">
+            {statusGroups.map(({ key, label, leads }) => (
+                <LeadColumn
+                    key={key}
+                    id={LEAD_STATUS[key as keyof typeof LEAD_STATUS]}
+                    title={label}
+                    leads={leads}
+                    isAdmin={isAdmin}
+                />
+            ))}
+        </div>
+    );
+
+    if (!isAdmin) {
+        return <DndContext>{columnsContent}</DndContext>;
+    }
+
     return (
         <DndContext
             sensors={sensors}
@@ -155,16 +174,7 @@ export function RenderLeads({ filter }: RenderLeadsProps) {
             onDragStart={handleDragStart}
             onDragEnd={handleDragEnd}
         >
-            <div className="flex h-[70vh] gap-8 pr-8">
-                {statusGroups.map(({ key, label, leads }) => (
-                    <LeadColumn
-                        key={key}
-                        id={LEAD_STATUS[key as keyof typeof LEAD_STATUS]}
-                        title={label}
-                        leads={leads}
-                    />
-                ))}
-            </div>
+            {columnsContent}
 
             <DragOverlay>
                 {activeLead ? (

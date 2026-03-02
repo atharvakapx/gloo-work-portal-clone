@@ -2,9 +2,9 @@ import { LeadActionCell } from "@/components/leads/lead-action-cell";
 import { SortableHeader } from "@/components/shared/sortable-header";
 import type { Lead } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { formatDate } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { type ColumnDef } from "@tanstack/react-table";
-import { format } from "date-fns";
 
 export const columns: ColumnDef<Lead>[] = [
     {
@@ -124,8 +124,16 @@ export const columns: ColumnDef<Lead>[] = [
         ),
         cell: ({ row: { original } }) =>
             original.estimatedCloseDate
-                ? format(new Date(original.estimatedCloseDate), "MMM dd, yyyy")
+                ? formatDate(new Date(original.estimatedCloseDate))
                 : "N/A",
+    },
+    {
+        accessorKey: "createdAt",
+        header: () => (
+            <SortableHeader label="Created Date" columnKey="createdAt" />
+        ),
+        cell: ({ row: { original } }) =>
+            formatDate(new Date(original.createdAt)),
     },
     {
         id: "action",
