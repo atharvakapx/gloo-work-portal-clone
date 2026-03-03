@@ -377,25 +377,28 @@ export function EditLeaveApplicationDialog({
                     {/* Supporting Document Upload */}
                     {requiresDocument && (
                         <div className="space-y-2">
-                            <Label>Supporting Document (Optional)</Label>
-                            <Controller
-                                control={control}
-                                name="documentIds"
-                                render={({ field }) => (
-                                    <FileUploader
-                                        type={UPLOAD_TYPES.LEAVE_DOCUMENT}
-                                        maxSizeInMB={20}
-                                        defaultValue={
-                                            application.documents[0]?.upload.url
-                                        }
-                                        onUploaded={(id) => {
-                                            const currentIds =
-                                                field.value || [];
-                                            field.onChange([...currentIds, id]);
-                                        }}
-                                        fileAcceptTypes="image/*,application/pdf"
-                                    />
+                            <Label>Supporting Documents (Optional)</Label>
+                            <FileUploader
+                                type={UPLOAD_TYPES.LEAVE_DOCUMENT}
+                                maxSizeInMB={20}
+                                maxFiles={5}
+                                defaultItems={application.documents.map(
+                                    (d) => ({
+                                        id: d.upload.id,
+                                        url: d.upload.url,
+                                    })
                                 )}
+                                onUploadedIds={(ids) =>
+                                    setValue("documentIds", ids, {
+                                        shouldDirty: true,
+                                    })
+                                }
+                                onRemovedDefaultIds={(ids) =>
+                                    setValue("removeDocumentIds", ids, {
+                                        shouldDirty: true,
+                                    })
+                                }
+                                fileAcceptTypes="image/*,application/pdf"
                             />
                             {errors.documentIds && (
                                 <p className="text-sm text-red-500">

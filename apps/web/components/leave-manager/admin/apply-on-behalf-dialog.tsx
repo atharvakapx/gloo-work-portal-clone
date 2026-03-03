@@ -447,7 +447,7 @@ export function ApplyOnBehalfDialog({
                     {/* Document Upload */}
                     {requiresDocument && (
                         <div className="space-y-2">
-                            <Label>Supporting Document</Label>
+                            <Label>Supporting Documents</Label>
                             <Controller
                                 control={control}
                                 name="documentIds"
@@ -455,11 +455,10 @@ export function ApplyOnBehalfDialog({
                                     <FileUploader
                                         type={UPLOAD_TYPES.LEAVE_DOCUMENT}
                                         maxSizeInMB={20}
-                                        onUploaded={(id) => {
-                                            const currentIds =
-                                                field.value || [];
-                                            field.onChange([...currentIds, id]);
-                                        }}
+                                        maxFiles={5}
+                                        onUploadedIds={(ids) =>
+                                            field.onChange(ids)
+                                        }
                                         fileAcceptTypes="image/*,application/pdf"
                                     />
                                 )}

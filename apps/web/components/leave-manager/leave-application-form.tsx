@@ -440,7 +440,7 @@ export function LeaveApplicationForm() {
             {requiresDocument && (
                 <Card>
                     <CardHeader>
-                        <CardTitle>Supporting Document</CardTitle>
+                        <CardTitle>Supporting Documents</CardTitle>
                         <CardDescription>
                             Upload supporting documentation for{" "}
                             {leaveType.replace("_", " ")} leave (optional)
@@ -454,10 +454,8 @@ export function LeaveApplicationForm() {
                                 <FileUploader
                                     type={UPLOAD_TYPES.LEAVE_DOCUMENT}
                                     maxSizeInMB={20}
-                                    onUploaded={(id) => {
-                                        const currentIds = field.value || [];
-                                        field.onChange([...currentIds, id]);
-                                    }}
+                                    maxFiles={5}
+                                    onUploadedIds={(ids) => field.onChange(ids)}
                                     fileAcceptTypes="image/*,application/pdf"
                                 />
                             )}

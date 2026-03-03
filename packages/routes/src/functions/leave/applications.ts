@@ -588,9 +588,9 @@ export async function getLeaveApplications(
 
     return {
         applications: applications.map((app) => {
-            const appDocuments = (
-                documentsByApplicationId.get(app.id) ?? []
-            ).map(({ leaveApplicationId: _, ...rest }) => rest);
+            const appDocuments = (documentsByApplicationId.get(app.id) ?? [])
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                .map(({ leaveApplicationId, ...rest }) => rest);
 
             return {
                 id: app.id,
@@ -727,32 +727,6 @@ export async function updateLeaveApplication(
         }
     }
 
-    // Validate document uploads if provided
-    if (data.documentIds && data.documentIds.length > 0) {
-        for (const docId of data.documentIds) {
-            const [upload] = await db
-                .select({
-                    key: uploadTable.key,
-                    isPublic: uploadTable.isPublic,
-                })
-                .from(uploadTable)
-                .where(eq(uploadTable.id, docId));
-
-            if (!upload) {
-                throw new Error("Document upload not found!");
-            }
-
-            const doesFileExist = await storage.doesFileExist({
-                key: upload.key,
-                isPublic: upload.isPublic,
-            });
-
-            if (!doesFileExist) {
-                throw new Error("Document file not found!");
-            }
-        }
-    }
-
     await db.transaction(async (tx) => {
         if (Object.keys(updateData).length > 0) {
             await tx
@@ -762,6 +736,30 @@ export async function updateLeaveApplication(
         }
 
         if (data.documentIds && data.documentIds.length > 0) {
+            // Validate document uploads inside transaction
+            for (const docId of data.documentIds) {
+                const [upload] = await tx
+                    .select({
+                        key: uploadTable.key,
+                        isPublic: uploadTable.isPublic,
+                    })
+                    .from(uploadTable)
+                    .where(eq(uploadTable.id, docId));
+
+                if (!upload) {
+                    throw new Error("Document upload not found!");
+                }
+
+                const doesFileExist = await storage.doesFileExist({
+                    key: upload.key,
+                    isPublic: upload.isPublic,
+                });
+
+                if (!doesFileExist) {
+                    throw new Error("Document file not found!");
+                }
+            }
+
             const documentValues = data.documentIds.map((uploadId) => ({
                 leaveApplicationId: data.id,
                 uploadId,
@@ -773,6 +771,21 @@ export async function updateLeaveApplication(
                 .update(uploadTable)
                 .set({ status: UPLOAD_STATUSES.UPLOADED })
                 .where(inArray(uploadTable.id, data.documentIds));
+        }
+
+        // Remove existing documents if requested
+        if (data.removeDocumentIds && data.removeDocumentIds.length > 0) {
+            await tx
+                .delete(leaveDocumentTable)
+                .where(
+                    and(
+                        eq(leaveDocumentTable.leaveApplicationId, data.id),
+                        inArray(
+                            leaveDocumentTable.uploadId,
+                            data.removeDocumentIds
+                        )
+                    )
+                );
         }
     });
 

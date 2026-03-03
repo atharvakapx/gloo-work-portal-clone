@@ -96,6 +96,7 @@ export const updateLeaveApplicationSchema = z.object({
     reason: z.string().optional(),
     othersDescription: z.string().optional(),
     documentIds: z.array(z.string()).optional(),
+    removeDocumentIds: z.array(z.string()).optional(),
 });
 
 export type UpdateLeaveApplicationSchema = z.infer<
