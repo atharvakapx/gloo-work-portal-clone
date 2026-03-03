@@ -1,0 +1,1 @@
+ALTER TABLE "leave_balances" ADD COLUMN "off_in_lieu_quota" numeric(5, 2) DEFAULT '0' NOT NULL;
