@@ -442,8 +442,8 @@ export function LeaveApplicationForm() {
                     <CardHeader>
                         <CardTitle>Supporting Document</CardTitle>
                         <CardDescription>
-                            Upload required documentation for{" "}
-                            {leaveType.replace("_", " ")} leave
+                            Upload supporting documentation for{" "}
+                            {leaveType.replace("_", " ")} leave (optional)
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
