@@ -1,7 +1,7 @@
 "use client";
 
 import { RenderTeamDirectory } from "@/components/team-directory/RenderTeamDirectory";
-import { useUsers } from "@/hooks/users/useUsers";
+import { useTeamDirectoryUsers } from "@/hooks/team-directory/useTeamDirectoryUsers";
 import { useSession } from "@/lib/auth";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -15,7 +15,7 @@ export default function UsersPage() {
     const debouncedInput = useDebounce(input, 250);
 
     const { data: session } = useSession();
-    const { data, isLoading, isError } = useUsers({
+    const { data, isLoading, isError } = useTeamDirectoryUsers({
         search: {
             by: "name",
             value: debouncedInput,
