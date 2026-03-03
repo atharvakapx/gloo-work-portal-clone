@@ -1,7 +1,13 @@
 "use client";
 
+import { FileUploader } from "@/components/upload/file-uploader";
 import type { LeaveApplication } from "@gloo-work-portal/api-types";
-import { HALF_DAY_PERIODS, LEAVE_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    HALF_DAY_PERIODS,
+    LEAVE_TYPES,
+    LEAVE_TYPES_REQUIRING_DOCUMENT,
+    UPLOAD_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
@@ -61,6 +67,9 @@ export function EditLeaveApplicationDialog({
 }: EditLeaveApplicationDialogProps) {
     const isTimeOff = application.leaveType === LEAVE_TYPES.TIME_OFF;
     const isOthers = application.leaveType === LEAVE_TYPES.OTHERS;
+    const requiresDocument = LEAVE_TYPES_REQUIRING_DOCUMENT.includes(
+        application.leaveType as (typeof LEAVE_TYPES_REQUIRING_DOCUMENT)[number]
+    );
 
     const {
         control,
@@ -364,6 +373,37 @@ export function EditLeaveApplicationDialog({
                             rows={3}
                         />
                     </div>
+
+                    {/* Supporting Document Upload */}
+                    {requiresDocument && (
+                        <div className="space-y-2">
+                            <Label>Supporting Document (Optional)</Label>
+                            <Controller
+                                control={control}
+                                name="documentIds"
+                                render={({ field }) => (
+                                    <FileUploader
+                                        type={UPLOAD_TYPES.LEAVE_DOCUMENT}
+                                        maxSizeInMB={20}
+                                        defaultValue={
+                                            application.documents[0]?.upload.url
+                                        }
+                                        onUploaded={(id) => {
+                                            const currentIds =
+                                                field.value || [];
+                                            field.onChange([...currentIds, id]);
+                                        }}
+                                        fileAcceptTypes="image/*,application/pdf"
+                                    />
+                                )}
+                            />
+                            {errors.documentIds && (
+                                <p className="text-sm text-red-500">
+                                    {errors.documentIds.message}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     <DialogFooter className="pt-4">
                         <Button

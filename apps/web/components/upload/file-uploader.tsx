@@ -15,7 +15,7 @@ import {
     FileUploadList,
     FileUploadTrigger,
 } from "@gloo-work-portal/ui/components/file-upload";
-import { Upload, X } from "lucide-react";
+import { FileText, Upload, X } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -175,23 +175,32 @@ export function FileUploader({
                 </FileUploadList>
 
                 {!file && previewUrl && (
-                    <div className="relative flex h-10 w-full items-center gap-2">
-                        <div className="flex w-full justify-center">
+                    <div className="border-border flex items-center gap-3 rounded-md border p-2">
+                        {/\.pdf(\?|$)/i.test(previewUrl) ? (
+                            <div className="bg-muted flex size-10 shrink-0 items-center justify-center rounded-md">
+                                <FileText className="text-muted-foreground size-5" />
+                            </div>
+                        ) : (
                             <img
                                 src={previewUrl}
                                 alt="Default Preview"
-                                className="size-10 object-contain"
+                                className="size-10 shrink-0 rounded-md object-contain"
                             />
-                        </div>
+                        )}
 
-                        <p className="text-muted-foreground shrink-0 text-xs">
+                        <a
+                            href={previewUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="min-w-0 flex-1 truncate text-sm hover:underline"
+                        >
                             {getFileLabel(previewUrl)}
-                        </p>
+                        </a>
 
                         <Button
                             variant="ghost"
                             size="icon"
-                            className="size-7"
+                            className="size-7 shrink-0"
                             onClick={handleRemove}
                         >
                             <X />
