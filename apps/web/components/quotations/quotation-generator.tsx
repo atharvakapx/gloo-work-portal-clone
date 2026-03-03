@@ -4,7 +4,7 @@ import { useSession } from "@/lib/auth";
 import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
 import { FileText, Package, User } from "lucide-react";
 import { FormProvider, useForm } from "react-hook-form";
-import { SelectProject } from "../poof/select-project";
+import { SelectProject } from "../shared/select-project";
 import { GlassFormSection } from "../ui/glass";
 import { ExternalCosts } from "./external-costs";
 import { GenerateModal } from "./generate-modal";

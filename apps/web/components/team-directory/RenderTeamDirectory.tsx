@@ -1,4 +1,4 @@
-import type { User } from "@gloo-work-portal/api-types";
+import type { TeamDirectoryUser } from "@gloo-work-portal/api-types";
 import { Avatar, AvatarImage } from "@gloo-work-portal/ui/components/avatar";
 import { AvatarFallback } from "@radix-ui/react-avatar";
 import Link from "next/link";
@@ -6,12 +6,12 @@ import { FaDiscord, FaPhoneAlt } from "react-icons/fa";
 import { FaLocationDot } from "react-icons/fa6";
 import { IoMail } from "react-icons/io5";
 
-export function RenderTeamDirectory({ data }: { data: User[] }) {
+export function RenderTeamDirectory({ data }: { data: TeamDirectoryUser[] }) {
     return (
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
             {data.map((user) => (
                 <Link
-                    href={`/dashboard/users/${user.id}`}
+                    href={`/dashboard/team-directory/${user.id}`}
                     key={user.id}
                     className="h-full w-full"
                 >

@@ -2,6 +2,7 @@ import type {
     CreateQuotationApiResponse,
     GetAllQuotationsApiResponse,
     GetQuotationByIdApiResponse,
+    GetQuotationProjectDetailApiResponse,
     UpdateQuotationApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -21,6 +22,7 @@ import { Hono } from "hono";
 import {
     createQuotation,
     getAllQuotations,
+    getProjectForQuotation,
     getQuotationById,
     updateQuotation,
 } from "../../functions/quotation";
@@ -83,7 +85,6 @@ quotationsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.QUOTATION_GENERATOR,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);
@@ -95,6 +96,33 @@ quotationsRoutes.get(
                 quotations,
                 "All quotations fetched successfully!"
             ) satisfies GetAllQuotationsApiResponse
+        );
+    }
+);
+
+quotationsRoutes.get(
+    "/projects/:projectId",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.QUOTATION_GENERATOR,
+    }),
+    async (c) => {
+        const { projectId } = c.req.param();
+
+        const project = await getProjectForQuotation(projectId);
+
+        if (!project) {
+            return c.json(
+                getErrorApiResponse("Project not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                project,
+                "Project fetched successfully!"
+            ) satisfies GetQuotationProjectDetailApiResponse
         );
     }
 );

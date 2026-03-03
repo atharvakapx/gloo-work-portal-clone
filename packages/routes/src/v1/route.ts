@@ -33,6 +33,7 @@ import { taskLogsRoutes } from "./tasks/logs/route";
 import { taskNotesRoutes } from "./tasks/notes/route";
 import { tasksRoutes } from "./tasks/route";
 import { taskSubmissionsRoutes } from "./tasks/submissions/route";
+import { teamDirectoryRoutes } from "./team-directory/route";
 import { timeEntriesRoutes } from "./time-entries/route";
 import { uploadsRoutes } from "./uploads/route";
 import { userAccessRoutes } from "./users/access/route";
@@ -128,5 +129,6 @@ v1Routes.route("/", leavesRoutes);
 v1Routes.route("/", adminLeavesRoutes);
 v1Routes.route("/", adminPublicHolidaysRoutes);
 v1Routes.route("/", adminBlockOutDatesRoutes);
+v1Routes.route("/", teamDirectoryRoutes);
 
 export { v1Routes };

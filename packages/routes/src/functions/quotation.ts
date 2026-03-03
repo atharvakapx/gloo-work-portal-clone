@@ -216,6 +216,31 @@ async function syncProjectTeamFromQuotation(
     }
 }
 
+export async function getProjectForQuotation(projectId: string) {
+    const [project] = await db
+        .select({
+            id: projectTable.id,
+            title: projectTable.title,
+            status: projectTable.status,
+            startDate: projectTable.startDate,
+            endDate: projectTable.endDate,
+            client: {
+                id: clientTable.id,
+                name: clientTable.organizationName,
+            },
+        })
+        .from(projectTable)
+        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .where(
+            and(
+                eq(projectTable.id, projectId),
+                eq(projectTable.isDeleted, false)
+            )
+        );
+
+    return project ?? null;
+}
+
 export async function createQuotation(
     data: CreateQuotationSchema & { createdBy: string }
 ) {
@@ -419,7 +444,7 @@ export async function getQuotationById(id: string) {
     };
 }
 
-export async function getAllQuotations(params: ApiParams) {
+export async function getAllQuotations(params: ApiParams, createdBy?: string) {
     const { sort } = params;
 
     const query = db
@@ -428,6 +453,10 @@ export async function getAllQuotations(params: ApiParams) {
         .innerJoin(projectTable, eq(quotationTable.projectId, projectTable.id))
         .innerJoin(clientTable, eq(quotationTable.clientId, clientTable.id))
         .innerJoin(users, eq(quotationTable.createdBy, users.id));
+
+    if (createdBy) {
+        query.where(eq(quotationTable.createdBy, createdBy));
+    }
 
     const sortingQuery = buildSortQuery({
         table: quotationTable,
@@ -443,6 +472,7 @@ export async function getAllQuotations(params: ApiParams) {
 
     const totalItemsCount = await getTotalCount({
         table: quotationTable,
+        where: createdBy ? eq(quotationTable.createdBy, createdBy) : undefined,
     });
 
     const quotations: Quotation[] = [];

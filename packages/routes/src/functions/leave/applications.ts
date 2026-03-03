@@ -530,55 +530,117 @@ export async function getLeaveApplications(
         where,
     });
 
+    // Fetch documents for all applications in one query
+    const applicationIds = applications.map((app) => app.id);
+    const allDocuments =
+        applicationIds.length > 0
+            ? await db
+                  .select({
+                      id: leaveDocumentTable.id,
+                      leaveApplicationId: leaveDocumentTable.leaveApplicationId,
+                      upload: {
+                          id: uploadTable.id,
+                          key: uploadTable.key,
+                          isPublic: uploadTable.isPublic,
+                      },
+                  })
+                  .from(leaveDocumentTable)
+                  .innerJoin(
+                      uploadTable,
+                      eq(leaveDocumentTable.uploadId, uploadTable.id)
+                  )
+                  .where(
+                      inArray(
+                          leaveDocumentTable.leaveApplicationId,
+                          applicationIds
+                      )
+                  )
+            : [];
+
+    // Generate signed URLs and group by application ID
+    const documentsWithUrls = await Promise.all(
+        allDocuments.map(async (doc) => {
+            const url = await storage.getFileUrl({
+                key: doc.upload.key,
+                isPublic: doc.upload.isPublic,
+            });
+            return {
+                leaveApplicationId: doc.leaveApplicationId,
+                id: doc.id,
+                upload: {
+                    ...doc.upload,
+                    url,
+                },
+            };
+        })
+    );
+
+    const documentsByApplicationId = new Map<
+        string,
+        typeof documentsWithUrls
+    >();
+    for (const doc of documentsWithUrls) {
+        const existing =
+            documentsByApplicationId.get(doc.leaveApplicationId) ?? [];
+        existing.push(doc);
+        documentsByApplicationId.set(doc.leaveApplicationId, existing);
+    }
+
     return {
-        applications: applications.map((app) => ({
-            id: app.id,
-            user: {
-                id: app.user.id as string,
-                name: app.user.name as string | null,
-            },
-            appliedBy: {
-                id: app.appliedBy.id as string,
-                name: app.appliedBy.name as string | null,
-            },
-            leaveType: app.leaveType,
-            status: app.status,
-            startDate: app.startDate,
-            endDate: app.endDate,
-            startTime: app.startTime,
-            endTime: app.endTime,
-            isHalfDay: app.isHalfDay,
-            halfDayPeriod: app.halfDayPeriod,
-            reason: app.reason,
-            othersDescription: app.othersDescription,
-            totalDays: app.totalDays,
-            totalHours: app.totalHours,
-            approvedBy: app.approvedBy?.id
-                ? {
-                      id: app.approvedBy.id as string,
-                      name: app.approvedBy.name as string | null,
-                  }
-                : null,
-            approvedAt: app.approvedAt?.toISOString() ?? null,
-            declinedBy: app.declinedBy?.id
-                ? {
-                      id: app.declinedBy.id as string,
-                      name: app.declinedBy.name as string | null,
-                  }
-                : null,
-            declinedAt: app.declinedAt?.toISOString() ?? null,
-            declineReason: app.declineReason,
-            cancelledBy: app.cancelledBy?.id
-                ? {
-                      id: app.cancelledBy.id as string,
-                      name: app.cancelledBy.name as string | null,
-                  }
-                : null,
-            cancelledAt: app.cancelledAt?.toISOString() ?? null,
-            year: app.year,
-            createdAt: app.createdAt.toISOString(),
-            documents: [],
-        })),
+        applications: applications.map((app) => {
+            const appDocuments = (documentsByApplicationId.get(app.id) ?? [])
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                .map(({ leaveApplicationId, ...rest }) => rest);
+
+            return {
+                id: app.id,
+                user: {
+                    id: app.user.id as string,
+                    name: app.user.name as string | null,
+                },
+                appliedBy: {
+                    id: app.appliedBy.id as string,
+                    name: app.appliedBy.name as string | null,
+                },
+                leaveType: app.leaveType,
+                status: app.status,
+                startDate: app.startDate,
+                endDate: app.endDate,
+                startTime: app.startTime,
+                endTime: app.endTime,
+                isHalfDay: app.isHalfDay,
+                halfDayPeriod: app.halfDayPeriod,
+                reason: app.reason,
+                othersDescription: app.othersDescription,
+                totalDays: app.totalDays,
+                totalHours: app.totalHours,
+                approvedBy: app.approvedBy?.id
+                    ? {
+                          id: app.approvedBy.id as string,
+                          name: app.approvedBy.name as string | null,
+                      }
+                    : null,
+                approvedAt: app.approvedAt?.toISOString() ?? null,
+                declinedBy: app.declinedBy?.id
+                    ? {
+                          id: app.declinedBy.id as string,
+                          name: app.declinedBy.name as string | null,
+                      }
+                    : null,
+                declinedAt: app.declinedAt?.toISOString() ?? null,
+                declineReason: app.declineReason,
+                cancelledBy: app.cancelledBy?.id
+                    ? {
+                          id: app.cancelledBy.id as string,
+                          name: app.cancelledBy.name as string | null,
+                      }
+                    : null,
+                cancelledAt: app.cancelledAt?.toISOString() ?? null,
+                year: app.year,
+                createdAt: app.createdAt.toISOString(),
+                documents: appDocuments,
+            };
+        }),
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount,
@@ -665,10 +727,67 @@ export async function updateLeaveApplication(
         }
     }
 
-    await db
-        .update(leaveApplicationTable)
-        .set(updateData)
-        .where(eq(leaveApplicationTable.id, data.id));
+    await db.transaction(async (tx) => {
+        if (Object.keys(updateData).length > 0) {
+            await tx
+                .update(leaveApplicationTable)
+                .set(updateData)
+                .where(eq(leaveApplicationTable.id, data.id));
+        }
+
+        if (data.documentIds && data.documentIds.length > 0) {
+            // Validate document uploads inside transaction
+            for (const docId of data.documentIds) {
+                const [upload] = await tx
+                    .select({
+                        key: uploadTable.key,
+                        isPublic: uploadTable.isPublic,
+                    })
+                    .from(uploadTable)
+                    .where(eq(uploadTable.id, docId));
+
+                if (!upload) {
+                    throw new Error("Document upload not found!");
+                }
+
+                const doesFileExist = await storage.doesFileExist({
+                    key: upload.key,
+                    isPublic: upload.isPublic,
+                });
+
+                if (!doesFileExist) {
+                    throw new Error("Document file not found!");
+                }
+            }
+
+            const documentValues = data.documentIds.map((uploadId) => ({
+                leaveApplicationId: data.id,
+                uploadId,
+            })) satisfies NewLeaveDocument[];
+
+            await tx.insert(leaveDocumentTable).values(documentValues);
+
+            await tx
+                .update(uploadTable)
+                .set({ status: UPLOAD_STATUSES.UPLOADED })
+                .where(inArray(uploadTable.id, data.documentIds));
+        }
+
+        // Remove existing documents if requested
+        if (data.removeDocumentIds && data.removeDocumentIds.length > 0) {
+            await tx
+                .delete(leaveDocumentTable)
+                .where(
+                    and(
+                        eq(leaveDocumentTable.leaveApplicationId, data.id),
+                        inArray(
+                            leaveDocumentTable.uploadId,
+                            data.removeDocumentIds
+                        )
+                    )
+                );
+        }
+    });
 
     return { id: data.id };
 }

@@ -80,3 +80,29 @@ export type GetUserNotificationsApiResponse = ApiResponseSuccess<
 >;
 
 export type GetUserTasksForTimeManagerApiResponse = ApiResponseSuccess<Task[]>;
+
+export type TeamDirectoryUser = {
+    id: string;
+    name: string;
+    email: string;
+    phone: string | null;
+    country: string | null;
+    discordUsername: string | null;
+    title: string | null;
+    role: string | null;
+    birthday: string | null;
+    image: UserImage;
+    department: {
+        id: string;
+        name: string;
+    } | null;
+};
+
+export type GetAllTeamDirectoryUsersApiResponse = ApiResponseSuccess<
+    ApiPaginationMetadata & {
+        users: TeamDirectoryUser[];
+    }
+>;
+
+export type GetTeamDirectoryUserByIdApiResponse =
+    ApiResponseSuccess<TeamDirectoryUser>;
