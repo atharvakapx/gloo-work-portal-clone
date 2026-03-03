@@ -95,7 +95,10 @@ export type LeaveBalance = {
     compassionateUsed: string;
     compassionatePending: string;
     compassionateAvailable: string;
-    offInLieuBalance: string;
+    offInLieuQuota: string;
+    offInLieuUsed: string;
+    offInLieuPending: string;
+    offInLieuAvailable: string;
     adjustments: LeaveBalanceAdjustment[];
 };
 
@@ -253,6 +256,7 @@ export type CompanyLeaveSummary = {
     totalPendingDays: string;
     totalUnusedDays: string;
     totalQuotaDays: string;
+    teamLeaveBalance: string;
 };
 
 export type GetCompanyLeaveSummaryApiResponse =
@@ -261,11 +265,11 @@ export type GetCompanyLeaveSummaryApiResponse =
 export type UserLeaveBreakdown = {
     userId: string;
     userName: string | null;
-    totalQuota: string;
-    usedDays: string;
-    pendingCount: number;
-    declinedCount: number;
-    remainingDays: string;
+    annualBooked: string;
+    annualBalance: string;
+    medicalUsed: string;
+    othersUsed: string;
+    timeOffHoursUsed: string;
 };
 
 export type GetUserLeaveBreakdownApiResponse = ApiResponseSuccess<

@@ -31,10 +31,12 @@ type LeaveTypeConfig = {
         | "annualQuota"
         | "medicalQuota"
         | "childcareQuota"
-        | "compassionateQuota";
+        | "compassionateQuota"
+        | "offInLieuQuota";
     usedField: string;
     pendingField: string;
     availableField: string;
+    unit?: string;
 };
 
 const LEAVE_TYPES_CONFIG: LeaveTypeConfig[] = [
@@ -70,6 +72,15 @@ const LEAVE_TYPES_CONFIG: LeaveTypeConfig[] = [
         pendingField: "compassionatePending",
         availableField: "compassionateAvailable",
     },
+    {
+        key: "offInLieu",
+        label: "Off-in-Lieu (Hours)",
+        quotaField: "offInLieuQuota",
+        usedField: "offInLieuUsed",
+        pendingField: "offInLieuPending",
+        availableField: "offInLieuAvailable",
+        unit: "hrs",
+    },
 ];
 
 export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
@@ -78,6 +89,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
     const [medicalQuota, setMedicalQuota] = useState("");
     const [childcareQuota, setChildcareQuota] = useState("");
     const [compassionateQuota, setCompassionateQuota] = useState("");
+    const [offInLieuQuota, setOffInLieuQuota] = useState("0");
 
     const { data: balance, isLoading } = useLeaveBalance({ userId, year });
     const { mutateAsync: setQuota, isPending: isSaving } = useSetLeaveQuota();
@@ -88,11 +100,13 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
             setMedicalQuota(balance.medicalQuota);
             setChildcareQuota(balance.childcareQuota);
             setCompassionateQuota(balance.compassionateQuota);
+            setOffInLieuQuota(balance.offInLieuQuota ?? "0");
         } else {
             setAnnualQuota("0");
             setMedicalQuota("0");
             setChildcareQuota("0");
             setCompassionateQuota("0");
+            setOffInLieuQuota("0");
         }
     }, [balance]);
 
@@ -101,6 +115,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
         medicalQuota,
         childcareQuota,
         compassionateQuota,
+        offInLieuQuota,
     };
 
     const setters: Record<string, (v: string) => void> = {
@@ -108,6 +123,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
         medicalQuota: setMedicalQuota,
         childcareQuota: setChildcareQuota,
         compassionateQuota: setCompassionateQuota,
+        offInLieuQuota: setOffInLieuQuota,
     };
 
     async function handleSave() {
@@ -122,6 +138,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                 medicalQuota: parseFloat(medicalQuota) || 0,
                 childcareQuota: parseFloat(childcareQuota) || 0,
                 compassionateQuota: parseFloat(compassionateQuota) || 0,
+                offInLieuQuota: parseFloat(offInLieuQuota) || 0,
             });
 
             if (!response.success) {
@@ -177,15 +194,11 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                         const balanceRecord = balance as unknown as
                             | Record<string, string>
                             | undefined;
-                        const used = balanceRecord
-                            ? balanceRecord[lt.usedField]
-                            : "0.00";
-                        const pending = balanceRecord
-                            ? balanceRecord[lt.pendingField]
-                            : "0.00";
-                        const available = balanceRecord
-                            ? balanceRecord[lt.availableField]
-                            : "0.00";
+                        const used = balanceRecord?.[lt.usedField] ?? "0.00";
+                        const pending =
+                            balanceRecord?.[lt.pendingField] ?? "0.00";
+                        const available =
+                            balanceRecord?.[lt.availableField] ?? "0.00";
 
                         return (
                             <div
@@ -201,6 +214,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                                     <div className="space-y-1">
                                         <Label className="text-muted-foreground text-xs">
                                             Quota
+                                            {lt.unit ? ` (${lt.unit})` : ""}
                                         </Label>
                                         <Input
                                             type="number"
@@ -216,7 +230,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                                     </div>
                                     <div className="space-y-1">
                                         <Label className="text-muted-foreground text-xs">
-                                            Used
+                                            Used{lt.unit ? ` (${lt.unit})` : ""}
                                         </Label>
                                         <div className="bg-muted/50 flex h-9 items-center rounded-md px-3 text-sm">
                                             {used}
@@ -225,6 +239,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                                     <div className="space-y-1">
                                         <Label className="text-muted-foreground text-xs">
                                             Pending
+                                            {lt.unit ? ` (${lt.unit})` : ""}
                                         </Label>
                                         <div className="bg-muted/50 flex h-9 items-center rounded-md px-3 text-sm">
                                             {pending}
@@ -233,6 +248,7 @@ export function UserLeaveSettings({ userId }: UserLeaveSettingsProps) {
                                     <div className="space-y-1">
                                         <Label className="text-muted-foreground text-xs">
                                             Available
+                                            {lt.unit ? ` (${lt.unit})` : ""}
                                         </Label>
                                         <div className="bg-muted/50 flex h-9 items-center rounded-md px-3 text-sm">
                                             {available}

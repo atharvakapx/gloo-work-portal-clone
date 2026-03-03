@@ -2,7 +2,6 @@ import {
     HALF_DAY_PERIODS,
     LEAVE_BALANCE_ADJUSTMENT_TYPES,
     LEAVE_TYPES,
-    LEAVE_TYPES_REQUIRING_DOCUMENT,
 } from "@gloo-work-portal/constants/db";
 import { z } from "zod";
 
@@ -42,19 +41,6 @@ export const createLeaveApplicationSchema = z
         documentIds: z.array(z.string()).optional(),
     })
     .check((ctx) => {
-        const leaveTypesRequiringDoc =
-            LEAVE_TYPES_REQUIRING_DOCUMENT as readonly string[];
-        if (leaveTypesRequiringDoc.includes(ctx.value.leaveType)) {
-            if (!ctx.value.documentIds || ctx.value.documentIds.length === 0) {
-                ctx.issues.push({
-                    code: "custom",
-                    message: "Document is required for this leave type",
-                    path: ["documentIds"],
-                    input: ctx.value,
-                });
-            }
-        }
-
         if (ctx.value.leaveType === "others" && !ctx.value.othersDescription) {
             ctx.issues.push({
                 code: "custom",
@@ -206,6 +192,7 @@ export const setAnnualLeaveQuotaSchema = z.object({
     medicalQuota: z.number().min(0, "Minimum 0").optional(),
     childcareQuota: z.number().min(0, "Minimum 0").optional(),
     compassionateQuota: z.number().min(0, "Minimum 0").optional(),
+    offInLieuQuota: z.number().min(0, "Minimum 0").optional(),
     year: z.number().optional(),
 });
 

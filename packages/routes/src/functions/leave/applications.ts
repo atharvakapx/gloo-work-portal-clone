@@ -17,6 +17,7 @@ import { db } from "@gloo-work-portal/db";
 import {
     appAccessTable,
     leaveApplicationTable,
+    leaveBalanceTable,
     leaveDocumentTable,
     publicHolidayTable,
     timeEntryTable,
@@ -73,6 +74,79 @@ function calculateTimeOffHours(startTime: string, endTime: string): number {
     return (endMinutes - startMinutes) / 60;
 }
 
+async function validateOffInLieuBalance(
+    userId: string,
+    year: number,
+    requestedHours: number,
+    excludeApplicationId?: string
+) {
+    // Get OIL quota from leave balance table
+    const [balanceRecord] = await db
+        .select({
+            offInLieuQuota: leaveBalanceTable.offInLieuQuota,
+        })
+        .from(leaveBalanceTable)
+        .where(
+            and(
+                eq(leaveBalanceTable.userId, userId),
+                eq(leaveBalanceTable.year, year)
+            )
+        );
+
+    const totalGranted = Number(balanceRecord?.offInLieuQuota ?? 0);
+
+    // Get total Time Off hours already approved
+    const [approvedResult] = await db
+        .select({
+            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalHours} AS DECIMAL)), 0)`,
+        })
+        .from(leaveApplicationTable)
+        .where(
+            and(
+                eq(leaveApplicationTable.userId, userId),
+                eq(leaveApplicationTable.year, year),
+                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.TIME_OFF),
+                eq(
+                    leaveApplicationTable.status,
+                    LEAVE_APPLICATION_STATUS.APPROVED
+                )
+            )
+        );
+
+    const totalApprovedHours = Number(approvedResult?.total ?? 0);
+
+    // Get total Time Off hours pending (exclude self if updating)
+    const pendingConditions = [
+        eq(leaveApplicationTable.userId, userId),
+        eq(leaveApplicationTable.year, year),
+        eq(leaveApplicationTable.leaveType, LEAVE_TYPES.TIME_OFF),
+        eq(leaveApplicationTable.status, LEAVE_APPLICATION_STATUS.PENDING),
+    ];
+
+    if (excludeApplicationId) {
+        pendingConditions.push(
+            sql`${leaveApplicationTable.id} != ${excludeApplicationId}`
+        );
+    }
+
+    const [pendingResult] = await db
+        .select({
+            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalHours} AS DECIMAL)), 0)`,
+        })
+        .from(leaveApplicationTable)
+        .where(and(...pendingConditions));
+
+    const totalPendingHours = Number(pendingResult?.total ?? 0);
+
+    const available = totalGranted - totalApprovedHours - totalPendingHours;
+
+    if (requestedHours > available) {
+        throw new Error(
+            `Insufficient Off-in-Lieu balance. Available: ${available.toFixed(2)} hrs, Requested: ${requestedHours.toFixed(2)} hrs`
+        );
+    }
+}
+
 export async function createLeaveApplication(
     data: CreateLeaveApplicationSchema & { appliedBy: string }
 ) {
@@ -121,6 +195,13 @@ export async function createLeaveApplication(
         totalHours = calculateTimeOffHours(data.startTime, data.endTime);
     }
 
+    const year = new Date(data.startDate).getFullYear();
+
+    // Validate Off-in-Lieu balance for Time Off requests
+    if (data.leaveType === LEAVE_TYPES.TIME_OFF && totalHours !== null) {
+        await validateOffInLieuBalance(data.userId, year, totalHours);
+    }
+
     if (data.documentIds && data.documentIds.length > 0) {
         for (const docId of data.documentIds) {
             const [upload] = await db
@@ -145,8 +226,6 @@ export async function createLeaveApplication(
             }
         }
     }
-
-    const year = new Date(data.startDate).getFullYear();
 
     const application = await db.transaction(async (tx) => {
         const [newApplication] = await tx
@@ -515,6 +594,10 @@ export async function updateLeaveApplication(
             id: leaveApplicationTable.id,
             status: leaveApplicationTable.status,
             userId: leaveApplicationTable.userId,
+            leaveType: leaveApplicationTable.leaveType,
+            startTime: leaveApplicationTable.startTime,
+            endTime: leaveApplicationTable.endTime,
+            year: leaveApplicationTable.year,
         })
         .from(leaveApplicationTable)
         .where(eq(leaveApplicationTable.id, data.id));
@@ -560,6 +643,26 @@ export async function updateLeaveApplication(
             userInfo?.country ?? undefined
         );
         updateData.totalDays = totalDays.toFixed(2);
+    }
+
+    // Validate OIL balance for Time Off updates
+    if (existing.leaveType === LEAVE_TYPES.TIME_OFF) {
+        const newStartTime = data.startTime ?? existing.startTime;
+        const newEndTime = data.endTime ?? existing.endTime;
+
+        if (newStartTime && newEndTime) {
+            const newTotalHours = calculateTimeOffHours(
+                newStartTime,
+                newEndTime
+            );
+            updateData.totalHours = newTotalHours.toFixed(2);
+            await validateOffInLieuBalance(
+                existing.userId,
+                existing.year,
+                newTotalHours,
+                data.id
+            );
+        }
     }
 
     await db
