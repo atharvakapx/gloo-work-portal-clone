@@ -1,5 +1,6 @@
 import { useClient } from "@/hooks/clients/useClient";
-import type { Project, Service } from "@gloo-work-portal/api-types";
+import { useQuotationProject } from "@/hooks/quotations/useQuotationProject";
+import type { Service } from "@gloo-work-portal/api-types";
 import { QUOTATION_PRICING_TYPES } from "@gloo-work-portal/constants/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
@@ -14,10 +15,14 @@ import {
 } from "../ui/glass";
 
 export function QuotationForm() {
-    const { control, formState, watch, setValue } = useFormContext();
+    const { control, formState, watch, setValue, register } = useFormContext();
     const services = watch("services") as Service[] | undefined;
-    const project = watch("project") as Project | undefined;
-    const clientId = project?.client?.id;
+    const projectId = watch("projectId") as string | undefined;
+    const { data: projectDetail } = useQuotationProject(
+        projectId ?? "",
+        !!projectId
+    );
+    const clientId = projectDetail?.client?.id;
     const { data: client, isLoading: isClientLoading } = useClient(
         clientId ?? "",
         !!clientId
@@ -35,7 +40,7 @@ export function QuotationForm() {
             return "Fetching client info...";
         }
 
-        return "Information not provided";
+        return "Enter value";
     }, [hasClientSelection, isClientLoading]);
 
     const primaryContact = useMemo(
@@ -104,54 +109,79 @@ export function QuotationForm() {
         }
     }, [setValue, watch]);
 
+    // Pre-fill client form fields from DB data
     useEffect(() => {
         if (client) {
-            setValue("client", client);
+            setValue("clientOrganizationName", client.organizationName ?? "");
+            setValue("clientPhone", client.phone ?? "");
+            setValue("clientWebsite", client.website ?? "");
+            setValue("clientAddress", client.address ?? "");
+            setValue("clientPrimaryContact", primaryContact?.name ?? "");
+            setValue("clientContacts", client.clientContacts ?? []);
         }
-    }, [client, setValue]);
+    }, [client, primaryContact, setValue]);
+
+    // Sync project detail to form context for the generate modal
+    useEffect(() => {
+        if (projectDetail) {
+            setValue("project", {
+                id: projectDetail.id,
+                title: projectDetail.title,
+                status: projectDetail.status,
+                startDate: projectDetail.startDate,
+                endDate: projectDetail.endDate,
+                description: null,
+            });
+        }
+    }, [projectDetail, setValue]);
 
     return (
         <div className="flex w-full flex-col gap-6">
             {/* Client Information */}
             <GlassFormSection
                 title="Client Information"
-                description="View the client information for the quotation."
+                description="Review and fill in any missing client information for the quotation."
                 icon={<User2 className="size-5" />}
             >
                 <div className="grid grid-cols-2 gap-6">
                     <GlassInputField
+                        name="clientOrganizationName"
                         label="Organization Name"
                         placeholder={clientFieldPlaceholder}
-                        value={client?.organizationName ?? ""}
-                        disabled
+                        register={register}
+                        disabled={!hasClientSelection || isClientLoading}
                     />
 
                     <GlassInputField
+                        name="clientPrimaryContact"
                         label="Primary Contact"
                         placeholder={clientFieldPlaceholder}
-                        value={primaryContact?.name ?? ""}
-                        disabled
+                        register={register}
+                        disabled={!hasClientSelection || isClientLoading}
                     />
 
                     <GlassInputField
+                        name="clientPhone"
                         label="Phone Number"
                         placeholder={clientFieldPlaceholder}
-                        value={client?.phone ?? ""}
-                        disabled
+                        register={register}
+                        disabled={!hasClientSelection || isClientLoading}
                     />
 
                     <GlassInputField
+                        name="clientWebsite"
                         label="Website"
                         placeholder={clientFieldPlaceholder}
-                        value={client?.website ?? ""}
-                        disabled
+                        register={register}
+                        disabled={!hasClientSelection || isClientLoading}
                     />
 
                     <GlassTextareaField
+                        name="clientAddress"
                         label="Address"
                         placeholder={clientFieldPlaceholder}
-                        value={client?.address ?? ""}
-                        disabled
+                        register={register}
+                        disabled={!hasClientSelection || isClientLoading}
                     />
                 </div>
             </GlassFormSection>
@@ -166,31 +196,31 @@ export function QuotationForm() {
                     <GlassInputField
                         label="Project Title"
                         placeholder="Enter project title"
-                        defaultValue={project?.title}
+                        defaultValue={projectDetail?.title}
                         disabled
                     />
 
                     <GlassInputField
                         label="Status"
                         placeholder="Enter status"
-                        defaultValue={project?.status}
+                        defaultValue={projectDetail?.status}
                         disabled
                     />
 
-                    {project?.startDate && (
+                    {projectDetail?.startDate && (
                         <GlassInputField
                             label="Start Date"
                             placeholder="Enter start date"
-                            defaultValue={formatDate(project?.startDate)}
+                            defaultValue={formatDate(projectDetail?.startDate)}
                             disabled
                         />
                     )}
 
-                    {project?.endDate && (
+                    {projectDetail?.endDate && (
                         <GlassInputField
                             label="End Date"
                             placeholder="Enter end date"
-                            defaultValue={formatDate(project?.endDate)}
+                            defaultValue={formatDate(projectDetail?.endDate)}
                             disabled
                         />
                     )}

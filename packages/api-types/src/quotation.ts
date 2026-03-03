@@ -3,6 +3,7 @@ import type {
     ApiResponseSuccess,
 } from "@gloo-work-portal/types/api";
 import type {
+    ProjectStatusValue,
     QuotationPricingTypeValue,
     QuotationStatusValue,
 } from "@gloo-work-portal/types/db";
@@ -56,3 +57,15 @@ export type GetAllQuotationsApiResponse = ApiResponseSuccess<
 export type UpdateQuotationApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
+
+export type QuotationProjectDetail = {
+    id: string;
+    title: string;
+    status: ProjectStatusValue;
+    startDate: string;
+    endDate: string | null;
+    client: { id: string; name: string | null };
+};
+
+export type GetQuotationProjectDetailApiResponse =
+    ApiResponseSuccess<QuotationProjectDetail>;

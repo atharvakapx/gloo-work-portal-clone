@@ -1,12 +1,15 @@
 "use client";
 
 import { useCreateQuotation } from "@/hooks/quotations/useCreateQuotation";
-import type { Client, Project, Service } from "@gloo-work-portal/api-types";
+import type { Service } from "@gloo-work-portal/api-types";
 import {
     QUOTATION_PRICING_TYPES,
     QUOTATION_STATUS,
 } from "@gloo-work-portal/constants/db";
-import type { QuotationPricingTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    ProjectStatusValue,
+    QuotationPricingTypeValue,
+} from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Dialog, DialogTrigger } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
@@ -43,8 +46,13 @@ export function GenerateModal({ className, ...props }: Props) {
                 externalCost,
                 agencyMargin,
                 pricingType,
-                client,
                 project,
+                clientOrganizationName,
+                clientAddress,
+                clientPhone,
+                clientWebsite,
+                clientPrimaryContact,
+                clientContacts,
             } = formData as {
                 projectId?: string;
                 services?: Service[];
@@ -52,15 +60,30 @@ export function GenerateModal({ className, ...props }: Props) {
                 externalCost?: number;
                 agencyMargin?: number;
                 pricingType?: QuotationPricingTypeValue;
-                project?: Project;
-                client?: Client;
+                project?: {
+                    title: string;
+                    description: string | null;
+                    startDate: string;
+                    endDate: string | null;
+                    status: ProjectStatusValue;
+                };
+                clientOrganizationName?: string;
+                clientAddress?: string;
+                clientPhone?: string;
+                clientWebsite?: string;
+                clientPrimaryContact?: string;
+                clientContacts?: {
+                    name: string;
+                    email: string;
+                    isPrimary: boolean;
+                    clientId: string;
+                }[];
             };
 
             if (
                 !projectId ||
                 !pricingType ||
                 !project ||
-                !client ||
                 !services ||
                 services.length === 0
             ) {
@@ -68,6 +91,26 @@ export function GenerateModal({ className, ...props }: Props) {
                 setIsSubmitting(false);
                 return;
             }
+
+            // Build client object from form fields
+            const client = {
+                organizationName: clientOrganizationName || "",
+                address: clientAddress || "",
+                phone: clientPhone || "",
+                website: clientWebsite || "",
+                clientContacts: clientContacts?.length
+                    ? clientContacts
+                    : clientPrimaryContact
+                      ? [
+                            {
+                                name: clientPrimaryContact,
+                                email: "",
+                                isPrimary: true,
+                                clientId: "",
+                            },
+                        ]
+                      : [],
+            };
 
             // Calculate pricing based on selected type
             const selectedServices = services as Service[];
@@ -136,7 +179,7 @@ export function GenerateModal({ className, ...props }: Props) {
             // Download PDF
             const anchor = document.createElement("a");
             anchor.href = url;
-            anchor.download = `quotation-${project.title}-${client.organizationName}-${new Date().toISOString().split("T")[0]}.pdf`;
+            anchor.download = `quotation-${project.title}-${client.organizationName || "client"}-${new Date().toISOString().split("T")[0]}.pdf`;
             document.body.appendChild(anchor);
             anchor.click();
             document.body.removeChild(anchor);
