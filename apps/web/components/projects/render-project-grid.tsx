@@ -217,7 +217,7 @@ export function RenderProjectGrid({
             </div>
 
             {/* Modals */}
-            <div className="absolute" onClick={(e) => e.stopPropagation()}>
+            <div onClick={(e) => e.stopPropagation()}>
                 <UpdateProject
                     open={openUpdate}
                     defaultData={project}

@@ -231,11 +231,22 @@ export function ProjectInvoices({ defaultData }: ProjectInvoicesProps) {
                 })}
             </div>
 
-            {errors.invoices && !Array.isArray(errors.invoices) && (
-                <p className="px-2 text-sm text-red-500">
-                    {errors.invoices?.message as string}
-                </p>
-            )}
+            {errors.invoices &&
+                ((errors.invoices as { root?: { message?: string } })?.root
+                    ?.message ||
+                    (!Array.isArray(errors.invoices) &&
+                        (errors.invoices as { message?: string })
+                            ?.message)) && (
+                    <p className="px-2 text-sm text-red-500">
+                        {(
+                            errors.invoices as {
+                                root?: { message?: string };
+                                message?: string;
+                            }
+                        )?.root?.message ||
+                            (errors.invoices as { message?: string })?.message}
+                    </p>
+                )}
 
             {/* Summary */}
             {fields.length > 0 && (

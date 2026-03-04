@@ -51,7 +51,23 @@ export function UpdateProject({
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
             const { id, ...rest } = projectData;
 
-            const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
+            const cleaned = JSON.parse(JSON.stringify(rest)); // removes undefined
+
+            // Map invoice file objects to fileId for form compatibility
+            if (cleaned.invoices) {
+                cleaned.invoices = cleaned.invoices.map(
+                    (inv: {
+                        file?: { id: string } | null;
+                        fileId?: string;
+                    }) => {
+                        const { file, ...invoiceRest } = inv;
+                        return {
+                            ...invoiceRest,
+                            fileId: invoiceRest.fileId ?? file?.id ?? undefined,
+                        };
+                    }
+                );
+            }
 
             methods.reset(cleaned);
         }
@@ -64,6 +80,16 @@ export function UpdateProject({
         const normalize = (val: unknown) =>
             val === undefined || val === null ? "" : val;
 
+        // Strip non-form fields from old invoice data for accurate comparison
+        const normalizeOldInvoices = (invoices: typeof projectData.invoices) =>
+            invoices?.map((inv) => ({
+                id: inv.id,
+                invoiceDate: inv.invoiceDate,
+                amount: inv.amount,
+                isPaid: inv.isPaid,
+                fileId: inv.file?.id ?? undefined,
+            }));
+
         type UpdateProjectKey = keyof UpdateProjectSchema;
         const updatedFields: Partial<UpdateProjectSchema> = {};
 
@@ -74,17 +100,21 @@ export function UpdateProject({
                 // Normalize values for comparison
                 const newValue = normalize(data[key]);
 
-                // Access projectData with the specific key
-                const oldValue = normalize(
-                    projectData[key as keyof typeof projectData]
-                );
+                // For invoices, compare against form-compatible shape
+                const rawOldValue =
+                    key === "invoices"
+                        ? normalizeOldInvoices(projectData.invoices)
+                        : projectData[key as keyof typeof projectData];
+                const oldValue = normalize(rawOldValue);
 
-                // If the values are different, add it to the updatedFields object
-                if (newValue !== oldValue) {
-                    // Create a temporary object with the correct key-value pair
+                // Use deep comparison for arrays/objects, strict equality for primitives
+                const isEqual =
+                    typeof newValue === "object" || typeof oldValue === "object"
+                        ? JSON.stringify(newValue) === JSON.stringify(oldValue)
+                        : newValue === oldValue;
+
+                if (!isEqual) {
                     const update = { [key]: data[key] };
-                    // Use Object.assign to merge the new key-value pair.
-                    // This is safer than direct assignment with dynamic keys.
                     Object.assign(updatedFields, update);
                 }
             }

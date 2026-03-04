@@ -21,6 +21,7 @@ import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
+    AlignLeft,
     Building2,
     CalendarDays,
     CheckCircle,
@@ -208,10 +209,21 @@ export function ProjectDetails() {
                 </div>
 
                 <div className="p-6">
-                    {project.description && (
-                        <p className="text-muted-foreground mb-6 text-sm">
-                            {project.description}
-                        </p>
+                    {project.description?.trim() && (
+                        <div className="mb-6">
+                            <div className="mb-2 flex items-center gap-2">
+                                <AlignLeft
+                                    size={16}
+                                    className="text-muted-foreground flex-shrink-0"
+                                />
+                                <span className="text-muted-foreground text-sm font-medium">
+                                    Description
+                                </span>
+                            </div>
+                            <p className="text-foreground text-sm leading-relaxed">
+                                {project.description}
+                            </p>
+                        </div>
                     )}
 
                     {/* Project Core Details Grid */}

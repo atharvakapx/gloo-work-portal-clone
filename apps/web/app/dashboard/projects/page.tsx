@@ -16,7 +16,7 @@ export default function ProjectsPage() {
     const [input, setInput] = useState("");
     const [view, setView] = useQueryState(
         "view",
-        parseAsStringEnum<ViewType>(["grid", "list"]).withDefault("grid")
+        parseAsStringEnum<ViewType>(["grid", "list"]).withDefault("list")
     );
     const [statusTab, setStatusTab] = useQueryState(
         "status",

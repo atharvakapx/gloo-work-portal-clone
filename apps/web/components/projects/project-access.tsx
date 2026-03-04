@@ -99,6 +99,13 @@ export function ProjectAccess({
 
                             <ProjectAccessForm defaultData={defaultData} />
 
+                            {Object.keys(methods.formState.errors).length >
+                                0 && (
+                                <p className="mt-2 text-sm text-red-500">
+                                    Please fix the errors above before saving.
+                                </p>
+                            )}
+
                             <DialogFooter className="mt-4">
                                 <DialogClose asChild>
                                     <Button ref={closeRef} variant="outline">

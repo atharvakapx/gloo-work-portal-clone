@@ -208,6 +208,7 @@ export function UpdateTimeEntry({
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 ...updatedFields,
                 durationInHours: parseFloat(defaultData.durationInHours),
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 id: defaultData.id,
             };
 
