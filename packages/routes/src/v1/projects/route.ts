@@ -52,7 +52,7 @@ projectsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PROJECT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const user = c.get("user");

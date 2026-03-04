@@ -121,6 +121,18 @@ export const createTaskSchema = z
                 });
             }
         }
+
+        // 4. dueDate must be >= startDate
+        if (ctx.value.startDate && ctx.value.dueDate) {
+            if (ctx.value.dueDate < ctx.value.startDate) {
+                ctx.issues.push({
+                    code: "custom",
+                    path: ["dueDate"],
+                    input: ctx.value,
+                    message: "Due date must be on or after the start date",
+                });
+            }
+        }
     });
 
 export const updateTaskSchema = createTaskSchema.partial();

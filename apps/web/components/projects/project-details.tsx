@@ -222,7 +222,7 @@ export function ProjectDetails() {
                                     Description
                                 </span>
                             </div>
-                            <p className="text-foreground text-sm leading-relaxed">
+                            <p className="text-foreground whitespace-pre-line text-sm leading-relaxed">
                                 {project.description}
                             </p>
                         </div>

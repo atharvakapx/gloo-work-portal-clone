@@ -39,17 +39,14 @@ export function UpdateProject({
         { enabled: open }
     );
 
-    // Use fetched data if available, otherwise fall back to defaultData
-    const projectData = fullProjectData ?? defaultData;
-
     const methods = useForm({
         resolver: zodResolver(updateProjectSchema),
     });
 
     useEffect(() => {
-        if (projectData && open) {
+        if (fullProjectData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { id, ...rest } = projectData;
+            const { id, ...rest } = fullProjectData;
 
             const cleaned = JSON.parse(JSON.stringify(rest)); // removes undefined
 
@@ -76,7 +73,7 @@ export function UpdateProject({
 
             methods.reset(cleaned);
         }
-    }, [projectData, open, methods]);
+    }, [fullProjectData, open, methods]);
 
     async function onSubmit(data: UpdateProjectSchema) {
         const toast = new ToastNotification("update-project");
@@ -86,7 +83,10 @@ export function UpdateProject({
             val === undefined || val === null ? "" : val;
 
         // Strip non-form fields from old invoice data for accurate comparison
-        const normalizeOldInvoices = (invoices: typeof projectData.invoices) =>
+        // Use fullProjectData for comparison (has complete data including invoices)
+        const compareData = fullProjectData ?? defaultData;
+
+        const normalizeOldInvoices = (invoices: typeof compareData.invoices) =>
             invoices?.map((inv) => ({
                 id: inv.id,
                 invoiceDate: inv.invoiceDate,
@@ -108,8 +108,8 @@ export function UpdateProject({
                 // For invoices, compare against form-compatible shape
                 const rawOldValue =
                     key === "invoices"
-                        ? normalizeOldInvoices(projectData.invoices)
-                        : projectData[key as keyof typeof projectData];
+                        ? normalizeOldInvoices(compareData.invoices)
+                        : compareData[key as keyof typeof compareData];
                 const oldValue = normalize(rawOldValue);
 
                 // Use deep comparison for arrays/objects, strict equality for primitives
@@ -177,7 +177,9 @@ export function UpdateProject({
                                 <Loader2 className="text-muted-foreground size-8 animate-spin" />
                             </div>
                         ) : (
-                            <ProjectForm defaultData={projectData} />
+                            <ProjectForm
+                                defaultData={fullProjectData ?? defaultData}
+                            />
                         )}
                     </GlassDialogContent>
                 </Dialog>

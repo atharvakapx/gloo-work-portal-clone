@@ -67,6 +67,14 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
         (_, idx) => items?.[idx]?.access !== false
     );
 
+    const currentUserIds =
+        items
+            ?.filter(
+                (item: { access?: boolean; userId?: string }) =>
+                    item.access !== false && item.userId
+            )
+            .map((item: { userId?: string }) => item.userId) ?? [];
+
     return (
         <div className="flex flex-col gap-6">
             {/* Display user name */}
@@ -94,6 +102,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                     defaultUser={
                                         defaultData?.team?.[realIndex]?.user
                                     }
+                                    excludeUserIds={currentUserIds}
                                 />
 
                                 {getItemError(
