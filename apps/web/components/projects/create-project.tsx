@@ -41,6 +41,7 @@ export function CreateProject({
             status: PROJECT_STATUS.ACTIVE,
             title: titleFromQuery ?? "",
             type: typeFromQuery ?? PROJECT_TYPE.PROJECT,
+            additionalLinks: [],
             invoices: [],
         },
     });
@@ -81,6 +82,7 @@ export function CreateProject({
                 title: "",
                 type: PROJECT_TYPE.PROJECT,
                 clientId: "",
+                additionalLinks: [],
                 invoices: [],
             });
         } catch (error) {

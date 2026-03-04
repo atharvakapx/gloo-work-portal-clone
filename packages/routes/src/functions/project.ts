@@ -74,6 +74,7 @@ function getProjectSelect() {
         status: projectTable.status,
         type: projectTable.type,
         title: projectTable.title,
+        additionalLinks: projectTable.additionalLinks,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -111,6 +112,7 @@ export async function createProject(
         type,
         submittedBy,
         invoices,
+        additionalLinks,
     } = data;
 
     const [client] = await db
@@ -140,6 +142,7 @@ export async function createProject(
                 description,
                 status,
                 type,
+                additionalLinks: additionalLinks ?? [],
             })
             .returning({
                 id: projectTable.id,
@@ -510,14 +513,26 @@ export async function updateProject(
         throw new Error("Project not found!");
     }
 
-    const { description, startDate, endDate, status, title, type, invoices } =
-        data;
+    const {
+        description,
+        startDate,
+        endDate,
+        status,
+        title,
+        type,
+        invoices,
+        additionalLinks,
+    } = data;
 
     const projectData: Partial<NewProject> = {
         description,
         title,
         status,
     };
+
+    if (additionalLinks !== undefined) {
+        projectData.additionalLinks = additionalLinks;
+    }
 
     if (type) {
         projectData.type = type;

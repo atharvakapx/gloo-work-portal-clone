@@ -53,6 +53,11 @@ export function UpdateProject({
 
             const cleaned = JSON.parse(JSON.stringify(rest)); // removes undefined
 
+            // Normalize additionalLinks for form compatibility
+            if (!cleaned.additionalLinks) {
+                cleaned.additionalLinks = [];
+            }
+
             // Map invoice file objects to fileId for form compatibility
             if (cleaned.invoices) {
                 cleaned.invoices = cleaned.invoices.map(

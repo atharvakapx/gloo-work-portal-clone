@@ -69,9 +69,11 @@ export const createProjectSchema = z.object({
             }
         })
         .transform((val) => val && constructDateFromISOString(val)),
-    invoices: z
-        .array(projectInvoiceSchema)
-        .min(1, "At least one invoice is required"),
+    additionalLinks: z
+        .array(z.object({ description: z.string(), link: z.string() }))
+        .optional()
+        .default([]),
+    invoices: z.array(projectInvoiceSchema).optional().default([]),
 });
 // .check((ctx) => {
 // });

@@ -42,7 +42,7 @@ export function formatDateShort(rawDate: Date | number | string) {
     const date = new Date(rawDate);
 
     return new Intl.DateTimeFormat("en-US", {
-        year: "2-digit",
+        year: "numeric",
         month: "short",
         day: "numeric",
     }).format(date);

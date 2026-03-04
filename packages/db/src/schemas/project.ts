@@ -43,6 +43,9 @@ export const projectTable = pgTable(
             .notNull()
             .$type<ProjectTypeValue>()
             .default(PROJECT_TYPE.PROJECT),
+        additionalLinks: jsonb("additional_links")
+            .default([])
+            .$type<{ description: string; link: string }[]>(),
         isDeleted: boolean("is_deleted").notNull().default(false),
     },
     (table) => [
