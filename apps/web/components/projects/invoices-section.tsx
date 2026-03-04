@@ -5,9 +5,11 @@ import { useFileDownloader } from "@/hooks/useFileDownloader";
 import type { Project } from "@gloo-work-portal/api-types";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
+import { Capitalize } from "@gloo-work-portal/utils/string";
 import {
     Calendar,
     CheckCircle,
+    Clock,
     Download,
     FileText,
     Receipt,
@@ -23,7 +25,7 @@ export function InvoicesSection({ project }: { project: Project }) {
         0
     );
 
-    const paidInvoices = invoices.filter((inv) => inv.isPaid);
+    const paidInvoices = invoices.filter((inv) => inv.status === "paid");
     const paidCount = paidInvoices.length;
     const paidAmount = paidInvoices.reduce(
         (sum, inv) => sum + Number(inv.amount || 0),
@@ -133,20 +135,7 @@ function InvoiceCard({
             <div className="mb-4 flex items-start justify-between">
                 <div className="flex-1">
                     <div className="mb-3 flex items-center gap-3">
-                        <div
-                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-                                invoice.isPaid
-                                    ? "border border-green-500/40 bg-green-500/20 text-green-500"
-                                    : "border border-orange-500/40 bg-orange-500/20 text-orange-500"
-                            }`}
-                        >
-                            {invoice.isPaid ? (
-                                <CheckCircle size={12} />
-                            ) : (
-                                <XCircle size={12} />
-                            )}
-                            <span>{invoice.isPaid ? "Paid" : "Unpaid"}</span>
-                        </div>
+                        <InvoiceStatusBadge status={invoice.status} />
                     </div>
 
                     <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
@@ -193,6 +182,47 @@ function InvoiceCard({
                     </p>
                 </div>
             )}
+        </div>
+    );
+}
+
+function getStatusStyles(status: string) {
+    switch (status) {
+        case "paid":
+            return {
+                className:
+                    "border border-green-500/40 bg-green-500/20 text-green-500",
+                icon: <CheckCircle size={12} />,
+            };
+        case "invoiced":
+            return {
+                className:
+                    "border border-blue-500/40 bg-blue-500/20 text-blue-500",
+                icon: <Receipt size={12} />,
+            };
+        case "hold":
+            return {
+                className:
+                    "border border-yellow-500/40 bg-yellow-500/20 text-yellow-500",
+                icon: <Clock size={12} />,
+            };
+        default:
+            return {
+                className:
+                    "border border-orange-500/40 bg-orange-500/20 text-orange-500",
+                icon: <XCircle size={12} />,
+            };
+    }
+}
+
+function InvoiceStatusBadge({ status }: { status: string }) {
+    const styles = getStatusStyles(status);
+    return (
+        <div
+            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${styles.className}`}
+        >
+            {styles.icon}
+            <span>{Capitalize(status)}</span>
         </div>
     );
 }

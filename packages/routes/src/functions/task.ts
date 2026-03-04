@@ -1079,6 +1079,83 @@ export async function deleteTask(taskId: string) {
 }
 
 /**
+ * Duplicate a task (and optionally its subtasks)
+ */
+export async function duplicateTask({
+    taskId,
+    includeSubtasks,
+    submittedBy,
+}: {
+    taskId: string;
+    includeSubtasks: boolean;
+    submittedBy: Pick<User, "id" | "name">;
+}) {
+    const originalTask = await getTaskById(taskId);
+
+    if (!originalTask) {
+        throw new Error("Task not found!");
+    }
+
+    // Build createTask payload from the original task
+    const startDate = new Date(originalTask.startDate);
+    const dueDate = originalTask.dueDate
+        ? new Date(originalTask.dueDate)
+        : startDate;
+
+    const newTaskData = {
+        title: `Copy of ${originalTask.title}`,
+        description: originalTask.description ?? undefined,
+        startDate,
+        dueDate,
+        status: TASK_STATUS.NEW,
+        isUrgent: originalTask.isUrgent ?? false,
+        additionalLinks: originalTask.additionalLinks ?? undefined,
+        parentTaskId: originalTask.parentTaskId ?? undefined,
+        startTime: originalTask.startTime ?? undefined,
+        endTime: originalTask.endTime ?? undefined,
+        estimatedHours: originalTask.estimatedHours
+            ? parseFloat(originalTask.estimatedHours)
+            : null,
+        assignees: originalTask.assignees?.map((a) => a.id) ?? [],
+        projectId: originalTask.projectId,
+        submittedBy,
+    };
+
+    const newTask = await createTask(newTaskData);
+
+    // Duplicate subtasks if requested
+    if (includeSubtasks && originalTask.subtasks?.length) {
+        for (const subtask of originalTask.subtasks) {
+            const subtaskStartDate = new Date(subtask.startDate);
+            const subtaskDueDate = subtask.dueDate
+                ? new Date(subtask.dueDate)
+                : subtaskStartDate;
+
+            await createTask({
+                title: `Copy of ${subtask.title}`,
+                description: subtask.description ?? undefined,
+                startDate: subtaskStartDate,
+                dueDate: subtaskDueDate,
+                status: TASK_STATUS.NEW,
+                isUrgent: subtask.isUrgent ?? false,
+                additionalLinks: subtask.additionalLinks ?? undefined,
+                parentTaskId: newTask.id,
+                startTime: subtask.startTime ?? undefined,
+                endTime: subtask.endTime ?? undefined,
+                estimatedHours: subtask.estimatedHours
+                    ? parseFloat(subtask.estimatedHours)
+                    : null,
+                assignees: subtask.assignees?.map((a) => a.id) ?? [],
+                projectId: originalTask.projectId,
+                submittedBy,
+            });
+        }
+    }
+
+    return newTask;
+}
+
+/**
  * Check if a user is the creator of a task
  */
 export async function isUserTaskCreator(

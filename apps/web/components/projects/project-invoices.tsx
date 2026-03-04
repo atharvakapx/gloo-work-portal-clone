@@ -5,15 +5,16 @@ import {
     GlassDateField,
     GlassFormSection,
     GlassInputField,
+    GlassSelectField,
 } from "@/components/ui/glass";
 import { FileUploader } from "@/components/upload/file-uploader";
 import type { ProjectInvoice } from "@gloo-work-portal/api-types";
-import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
+import { INVOICE_STATUS, UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
-import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
+import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Receipt, X } from "lucide-react";
 import type { FieldErrors } from "react-hook-form";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
@@ -53,7 +54,7 @@ export function ProjectInvoices({ defaultData }: ProjectInvoicesProps) {
     );
 
     const paidCount = invoices.filter(
-        (inv: { isPaid?: boolean }) => inv?.isPaid
+        (inv: { status?: string }) => inv?.status === "paid"
     ).length;
 
     function addInvoiceHandler() {
@@ -61,7 +62,7 @@ export function ProjectInvoices({ defaultData }: ProjectInvoicesProps) {
             invoiceDate: "",
             amount: 0,
             fileId: undefined,
-            isPaid: false,
+            status: INVOICE_STATUS.NEW,
         });
     }
 
@@ -140,36 +141,26 @@ export function ProjectInvoices({ defaultData }: ProjectInvoicesProps) {
                                     />
                                 </div>
 
-                                {/* Is Paid */}
-                                <div className="flex flex-col gap-2">
-                                    <Label className="text-card-foreground text-sm font-semibold">
-                                        Payment Status
-                                    </Label>
-                                    <div className="bg-card/20 border-border/30 flex items-center gap-3 rounded-lg border p-2">
-                                        <Controller
-                                            control={control}
-                                            name={`invoices.${index}.isPaid`}
-                                            render={({ field }) => (
-                                                <Checkbox
-                                                    id={`isPaid-${index}`}
-                                                    checked={field.value}
-                                                    onCheckedChange={(
-                                                        checked
-                                                    ) =>
-                                                        field.onChange(
-                                                            Boolean(checked)
-                                                        )
-                                                    }
-                                                />
-                                            )}
-                                        />
-                                        <Label
-                                            htmlFor={`isPaid-${index}`}
-                                            className="text-sm font-medium"
-                                        >
-                                            Paid
-                                        </Label>
-                                    </div>
+                                {/* Status */}
+                                <div className="flex-1">
+                                    <GlassSelectField
+                                        name={`invoices.${index}.status`}
+                                        label="Status"
+                                        control={control}
+                                        error={getItemError(
+                                            errors.invoices as
+                                                | FieldErrors[]
+                                                | undefined,
+                                            index,
+                                            "status"
+                                        )}
+                                        options={Object.values(
+                                            INVOICE_STATUS
+                                        ).map((value) => ({
+                                            value,
+                                            label: Capitalize(value),
+                                        }))}
+                                    />
                                 </div>
 
                                 <Button

@@ -80,6 +80,7 @@ export function CreateProject({
                 status: PROJECT_STATUS.ACTIVE,
                 title: "",
                 type: PROJECT_TYPE.PROJECT,
+                clientId: "",
                 invoices: [],
             });
         } catch (error) {

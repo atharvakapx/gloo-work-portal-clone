@@ -6,7 +6,7 @@ export const createProjectAccessSchema = z.object({
         .array(
             z
                 .object({
-                    userId: z.string().min(1, "User is required!"),
+                    userId: z.string(),
                     accessType: z
                         .enum(Object.values(PROJECT_ACCESS_TYPES))
                         .optional(),
@@ -19,9 +19,16 @@ export const createProjectAccessSchema = z.object({
                     access: z.boolean(),
                 })
                 .superRefine((item, ctx) => {
+                    if (item.access === true && !item.userId) {
+                        ctx.addIssue({
+                            code: "custom",
+                            path: ["userId"],
+                            message: "User is required!",
+                        });
+                    }
                     if (item.access === true && !item.accessType) {
                         ctx.addIssue({
-                            code: z.ZodIssueCode.custom,
+                            code: "custom",
                             path: ["accessType"],
                             message:
                                 "Access type is required when access is granted",

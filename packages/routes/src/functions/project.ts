@@ -26,7 +26,10 @@ import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
-import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    InvoiceStatusValue,
+    ProjectAccessTypeValue,
+} from "@gloo-work-portal/types/db";
 import type {
     CreateProjectSchema,
     UpdateProjectSchema,
@@ -150,7 +153,7 @@ export async function createProject(
                     invoiceDate: invoice.invoiceDate,
                     amount: invoice.amount.toFixed(2),
                     fileId: invoice.fileId || null,
-                    isPaid: invoice.isPaid,
+                    status: invoice.status,
                 });
 
                 // Update file status to UPLOADED if fileId is provided
@@ -460,7 +463,7 @@ export async function getProjectById(id: string) {
             projectId: projectInvoiceTable.projectId,
             invoiceDate: projectInvoiceTable.invoiceDate,
             amount: projectInvoiceTable.amount,
-            isPaid: projectInvoiceTable.isPaid,
+            status: projectInvoiceTable.status,
             fileId: projectInvoiceTable.fileId,
             fileKey: uploadTable.key,
         })
@@ -474,7 +477,7 @@ export async function getProjectById(id: string) {
             projectId: invoice.projectId,
             invoiceDate: invoice.invoiceDate,
             amount: invoice.amount,
-            isPaid: invoice.isPaid,
+            status: invoice.status as InvoiceStatusValue,
             file:
                 invoice.fileId && invoice.fileKey
                     ? {
@@ -567,7 +570,7 @@ export async function updateProject(
                             invoiceDate: invoice.invoiceDate,
                             amount: invoice.amount.toFixed(2),
                             fileId: invoice.fileId || null,
-                            isPaid: invoice.isPaid,
+                            status: invoice.status,
                         })
                         .where(eq(projectInvoiceTable.id, invoice.id));
                 } else {
@@ -577,7 +580,7 @@ export async function updateProject(
                         invoiceDate: invoice.invoiceDate,
                         amount: invoice.amount.toFixed(2),
                         fileId: invoice.fileId || null,
-                        isPaid: invoice.isPaid,
+                        status: invoice.status,
                     });
                 }
 

@@ -86,7 +86,7 @@ export function UpdateProject({
                 id: inv.id,
                 invoiceDate: inv.invoiceDate,
                 amount: inv.amount,
-                isPaid: inv.isPaid,
+                status: inv.status,
                 fileId: inv.file?.id ?? undefined,
             }));
 

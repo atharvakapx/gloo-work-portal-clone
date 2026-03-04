@@ -212,7 +212,7 @@ async function getInvoiceTotalsForMonth(
     const invoices = await db
         .select({
             amount: projectInvoiceTable.amount,
-            isPaid: projectInvoiceTable.isPaid,
+            status: projectInvoiceTable.status,
         })
         .from(projectInvoiceTable)
         .innerJoin(
@@ -234,7 +234,7 @@ async function getInvoiceTotalsForMonth(
     let unpaidInvoices = 0;
 
     for (const inv of invoices) {
-        if (inv.isPaid) {
+        if (inv.status === "paid") {
             paidInvoices += Number(inv.amount);
         } else {
             unpaidInvoices += Number(inv.amount);
@@ -674,7 +674,7 @@ async function getInvoiceTotalsForDateRange(
     const invoices = await db
         .select({
             amount: projectInvoiceTable.amount,
-            isPaid: projectInvoiceTable.isPaid,
+            status: projectInvoiceTable.status,
         })
         .from(projectInvoiceTable)
         .innerJoin(
@@ -696,7 +696,7 @@ async function getInvoiceTotalsForDateRange(
     let unpaidInvoices = 0;
 
     for (const inv of invoices) {
-        if (inv.isPaid) {
+        if (inv.status === "paid") {
             paidInvoices += Number(inv.amount);
         } else {
             unpaidInvoices += Number(inv.amount);

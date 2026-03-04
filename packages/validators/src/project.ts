@@ -1,4 +1,8 @@
-import { PROJECT_STATUS, PROJECT_TYPE } from "@gloo-work-portal/constants/db";
+import {
+    INVOICE_STATUS,
+    PROJECT_STATUS,
+    PROJECT_TYPE,
+} from "@gloo-work-portal/constants/db";
 import {
     constructDateFromISOString,
     isValidDate,
@@ -24,7 +28,7 @@ const projectInvoiceSchema = z.object({
         }),
     amount: z.number().positive("Amount must be positive"),
     fileId: z.string().optional(),
-    isPaid: z.boolean().default(false),
+    status: z.enum(Object.values(INVOICE_STATUS)).default("new"),
 });
 
 export const createProjectSchema = z.object({
