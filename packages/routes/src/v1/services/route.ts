@@ -6,7 +6,11 @@ import type {
     UpdateServiceApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APP_ACCESS_TYPES,
+    APPS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -38,8 +42,10 @@ const servicesRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
 
 servicesRoutes.post(
     "/",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.QUOTATION_GENERATOR,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const user = c.get("user");
@@ -128,7 +134,11 @@ servicesRoutes.get(
 
 servicesRoutes.patch(
     "/:id",
-    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.QUOTATION_GENERATOR,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
     async (c) => {
         const { id } = c.req.param();
 
