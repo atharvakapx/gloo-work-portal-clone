@@ -58,7 +58,7 @@ const LEAVE_TYPE_COLORS: Record<string, { bg: string; border: string }> = {
     [LEAVE_TYPES.COMPASSIONATE]: { bg: "#8B5CF6", border: "#7C3AED" },
     [LEAVE_TYPES.NATIONAL_SERVICE]: { bg: "#10B981", border: "#059669" },
     [LEAVE_TYPES.NO_PAY]: { bg: "#6B7280", border: "#4B5563" },
-    [LEAVE_TYPES.TIME_OFF]: { bg: "#F59E0B", border: "#D97706" },
+    [LEAVE_TYPES.TIME_OFF]: { bg: "#14B8A6", border: "#0D9488" },
     [LEAVE_TYPES.OTHERS]: { bg: "#6366F1", border: "#4F46E5" },
 };
 
@@ -281,6 +281,16 @@ export function LeaveManagerCalendar() {
                         style={{ backgroundColor: "#F97316" }}
                     />
                     <span className="text-sm">Birthday</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <div
+                        className="h-3 w-3 rounded-full"
+                        style={{
+                            backgroundColor:
+                                LEAVE_TYPE_COLORS[LEAVE_TYPES.TIME_OFF].bg,
+                        }}
+                    />
+                    <span className="text-sm">Time Off</span>
                 </div>
                 <div className="flex items-center gap-2">
                     <div
