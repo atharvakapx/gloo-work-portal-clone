@@ -96,13 +96,9 @@ export const APPS = {
     PASSWORD_MANAGER: "password_manager",
     SUBMIT_EXPENSE_FORM: "submit_expense_form",
     QUOTATION_GENERATOR: "quotation_generator",
-    COST_CALCULATOR: "cost_calculator",
     POOF_TRACKER: "poof_tracker",
     LEAVE_MANAGER: "leave_manager",
-    ANON_FEEDBACK_FORM: "anon_feedback_form",
-    WELLNESS_CHECK: "wellness_check",
     HOUSE_RULES: "house_rules",
-    ONBOARDING: "onboarding",
     TEAM_DIRECTORY: "team_directory",
 } as const;
 
