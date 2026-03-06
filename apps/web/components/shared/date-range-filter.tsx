@@ -9,7 +9,7 @@ import {
 } from "@gloo-work-portal/ui/components/popover";
 import { format } from "date-fns";
 import { CalendarIcon, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 type DateRange = {
     from: Date | undefined;
@@ -30,8 +30,10 @@ export function DateRangeFilter({
     label,
 }: DateRangeFilterProps) {
     const [isOpen, setIsOpen] = useState(false);
+    const isSelectingRef = useRef(false);
 
     const handleClear = () => {
+        isSelectingRef.current = false;
         onChange({ from: undefined, to: undefined });
     };
 
@@ -45,7 +47,15 @@ export function DateRangeFilter({
                 </span>
             )}
             <div className="flex items-center gap-2">
-                <Popover open={isOpen} onOpenChange={setIsOpen}>
+                <Popover
+                    open={isOpen}
+                    onOpenChange={(open) => {
+                        setIsOpen(open);
+                        if (open) {
+                            isSelectingRef.current = false;
+                        }
+                    }}
+                >
                     <PopoverTrigger asChild>
                         <Button
                             variant="outline"
@@ -67,7 +77,11 @@ export function DateRangeFilter({
                             )}
                         </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
+                    <PopoverContent
+                        className="w-auto p-0"
+                        align="start"
+                        onFocusOutside={(e) => e.preventDefault()}
+                    >
                         <Calendar
                             mode="range"
                             selected={
@@ -76,19 +90,37 @@ export function DateRangeFilter({
                                     : undefined
                             }
                             onSelect={(range) => {
-                                if (range) {
-                                    onChange({
-                                        from: range.from,
-                                        to: range.to,
-                                    });
-                                    if (range.from && range.to) {
-                                        setIsOpen(false);
-                                    }
-                                } else {
+                                if (!range) {
+                                    isSelectingRef.current = false;
                                     onChange({
                                         from: undefined,
                                         to: undefined,
                                     });
+                                    return;
+                                }
+
+                                if (!isSelectingRef.current) {
+                                    // First click — start a new selection
+                                    // Use range.to ?? range.from because v9 may
+                                    // put the clicked date in either field
+                                    const clicked = range.to ?? range.from;
+                                    isSelectingRef.current = true;
+                                    onChange({
+                                        from: clicked,
+                                        to: undefined,
+                                    });
+                                } else {
+                                    // Second click — complete the range
+                                    isSelectingRef.current = false;
+                                    const clicked = range.to ?? range.from;
+                                    let from = value.from!;
+                                    let to = clicked!;
+                                    // Ensure from <= to
+                                    if (from > to) {
+                                        [from, to] = [to, from];
+                                    }
+                                    onChange({ from, to });
+                                    setIsOpen(false);
                                 }
                             }}
                             numberOfMonths={2}
