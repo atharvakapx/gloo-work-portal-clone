@@ -594,3 +594,75 @@ export async function getUserLeaveBreakdown(
         }),
     };
 }
+
+export async function resetLeaveBalancesForNewYear(year: number) {
+    const allUsers = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.isDeleted, false));
+
+    if (allUsers.length === 0) {
+        return { created: 0, skipped: 0, total: 0 };
+    }
+
+    const userIds = allUsers.map((u) => u.id);
+
+    // Bulk fetch: users who already have a balance for the new year
+    const existingBalances = await db
+        .select({ userId: leaveBalanceTable.userId })
+        .from(leaveBalanceTable)
+        .where(
+            and(
+                inArray(leaveBalanceTable.userId, userIds),
+                eq(leaveBalanceTable.year, year)
+            )
+        );
+    const existingUserIds = new Set(existingBalances.map((b) => b.userId));
+
+    // Bulk fetch: previous year's quotas for all users
+    const prevBalances = await db
+        .select({
+            userId: leaveBalanceTable.userId,
+            annualQuota: leaveBalanceTable.annualQuota,
+            medicalQuota: leaveBalanceTable.medicalQuota,
+            childcareQuota: leaveBalanceTable.childcareQuota,
+            compassionateQuota: leaveBalanceTable.compassionateQuota,
+        })
+        .from(leaveBalanceTable)
+        .where(
+            and(
+                inArray(leaveBalanceTable.userId, userIds),
+                eq(leaveBalanceTable.year, year - 1)
+            )
+        );
+    const prevBalanceMap = new Map(prevBalances.map((b) => [b.userId, b]));
+
+    const usersToCreate = allUsers.filter((u) => !existingUserIds.has(u.id));
+
+    if (usersToCreate.length === 0) {
+        return { created: 0, skipped: allUsers.length, total: allUsers.length };
+    }
+
+    const valuesToInsert: NewLeaveBalance[] = usersToCreate.map((user) => {
+        const prev = prevBalanceMap.get(user.id);
+        return {
+            userId: user.id,
+            year,
+            annualQuota: prev?.annualQuota ?? "14.00",
+            medicalQuota: prev?.medicalQuota ?? "14.00",
+            childcareQuota: prev?.childcareQuota ?? "6.00",
+            compassionateQuota: prev?.compassionateQuota ?? "3.00",
+            offInLieuQuota: "0.00",
+        };
+    });
+
+    await db
+        .insert(leaveBalanceTable)
+        .values(valuesToInsert)
+        .onConflictDoNothing();
+
+    const created = usersToCreate.length;
+    const skipped = allUsers.length - created;
+
+    return { created, skipped, total: allUsers.length };
+}

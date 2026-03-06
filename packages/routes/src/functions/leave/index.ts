@@ -14,6 +14,7 @@ export {
     getCompanyLeaveSummary,
     getOrCreateLeaveBalance,
     getUserLeaveBreakdown,
+    resetLeaveBalancesForNewYear,
     setLeaveQuota,
 } from "./balance";
 
@@ -31,6 +32,7 @@ export {
 export { getTeamLeaveCalendar } from "./calendar";
 
 export {
+    carryForwardPublicHolidays,
     createPublicHoliday,
     createPublicHolidaysForAllRegions,
     deletePublicHoliday,

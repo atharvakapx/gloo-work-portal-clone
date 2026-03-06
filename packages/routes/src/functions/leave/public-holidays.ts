@@ -177,3 +177,59 @@ export async function deletePublicHoliday(id: string) {
 
     return { id };
 }
+
+export async function carryForwardPublicHolidays(
+    fromYear: number,
+    toYear: number,
+    systemUserId: string
+) {
+    const { holidays } = await getPublicHolidays(fromYear);
+
+    if (holidays.length === 0) {
+        return { created: 0, skipped: 0, total: 0 };
+    }
+
+    // Bulk fetch: all existing holidays in the target year
+    const existingInToYear = await db
+        .select({
+            date: publicHolidayTable.date,
+            country: publicHolidayTable.country,
+        })
+        .from(publicHolidayTable)
+        .where(eq(publicHolidayTable.year, toYear));
+
+    const existingSet = new Set(
+        existingInToYear.map((h) => `${h.date}::${h.country}`)
+    );
+
+    // Map source holidays to new year dates and filter out existing ones
+    const valuesToInsert: NewPublicHoliday[] = [];
+
+    for (const holiday of holidays) {
+        // holiday.date is a YYYY-MM-DD string from the DB — use string
+        // slicing to avoid any Date object timezone issues
+        const monthDay = holiday.date.slice(5); // "MM-DD"
+        const newDateStr = `${toYear}-${monthDay}`;
+
+        if (existingSet.has(`${newDateStr}::${holiday.country}`)) {
+            continue;
+        }
+
+        valuesToInsert.push({
+            name: holiday.name,
+            date: newDateStr,
+            country: holiday.country,
+            year: toYear,
+            createdBy: systemUserId,
+        });
+    }
+
+    if (valuesToInsert.length > 0) {
+        await db.insert(publicHolidayTable).values(valuesToInsert);
+    }
+
+    const created = valuesToInsert.length;
+    const skipped = holidays.length - created;
+
+    return { created, skipped, total: holidays.length };
+}
