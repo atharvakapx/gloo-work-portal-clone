@@ -142,6 +142,7 @@ export function AdminLeaveOverview() {
     const { data: pendingData, isLoading: isPendingLoading } =
         useAdminLeaveApplications({
             status: LEAVE_APPLICATION_STATUS.PENDING,
+            year: selectedYear,
         });
 
     const { data: companySummary, isLoading: isSummaryLoading } =

@@ -59,6 +59,7 @@ const LEAVE_TYPE_COLORS: Record<string, { bg: string; border: string }> = {
     [LEAVE_TYPES.NATIONAL_SERVICE]: { bg: "#10B981", border: "#059669" },
     [LEAVE_TYPES.NO_PAY]: { bg: "#6B7280", border: "#4B5563" },
     [LEAVE_TYPES.TIME_OFF]: { bg: "#14B8A6", border: "#0D9488" },
+    [LEAVE_TYPES.OFF_IN_LIEU]: { bg: "#16A34A", border: "#15803D" },
     [LEAVE_TYPES.OTHERS]: { bg: "#6366F1", border: "#4F46E5" },
 };
 
@@ -71,6 +72,7 @@ function getLeaveTypeLabel(type: string): string {
         [LEAVE_TYPES.NATIONAL_SERVICE]: "NS",
         [LEAVE_TYPES.NO_PAY]: "No Pay",
         [LEAVE_TYPES.TIME_OFF]: "Time Off",
+        [LEAVE_TYPES.OFF_IN_LIEU]: "Off-in-Lieu",
         [LEAVE_TYPES.OTHERS]: "Others",
     };
     return labels[type] || type;
