@@ -16,9 +16,11 @@ console.log("Starting cron worker...");
 const tasks: ScheduledTask[] = [];
 
 function getCurrentYearInSGT(): number {
-    return new Date(
-        new Date().toLocaleString("en-US", { timeZone: "Asia/Singapore" })
-    ).getFullYear();
+    const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Singapore",
+        year: "numeric",
+    }).formatToParts(new Date());
+    return Number(parts.find((p) => p.type === "year")!.value);
 }
 
 async function runBirthdayReminders() {
