@@ -274,20 +274,6 @@
             "when": 1772821409365,
             "tag": "20260306182329_thankful_zarda",
             "breakpoints": true
-        },
-        {
-            "idx": 39,
-            "version": "7",
-            "when": 1772964095464,
-            "tag": "20260308100135_unknown_betty_brant",
-            "breakpoints": true
-        },
-        {
-            "idx": 40,
-            "version": "7",
-            "when": 1773575717999,
-            "tag": "20260315115517_spotty_quasar",
-            "breakpoints": true
         }
     ]
 }
