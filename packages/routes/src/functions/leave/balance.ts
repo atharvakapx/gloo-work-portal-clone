@@ -578,7 +578,7 @@ export async function getUserLeaveBreakdown(
         return {
             userId: row.userId,
             userName: row.userName,
-            annualBooked: annualUsed.toFixed(2),
+            annualBooked: (annualUsed + oilUsedDays).toFixed(2),
             annualBalance: annualBalance.toFixed(2),
             medicalUsed: Number(stats?.medicalUsed ?? 0).toFixed(2),
             othersUsed: Number(stats?.othersUsed ?? 0).toFixed(2),
