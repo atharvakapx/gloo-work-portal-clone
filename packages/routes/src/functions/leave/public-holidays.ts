@@ -211,6 +211,15 @@ export async function carryForwardPublicHolidays(
         const monthDay = holiday.date.slice(5); // "MM-DD"
         const newDateStr = `${toYear}-${monthDay}`;
 
+        // Skip invalid dates (e.g., Feb 29 carried to a non-leap year)
+        const parsed = new Date(`${newDateStr}T00:00:00Z`);
+        if (
+            Number.isNaN(parsed.getTime()) ||
+            parsed.toISOString().slice(0, 10) !== newDateStr
+        ) {
+            continue;
+        }
+
         if (existingSet.has(`${newDateStr}::${holiday.country}`)) {
             continue;
         }
@@ -225,7 +234,10 @@ export async function carryForwardPublicHolidays(
     }
 
     if (valuesToInsert.length > 0) {
-        await db.insert(publicHolidayTable).values(valuesToInsert);
+        await db
+            .insert(publicHolidayTable)
+            .values(valuesToInsert)
+            .onConflictDoNothing();
     }
 
     const created = valuesToInsert.length;

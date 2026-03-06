@@ -15,6 +15,12 @@ console.log("Starting cron worker...");
 
 const tasks: ScheduledTask[] = [];
 
+function getCurrentYearInSGT(): number {
+    return new Date(
+        new Date().toLocaleString("en-US", { timeZone: "Asia/Singapore" })
+    ).getFullYear();
+}
+
 async function runBirthdayReminders() {
     try {
         console.log(
@@ -34,7 +40,7 @@ async function runBirthdayReminders() {
 
 async function runNewYearLeaveReset() {
     try {
-        const year = new Date().getFullYear();
+        const year = getCurrentYearInSGT();
         console.log(
             `[${new Date().toISOString()}] Running leave balance reset for year ${year}...`
         );
@@ -52,7 +58,7 @@ async function runNewYearLeaveReset() {
 
 async function runPublicHolidayCarryForward() {
     try {
-        const currentYear = new Date().getFullYear();
+        const currentYear = getCurrentYearInSGT();
         const previousYear = currentYear - 1;
         console.log(
             `[${new Date().toISOString()}] Carrying forward public holidays from ${previousYear} to ${currentYear}...`
