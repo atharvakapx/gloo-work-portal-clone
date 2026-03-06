@@ -7,11 +7,7 @@ import type {
     UpdateClientApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import {
-    APPS,
-    APP_ACCESS_TYPES,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -44,12 +40,9 @@ const clientsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
 
 clientsRoutes.post(
     "/",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.CLIENT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const user = c.get("user");
@@ -89,18 +82,25 @@ clientsRoutes.post(
     }
 );
 
-clientsRoutes.get("/", checkAuthOrRejectUnauthorized(), async (c) => {
-    const params = getRequestParams(c.req);
+clientsRoutes.get(
+    "/",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+    }),
+    async (c) => {
+        const params = getRequestParams(c.req);
 
-    const clients = await getAllClients(params);
+        const clients = await getAllClients(params);
 
-    return c.json(
-        getSuccessApiResponse(
-            clients,
-            "All clients fetched successfully!"
-        ) satisfies GetAllClientsApiResponse
-    );
-});
+        return c.json(
+            getSuccessApiResponse(
+                clients,
+                "All clients fetched successfully!"
+            ) satisfies GetAllClientsApiResponse
+        );
+    }
+);
 
 clientsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
     const q = c.req.query("q") ?? "";
@@ -118,9 +118,9 @@ clientsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
 clientsRoutes.get(
     "/:id",
     checkAuthOrRejectUnauthorized(),
-    // checkAppAccessOrRejectUnauthorized({
-    // appName: APPS.CLIENT_MANAGER,
-    // }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+    }),
     async (c) => {
         const { id } = c.req.param();
 
@@ -144,12 +144,9 @@ clientsRoutes.get(
 
 clientsRoutes.patch(
     "/:id",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.CLIENT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -191,9 +188,7 @@ clientsRoutes.patch(
 
 clientsRoutes.delete(
     "/:id",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.CLIENT_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],

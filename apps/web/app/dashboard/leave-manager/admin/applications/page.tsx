@@ -29,6 +29,7 @@ const LEAVE_TYPE_OPTIONS = [
     { value: LEAVE_TYPES.NATIONAL_SERVICE, label: "National Service" },
     { value: LEAVE_TYPES.NO_PAY, label: "No Pay Leave" },
     { value: LEAVE_TYPES.TIME_OFF, label: "Time Off" },
+    { value: LEAVE_TYPES.OFF_IN_LIEU, label: "Off-in-Lieu" },
     { value: LEAVE_TYPES.OTHERS, label: "Others" },
 ];
 

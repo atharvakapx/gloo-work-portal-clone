@@ -301,7 +301,7 @@ export const SIDEBAR_FOOTER_ITEMS: SidebarItem[] = [
         title: "Manage Clients",
         url: "/dashboard/clients",
         icon: IconBuilding,
-        requiredLevel: APP_ACCESS_TYPES.ADMIN,
+        appKey: APPS.CLIENT_MANAGER,
         items: [
             {
                 title: "View Clients",

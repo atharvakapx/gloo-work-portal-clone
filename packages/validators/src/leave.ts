@@ -13,6 +13,7 @@ const leaveTypeValues = [
     LEAVE_TYPES.NATIONAL_SERVICE,
     LEAVE_TYPES.CHILDCARE,
     LEAVE_TYPES.TIME_OFF,
+    LEAVE_TYPES.OFF_IN_LIEU,
     LEAVE_TYPES.OTHERS,
 ] as const;
 
@@ -159,15 +160,6 @@ export const updateBlockOutDateSchema = z.object({
 });
 
 export type UpdateBlockOutDateSchema = z.infer<typeof updateBlockOutDateSchema>;
-
-export const addOffInLieuSchema = z.object({
-    userId: z.string().min(1, "User ID is required"),
-    date: z.string().min(1, "Date is required"),
-    hours: z.number().min(0.5, "Minimum 0.5 hours"),
-    reason: z.string().min(1, "Reason is required"),
-});
-
-export type AddOffInLieuSchema = z.infer<typeof addOffInLieuSchema>;
 
 export const adjustLeaveBalanceSchema = z.object({
     userId: z.string().min(1, "User ID is required"),

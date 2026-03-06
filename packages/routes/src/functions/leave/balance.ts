@@ -117,42 +117,6 @@ export async function calculateLeaveBalance(userId: string, year: number) {
         .innerJoin(users, eq(leaveBalanceAdjustmentTable.adjustedBy, users.id))
         .where(eq(leaveBalanceAdjustmentTable.leaveBalanceId, balance.id));
 
-    // Get approved Time Off hours (OIL used)
-    const [approvedTimeOffResult] = await db
-        .select({
-            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalHours} AS DECIMAL)), 0)`,
-        })
-        .from(leaveApplicationTable)
-        .where(
-            and(
-                eq(leaveApplicationTable.userId, userId),
-                eq(leaveApplicationTable.year, year),
-                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.TIME_OFF),
-                eq(
-                    leaveApplicationTable.status,
-                    LEAVE_APPLICATION_STATUS.APPROVED
-                )
-            )
-        );
-
-    // Get pending Time Off hours (OIL pending)
-    const [pendingTimeOffResult] = await db
-        .select({
-            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalHours} AS DECIMAL)), 0)`,
-        })
-        .from(leaveApplicationTable)
-        .where(
-            and(
-                eq(leaveApplicationTable.userId, userId),
-                eq(leaveApplicationTable.year, year),
-                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.TIME_OFF),
-                eq(
-                    leaveApplicationTable.status,
-                    LEAVE_APPLICATION_STATUS.PENDING
-                )
-            )
-        );
-
     function sumByType(
         leaves: { leaveType: LeaveTypeValue; totalDays: string }[],
         type: LeaveTypeValue
@@ -230,12 +194,18 @@ export async function calculateLeaveBalance(userId: string, year: number) {
             compassionatePending
         ).toFixed(2),
         offInLieuQuota: Number(balanceData.offInLieuQuota).toFixed(2),
-        offInLieuUsed: Number(approvedTimeOffResult?.total ?? 0).toFixed(2),
-        offInLieuPending: Number(pendingTimeOffResult?.total ?? 0).toFixed(2),
+        offInLieuUsed: sumByType(
+            approvedLeaves,
+            LEAVE_TYPES.OFF_IN_LIEU
+        ).toFixed(2),
+        offInLieuPending: sumByType(
+            pendingLeaves,
+            LEAVE_TYPES.OFF_IN_LIEU
+        ).toFixed(2),
         offInLieuAvailable: (
             Number(balanceData.offInLieuQuota) -
-            Number(approvedTimeOffResult?.total ?? 0) -
-            Number(pendingTimeOffResult?.total ?? 0)
+            sumByType(approvedLeaves, LEAVE_TYPES.OFF_IN_LIEU) -
+            sumByType(pendingLeaves, LEAVE_TYPES.OFF_IN_LIEU)
         ).toFixed(2),
         adjustments: adjustments.map((a) => ({
             ...a,
@@ -511,6 +481,7 @@ export async function getUserLeaveBreakdown(
             userId: leaveBalanceTable.userId,
             userName: users.name,
             annualQuota: leaveBalanceTable.annualQuota,
+            offInLieuQuota: leaveBalanceTable.offInLieuQuota,
         })
         .from(leaveBalanceTable)
         .innerJoin(users, eq(leaveBalanceTable.userId, users.id))
@@ -538,8 +509,10 @@ export async function getUserLeaveBreakdown(
             annualUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.ANNUAL} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
             annualPending: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.ANNUAL} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.PENDING} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
             medicalUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.MEDICAL} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
-            othersUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} NOT IN (${LEAVE_TYPES.ANNUAL}, ${LEAVE_TYPES.MEDICAL}, ${LEAVE_TYPES.TIME_OFF}) AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+            othersUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} NOT IN (${LEAVE_TYPES.ANNUAL}, ${LEAVE_TYPES.MEDICAL}, ${LEAVE_TYPES.TIME_OFF}, ${LEAVE_TYPES.OFF_IN_LIEU}) AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
             timeOffHoursUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.TIME_OFF} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalHours} AS DECIMAL) ELSE 0 END), 0)`,
+            oilDaysUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.OFF_IN_LIEU} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+            oilDaysPending: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.OFF_IN_LIEU} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.PENDING} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
         })
         .from(leaveApplicationTable)
         .where(
@@ -561,12 +534,21 @@ export async function getUserLeaveBreakdown(
         const annualQuota = Number(row.annualQuota);
         const annualUsed = Number(stats?.annualUsed ?? 0);
         const annualPending = Number(stats?.annualPending ?? 0);
-        const annualBalance = annualQuota - annualUsed - annualPending;
+        const offInLieuQuotaDays = Number(row.offInLieuQuota ?? 0);
+        const oilUsedDays = Number(stats?.oilDaysUsed ?? 0);
+        const oilPendingDays = Number(stats?.oilDaysPending ?? 0);
+        const offInLieuAvailableDays =
+            offInLieuQuotaDays - oilUsedDays - oilPendingDays;
+        const annualBalance =
+            annualQuota +
+            Math.max(0, offInLieuAvailableDays) -
+            annualUsed -
+            annualPending;
 
         return {
             userId: row.userId,
             userName: row.userName,
-            annualBooked: annualUsed.toFixed(2),
+            annualBooked: (annualUsed + oilUsedDays).toFixed(2),
             annualBalance: annualBalance.toFixed(2),
             medicalUsed: Number(stats?.medicalUsed ?? 0).toFixed(2),
             othersUsed: Number(stats?.othersUsed ?? 0).toFixed(2),
@@ -581,4 +563,76 @@ export async function getUserLeaveBreakdown(
             totalItemsCount: totalCount,
         }),
     };
+}
+
+export async function resetLeaveBalancesForNewYear(year: number) {
+    const allUsers = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.isDeleted, false));
+
+    if (allUsers.length === 0) {
+        return { created: 0, skipped: 0, total: 0 };
+    }
+
+    const userIds = allUsers.map((u) => u.id);
+
+    // Bulk fetch: users who already have a balance for the new year
+    const existingBalances = await db
+        .select({ userId: leaveBalanceTable.userId })
+        .from(leaveBalanceTable)
+        .where(
+            and(
+                inArray(leaveBalanceTable.userId, userIds),
+                eq(leaveBalanceTable.year, year)
+            )
+        );
+    const existingUserIds = new Set(existingBalances.map((b) => b.userId));
+
+    // Bulk fetch: previous year's quotas for all users
+    const prevBalances = await db
+        .select({
+            userId: leaveBalanceTable.userId,
+            annualQuota: leaveBalanceTable.annualQuota,
+            medicalQuota: leaveBalanceTable.medicalQuota,
+            childcareQuota: leaveBalanceTable.childcareQuota,
+            compassionateQuota: leaveBalanceTable.compassionateQuota,
+        })
+        .from(leaveBalanceTable)
+        .where(
+            and(
+                inArray(leaveBalanceTable.userId, userIds),
+                eq(leaveBalanceTable.year, year - 1)
+            )
+        );
+    const prevBalanceMap = new Map(prevBalances.map((b) => [b.userId, b]));
+
+    const usersToCreate = allUsers.filter((u) => !existingUserIds.has(u.id));
+
+    if (usersToCreate.length === 0) {
+        return { created: 0, skipped: allUsers.length, total: allUsers.length };
+    }
+
+    const valuesToInsert: NewLeaveBalance[] = usersToCreate.map((user) => {
+        const prev = prevBalanceMap.get(user.id);
+        return {
+            userId: user.id,
+            year,
+            annualQuota: prev?.annualQuota ?? "14.00",
+            medicalQuota: prev?.medicalQuota ?? "14.00",
+            childcareQuota: prev?.childcareQuota ?? "6.00",
+            compassionateQuota: prev?.compassionateQuota ?? "3.00",
+            offInLieuQuota: "0.00",
+        };
+    });
+
+    await db
+        .insert(leaveBalanceTable)
+        .values(valuesToInsert)
+        .onConflictDoNothing();
+
+    const created = usersToCreate.length;
+    const skipped = allUsers.length - created;
+
+    return { created, skipped, total: allUsers.length };
 }

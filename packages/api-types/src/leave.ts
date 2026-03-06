@@ -126,21 +126,6 @@ export type BlockOutDate = {
     };
 };
 
-export type OffInLieu = {
-    id: string;
-    userId: string;
-    grantedBy: {
-        id: string;
-        name: string | null;
-    };
-    date: string;
-    hours: string;
-    reason: string;
-    isUsed: boolean;
-    usedInLeaveApplicationId: string | null;
-    year: number;
-};
-
 export type LeaveSettings = {
     id: string;
     maxConcurrentLeaves: number;
@@ -228,14 +213,6 @@ export type DeleteBlockOutDateApiResponse = ApiResponseSuccess<{
 
 export type GetTeamLeaveCalendarApiResponse =
     ApiResponseSuccess<TeamLeaveCalendar>;
-
-export type AddOffInLieuApiResponse = ApiResponseSuccess<{
-    id: string;
-}>;
-
-export type GetOffInLieuApiResponse = ApiResponseSuccess<{
-    offInLieu: OffInLieu[];
-}>;
 
 export type AdjustLeaveBalanceApiResponse = ApiResponseSuccess<{
     id: string;

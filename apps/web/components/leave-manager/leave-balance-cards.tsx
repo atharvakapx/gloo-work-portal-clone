@@ -165,7 +165,7 @@ export function LeaveBalanceCards({ userId, year }: LeaveBalanceCardsProps) {
                         </div>
                         <p className="text-muted-foreground text-xs">
                             {balance.offInLieuUsed} used,{" "}
-                            {balance.offInLieuPending} pending (hours)
+                            {balance.offInLieuPending} pending
                         </p>
                     </CardContent>
                 </Card>

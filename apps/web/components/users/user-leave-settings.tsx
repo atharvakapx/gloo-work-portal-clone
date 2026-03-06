@@ -74,12 +74,11 @@ const LEAVE_TYPES_CONFIG: LeaveTypeConfig[] = [
     },
     {
         key: "offInLieu",
-        label: "Off-in-Lieu (Hours)",
+        label: "Off-in-Lieu",
         quotaField: "offInLieuQuota",
         usedField: "offInLieuUsed",
         pendingField: "offInLieuPending",
         availableField: "offInLieuAvailable",
-        unit: "hrs",
     },
 ];
 

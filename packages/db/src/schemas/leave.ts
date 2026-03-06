@@ -121,25 +121,6 @@ export const leaveBalanceAdjustmentTable = pgTable(
     }
 );
 
-export const offInLieuTable = pgTable("off_in_lieu", {
-    id: getTableIdColumnType("OFF_IN_LIEU"),
-    ...getTableTrackingColumns(),
-    userId: text("user_id")
-        .notNull()
-        .references(() => users.id),
-    grantedBy: text("granted_by")
-        .notNull()
-        .references(() => users.id),
-    date: date("date").notNull(),
-    hours: numeric("hours", { precision: 5, scale: 2 }).notNull(),
-    reason: text("reason").notNull(),
-    isUsed: boolean("is_used").notNull().default(false),
-    usedInLeaveApplicationId: text("used_in_leave_application_id").references(
-        () => leaveApplicationTable.id
-    ),
-    year: integer("year").notNull(),
-});
-
 export const publicHolidayTable = pgTable("public_holidays", {
     id: getTableIdColumnType("PUBLIC_HOLIDAY"),
     ...getTableTrackingColumns(),

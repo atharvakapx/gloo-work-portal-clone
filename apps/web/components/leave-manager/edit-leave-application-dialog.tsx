@@ -45,6 +45,7 @@ const LEAVE_TYPE_LABELS: Record<string, string> = {
     [LEAVE_TYPES.NATIONAL_SERVICE]: "National Service Leave",
     [LEAVE_TYPES.NO_PAY]: "No Pay Leave",
     [LEAVE_TYPES.TIME_OFF]: "Time Off",
+    [LEAVE_TYPES.OFF_IN_LIEU]: "Off-in-Lieu",
     [LEAVE_TYPES.OTHERS]: "Others",
 };
 
