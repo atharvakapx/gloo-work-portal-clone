@@ -69,6 +69,7 @@ async function runPublicHolidayCarryForward() {
             .select({ id: users.id })
             .from(users)
             .where(eq(users.type, USER_TYPES.ADMIN))
+            .orderBy(users.id)
             .limit(1);
 
         if (!adminUser) {
@@ -110,23 +111,25 @@ function registerCronJobs() {
         "Registered: Leave balance reset (annually at midnight Jan 1st SGT)"
     );
 
-    // Public holiday carry-forward - runs at midnight Jan 1st SGT
+    // Public holiday carry-forward - runs at 00:05 Jan 1st SGT (staggered from leave reset)
     const holidayCarryForwardTask = cron.schedule(
-        "0 0 1 1 *",
+        "5 0 1 1 *",
         runPublicHolidayCarryForward,
         { timezone: "Asia/Singapore" }
     );
     tasks.push(holidayCarryForwardTask);
     console.log(
-        "Registered: Public holiday carry-forward (annually at midnight Jan 1st SGT)"
+        "Registered: Public holiday carry-forward (annually at 00:05 Jan 1st SGT)"
     );
 }
 
 function startCronWorker() {
     registerCronJobs();
 
-    // Run birthday reminders on startup
+    // Run idempotent jobs on startup for catch-up
     runBirthdayReminders();
+    runNewYearLeaveReset();
+    runPublicHolidayCarryForward();
 
     console.log(`Cron worker started with ${tasks.length} scheduled job(s)`);
 }

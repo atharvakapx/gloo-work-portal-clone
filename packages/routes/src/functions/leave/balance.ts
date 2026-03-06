@@ -117,42 +117,6 @@ export async function calculateLeaveBalance(userId: string, year: number) {
         .innerJoin(users, eq(leaveBalanceAdjustmentTable.adjustedBy, users.id))
         .where(eq(leaveBalanceAdjustmentTable.leaveBalanceId, balance.id));
 
-    // Get approved Off-in-Lieu days (OIL used)
-    const [approvedOilResult] = await db
-        .select({
-            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
-        })
-        .from(leaveApplicationTable)
-        .where(
-            and(
-                eq(leaveApplicationTable.userId, userId),
-                eq(leaveApplicationTable.year, year),
-                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.OFF_IN_LIEU),
-                eq(
-                    leaveApplicationTable.status,
-                    LEAVE_APPLICATION_STATUS.APPROVED
-                )
-            )
-        );
-
-    // Get pending Off-in-Lieu days (OIL pending)
-    const [pendingOilResult] = await db
-        .select({
-            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
-        })
-        .from(leaveApplicationTable)
-        .where(
-            and(
-                eq(leaveApplicationTable.userId, userId),
-                eq(leaveApplicationTable.year, year),
-                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.OFF_IN_LIEU),
-                eq(
-                    leaveApplicationTable.status,
-                    LEAVE_APPLICATION_STATUS.PENDING
-                )
-            )
-        );
-
     function sumByType(
         leaves: { leaveType: LeaveTypeValue; totalDays: string }[],
         type: LeaveTypeValue
@@ -230,12 +194,18 @@ export async function calculateLeaveBalance(userId: string, year: number) {
             compassionatePending
         ).toFixed(2),
         offInLieuQuota: Number(balanceData.offInLieuQuota).toFixed(2),
-        offInLieuUsed: Number(approvedOilResult?.total ?? 0).toFixed(2),
-        offInLieuPending: Number(pendingOilResult?.total ?? 0).toFixed(2),
+        offInLieuUsed: sumByType(
+            approvedLeaves,
+            LEAVE_TYPES.OFF_IN_LIEU
+        ).toFixed(2),
+        offInLieuPending: sumByType(
+            pendingLeaves,
+            LEAVE_TYPES.OFF_IN_LIEU
+        ).toFixed(2),
         offInLieuAvailable: (
             Number(balanceData.offInLieuQuota) -
-            Number(approvedOilResult?.total ?? 0) -
-            Number(pendingOilResult?.total ?? 0)
+            sumByType(approvedLeaves, LEAVE_TYPES.OFF_IN_LIEU) -
+            sumByType(pendingLeaves, LEAVE_TYPES.OFF_IN_LIEU)
         ).toFixed(2),
         adjustments: adjustments.map((a) => ({
             ...a,

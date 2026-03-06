@@ -204,6 +204,7 @@ export async function carryForwardPublicHolidays(
 
     // Map source holidays to new year dates and filter out existing ones
     const valuesToInsert: NewPublicHoliday[] = [];
+    let invalidSkipped = 0;
 
     for (const holiday of holidays) {
         // holiday.date is a YYYY-MM-DD string from the DB — use string
@@ -217,6 +218,7 @@ export async function carryForwardPublicHolidays(
             Number.isNaN(parsed.getTime()) ||
             parsed.toISOString().slice(0, 10) !== newDateStr
         ) {
+            invalidSkipped++;
             continue;
         }
 
@@ -241,7 +243,7 @@ export async function carryForwardPublicHolidays(
     }
 
     const created = valuesToInsert.length;
-    const skipped = holidays.length - created;
+    const skipped = holidays.length - created - invalidSkipped;
 
     return { created, skipped, total: holidays.length };
 }
