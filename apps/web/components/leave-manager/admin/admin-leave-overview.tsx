@@ -25,6 +25,13 @@ import {
     TableRow,
 } from "@gloo-work-portal/ui/components/table";
 import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@gloo-work-portal/ui/components/select";
+import {
     IconCalendarEvent,
     IconCalendarOff,
     IconCheck,
@@ -110,9 +117,14 @@ function StatCardSkeleton() {
     );
 }
 
+const YEAR_OPTIONS = Array.from({ length: 5 }, (_, i) => {
+    const year = new Date().getFullYear() - i;
+    return { label: String(year), value: String(year) };
+});
+
 export function AdminLeaveOverview() {
     const searchParams = useSearchParams();
-    const currentYear = new Date().getFullYear();
+    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
     const page = parseInt(searchParams.get("page") ?? "1", 10);
     const limit = searchParams.get("limit") ?? "20";
@@ -133,11 +145,11 @@ export function AdminLeaveOverview() {
         });
 
     const { data: companySummary, isLoading: isSummaryLoading } =
-        useCompanyLeaveSummary({ year: currentYear });
+        useCompanyLeaveSummary({ year: selectedYear });
 
     const { data: breakdownData, isLoading: isBreakdownLoading } =
         useUserLeaveBreakdown({
-            year: currentYear,
+            year: selectedYear,
             page,
             limit: parseInt(limit, 10),
             search: debouncedSearch || undefined,
@@ -160,11 +172,30 @@ export function AdminLeaveOverview() {
 
     return (
         <div className="space-y-8">
-            {/* Overview Stats Row */}
+            {/* Year Selector + Overview Stats Row */}
             <div>
-                <h2 className="text-muted-foreground mb-3 text-xs font-semibold uppercase tracking-wide">
-                    Overview
-                </h2>
+                <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">
+                        Overview
+                    </h2>
+                    <Select
+                        value={String(selectedYear)}
+                        onValueChange={(value) =>
+                            setSelectedYear(Number(value))
+                        }
+                    >
+                        <SelectTrigger className="w-[120px]">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {YEAR_OPTIONS.map((opt) => (
+                                <SelectItem key={opt.value} value={opt.value}>
+                                    {opt.label}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <StatCard
                         title="Pending Approvals"
@@ -175,7 +206,7 @@ export function AdminLeaveOverview() {
                     <StatCard
                         title="Total Used"
                         value={`${companySummary?.totalUsedDays ?? "0"} days`}
-                        description={`Approved leaves in ${currentYear}`}
+                        description={`Approved leaves in ${selectedYear}`}
                         icon={IconCheck}
                     />
                     <StatCard
@@ -187,7 +218,7 @@ export function AdminLeaveOverview() {
                     <StatCard
                         title="Team Leave Balance"
                         value={`${companySummary?.teamLeaveBalance ?? "0"} days`}
-                        description={`Annual leave remaining in ${currentYear}`}
+                        description={`Annual leave remaining in ${selectedYear}`}
                         icon={IconMinus}
                     />
                 </div>
@@ -240,7 +271,7 @@ export function AdminLeaveOverview() {
                                     Per-User Breakdown
                                 </CardTitle>
                                 <CardDescription>
-                                    Leave usage for {currentYear}
+                                    Leave usage for {selectedYear}
                                 </CardDescription>
                             </div>
                             <div className="relative w-64">

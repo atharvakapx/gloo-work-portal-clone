@@ -48,6 +48,7 @@ const LEAVE_TYPE_OPTIONS = [
     { value: LEAVE_TYPES.NATIONAL_SERVICE, label: "National Service Leave" },
     { value: LEAVE_TYPES.CHILDCARE, label: "Childcare Leave" },
     { value: LEAVE_TYPES.TIME_OFF, label: "Time Off" },
+    { value: LEAVE_TYPES.OFF_IN_LIEU, label: "Off-in-Lieu" },
     { value: LEAVE_TYPES.OTHERS, label: "Others" },
 ];
 

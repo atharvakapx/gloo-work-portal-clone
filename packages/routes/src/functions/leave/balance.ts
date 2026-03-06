@@ -117,17 +117,17 @@ export async function calculateLeaveBalance(userId: string, year: number) {
         .innerJoin(users, eq(leaveBalanceAdjustmentTable.adjustedBy, users.id))
         .where(eq(leaveBalanceAdjustmentTable.leaveBalanceId, balance.id));
 
-    // Get approved Time Off hours (OIL used)
-    const [approvedTimeOffResult] = await db
+    // Get approved Off-in-Lieu days (OIL used)
+    const [approvedOilResult] = await db
         .select({
-            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalHours} AS DECIMAL)), 0)`,
+            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
         })
         .from(leaveApplicationTable)
         .where(
             and(
                 eq(leaveApplicationTable.userId, userId),
                 eq(leaveApplicationTable.year, year),
-                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.TIME_OFF),
+                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.OFF_IN_LIEU),
                 eq(
                     leaveApplicationTable.status,
                     LEAVE_APPLICATION_STATUS.APPROVED
@@ -135,17 +135,17 @@ export async function calculateLeaveBalance(userId: string, year: number) {
             )
         );
 
-    // Get pending Time Off hours (OIL pending)
-    const [pendingTimeOffResult] = await db
+    // Get pending Off-in-Lieu days (OIL pending)
+    const [pendingOilResult] = await db
         .select({
-            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalHours} AS DECIMAL)), 0)`,
+            total: sql<string>`COALESCE(SUM(CAST(${leaveApplicationTable.totalDays} AS DECIMAL)), 0)`,
         })
         .from(leaveApplicationTable)
         .where(
             and(
                 eq(leaveApplicationTable.userId, userId),
                 eq(leaveApplicationTable.year, year),
-                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.TIME_OFF),
+                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.OFF_IN_LIEU),
                 eq(
                     leaveApplicationTable.status,
                     LEAVE_APPLICATION_STATUS.PENDING
@@ -230,12 +230,12 @@ export async function calculateLeaveBalance(userId: string, year: number) {
             compassionatePending
         ).toFixed(2),
         offInLieuQuota: Number(balanceData.offInLieuQuota).toFixed(2),
-        offInLieuUsed: Number(approvedTimeOffResult?.total ?? 0).toFixed(2),
-        offInLieuPending: Number(pendingTimeOffResult?.total ?? 0).toFixed(2),
+        offInLieuUsed: Number(approvedOilResult?.total ?? 0).toFixed(2),
+        offInLieuPending: Number(pendingOilResult?.total ?? 0).toFixed(2),
         offInLieuAvailable: (
             Number(balanceData.offInLieuQuota) -
-            Number(approvedTimeOffResult?.total ?? 0) -
-            Number(pendingTimeOffResult?.total ?? 0)
+            Number(approvedOilResult?.total ?? 0) -
+            Number(pendingOilResult?.total ?? 0)
         ).toFixed(2),
         adjustments: adjustments.map((a) => ({
             ...a,
@@ -511,6 +511,7 @@ export async function getUserLeaveBreakdown(
             userId: leaveBalanceTable.userId,
             userName: users.name,
             annualQuota: leaveBalanceTable.annualQuota,
+            offInLieuQuota: leaveBalanceTable.offInLieuQuota,
         })
         .from(leaveBalanceTable)
         .innerJoin(users, eq(leaveBalanceTable.userId, users.id))
@@ -538,8 +539,10 @@ export async function getUserLeaveBreakdown(
             annualUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.ANNUAL} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
             annualPending: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.ANNUAL} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.PENDING} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
             medicalUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.MEDICAL} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
-            othersUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} NOT IN (${LEAVE_TYPES.ANNUAL}, ${LEAVE_TYPES.MEDICAL}, ${LEAVE_TYPES.TIME_OFF}) AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+            othersUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} NOT IN (${LEAVE_TYPES.ANNUAL}, ${LEAVE_TYPES.MEDICAL}, ${LEAVE_TYPES.TIME_OFF}, ${LEAVE_TYPES.OFF_IN_LIEU}) AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
             timeOffHoursUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.TIME_OFF} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalHours} AS DECIMAL) ELSE 0 END), 0)`,
+            oilDaysUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.OFF_IN_LIEU} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+            oilDaysPending: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.OFF_IN_LIEU} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.PENDING} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
         })
         .from(leaveApplicationTable)
         .where(
@@ -561,7 +564,16 @@ export async function getUserLeaveBreakdown(
         const annualQuota = Number(row.annualQuota);
         const annualUsed = Number(stats?.annualUsed ?? 0);
         const annualPending = Number(stats?.annualPending ?? 0);
-        const annualBalance = annualQuota - annualUsed - annualPending;
+        const offInLieuQuotaDays = Number(row.offInLieuQuota ?? 0);
+        const oilUsedDays = Number(stats?.oilDaysUsed ?? 0);
+        const oilPendingDays = Number(stats?.oilDaysPending ?? 0);
+        const offInLieuAvailableDays =
+            offInLieuQuotaDays - oilUsedDays - oilPendingDays;
+        const annualBalance =
+            annualQuota +
+            Math.max(0, offInLieuAvailableDays) -
+            annualUsed -
+            annualPending;
 
         return {
             userId: row.userId,

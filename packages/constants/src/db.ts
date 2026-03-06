@@ -311,6 +311,7 @@ export const LEAVE_TYPES = {
     NATIONAL_SERVICE: "national_service",
     CHILDCARE: "childcare",
     TIME_OFF: "time_off",
+    OFF_IN_LIEU: "off_in_lieu",
     OTHERS: "others",
 } as const;
 

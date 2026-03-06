@@ -1,5 +1,4 @@
 import type {
-    AddOffInLieuApiResponse,
     AdjustLeaveBalanceApiResponse,
     ApproveLeaveApplicationApiResponse,
     CancelLeaveApplicationApiResponse,
@@ -27,7 +26,6 @@ import {
 } from "@gloo-work-portal/utils/api";
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import {
-    addOffInLieuSchema,
     adjustLeaveBalanceSchema,
     createLeaveApplicationSchema,
     declineLeaveApplicationSchema,
@@ -37,7 +35,6 @@ import {
 } from "@gloo-work-portal/validators/leave";
 import { Hono } from "hono";
 import {
-    addOffInLieu,
     adjustLeaveBalance,
     approveLeaveApplication,
     cancelLeaveApplication,
@@ -364,56 +361,6 @@ adminLeavesRoutes.patch(
                 result,
                 "Leave application cancelled successfully!"
             ) satisfies CancelLeaveApplicationApiResponse
-        );
-    }
-);
-
-adminLeavesRoutes.post(
-    "/admin/leaves/off-in-lieu",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
-    checkAppAccessOrRejectUnauthorized({
-        appName: APPS.LEAVE_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
-    }),
-    async (c) => {
-        const user = c.get("user");
-
-        const { data, error } = await validateReqBody(
-            c.req,
-            addOffInLieuSchema
-        );
-
-        if (error) {
-            return c.json(
-                getErrorApiResponse(error),
-                API_RESPONSE_STATUS_CODES.BAD_REQUEST
-            );
-        }
-
-        const [result, addError] = await tryCatch(
-            addOffInLieu({
-                ...data,
-                grantedBy: user.id,
-            })
-        );
-
-        if (addError) {
-            const errorMessage = getErrorMessage(addError);
-
-            return c.json(
-                getErrorApiResponse(errorMessage),
-                API_RESPONSE_STATUS_CODES.BAD_REQUEST
-            );
-        }
-
-        return c.json(
-            getSuccessApiResponse(
-                result,
-                "Off-in-lieu added successfully!"
-            ) satisfies AddOffInLieuApiResponse,
-            API_RESPONSE_STATUS_CODES.CREATED
         );
     }
 );

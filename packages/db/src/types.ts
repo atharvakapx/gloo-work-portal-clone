@@ -9,7 +9,6 @@ import type {
     leaveBalanceTable,
     leaveDocumentTable,
     leaveSettingsTable,
-    offInLieuTable,
     publicHolidayTable,
     quotationServiceTable,
     quotationTable,
@@ -189,9 +188,6 @@ export type LeaveBalanceAdjustment = InferSelectModel<
 export type NewLeaveBalanceAdjustment = InferInsertModel<
     typeof leaveBalanceAdjustmentTable
 >;
-
-export type OffInLieu = InferSelectModel<typeof offInLieuTable>;
-export type NewOffInLieu = InferInsertModel<typeof offInLieuTable>;
 
 export type PublicHoliday = InferSelectModel<typeof publicHolidayTable>;
 export type NewPublicHoliday = InferInsertModel<typeof publicHolidayTable>;

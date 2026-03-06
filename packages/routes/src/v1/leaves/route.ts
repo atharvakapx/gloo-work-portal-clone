@@ -4,7 +4,6 @@ import type {
     GetLeaveApplicationByIdApiResponse,
     GetLeaveApplicationsApiResponse,
     GetLeaveBalanceApiResponse,
-    GetOffInLieuApiResponse,
     GetTeamLeaveCalendarApiResponse,
     UpdateLeaveApplicationApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -28,7 +27,6 @@ import {
     createLeaveApplication,
     getLeaveApplicationById,
     getLeaveApplications,
-    getOffInLieu,
     getTeamLeaveCalendar,
     updateLeaveApplication,
 } from "../../functions/leave";
@@ -413,46 +411,6 @@ leavesRoutes.get(
                 balance,
                 "Leave balance fetched successfully!"
             ) satisfies GetLeaveBalanceApiResponse
-        );
-    }
-);
-
-leavesRoutes.get(
-    "/users/:userId/leaves/off-in-lieu",
-    checkAuthOrRejectUnauthorized(),
-    checkAppAccessOrRejectUnauthorized({
-        appName: APPS.LEAVE_MANAGER,
-    }),
-    async (c) => {
-        const { userId } = c.req.param();
-        const user = c.get("user");
-        const userAppAccess = c.get("userAppAccess");
-
-        if (
-            !checkIfUserHasAccessToResource({
-                user,
-                userAppAccess,
-                resourceOwnerId: userId,
-            })
-        ) {
-            return c.json(
-                getErrorApiResponse(
-                    "You are not authorized to view this user's off-in-lieu!"
-                ),
-                API_RESPONSE_STATUS_CODES.FORBIDDEN
-            );
-        }
-
-        const yearParam = c.req.query("year");
-        const year = parseYear(yearParam, new Date().getFullYear()) as number;
-
-        const offInLieu = await getOffInLieu(userId, year);
-
-        return c.json(
-            getSuccessApiResponse(
-                offInLieu,
-                "Off-in-lieu fetched successfully!"
-            ) satisfies GetOffInLieuApiResponse
         );
     }
 );
