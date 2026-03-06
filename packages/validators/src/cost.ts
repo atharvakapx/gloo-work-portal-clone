@@ -13,7 +13,24 @@ export const createCostSchema = z
         amount: z.number("Amount is required").min(1, "Amount is required"),
         renewalType: z.enum(Object.values(RENEWAL_TYPES)).optional().nullable(),
         isTotal: z.boolean(),
+        isOngoing: z.boolean(),
         renewalDate: z
+            .string()
+            .optional()
+            .nullable()
+            .check((val) => {
+                if (val.value) {
+                    const date = constructDateFromISOString(val.value);
+                    if (!isValidDate(date)) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "Invalid date, it should be ISO format",
+                            input: val.value,
+                        });
+                    }
+                }
+            }),
+        endDate: z
             .string()
             .optional()
             .nullable()
@@ -42,6 +59,19 @@ export const createCostSchema = z
             message:
                 "Renewal type and date are required for subscription costs",
             path: ["renewalType"],
+        }
+    )
+    .refine(
+        (data) => {
+            // If not ongoing, end date is required
+            if (data.isOngoing === false) {
+                return !!data.endDate;
+            }
+            return true;
+        },
+        {
+            message: "End date is required when subscription is not ongoing",
+            path: ["endDate"],
         }
     );
 

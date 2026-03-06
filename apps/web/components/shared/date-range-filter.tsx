@@ -71,7 +71,7 @@ export function DateRangeFilter({
                         <Calendar
                             mode="range"
                             selected={
-                                value.from && value.to
+                                value.from
                                     ? { from: value.from, to: value.to }
                                     : undefined
                             }
@@ -81,6 +81,9 @@ export function DateRangeFilter({
                                         from: range.from,
                                         to: range.to,
                                     });
+                                    if (range.from && range.to) {
+                                        setIsOpen(false);
+                                    }
                                 } else {
                                     onChange({
                                         from: undefined,

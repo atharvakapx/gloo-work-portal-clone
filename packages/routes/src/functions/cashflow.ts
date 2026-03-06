@@ -4,7 +4,9 @@ import type {
     CashflowPeriodSummary,
 } from "@gloo-work-portal/api-types";
 import {
+    COST_TYPES,
     POOF_PROFIT_TYPES,
+    PROJECT_ACCESS_TYPES,
     PROJECT_TYPE,
     RENEWAL_TYPES,
 } from "@gloo-work-portal/constants/db";
@@ -13,19 +15,64 @@ import {
     campaignTable,
     costTable,
     expenseTable,
+    projectAccessTable,
     projectInvoiceTable,
     projectTable,
+    users,
 } from "@gloo-work-portal/db/schemas";
-import { getInclusiveMonthCount } from "@gloo-work-portal/utils/date";
+import {
+    formatToLocalDateString,
+    getInclusiveMonthCount,
+} from "@gloo-work-portal/utils/date";
 import {
     addMonths,
-    differenceInMonths,
     endOfMonth,
     formatDate,
     parse,
     startOfMonth,
 } from "date-fns";
 import { and, between, eq, sql } from "drizzle-orm";
+
+/**
+ * Format a Date to a YYYY-MM-DD string using local timezone.
+ * Avoids toISOString() which converts to UTC and can shift dates by ±1 day.
+ */
+function toDateStr(date: Date): string {
+    return formatToLocalDateString(date);
+}
+
+/**
+ * Get the count of internal (non-external, non-deleted) users.
+ * Used for dynamically calculating per-user subscription costs.
+ */
+async function getInternalUserCount(): Promise<number> {
+    const [{ usersCount }] = await db
+        .select({
+            usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
+                    SELECT 1 FROM ${projectAccessTable}
+                    WHERE ${projectAccessTable.userId} = ${users.id}
+                    AND ${projectAccessTable.accessType} = ${PROJECT_ACCESS_TYPES.EXTERNAL}
+                ))`,
+        })
+        .from(users)
+        .where(eq(users.isDeleted, false));
+
+    return Number(usersCount);
+}
+
+/**
+ * Compute the effective total cost for a cost entry.
+ * If isTotal is true, use the stored totalCost. Otherwise, multiply per-user cost by current user count.
+ */
+function computeEffectiveTotalCost(
+    cost: { isTotal: boolean; cost: string; totalCost: string },
+    internalUserCount: number
+): number {
+    if (cost.isTotal) {
+        return Number(cost.totalCost);
+    }
+    return Number(cost.cost) * internalUserCount;
+}
 
 /**
  * Get campaign revenue for a specific month.
@@ -47,8 +94,8 @@ async function getCampaignRevenueForMonth(
             and(
                 eq(campaignTable.isDeleted, false),
                 // Campaign must overlap with this month
-                sql`${campaignTable.startDate}::date <= ${monthEnd.toISOString().split("T")[0]}::date`,
-                sql`${campaignTable.endDate}::date >= ${monthStart.toISOString().split("T")[0]}::date`
+                sql`${campaignTable.startDate}::date <= ${toDateStr(monthEnd)}::date`,
+                sql`${campaignTable.endDate}::date >= ${toDateStr(monthStart)}::date`
             )
         );
 
@@ -86,8 +133,8 @@ async function getCampaignCostsForMonth(
         .where(
             and(
                 eq(campaignTable.isDeleted, false),
-                sql`${campaignTable.startDate}::date <= ${monthEnd.toISOString().split("T")[0]}::date`,
-                sql`${campaignTable.endDate}::date >= ${monthStart.toISOString().split("T")[0]}::date`
+                sql`${campaignTable.startDate}::date <= ${toDateStr(monthEnd)}::date`,
+                sql`${campaignTable.endDate}::date >= ${toDateStr(monthStart)}::date`
             )
         );
 
@@ -137,8 +184,8 @@ async function getProjectRevenueForMonth(
                 eq(projectTable.isDeleted, false),
                 between(
                     projectInvoiceTable.invoiceDate,
-                    monthStart.toISOString().split("T")[0],
-                    monthEnd.toISOString().split("T")[0]
+                    toDateStr(monthStart),
+                    toDateStr(monthEnd)
                 )
             )
         );
@@ -168,8 +215,8 @@ async function getInvoiceTotalsForMonth(
                 eq(projectTable.isDeleted, false),
                 between(
                     projectInvoiceTable.invoiceDate,
-                    monthStart.toISOString().split("T")[0],
-                    monthEnd.toISOString().split("T")[0]
+                    toDateStr(monthStart),
+                    toDateStr(monthEnd)
                 )
             )
         );
@@ -205,8 +252,8 @@ async function getExpensesForMonth(
                 eq(expenseTable.isDeleted, false),
                 between(
                     expenseTable.paymentDate,
-                    monthStart.toISOString().split("T")[0],
-                    monthEnd.toISOString().split("T")[0]
+                    toDateStr(monthStart),
+                    toDateStr(monthEnd)
                 )
             )
         );
@@ -216,45 +263,83 @@ async function getExpensesForMonth(
 
 /**
  * Get costs for a month:
- * - Monthly renewal: Cost appears every month
- * - Annual renewal: Cost appears ONLY in renewal month (NOT divided)
+ * - Monthly renewal: Cost appears every month where renewalDate <= monthEnd AND (isOngoing OR endDate >= monthStart)
+ * - Annual renewal: Cost appears ONLY in renewal month AND (isOngoing OR endDate >= monthStart)
+ * - Fixed/one-time: Cost appears only in the month of the renewalDate (payment date)
  */
 async function getCostsForMonth(
     monthStart: Date,
-    monthEnd: Date
+    monthEnd: Date,
+    internalUserCount: number
 ): Promise<number> {
-    // Monthly costs - all monthly costs apply to every month
-    const [monthlyResult] = await db
-        .select({
-            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`,
-        })
+    const monthStartStr = toDateStr(monthStart);
+    const monthEndStr = toDateStr(monthEnd);
+
+    const costFields = {
+        isTotal: costTable.isTotal,
+        cost: costTable.cost,
+        totalCost: costTable.totalCost,
+    };
+
+    // Monthly costs - only where renewalDate <= monthEnd (cost has started)
+    // and either ongoing or endDate >= monthStart (cost hasn't ended)
+    const monthlyCosts = await db
+        .select(costFields)
         .from(costTable)
         .where(
             and(
                 eq(costTable.isDeleted, false),
-                eq(costTable.renewalType, RENEWAL_TYPES.MONTHLY)
+                eq(costTable.type, COST_TYPES.SUBSCRIPTION),
+                eq(costTable.renewalType, RENEWAL_TYPES.MONTHLY),
+                sql`${costTable.renewalDate} <= ${monthEndStr}::date`,
+                sql`(${costTable.isOngoing} = true OR ${costTable.endDate} >= ${monthStartStr}::date)`
             )
         );
 
-    // Annual costs - only if renewal date falls in this month
-    const [annualResult] = await db
-        .select({
-            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`,
-        })
+    let monthlyTotal = 0;
+    for (const cost of monthlyCosts) {
+        monthlyTotal += computeEffectiveTotalCost(cost, internalUserCount);
+    }
+
+    // Annual costs - match by anniversary month, not exact date
+    const annualCosts = await db
+        .select(costFields)
         .from(costTable)
         .where(
             and(
                 eq(costTable.isDeleted, false),
+                eq(costTable.type, COST_TYPES.SUBSCRIPTION),
                 eq(costTable.renewalType, RENEWAL_TYPES.ANNUAL),
-                between(
-                    costTable.renewalDate,
-                    monthStart.toISOString().split("T")[0],
-                    monthEnd.toISOString().split("T")[0]
-                )
+                sql`EXTRACT(MONTH FROM ${costTable.renewalDate}::date) = EXTRACT(MONTH FROM ${monthStartStr}::date)`,
+                sql`${costTable.renewalDate} <= ${monthEndStr}::date`,
+                sql`(${costTable.isOngoing} = true OR ${costTable.endDate} >= ${monthStartStr}::date)`
             )
         );
 
-    return Number(monthlyResult.total) + Number(annualResult.total);
+    let annualTotal = 0;
+    for (const cost of annualCosts) {
+        annualTotal += computeEffectiveTotalCost(cost, internalUserCount);
+    }
+
+    // Fixed/one-time costs - renewalType IS NULL, type is fixed, renewalDate falls in this month
+    const fixedCosts = await db
+        .select(costFields)
+        .from(costTable)
+        .where(
+            and(
+                eq(costTable.isDeleted, false),
+                eq(costTable.type, COST_TYPES.FIXED),
+                sql`${costTable.renewalType} IS NULL`,
+                between(costTable.renewalDate, monthStartStr, monthEndStr)
+            )
+        );
+
+    let fixedTotal = 0;
+    for (const cost of fixedCosts) {
+        fixedTotal += computeEffectiveTotalCost(cost, internalUserCount);
+    }
+
+    return Number((monthlyTotal + annualTotal + fixedTotal).toFixed(2));
 }
 
 /**
@@ -265,6 +350,8 @@ async function getMonthDetails(
     end: Date,
     label: string
 ): Promise<CashflowCurrentMonthDetails> {
+    const internalUserCount = await getInternalUserCount();
+
     // Get all data in parallel for efficiency
     const [
         campaignRevenue,
@@ -279,14 +366,16 @@ async function getMonthDetails(
         getProjectRevenueForMonth(start, end),
         getProjectRevenueByTypeForDateRange(start, end),
         getExpensesForMonth(start, end),
-        getCostsForMonth(start, end),
+        getCostsForMonth(start, end, internalUserCount),
         getCampaignCostsForMonth(start, end),
         getInvoiceTotalsForMonth(start, end),
     ]);
 
-    const revenue = campaignRevenue + projectRevenue;
-    const totalCosts = expenses + costs + proofTrackerCosts;
-    const netCashflow = revenue - totalCosts;
+    const revenue = Number((campaignRevenue + projectRevenue).toFixed(2));
+    const totalCosts = Number(
+        (expenses + costs + proofTrackerCosts).toFixed(2)
+    );
+    const netCashflow = Number((revenue - totalCosts).toFixed(2));
 
     return {
         month: label,
@@ -319,20 +408,24 @@ export async function getCashflowStats() {
         });
     }
 
-    // Get monthly trend data
-    const monthlyTrendPromises = months.map(async ({ start, end, label }) => {
-        const details = await getMonthDetails(start, end, label);
-        return {
-            month: label,
-            revenue: details.revenue,
-            totalCosts: details.totalCosts,
-            netCashflow: details.netCashflow,
-            paidInvoices: details.paidInvoices,
-            unpaidInvoices: details.unpaidInvoices,
-        } as CashflowMonth;
-    });
+    // Get full month details for all months (reuse first element as currentMonth)
+    const monthDetailsPromises = months.map(({ start, end, label }) =>
+        getMonthDetails(start, end, label)
+    );
 
-    const monthlyTrend = await Promise.all(monthlyTrendPromises);
+    const allMonthDetails = await Promise.all(monthDetailsPromises);
+
+    // Extract current month from the first element (avoids duplicate fetch)
+    const currentMonth = allMonthDetails[0];
+
+    const monthlyTrend: CashflowMonth[] = allMonthDetails.map((details) => ({
+        month: details.month,
+        revenue: details.revenue,
+        totalCosts: details.totalCosts,
+        netCashflow: details.netCashflow,
+        paidInvoices: details.paidInvoices,
+        unpaidInvoices: details.unpaidInvoices,
+    }));
 
     // ---------- SUMMARIES (next N months) ----------
     const sumNet = (n: number) =>
@@ -345,17 +438,9 @@ export async function getCashflowStats() {
         next12Months: sumNet(12),
     };
 
-    // ---------- CURRENT MONTH DETAILS (with breakdown) ----------
-    const currentMonthDate = months[0];
-    const currentMonth = await getMonthDetails(
-        currentMonthDate.start,
-        currentMonthDate.end,
-        currentMonthDate.label
-    );
-
     return {
         currentMonth,
-        monthlyTrend, // current → future (already in correct order)
+        monthlyTrend,
         summary,
     };
 }
@@ -392,8 +477,8 @@ async function getCampaignRevenueForDateRange(
         .where(
             and(
                 eq(campaignTable.isDeleted, false),
-                sql`${campaignTable.startDate}::date <= ${endDate.toISOString().split("T")[0]}::date`,
-                sql`${campaignTable.endDate}::date >= ${startDate.toISOString().split("T")[0]}::date`
+                sql`${campaignTable.startDate}::date <= ${toDateStr(endDate)}::date`,
+                sql`${campaignTable.endDate}::date >= ${toDateStr(startDate)}::date`
             )
         );
 
@@ -414,8 +499,8 @@ async function getCampaignRevenueForDateRange(
         const rangeEnd = endDate < campaignEnd ? endDate : campaignEnd;
 
         const monthsInRange = getInclusiveMonthCount(
-            rangeStart.toISOString().split("T")[0],
-            rangeEnd.toISOString().split("T")[0]
+            toDateStr(rangeStart),
+            toDateStr(rangeEnd)
         );
 
         totalRevenue += monthlyAmount * monthsInRange;
@@ -444,8 +529,8 @@ async function getCampaignCostsForDateRange(
         .where(
             and(
                 eq(campaignTable.isDeleted, false),
-                sql`${campaignTable.startDate}::date <= ${endDate.toISOString().split("T")[0]}::date`,
-                sql`${campaignTable.endDate}::date >= ${startDate.toISOString().split("T")[0]}::date`
+                sql`${campaignTable.startDate}::date <= ${toDateStr(endDate)}::date`,
+                sql`${campaignTable.endDate}::date >= ${toDateStr(startDate)}::date`
             )
         );
 
@@ -477,8 +562,8 @@ async function getCampaignCostsForDateRange(
         const rangeEnd = endDate < campaignEnd ? endDate : campaignEnd;
 
         const monthsInRange = getInclusiveMonthCount(
-            rangeStart.toISOString().split("T")[0],
-            rangeEnd.toISOString().split("T")[0]
+            toDateStr(rangeStart),
+            toDateStr(rangeEnd)
         );
 
         totalCost += monthlyCost * monthsInRange;
@@ -508,8 +593,8 @@ async function getProjectRevenueForDateRange(
                 eq(projectTable.isDeleted, false),
                 between(
                     projectInvoiceTable.invoiceDate,
-                    startDate.toISOString().split("T")[0],
-                    endDate.toISOString().split("T")[0]
+                    toDateStr(startDate),
+                    toDateStr(endDate)
                 )
             )
         );
@@ -541,8 +626,8 @@ async function getProjectRevenueByTypeForDateRange(
                 eq(projectTable.isDeleted, false),
                 between(
                     projectInvoiceTable.invoiceDate,
-                    startDate.toISOString().split("T")[0],
-                    endDate.toISOString().split("T")[0]
+                    toDateStr(startDate),
+                    toDateStr(endDate)
                 )
             )
         );
@@ -584,8 +669,8 @@ async function getInvoiceTotalsForDateRange(
                 eq(projectTable.isDeleted, false),
                 between(
                     projectInvoiceTable.invoiceDate,
-                    startDate.toISOString().split("T")[0],
-                    endDate.toISOString().split("T")[0]
+                    toDateStr(startDate),
+                    toDateStr(endDate)
                 )
             )
         );
@@ -623,8 +708,8 @@ async function getExpensesForDateRange(
                 eq(expenseTable.isDeleted, false),
                 between(
                     expenseTable.paymentDate,
-                    startDate.toISOString().split("T")[0],
-                    endDate.toISOString().split("T")[0]
+                    toDateStr(startDate),
+                    toDateStr(endDate)
                 )
             )
         );
@@ -634,52 +719,138 @@ async function getExpensesForDateRange(
 
 /**
  * Get costs for a date range:
- * - Monthly renewal: Calculate number of months in range, multiply by monthly cost
- * - Annual renewal: Check if renewal date falls within range, include full cost if yes
+ * - Monthly renewal: Calculate overlapping months between [max(rangeStart, renewalDate), min(rangeEnd, endDate or rangeEnd)]
+ * - Annual renewal: Check if renewal date falls within range AND (isOngoing OR endDate >= rangeStart)
+ * - Fixed/one-time: Check if renewalDate (payment date) falls within range
  */
 async function getCostsForDateRange(
-    startDate: Date,
-    endDate: Date
+    rangeStart: Date,
+    rangeEnd: Date
 ): Promise<number> {
-    // Monthly costs - calculate number of months in range
-    const [monthlyResult] = await db
-        .select({
-            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`.as(
-                "total"
-            ),
-        })
+    const rangeStartStr = toDateStr(rangeStart);
+    const rangeEndStr = toDateStr(rangeEnd);
+    const internalUserCount = await getInternalUserCount();
+
+    const costFields = {
+        isTotal: costTable.isTotal,
+        cost: costTable.cost,
+        totalCost: costTable.totalCost,
+        renewalDate: costTable.renewalDate,
+        isOngoing: costTable.isOngoing,
+        costEndDate: costTable.endDate,
+    };
+
+    // Monthly costs - fetch individually to calculate overlapping months per cost
+    const monthlyCosts = await db
+        .select(costFields)
         .from(costTable)
         .where(
             and(
                 eq(costTable.isDeleted, false),
-                eq(costTable.renewalType, RENEWAL_TYPES.MONTHLY)
+                eq(costTable.type, COST_TYPES.SUBSCRIPTION),
+                eq(costTable.renewalType, RENEWAL_TYPES.MONTHLY),
+                sql`${costTable.renewalDate} <= ${rangeEndStr}::date`,
+                sql`(${costTable.isOngoing} = true OR ${costTable.endDate} >= ${rangeStartStr}::date)`
             )
         );
 
-    const monthsInRange = differenceInMonths(endDate, startDate) + 1;
-    const monthlyCosts = Number(monthlyResult.total) * monthsInRange;
+    let monthlyTotal = 0;
+    for (const cost of monthlyCosts) {
+        const effectiveCost = computeEffectiveTotalCost(
+            cost,
+            internalUserCount
+        );
+        const costStart = new Date(cost.renewalDate!);
+        const costEnd =
+            !cost.isOngoing && cost.costEndDate
+                ? new Date(cost.costEndDate)
+                : rangeEnd;
+        const effectiveStart = rangeStart > costStart ? rangeStart : costStart;
+        const effectiveEnd = rangeEnd < costEnd ? rangeEnd : costEnd;
 
-    // Annual costs - only if renewal date falls within range
-    const [annualResult] = await db
-        .select({
-            total: sql<number>`COALESCE(SUM(${costTable.totalCost}), 0)`.as(
-                "total"
-            ),
-        })
+        const months = getInclusiveMonthCount(
+            toDateStr(effectiveStart),
+            toDateStr(effectiveEnd)
+        );
+        monthlyTotal += effectiveCost * months;
+    }
+
+    // Annual costs - fetch individually and count anniversaries within range
+    const annualCosts = await db
+        .select(costFields)
         .from(costTable)
         .where(
             and(
                 eq(costTable.isDeleted, false),
+                eq(costTable.type, COST_TYPES.SUBSCRIPTION),
                 eq(costTable.renewalType, RENEWAL_TYPES.ANNUAL),
-                between(
-                    costTable.renewalDate,
-                    startDate.toISOString().split("T")[0],
-                    endDate.toISOString().split("T")[0]
-                )
+                sql`${costTable.renewalDate} <= ${rangeEndStr}::date`,
+                sql`(${costTable.isOngoing} = true OR ${costTable.endDate} >= ${rangeStartStr}::date)`
             )
         );
 
-    return monthlyCosts + Number(annualResult.total);
+    let annualTotal = 0;
+    for (const cost of annualCosts) {
+        const effectiveCost = computeEffectiveTotalCost(
+            cost,
+            internalUserCount
+        );
+        const renewalDate = new Date(cost.renewalDate!);
+        const costEnd =
+            !cost.isOngoing && cost.costEndDate
+                ? new Date(cost.costEndDate)
+                : rangeEnd;
+        const effectiveEnd = rangeEnd < costEnd ? rangeEnd : costEnd;
+
+        // Count how many anniversary months fall within the range
+        let count = 0;
+        const startYear = Math.max(
+            rangeStart.getFullYear(),
+            renewalDate.getFullYear()
+        );
+        const endYear = effectiveEnd.getFullYear();
+
+        for (let year = startYear; year <= endYear; year++) {
+            const anniversary = new Date(
+                year,
+                renewalDate.getMonth(),
+                renewalDate.getDate()
+            );
+            if (
+                anniversary >= rangeStart &&
+                anniversary <= effectiveEnd &&
+                anniversary >= renewalDate
+            ) {
+                count++;
+            }
+        }
+
+        annualTotal += effectiveCost * count;
+    }
+
+    // Fixed/one-time costs - renewalType IS NULL, type is fixed, renewalDate within range
+    const fixedCosts = await db
+        .select({
+            isTotal: costTable.isTotal,
+            cost: costTable.cost,
+            totalCost: costTable.totalCost,
+        })
+        .from(costTable)
+        .where(
+            and(
+                eq(costTable.isDeleted, false),
+                eq(costTable.type, COST_TYPES.FIXED),
+                sql`${costTable.renewalType} IS NULL`,
+                between(costTable.renewalDate, rangeStartStr, rangeEndStr)
+            )
+        );
+
+    let fixedTotal = 0;
+    for (const cost of fixedCosts) {
+        fixedTotal += computeEffectiveTotalCost(cost, internalUserCount);
+    }
+
+    return Number((monthlyTotal + annualTotal + fixedTotal).toFixed(2));
 }
 
 /**
@@ -708,9 +879,11 @@ export async function getCashflowStatsForDateRange(
         getInvoiceTotalsForDateRange(startDate, endDate),
     ]);
 
-    const revenue = campaignRevenue + projectRevenue;
-    const totalCosts = expenses + costs + proofTrackerCosts;
-    const netCashflow = revenue - totalCosts;
+    const revenue = Number((campaignRevenue + projectRevenue).toFixed(2));
+    const totalCosts = Number(
+        (expenses + costs + proofTrackerCosts).toFixed(2)
+    );
+    const netCashflow = Number((revenue - totalCosts).toFixed(2));
 
     // Format date range for label
     const label = `${formatDate(startDate, "MMM dd, yyyy")} - ${formatDate(endDate, "MMM dd, yyyy")}`;

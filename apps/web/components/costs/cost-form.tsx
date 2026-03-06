@@ -1,5 +1,6 @@
 import type { Cost } from "@gloo-work-portal/api-types";
 import { COST_TYPES, RENEWAL_TYPES } from "@gloo-work-portal/constants/db";
+import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import {
@@ -12,7 +13,7 @@ import {
 } from "@gloo-work-portal/ui/components/select";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { AlignLeft, CalendarClock, DollarSign } from "lucide-react";
+import { AlignLeft, CalendarClock, DollarSign, Timer } from "lucide-react";
 import { Controller, useFormContext } from "react-hook-form";
 import {
     GlassDateField,
@@ -31,6 +32,10 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
     } = useFormContext();
 
     const selectedType = watch("type");
+    const isOngoing = watch("isOngoing");
+
+    const isSubscription = selectedType === COST_TYPES.SUBSCRIPTION;
+    const isFixed = selectedType === COST_TYPES.FIXED;
 
     return (
         <div className="flex w-full flex-col gap-6">
@@ -47,7 +52,6 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
                             id="name"
                             {...register("name")}
                             placeholder="Enter cost name"
-                            defaultValue={defaultData?.name}
                         />
 
                         {errors.name && (
@@ -65,7 +69,20 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
                             control={control}
                             render={({ field }) => (
                                 <Select
-                                    onValueChange={field.onChange}
+                                    onValueChange={(val) => {
+                                        field.onChange(val);
+                                        // Clear renewal-related fields when switching types
+                                        if (val === COST_TYPES.FIXED) {
+                                            setValue("renewalType", undefined);
+                                            setValue("isOngoing", true);
+                                            setValue("endDate", undefined);
+                                        } else {
+                                            setValue(
+                                                "renewalType",
+                                                RENEWAL_TYPES.MONTHLY
+                                            );
+                                        }
+                                    }}
                                     value={field.value}
                                 >
                                     <SelectTrigger id="type" className="w-full">
@@ -107,7 +124,6 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
                             placeholder="$ 20.00"
                             min={0}
                             step={0.01}
-                            defaultValue={defaultData?.cost}
                         />
 
                         {errors.amount && (
@@ -168,53 +184,147 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
                 </div>
             </GlassFormSection>
 
-            {/* renewal type | date - show for subscription and fixed types */}
+            {/* Fixed type: show Payment Date only */}
+            {isFixed && (
+                <GlassFormSection
+                    title="Payment Date"
+                    description="When this one-time cost is paid"
+                    icon={<CalendarClock className="size-5" />}
+                >
+                    <div className="grid grid-cols-2 gap-8">
+                        <GlassDateField
+                            name="renewalDate"
+                            label="Payment Date"
+                            required
+                            control={control}
+                            error={errors.renewalDate?.message as string}
+                            onDateSelect={(date: Date | undefined) => {
+                                const iso = date
+                                    ? toUTCDateOnlyISOString(date)
+                                    : "";
+                                setValue("renewalDate", iso);
+                            }}
+                            defaultValue={
+                                defaultData?.renewalDate
+                                    ? new Date(defaultData.renewalDate)
+                                    : undefined
+                            }
+                        />
+                    </div>
+                </GlassFormSection>
+            )}
 
-            <GlassFormSection
-                title="Renewal Details"
-                description={
-                    selectedType === COST_TYPES.SUBSCRIPTION
-                        ? "Specify how and when this cost renews"
-                        : "Optionally specify renewal details for this cost"
-                }
-                icon={<CalendarClock className="size-5" />}
-            >
-                <div className="grid grid-cols-2 gap-8">
-                    {/* renewal type */}
-                    <GlassSelectField
-                        name="renewalType"
-                        label="Renewal Type"
-                        required={selectedType === COST_TYPES.SUBSCRIPTION}
-                        placeholder="Select a type"
-                        control={control}
-                        error={errors.renewalType?.message as string}
-                        options={Object.values(RENEWAL_TYPES).map((type) => ({
-                            value: type,
-                            label: Capitalize(type),
-                        }))}
-                    />
+            {/* Subscription type: show Renewal Details + Duration */}
+            {isSubscription && (
+                <>
+                    <GlassFormSection
+                        title="Renewal Details"
+                        description="Specify how and when this cost renews"
+                        icon={<CalendarClock className="size-5" />}
+                    >
+                        <div className="grid grid-cols-2 gap-8">
+                            {/* renewal type */}
+                            <GlassSelectField
+                                name="renewalType"
+                                label="Renewal Type"
+                                required
+                                placeholder="Select a type"
+                                control={control}
+                                error={errors.renewalType?.message as string}
+                                options={Object.values(RENEWAL_TYPES).map(
+                                    (type) => ({
+                                        value: type,
+                                        label: Capitalize(type),
+                                    })
+                                )}
+                            />
 
-                    {/* date */}
-                    <GlassDateField
-                        name="renewalDate"
-                        label="Renewal Date"
-                        required={selectedType === COST_TYPES.SUBSCRIPTION}
-                        control={control}
-                        error={errors.renewalDate?.message as string}
-                        onDateSelect={(date: Date | undefined) => {
-                            const iso = date
-                                ? toUTCDateOnlyISOString(date)
-                                : "";
-                            setValue("renewalDate", iso);
-                        }}
-                        defaultValue={
-                            defaultData?.renewalDate
-                                ? new Date(defaultData.renewalDate)
-                                : undefined
-                        }
-                    />
-                </div>
-            </GlassFormSection>
+                            {/* renewal date */}
+                            <GlassDateField
+                                name="renewalDate"
+                                label="Start Date"
+                                required
+                                control={control}
+                                error={errors.renewalDate?.message as string}
+                                onDateSelect={(date: Date | undefined) => {
+                                    const iso = date
+                                        ? toUTCDateOnlyISOString(date)
+                                        : "";
+                                    setValue("renewalDate", iso);
+                                }}
+                                defaultValue={
+                                    defaultData?.renewalDate
+                                        ? new Date(defaultData.renewalDate)
+                                        : undefined
+                                }
+                            />
+                        </div>
+                    </GlassFormSection>
+
+                    <GlassFormSection
+                        title="Duration"
+                        description="Is this an ongoing subscription or does it have an end date?"
+                        icon={<Timer className="size-5" />}
+                    >
+                        <div className="flex flex-col gap-4">
+                            <Controller
+                                name="isOngoing"
+                                control={control}
+                                render={({ field }) => (
+                                    <div className="flex items-center gap-2">
+                                        <Checkbox
+                                            id="isOngoing"
+                                            checked={field.value ?? true}
+                                            onCheckedChange={(checked) => {
+                                                field.onChange(checked);
+                                                if (checked) {
+                                                    setValue(
+                                                        "endDate",
+                                                        undefined
+                                                    );
+                                                }
+                                            }}
+                                        />
+                                        <Label
+                                            htmlFor="isOngoing"
+                                            className="cursor-pointer"
+                                        >
+                                            Ongoing subscription
+                                        </Label>
+                                    </div>
+                                )}
+                            />
+
+                            {!isOngoing && (
+                                <div className="grid grid-cols-2 gap-8">
+                                    <GlassDateField
+                                        name="endDate"
+                                        label="End Date"
+                                        required
+                                        control={control}
+                                        error={
+                                            errors.endDate?.message as string
+                                        }
+                                        onDateSelect={(
+                                            date: Date | undefined
+                                        ) => {
+                                            const iso = date
+                                                ? toUTCDateOnlyISOString(date)
+                                                : "";
+                                            setValue("endDate", iso);
+                                        }}
+                                        defaultValue={
+                                            defaultData?.endDate
+                                                ? new Date(defaultData.endDate)
+                                                : undefined
+                                        }
+                                    />
+                                </div>
+                            )}
+                        </div>
+                    </GlassFormSection>
+                </>
+            )}
 
             {/* description */}
             <GlassFormSection
@@ -227,7 +337,6 @@ export function CostForm({ defaultData }: { defaultData?: Cost }) {
                     label="Description"
                     className="max-h-40"
                     placeholder="Add a short description about the cost"
-                    defaultValue={defaultData?.description ?? ""}
                     register={register}
                     error={errors.description?.message as string}
                 />

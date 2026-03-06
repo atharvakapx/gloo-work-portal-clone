@@ -1,7 +1,7 @@
 "use client";
 
 import { useCreateCost } from "@/hooks/costs/useCreateCost";
-import { COST_TYPES, RENEWAL_TYPES } from "@gloo-work-portal/constants/db";
+import { COST_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Dialog,
@@ -35,8 +35,8 @@ export function CreateCost({
         resolver: zodResolver(createCostSchema),
         defaultValues: {
             isTotal: true,
-            renewalType: RENEWAL_TYPES.MONTHLY,
             type: COST_TYPES.FIXED,
+            isOngoing: true,
         },
     });
 
