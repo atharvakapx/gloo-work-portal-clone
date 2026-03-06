@@ -13,6 +13,7 @@ import {
 import { db } from "@gloo-work-portal/db";
 import {
     campaignTable,
+    clientTable,
     costTable,
     expenseTable,
     projectAccessTable,
@@ -90,9 +91,13 @@ async function getCampaignRevenueForMonth(
             endDate: campaignTable.endDate,
         })
         .from(campaignTable)
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
         .where(
             and(
                 eq(campaignTable.isDeleted, false),
+                eq(projectTable.isDeleted, false),
+                eq(clientTable.isDeleted, false),
                 // Campaign must overlap with this month
                 sql`${campaignTable.startDate}::date <= ${toDateStr(monthEnd)}::date`,
                 sql`${campaignTable.endDate}::date >= ${toDateStr(monthStart)}::date`
@@ -130,9 +135,13 @@ async function getCampaignCostsForMonth(
             endDate: campaignTable.endDate,
         })
         .from(campaignTable)
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
         .where(
             and(
                 eq(campaignTable.isDeleted, false),
+                eq(projectTable.isDeleted, false),
+                eq(clientTable.isDeleted, false),
                 sql`${campaignTable.startDate}::date <= ${toDateStr(monthEnd)}::date`,
                 sql`${campaignTable.endDate}::date >= ${toDateStr(monthStart)}::date`
             )
@@ -474,9 +483,13 @@ async function getCampaignRevenueForDateRange(
             endDate: campaignTable.endDate,
         })
         .from(campaignTable)
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
         .where(
             and(
                 eq(campaignTable.isDeleted, false),
+                eq(projectTable.isDeleted, false),
+                eq(clientTable.isDeleted, false),
                 sql`${campaignTable.startDate}::date <= ${toDateStr(endDate)}::date`,
                 sql`${campaignTable.endDate}::date >= ${toDateStr(startDate)}::date`
             )
@@ -526,9 +539,13 @@ async function getCampaignCostsForDateRange(
             endDate: campaignTable.endDate,
         })
         .from(campaignTable)
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
         .where(
             and(
                 eq(campaignTable.isDeleted, false),
+                eq(projectTable.isDeleted, false),
+                eq(clientTable.isDeleted, false),
                 sql`${campaignTable.startDate}::date <= ${toDateStr(endDate)}::date`,
                 sql`${campaignTable.endDate}::date >= ${toDateStr(startDate)}::date`
             )
