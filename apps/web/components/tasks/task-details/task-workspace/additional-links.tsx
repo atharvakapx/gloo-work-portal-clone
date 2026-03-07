@@ -6,8 +6,12 @@ export function AdditionalLinks({ task }: { task: Task }) {
     const hasLinks = task.additionalLinks && task.additionalLinks.length > 0;
 
     return (
-        <div className="space-y-6">
-            <h2 className="text-lg font-semibold">Additional Links</h2>
+        <div className="space-y-4">
+            <div>
+                <h2 className="text-foreground text-lg font-semibold">
+                    Additional Links
+                </h2>
+            </div>
 
             {hasLinks ? (
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -32,9 +36,14 @@ export function AdditionalLinks({ task }: { task: Task }) {
                     ))}
                 </div>
             ) : (
-                <p className="text-muted-foreground text-sm">
-                    No links added yet.
-                </p>
+                <div className="border-border bg-muted/20 flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
+                    <h3 className="text-foreground mb-2 text-lg font-semibold">
+                        No links added yet
+                    </h3>
+                    <p className="text-muted-foreground text-sm">
+                        No additional links have been added to this task
+                    </p>
+                </div>
             )}
         </div>
     );

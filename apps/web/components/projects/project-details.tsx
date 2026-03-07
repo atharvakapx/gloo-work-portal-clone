@@ -229,46 +229,47 @@ export function ProjectDetails() {
                     )}
 
                     {/* Additional Links */}
-                    {project.additionalLinks &&
-                        project.additionalLinks.length > 0 && (
-                            <div className="mb-6">
-                                <div className="mb-2 flex items-center gap-2">
-                                    <Link2
-                                        size={16}
-                                        className="text-muted-foreground flex-shrink-0"
-                                    />
-                                    <span className="text-muted-foreground text-sm font-medium">
-                                        Additional Links
-                                    </span>
-                                </div>
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                                    {project.additionalLinks.map(
-                                        (link, index) => (
-                                            <a
-                                                key={index}
-                                                href={
-                                                    link.link.startsWith("http")
-                                                        ? link.link
-                                                        : `https://${link.link}`
-                                                }
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-primary flex items-start gap-2 text-sm hover:underline"
-                                            >
-                                                <ExternalLink
-                                                    size={14}
-                                                    className="mt-0.5 shrink-0"
-                                                />
-                                                <span className="break-words">
-                                                    {link.description ||
-                                                        link.link}
-                                                </span>
-                                            </a>
-                                        )
-                                    )}
-                                </div>
+                    <div className="mb-6">
+                        <div className="mb-2 flex items-center gap-2">
+                            <Link2
+                                size={16}
+                                className="text-muted-foreground shrink-0"
+                            />
+                            <span className="text-muted-foreground text-sm font-medium">
+                                Additional Links
+                            </span>
+                        </div>
+                        {project.additionalLinks &&
+                        project.additionalLinks.length > 0 ? (
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                {project.additionalLinks.map((link, index) => (
+                                    <a
+                                        key={index}
+                                        href={
+                                            link.link.startsWith("http")
+                                                ? link.link
+                                                : `https://${link.link}`
+                                        }
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-primary flex items-start gap-2 text-sm hover:underline"
+                                    >
+                                        <ExternalLink
+                                            size={14}
+                                            className="mt-0.5 shrink-0"
+                                        />
+                                        <span className="wrap-break-word">
+                                            {link.description || link.link}
+                                        </span>
+                                    </a>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="bg-muted border-border text-muted-foreground rounded-xl border p-6 text-center text-sm">
+                                No links added yet.
                             </div>
                         )}
+                    </div>
 
                     {/* Project Core Details Grid */}
                     <div className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
@@ -276,7 +277,7 @@ export function ProjectDetails() {
                             icon={
                                 <Building2
                                     size={16}
-                                    className="text-muted-foreground flex-shrink-0"
+                                    className="text-muted-foreground shrink-0"
                                 />
                             }
                             label="Client"
