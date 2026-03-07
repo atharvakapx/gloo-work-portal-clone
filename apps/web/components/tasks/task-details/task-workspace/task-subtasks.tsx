@@ -22,7 +22,8 @@ import {
 } from "@gloo-work-portal/ui/components/tooltip";
 import {
     AlertTriangle,
-    ArrowDownUp,
+    ArrowDown,
+    ArrowUp,
     Calendar,
     ChevronDown,
     Clock,
@@ -233,17 +234,6 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
-                    {hasSubtasks && (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setSortAsc(!sortAsc)}
-                            className="text-muted-foreground gap-1.5 text-xs"
-                        >
-                            <ArrowDownUp size={14} />
-                            Due {sortAsc ? "Earliest" : "Latest"}
-                        </Button>
-                    )}
                     {!isExternalUser && (
                         <CreateTask
                             projectId={task.projectId}
@@ -262,7 +252,18 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                         <div className="col-span-4">Subtask</div>
                         <div className="col-span-2">Status</div>
                         <div className="col-span-2">Assignees</div>
-                        <div className="col-span-2">Due Date</div>
+                        <button
+                            type="button"
+                            onClick={() => setSortAsc(!sortAsc)}
+                            className="col-span-2 flex cursor-pointer items-center gap-1 font-semibold"
+                        >
+                            Due Date
+                            {sortAsc ? (
+                                <ArrowUp className="text-primary h-3.5 w-3.5" />
+                            ) : (
+                                <ArrowDown className="text-primary h-3.5 w-3.5" />
+                            )}
+                        </button>
                         <div className="col-span-1">Time</div>
                         <div className="col-span-1 text-right">Actions</div>
                     </div>
