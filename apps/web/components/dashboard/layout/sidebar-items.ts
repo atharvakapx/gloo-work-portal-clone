@@ -228,6 +228,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "/costs",
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
+            {
+                title: "Invoices",
+                url: "/invoices",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
         ],
     },
     {

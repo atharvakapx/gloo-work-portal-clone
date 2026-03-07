@@ -1,11 +1,16 @@
 import type {
+    GetAllCashflowInvoicesApiResponse,
     GetCashflowMonthDetailsResponse,
     GetCashflowOverviewResponse,
 } from "@gloo-work-portal/api-types";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
-import { getSuccessApiResponse } from "@gloo-work-portal/utils/api";
+import {
+    getRequestParams,
+    getSuccessApiResponse,
+} from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
 import {
+    getAllInvoices,
     getCashflowMonthDetails,
     getCashflowStats,
     getCashflowStatsForDateRange,
@@ -104,6 +109,28 @@ cashflowRoutes.get(
                 dateRangeDetails,
                 "Cashflow date range details fetched successfully!"
             ) satisfies GetCashflowMonthDetailsResponse
+        );
+    }
+);
+
+cashflowRoutes.get(
+    "/invoices",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CASHFLOW_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const params = getRequestParams(c.req);
+        const status = c.req.query("status");
+
+        const result = await getAllInvoices(params, status);
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "All invoices fetched successfully!"
+            ) satisfies GetAllCashflowInvoicesApiResponse
         );
     }
 );
