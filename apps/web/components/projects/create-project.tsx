@@ -82,6 +82,7 @@ export function CreateProject({
                 title: "",
                 type: PROJECT_TYPE.PROJECT,
                 clientId: "",
+                description: "",
                 additionalLinks: [],
                 invoices: [],
             });
