@@ -168,7 +168,7 @@ function InvoiceCard({
                 <div className="border-border mt-4 border-t pt-4">
                     <button
                         onClick={handleDownload}
-                        className="text-primary hover:text-primary/80 inline-flex items-center gap-2 font-medium transition-colors"
+                        className="text-primary hover:text-primary/80 inline-flex cursor-pointer items-center gap-2 font-medium transition-colors"
                     >
                         <Download size={16} />
                         <span>Download Invoice File</span>
