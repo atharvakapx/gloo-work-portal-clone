@@ -3,23 +3,23 @@
 import { CreateTask } from "@/components/tasks/create-task";
 import { getTaskStatusClass } from "@/components/tasks/status-styles";
 import { UpdateTask } from "@/components/tasks/update-task";
-import { formatMinutesToLabel } from "@/lib/date-time";
 import { useSession } from "@/lib/auth";
+import { formatMinutesToLabel } from "@/lib/date-time";
 import type { Project, Task } from "@gloo-work-portal/api-types";
 import {
     PROJECT_ACCESS_TYPES,
     TASK_STATUS,
 } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
-import { cn } from "@gloo-work-portal/ui/lib/utils";
-import { formatDateShort } from "@gloo-work-portal/utils/date";
-import { Capitalize } from "@gloo-work-portal/utils/string";
 import {
     Tooltip,
     TooltipContent,
     TooltipProvider,
     TooltipTrigger,
 } from "@gloo-work-portal/ui/components/tooltip";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { formatDateShort } from "@gloo-work-portal/utils/date";
+import { Capitalize } from "@gloo-work-portal/utils/string";
 import {
     AlertTriangle,
     ArrowDown,
@@ -135,29 +135,30 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                 {/* Assignees */}
                 <div className="col-span-2 flex items-center">
                     {subtask.assignees?.length ? (
-                        <div className="flex items-center gap-1">
-                            <span className="bg-muted text-foreground rounded-md px-2 py-0.5 text-xs font-medium">
-                                {subtask.assignees[0].name?.split(" ")[0]}
-                            </span>
-                            {subtask.assignees.length > 1 && (
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <span className="bg-muted text-muted-foreground cursor-default rounded-md px-1.5 py-0.5 text-xs font-medium">
-                                                +{subtask.assignees.length - 1}
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span className="bg-muted text-foreground cursor-default rounded-md px-2 py-0.5 text-xs font-medium">
+                                        {subtask.assignees.length}{" "}
+                                        {subtask.assignees.length === 1
+                                            ? "assignee"
+                                            : "assignees"}
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent className="w-fit max-w-sm p-2.5">
+                                    <div className="flex flex-wrap gap-1.5">
+                                        {subtask.assignees.map((a) => (
+                                            <span
+                                                key={a.id}
+                                                className="rounded-md bg-white/20 px-2 py-0.5 text-xs font-medium text-white"
+                                            >
+                                                {a.name}
                                             </span>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            <p>
-                                                {subtask.assignees
-                                                    .map((a) => a.name)
-                                                    .join(", ")}
-                                            </p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
-                            )}
-                        </div>
+                                        ))}
+                                    </div>
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     ) : (
                         <span className="text-muted-foreground text-sm">
                             Unassigned
@@ -327,7 +328,7 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                 <div className="flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50/50 p-3 dark:border-blue-900 dark:bg-blue-950/20">
                     <AlertTriangle
                         size={16}
-                        className="mt-0.5 flex-shrink-0 text-blue-600 dark:text-blue-400"
+                        className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400"
                     />
                     <p className="text-xs text-blue-800 dark:text-blue-200">
                         <strong>Time Manager Integration:</strong> This section
