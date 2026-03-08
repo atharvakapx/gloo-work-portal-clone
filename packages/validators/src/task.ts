@@ -26,8 +26,7 @@ export const createTaskSchema = z
                         });
                     }
                 }
-            })
-            .transform((val) => val && constructDateFromISOString(val)),
+            }),
         dueDate: z
             .string()
             .min(1, "Due date is required")
@@ -42,8 +41,7 @@ export const createTaskSchema = z
                         });
                     }
                 }
-            })
-            .transform((val) => val && constructDateFromISOString(val)),
+            }),
         additionalLinks: z
             .array(
                 z.object({
@@ -97,6 +95,34 @@ export const createTaskSchema = z
                 path: ["startTime"],
                 input: ctx.value,
                 message: "Start time is required when end time is provided",
+            });
+        }
+
+        // 3. If clearing times, both must be cleared together
+        if (
+            ctx.value.startTime === null &&
+            ctx.value.endTime !== null &&
+            ctx.value.endTime !== undefined
+        ) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["endTime"],
+                input: ctx.value,
+                message:
+                    "Both start time and end time must be cleared together",
+            });
+        }
+        if (
+            ctx.value.endTime === null &&
+            ctx.value.startTime !== null &&
+            ctx.value.startTime !== undefined
+        ) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["startTime"],
+                input: ctx.value,
+                message:
+                    "Both start time and end time must be cleared together",
             });
         }
 

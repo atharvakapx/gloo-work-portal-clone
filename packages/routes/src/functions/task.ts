@@ -83,6 +83,7 @@ function getTaskSelect() {
     SELECT COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS NUMERIC)) * 60, 0)
                 FROM ${timeEntryTable}
                 WHERE ${timeEntryTable.taskId} = ${taskTable.id}
+                AND ${timeEntryTable.status} != 'cancelled'
              )
         `.as("total_time_minutes"),
 
@@ -173,8 +174,8 @@ export async function createTask(
             .values({
                 projectId,
                 parentTaskId,
-                startDate: new Date(startDate).toISOString(),
-                dueDate: new Date(dueDate).toISOString(),
+                startDate,
+                dueDate,
                 title,
                 createdBy: submittedBy.id,
                 description,
@@ -281,7 +282,7 @@ export async function createTask(
                 createdBy: submittedBy.id,
                 projectId,
                 taskId: task.id,
-                date: new Date(startDate).toISOString().split("T")[0],
+                date: startDate,
                 startTime: hasSpecificTimes ? startTime : null,
                 endTime: hasSpecificTimes ? endTime : null,
                 durationInHours,
@@ -502,6 +503,10 @@ export async function updateTask(
             isUrgent: taskTable.isUrgent,
             title: taskTable.title,
             status: taskTable.status,
+            startDate: taskTable.startDate,
+            startTime: taskTable.startTime,
+            endTime: taskTable.endTime,
+            estimatedHours: taskTable.estimatedHours,
         })
         .from(taskTable)
         .where(and(eq(taskTable.id, data.id), eq(taskTable.isDeleted, false)));
@@ -553,11 +558,11 @@ export async function updateTask(
     }
 
     if (startDate !== undefined) {
-        taskData.startDate = new Date(startDate).toISOString();
+        taskData.startDate = startDate;
     }
 
     if (dueDate !== undefined) {
-        taskData.dueDate = new Date(dueDate).toISOString();
+        taskData.dueDate = dueDate;
     }
 
     // Handle scheduling fields for time manager integration
@@ -573,9 +578,29 @@ export async function updateTask(
         taskData.estimatedHours = estimatedHours?.toString() ?? null;
     }
 
-    // Get project details for notifications
+    // Enforce paired time updates: if one time is being changed,
+    // the effective pair (merged with DB) must both be set or both be null
+    if (startTime !== undefined || endTime !== undefined) {
+        const effectiveStartTime =
+            startTime !== undefined ? startTime : existingTask.startTime;
+        const effectiveEndTime =
+            endTime !== undefined ? endTime : existingTask.endTime;
+
+        const startIsNull =
+            effectiveStartTime === null || effectiveStartTime === undefined;
+        const endIsNull =
+            effectiveEndTime === null || effectiveEndTime === undefined;
+
+        if (startIsNull !== endIsNull) {
+            throw new Error(
+                "Both start time and end time must be set or cleared together"
+            );
+        }
+    }
+
+    // Get project details for notifications and time entry creation
     const [project] = await db
-        .select({ title: projectTable.title })
+        .select({ title: projectTable.title, type: projectTable.type })
         .from(projectTable)
         .where(eq(projectTable.id, existingTask.projectId));
 
@@ -670,7 +695,7 @@ export async function updateTask(
 
             // Sync date: task startDate -> time entry date
             if (startDate !== undefined) {
-                timeEntryUpdateData.date = new Date(startDate).toISOString();
+                timeEntryUpdateData.date = startDate;
             }
 
             // Sync times: task startTime/endTime -> time entry startTime/endTime
@@ -688,6 +713,31 @@ export async function updateTask(
             // If times are set, mark the entry as scheduled
             if (startTime && endTime) {
                 timeEntryUpdateData.isUnscheduled = false;
+            }
+
+            // If times are cleared, mark the entry as unscheduled
+            if (startTime === null && endTime === null) {
+                timeEntryUpdateData.isUnscheduled = true;
+            }
+
+            // Recalculate durationInHours when times change
+            if (startTime !== undefined || endTime !== undefined) {
+                if (startTime && endTime) {
+                    const [startH, startM] = startTime.split(":").map(Number);
+                    const [endH, endM] = endTime.split(":").map(Number);
+                    const startMinutes = startH * 60 + startM;
+                    const endMinutes = endH * 60 + endM;
+                    (
+                        timeEntryUpdateData as Record<string, unknown>
+                    ).durationInHours = (
+                        (endMinutes - startMinutes) /
+                        60
+                    ).toFixed(2);
+                } else if (startTime === null && endTime === null) {
+                    (
+                        timeEntryUpdateData as Record<string, unknown>
+                    ).durationInHours = (estimatedHours ?? 0.5).toFixed(2);
+                }
             }
 
             // Only update if we have data
@@ -795,9 +845,72 @@ export async function updateTask(
                         priority: "high",
                     });
                 }
+
+                // Create time entries for new assignees
+                const taskStartTime =
+                    startTime !== undefined
+                        ? startTime
+                        : existingTask.startTime;
+                const taskEndTime =
+                    endTime !== undefined ? endTime : existingTask.endTime;
+                const taskStartDate =
+                    startDate !== undefined
+                        ? startDate
+                        : existingTask.startDate;
+                const taskEstimatedHours =
+                    estimatedHours !== undefined
+                        ? estimatedHours
+                        : existingTask.estimatedHours
+                          ? parseFloat(existingTask.estimatedHours)
+                          : null;
+
+                const hasSpecificTimes = taskStartTime && taskEndTime;
+
+                let durationInHours: string;
+                if (hasSpecificTimes) {
+                    const [startH, startM] = taskStartTime
+                        .split(":")
+                        .map(Number);
+                    const [endH, endM] = taskEndTime.split(":").map(Number);
+                    const startMinutes = startH * 60 + startM;
+                    const endMinutes = endH * 60 + endM;
+                    durationInHours = (
+                        (endMinutes - startMinutes) /
+                        60
+                    ).toFixed(2);
+                } else {
+                    durationInHours = (taskEstimatedHours ?? 0.5).toFixed(2);
+                }
+
+                const timeEntryCategory =
+                    project.type === "retainer" ? "retainers" : "projects";
+
+                const timeEntriesData: NewTimeEntry[] = newAssignees.map(
+                    (userId) => ({
+                        title: title ?? existingTask.title,
+                        type: "task" as const,
+                        status: "draft" as const,
+                        userId,
+                        createdBy: data.userId ?? userId,
+                        projectId: existingTask.projectId,
+                        taskId: data.id,
+                        date: taskStartDate,
+                        startTime: hasSpecificTimes ? taskStartTime : null,
+                        endTime: hasSpecificTimes ? taskEndTime : null,
+                        durationInHours,
+                        category: timeEntryCategory as "projects" | "retainers",
+                        isBillable: false,
+                        hourlyRate: "0",
+                        isHighPriority:
+                            isUrgent ?? existingTask.isUrgent ?? false,
+                        isUnscheduled: !hasSpecificTimes,
+                    })
+                );
+
+                await trx.insert(timeEntryTable).values(timeEntriesData);
             }
 
-            // Remove assignees from task
+            // Remove assignees from task and cancel their time entries
             if (removedAssignees.length > 0) {
                 await trx
                     .delete(taskAssigneeTable)
@@ -805,6 +918,17 @@ export async function updateTask(
                         and(
                             eq(taskAssigneeTable.taskId, data.id),
                             inArray(taskAssigneeTable.userId, removedAssignees)
+                        )
+                    );
+
+                // Cancel time entries for removed assignees
+                await trx
+                    .update(timeEntryTable)
+                    .set({ status: "cancelled" })
+                    .where(
+                        and(
+                            eq(timeEntryTable.taskId, data.id),
+                            inArray(timeEntryTable.userId, removedAssignees)
                         )
                     );
             }
@@ -1097,10 +1221,8 @@ export async function duplicateTask({
     }
 
     // Build createTask payload from the original task
-    const startDate = new Date(originalTask.startDate);
-    const dueDate = originalTask.dueDate
-        ? new Date(originalTask.dueDate)
-        : startDate;
+    const startDate = originalTask.startDate;
+    const dueDate = originalTask.dueDate ?? startDate;
 
     const newTaskData = {
         title: `Copy of ${originalTask.title}`,
@@ -1126,16 +1248,14 @@ export async function duplicateTask({
     // Duplicate subtasks if requested
     if (includeSubtasks && originalTask.subtasks?.length) {
         for (const subtask of originalTask.subtasks) {
-            const subtaskStartDate = new Date(subtask.startDate);
-            const subtaskDueDate = subtask.dueDate
-                ? new Date(subtask.dueDate)
-                : subtaskStartDate;
+            const subtaskStartDate = subtask.startDate;
+            const subtaskDueDate = subtask.dueDate ?? subtaskStartDate;
 
             await createTask({
                 title: `Copy of ${subtask.title}`,
                 description: subtask.description ?? undefined,
-                startDate: subtaskStartDate,
-                dueDate: subtaskDueDate,
+                startDate: subtaskStartDate as string,
+                dueDate: subtaskDueDate as string,
                 status: TASK_STATUS.NEW,
                 isUrgent: subtask.isUrgent ?? false,
                 additionalLinks: subtask.additionalLinks ?? undefined,

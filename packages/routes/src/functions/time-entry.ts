@@ -346,7 +346,12 @@ export async function updateTimeEntry(
     // Get the taskId from either the update data or existing entry
     const taskIdToSync = data.taskId || existingEntry.taskId;
 
-    if (taskIdToSync && (data.date || data.startTime || data.endTime)) {
+    if (
+        taskIdToSync &&
+        (data.date ||
+            data.startTime !== undefined ||
+            data.endTime !== undefined)
+    ) {
         const taskUpdateData: {
             startDate?: string;
             startTime?: string | null;
