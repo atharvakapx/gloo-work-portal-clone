@@ -251,7 +251,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 id: timeEntry.id,
                 startTime: formatLocalTime(event.start),
-                date: new Date(formatLocalDateOnly(event.start)),
+                date: formatLocalDateOnly(event.start),
                 ...(event.end && { endTime: formatLocalTime(event.end) }),
                 allDay: event.allDay,
                 durationInHours: timeDiffInHours,
@@ -306,7 +306,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 id: timeEntry.id,
                 startTime: formatLocalTime(event.start),
-                date: new Date(formatLocalDateOnly(event.start)),
+                date: formatLocalDateOnly(event.start),
                 endTime: formatLocalTime(event.end),
                 allDay: event.allDay,
                 durationInHours: timeDiffInHours,
@@ -401,7 +401,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
 
             const response = await updateTimeEntry({
                 id: entryId,
-                date: new Date(formatLocalDateOnly(dropDate)),
+                date: formatLocalDateOnly(dropDate),
                 startTime: formatLocalTime(dropDate),
                 endTime: formatLocalTime(endDate),
                 isUnscheduled: false, // Mark as scheduled now

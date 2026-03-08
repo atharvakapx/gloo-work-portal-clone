@@ -7,10 +7,7 @@ import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
-import {
-    normalizeToLocalDateInputString,
-    toUTCDateOnlyISOString,
-} from "@gloo-work-portal/utils/date";
+import { normalizeToLocalDateInputString } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     updateTimeEntrySchema,
@@ -87,48 +84,17 @@ export function UpdateTimeEntry({
 
                 // Special handling for date field - normalize both values for comparison
                 if (key === "date") {
-                    // Extract date-only string (YYYY-MM-DD) from form data
-                    // We need to compare the date as the user sees it, not as it's stored
-                    let newDateValue = "";
-                    if (data.date) {
-                        if (data.date instanceof Date) {
-                            // Use UTC methods to get date components consistently across timezones
-                            // This ensures "2025-12-05" is always compared as Dec 5, regardless of timezone
-                            // parseISO treats date-only strings as UTC midnight, so we use UTC methods
-                            const year = data.date.getUTCFullYear();
-                            const month = String(
-                                data.date.getUTCMonth() + 1
-                            ).padStart(2, "0");
-                            const day = String(data.date.getUTCDate()).padStart(
-                                2,
-                                "0"
-                            );
-                            newDateValue = `${year}-${month}-${day}`;
-                        } else {
-                            // If it's already a string, normalize it
-                            newDateValue = normalizeToLocalDateInputString(
-                                String(data.date)
-                            );
-                        }
-                    }
+                    const newDateValue = data.date
+                        ? normalizeToLocalDateInputString(String(data.date))
+                        : "";
 
-                    // Extract date-only string from original data (already in YYYY-MM-DD format)
                     const oldDate = defaultData.date
                         ? normalizeToLocalDateInputString(defaultData.date)
                         : "";
 
-                    // Only include date in payload if it actually changed
-                    // If dates match, skip it entirely to avoid timezone conversion issues
                     if (newDateValue !== oldDate && newDateValue !== "") {
-                        // When date has changed, convert Date object to UTC date-only ISO string
-                        // This preserves the date correctly regardless of timezone
-                        const dateToSend =
-                            data.date instanceof Date
-                                ? toUTCDateOnlyISOString(data.date)
-                                : data.date;
-                        Object.assign(updatedFields, { [key]: dateToSend });
+                        Object.assign(updatedFields, { [key]: data.date });
                     }
-                    // If date hasn't changed, skip it entirely (don't include in payload)
                     continue;
                 }
 

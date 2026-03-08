@@ -122,7 +122,7 @@ export async function createTimeEntry(
         durationInHours: data.durationInHours.toString(),
         endTime: data.endTime ?? null,
         startTime: data.startTime ?? null,
-        date: new Date(data.date).toISOString(),
+        date: data.date,
         title: data.title,
         userId: data.userId,
         allDay: data.allDay,
@@ -139,9 +139,7 @@ export async function createTimeEntry(
         status: data.status,
         type: data.type,
         timezone: data.timezone,
-        originalDate: data.originalDate
-            ? new Date(data.originalDate).toDateString()
-            : undefined,
+        originalDate: data.originalDate ?? undefined,
         meetingUrl: data.meetingUrl,
         projectId: data.projectId,
         isRecurrenceException: data.isRecurrenceException,
@@ -297,7 +295,7 @@ export async function updateTimeEntry(
     }
 
     // Time
-    if (data.date) entryData.date = new Date(data.date).toISOString();
+    if (data.date) entryData.date = data.date;
     if (data.startTime !== undefined) entryData.startTime = data.startTime;
     if (data.endTime !== undefined) entryData.endTime = data.endTime;
     if (data.timezone) entryData.timezone = data.timezone;
@@ -327,8 +325,7 @@ export async function updateTimeEntry(
     if (data.recurrencePatternId)
         entryData.recurrencePatternId = data.recurrencePatternId;
 
-    if (data.originalDate)
-        entryData.originalDate = new Date(data.originalDate).toISOString();
+    if (data.originalDate) entryData.originalDate = data.originalDate;
 
     if (data.isRecurrenceException !== undefined)
         entryData.isRecurrenceException = data.isRecurrenceException;
@@ -358,7 +355,7 @@ export async function updateTimeEntry(
 
         // Sync date: time entry date -> task startDate
         if (data.date) {
-            taskUpdateData.startDate = new Date(data.date).toISOString();
+            taskUpdateData.startDate = data.date;
         }
 
         // Sync times: time entry startTime/endTime -> task startTime/endTime
