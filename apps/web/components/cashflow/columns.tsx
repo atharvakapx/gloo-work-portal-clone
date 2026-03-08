@@ -61,6 +61,7 @@ export const cashflowMonthlyTrendColumns: ColumnDef<CashflowMonth>[] = [
         },
     },
     {
+        id: "cashflowStatus",
         header: "Status",
         accessorKey: "netCashflow",
         cell: ({ row }) => {

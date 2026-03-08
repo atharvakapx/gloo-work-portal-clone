@@ -26,8 +26,7 @@ export const createTaskSchema = z
                         });
                     }
                 }
-            })
-            .transform((val) => val && constructDateFromISOString(val)),
+            }),
         dueDate: z
             .string()
             .min(1, "Due date is required")
@@ -42,8 +41,7 @@ export const createTaskSchema = z
                         });
                     }
                 }
-            })
-            .transform((val) => val && constructDateFromISOString(val)),
+            }),
         additionalLinks: z
             .array(
                 z.object({
@@ -100,6 +98,34 @@ export const createTaskSchema = z
             });
         }
 
+        // 3. If clearing times, both must be cleared together
+        if (
+            ctx.value.startTime === null &&
+            ctx.value.endTime !== null &&
+            ctx.value.endTime !== undefined
+        ) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["endTime"],
+                input: ctx.value,
+                message:
+                    "Both start time and end time must be cleared together",
+            });
+        }
+        if (
+            ctx.value.endTime === null &&
+            ctx.value.startTime !== null &&
+            ctx.value.startTime !== undefined
+        ) {
+            ctx.issues.push({
+                code: "custom",
+                path: ["startTime"],
+                input: ctx.value,
+                message:
+                    "Both start time and end time must be cleared together",
+            });
+        }
+
         // 3. If both startTime and endTime are provided, endTime must be after startTime
         if (ctx.value.startTime && ctx.value.endTime) {
             const [startHours, startMinutes] = ctx.value.startTime
@@ -118,6 +144,18 @@ export const createTaskSchema = z
                     path: ["endTime"],
                     input: ctx.value,
                     message: "End time must be after start time",
+                });
+            }
+        }
+
+        // 4. dueDate must be >= startDate
+        if (ctx.value.startDate && ctx.value.dueDate) {
+            if (ctx.value.dueDate < ctx.value.startDate) {
+                ctx.issues.push({
+                    code: "custom",
+                    path: ["dueDate"],
+                    input: ctx.value,
+                    message: "Due date must be on or after the start date",
                 });
             }
         }

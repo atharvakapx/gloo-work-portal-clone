@@ -14,11 +14,12 @@ export function PageError() {
                     persists.
                 </p>
 
-                <a href="/dashboard">
-                    <Button className="bg-primary text-primary-foreground hover:bg-primary/90 focus:ring-primary inline-flex items-center rounded-md px-4 py-2 text-sm font-medium shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2">
-                        Go to Dashboard
-                    </Button>
-                </a>
+                <Button
+                    onClick={() => window.history.back()}
+                    className="bg-primary text-primary-foreground hover:bg-primary/90 focus:ring-primary inline-flex items-center rounded-md px-4 py-2 text-sm font-medium shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2"
+                >
+                    Go Back
+                </Button>
             </div>
         </div>
     );

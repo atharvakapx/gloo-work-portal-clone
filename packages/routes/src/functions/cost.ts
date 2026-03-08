@@ -3,8 +3,16 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
+import {
+    COST_TYPES,
+    PROJECT_ACCESS_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { costTable, users } from "@gloo-work-portal/db/schemas";
+import {
+    costTable,
+    projectAccessTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
 import type { NewCost } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
@@ -29,6 +37,8 @@ function getCostSelect() {
         usersCount: costTable.usersCount,
         renewalDate: costTable.renewalDate,
         renewalType: costTable.renewalType,
+        endDate: costTable.endDate,
+        isOngoing: costTable.isOngoing,
         description: costTable.description,
         createdBy: { name: users.name, id: users.id },
     };
@@ -38,7 +48,7 @@ export async function createCost(
     data: CreateCostSchema & { submittedBy: string }
 ) {
     const costData: NewCost = {
-        cost: data.amount.toFixed(),
+        cost: data.amount.toFixed(2),
         isTotal: data.isTotal,
         renewalDate: data.renewalDate,
         renewalType: data.renewalType,
@@ -46,14 +56,27 @@ export async function createCost(
         createdBy: data.submittedBy,
         name: data.name,
         description: data.description,
+        endDate: data.endDate,
+        isOngoing: data.isOngoing ?? true,
     };
+
+    // Enforce: fixed costs must not have renewal type
+    if (data.type === COST_TYPES.FIXED) {
+        costData.renewalType = null;
+        costData.isOngoing = true;
+        costData.endDate = null;
+    }
 
     if (data.isTotal) {
         costData.totalCost = data.amount.toFixed(2);
     } else {
         const [{ usersCount }] = await db
             .select({
-                usersCount: sql<number>`COUNT(DISTINCT ${users.id})`,
+                usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
+                        SELECT 1 FROM ${projectAccessTable}
+                        WHERE ${projectAccessTable.userId} = ${users.id}
+                        AND ${projectAccessTable.accessType} = ${PROJECT_ACCESS_TYPES.EXTERNAL}
+                    ))`,
             })
             .from(users)
             .where(eq(users.isDeleted, false));
@@ -146,6 +169,7 @@ export async function updateCost(data: UpdateCostSchema & { id: string }) {
             id: costTable.id,
             cost: costTable.cost,
             isTotal: costTable.isTotal,
+            type: costTable.type,
         })
         .from(costTable)
         .where(and(eq(costTable.id, data.id), eq(costTable.isDeleted, false)));
@@ -162,6 +186,8 @@ export async function updateCost(data: UpdateCostSchema & { id: string }) {
         renewalType,
         type,
         description,
+        endDate,
+        isOngoing,
     } = data;
 
     const costData: Partial<NewCost> = {};
@@ -172,20 +198,36 @@ export async function updateCost(data: UpdateCostSchema & { id: string }) {
 
     if (description) costData.description = description;
 
-    if (renewalDate) costData.renewalDate = renewalDate;
+    if (renewalDate !== undefined) costData.renewalDate = renewalDate;
 
-    if (renewalType) costData.renewalType = renewalType;
+    if (renewalType !== undefined) costData.renewalType = renewalType;
 
-    if (isTotal || amount) {
+    if (endDate !== undefined) costData.endDate = endDate;
+
+    if (isOngoing !== undefined) costData.isOngoing = isOngoing;
+
+    // Enforce: fixed costs must not have renewal type
+    const effectiveType = type ?? existingCost.type;
+    if (effectiveType === COST_TYPES.FIXED) {
+        costData.renewalType = null;
+        costData.isOngoing = true;
+        costData.endDate = null;
+    }
+
+    if (isTotal !== undefined || amount) {
         costData.isTotal = isTotal ?? existingCost.isTotal;
-        costData.cost = amount ? amount.toFixed() : existingCost.cost;
+        costData.cost = amount ? amount.toFixed(2) : existingCost.cost;
 
-        if (isTotal) {
+        if (costData.isTotal) {
             costData.totalCost = costData.cost;
         } else {
             const [{ usersCount }] = await db
                 .select({
-                    usersCount: sql<number>`COUNT(DISTINCT ${users.id})`,
+                    usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
+                            SELECT 1 FROM ${projectAccessTable}
+                            WHERE ${projectAccessTable.userId} = ${users.id}
+                            AND ${projectAccessTable.accessType} = ${PROJECT_ACCESS_TYPES.EXTERNAL}
+                        ))`,
                 })
                 .from(users)
                 .where(eq(users.isDeleted, false));

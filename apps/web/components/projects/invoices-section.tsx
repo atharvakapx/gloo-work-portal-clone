@@ -1,5 +1,6 @@
 "use client";
 
+import { InvoiceStatusBadge } from "@/components/invoices/invoice-status-badge";
 import { GlassCard } from "@/components/ui/glass";
 import { useFileDownloader } from "@/hooks/useFileDownloader";
 import type { Project } from "@gloo-work-portal/api-types";
@@ -23,7 +24,7 @@ export function InvoicesSection({ project }: { project: Project }) {
         0
     );
 
-    const paidInvoices = invoices.filter((inv) => inv.isPaid);
+    const paidInvoices = invoices.filter((inv) => inv.status === "paid");
     const paidCount = paidInvoices.length;
     const paidAmount = paidInvoices.reduce(
         (sum, inv) => sum + Number(inv.amount || 0),
@@ -133,20 +134,7 @@ function InvoiceCard({
             <div className="mb-4 flex items-start justify-between">
                 <div className="flex-1">
                     <div className="mb-3 flex items-center gap-3">
-                        <div
-                            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
-                                invoice.isPaid
-                                    ? "border border-green-500/40 bg-green-500/20 text-green-500"
-                                    : "border border-orange-500/40 bg-orange-500/20 text-orange-500"
-                            }`}
-                        >
-                            {invoice.isPaid ? (
-                                <CheckCircle size={12} />
-                            ) : (
-                                <XCircle size={12} />
-                            )}
-                            <span>{invoice.isPaid ? "Paid" : "Unpaid"}</span>
-                        </div>
+                        <InvoiceStatusBadge status={invoice.status} />
                     </div>
 
                     <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
@@ -179,7 +167,7 @@ function InvoiceCard({
                 <div className="border-border mt-4 border-t pt-4">
                     <button
                         onClick={handleDownload}
-                        className="text-primary hover:text-primary/80 inline-flex items-center gap-2 font-medium transition-colors"
+                        className="text-primary hover:text-primary/80 inline-flex cursor-pointer items-center gap-2 font-medium transition-colors"
                     >
                         <Download size={16} />
                         <span>Download Invoice File</span>

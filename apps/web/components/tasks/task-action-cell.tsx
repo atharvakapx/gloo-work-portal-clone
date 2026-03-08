@@ -1,6 +1,7 @@
 "use client";
 
 import { useDeleteTask } from "@/hooks/tasks/useDeleteTask";
+import { useDuplicateTask } from "@/hooks/tasks/useDuplicateTask";
 import type { Task } from "@gloo-work-portal/api-types";
 import {
     AlertDialog,
@@ -13,6 +14,7 @@ import {
     AlertDialogTitle,
 } from "@gloo-work-portal/ui/components/alert-dialog";
 import { Button } from "@gloo-work-portal/ui/components/button";
+import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -20,9 +22,10 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@gloo-work-portal/ui/components/dropdown-menu";
+import { Label } from "@gloo-work-portal/ui/components/label";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import { MoreVertical, Pencil, Trash2 } from "lucide-react";
+import { Copy, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { UpdateTask } from "./update-task";
 
@@ -39,7 +42,11 @@ export function TaskActionCell({
 }: TaskActionCellProps) {
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openDeleteConfirm, setOpenDeleteConfirm] = useState(false);
+    const [openDuplicateConfirm, setOpenDuplicateConfirm] = useState(false);
+    const [includeSubtasks, setIncludeSubtasks] = useState(false);
     const { mutateAsync: deleteTask, isPending: isDeleting } = useDeleteTask();
+    const { mutateAsync: duplicateTaskMutation, isPending: isDuplicating } =
+        useDuplicateTask();
 
     // Don't render anything if user cannot edit or delete
     if (!canEdit && !canDelete) {
@@ -60,6 +67,29 @@ export function TaskActionCell({
             setOpenDeleteConfirm(false);
         } catch (error) {
             toast.error("Failed to delete task", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
+
+    async function handleDuplicate() {
+        const toast = new ToastNotification("duplicate-task");
+        try {
+            toast.loading("Duplicating task...");
+            const response = await duplicateTaskMutation({
+                taskId: task.id,
+                includeSubtasks,
+            });
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Task duplicated successfully!");
+            setOpenDuplicateConfirm(false);
+            setIncludeSubtasks(false);
+        } catch (error) {
+            toast.error("Failed to duplicate task", {
                 description: getErrorMessage(error),
             });
         }
@@ -86,9 +116,21 @@ export function TaskActionCell({
                             Edit Task
                         </DropdownMenuItem>
                     )}
+                    {canEdit && (
+                        <DropdownMenuItem
+                            onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setOpenDuplicateConfirm(true);
+                            }}
+                        >
+                            <Copy className="mr-2 h-4 w-4" />
+                            Duplicate Task
+                        </DropdownMenuItem>
+                    )}
                     {canDelete && (
                         <>
-                            {canEdit && <DropdownMenuSeparator />}
+                            <DropdownMenuSeparator />
                             <DropdownMenuItem
                                 onClick={(e) => {
                                     e.preventDefault();
@@ -144,6 +186,49 @@ export function TaskActionCell({
                         </AlertDialogContent>
                     </AlertDialog>
                 )}
+
+                <AlertDialog
+                    open={openDuplicateConfirm}
+                    onOpenChange={setOpenDuplicateConfirm}
+                >
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>Duplicate Task</AlertDialogTitle>
+                            <AlertDialogDescription>
+                                A copy of &quot;{task.title}&quot; will be
+                                created with status set to &quot;New&quot;.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        {(task.subtaskCount ?? 0) > 0 && (
+                            <div className="flex items-center gap-3 px-1">
+                                <Checkbox
+                                    id="includeSubtasks"
+                                    checked={includeSubtasks}
+                                    onCheckedChange={(checked) =>
+                                        setIncludeSubtasks(Boolean(checked))
+                                    }
+                                />
+                                <Label
+                                    htmlFor="includeSubtasks"
+                                    className="text-sm"
+                                >
+                                    Include subtasks ({task.subtaskCount})
+                                </Label>
+                            </div>
+                        )}
+                        <AlertDialogFooter>
+                            <AlertDialogCancel disabled={isDuplicating}>
+                                Cancel
+                            </AlertDialogCancel>
+                            <AlertDialogAction
+                                onClick={handleDuplicate}
+                                disabled={isDuplicating}
+                            >
+                                {isDuplicating ? "Duplicating..." : "Duplicate"}
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </div>
         </>
     );

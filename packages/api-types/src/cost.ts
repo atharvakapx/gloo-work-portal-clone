@@ -18,6 +18,8 @@ export type Cost = {
     totalCost: string | null;
     renewalType: RenewalTypeValue | null;
     isTotal: boolean;
+    endDate: string | null;
+    isOngoing: boolean;
     createdBy: { name: string; id: string };
 };
 

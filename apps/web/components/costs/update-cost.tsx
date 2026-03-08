@@ -2,6 +2,7 @@
 
 import { useUpdateCost } from "@/hooks/costs/useUpdateCost";
 import type { Cost } from "@gloo-work-portal/api-types";
+import { COST_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     Dialog,
@@ -43,15 +44,21 @@ export function UpdateCost({
         defaultValues: {
             type: defaultData.type,
             renewalType: defaultData.renewalType,
+            isOngoing: defaultData.isOngoing,
         },
     });
 
     useEffect(() => {
         if (defaultData) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { id, ...rest } = defaultData;
+            const { id, createdBy, totalCost, usersCount, cost, ...rest } =
+                defaultData;
 
-            const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
+            const cleaned: Record<string, unknown> = JSON.parse(
+                JSON.stringify(rest)
+            );
+            // Map API field `cost` to form field `amount`
+            cleaned.amount = Number(cost);
 
             methods.reset(cleaned);
         }
@@ -60,9 +67,21 @@ export function UpdateCost({
     async function onSubmit(data: UpdateCostSchema) {
         const toast = new ToastNotification("update-cost");
 
-        // Normalize undefined/null to empty string for consistent comparison
-        const normalize = (val: unknown) =>
-            val === undefined || val === null ? "" : val;
+        // Normalize undefined/null to empty string, numbers/booleans to strings for consistent comparison
+        const normalize = (val: unknown) => {
+            if (val === undefined || val === null) return "";
+            if (typeof val === "number" || typeof val === "boolean")
+                return String(val);
+            return val;
+        };
+
+        // Enforce fixed cost constraints before comparing so they don't cause phantom changes
+        const effectiveType = data.type ?? defaultData.type;
+        if (effectiveType === COST_TYPES.FIXED) {
+            data.renewalType = null;
+            data.isOngoing = true;
+            data.endDate = null;
+        }
 
         type UpdateCostKey = keyof UpdateCostSchema;
         const updatedFields: Partial<UpdateCostSchema> = {};
@@ -74,10 +93,13 @@ export function UpdateCost({
                 // Normalize values for comparison
                 const newValue = normalize(data[key]);
 
-                // Access defaultData with the specific key
-                const oldValue = normalize(
-                    defaultData[key as keyof typeof defaultData]
-                );
+                // Map `amount` form field to `cost` API field for comparison
+                const oldValue =
+                    key === "amount"
+                        ? normalize(Number(defaultData.cost))
+                        : normalize(
+                              defaultData[key as keyof typeof defaultData]
+                          );
 
                 // If the values are different, add it to the updatedFields object
                 if (newValue !== oldValue) {
@@ -128,7 +150,7 @@ export function UpdateCost({
                     <DialogContent className="p-8 sm:max-w-3xl">
                         <form onSubmit={methods.handleSubmit(onSubmit)}>
                             <DialogHeader className="mb-8">
-                                <DialogTitle>Update Client</DialogTitle>
+                                <DialogTitle>Update Cost</DialogTitle>
                             </DialogHeader>
 
                             <CostForm defaultData={defaultData} />

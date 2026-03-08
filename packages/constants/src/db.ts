@@ -160,6 +160,13 @@ export const BILLING_STATUS = {
     PAID: "paid",
 } as const;
 
+export const INVOICE_STATUS = {
+    NEW: "new",
+    HOLD: "hold",
+    INVOICED: "invoiced",
+    PAID: "paid",
+} as const;
+
 export const POOF_PROFIT_TYPES = {
     FIXED: "fixed",
     PERCENTAGE: "percentage",

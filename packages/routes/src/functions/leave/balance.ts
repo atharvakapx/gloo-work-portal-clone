@@ -350,6 +350,7 @@ export async function getCompanyLeaveSummary(year: number) {
         [annualQuotaResult],
         [annualUsedResult],
         [annualPendingResult],
+        oilPerUserRows,
     ] = await Promise.all([
         db
             .select({
@@ -429,6 +430,28 @@ export async function getCompanyLeaveSummary(year: number) {
                     eq(leaveApplicationTable.leaveType, LEAVE_TYPES.ANNUAL)
                 )
             ),
+        // Off-in-lieu: quota per user and used/pending from applications
+        // We need per-user granularity to apply Math.max(0, available) per user
+        db
+            .select({
+                userId: leaveBalanceTable.userId,
+                oilQuota: leaveBalanceTable.offInLieuQuota,
+                oilUsed: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.OFF_IN_LIEU} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.APPROVED} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+                oilPending: sql<string>`COALESCE(SUM(CASE WHEN ${leaveApplicationTable.leaveType} = ${LEAVE_TYPES.OFF_IN_LIEU} AND ${leaveApplicationTable.status} = ${LEAVE_APPLICATION_STATUS.PENDING} THEN CAST(${leaveApplicationTable.totalDays} AS DECIMAL) ELSE 0 END), 0)`,
+            })
+            .from(leaveBalanceTable)
+            .leftJoin(
+                leaveApplicationTable,
+                and(
+                    eq(leaveBalanceTable.userId, leaveApplicationTable.userId),
+                    eq(leaveApplicationTable.year, year)
+                )
+            )
+            .where(eq(leaveBalanceTable.year, year))
+            .groupBy(
+                leaveBalanceTable.userId,
+                leaveBalanceTable.offInLieuQuota
+            ),
     ]);
 
     const totalUsedDays = Number(usedResult?.total ?? 0);
@@ -439,8 +462,20 @@ export async function getCompanyLeaveSummary(year: number) {
     const totalAnnualQuota = Number(annualQuotaResult?.total ?? 0);
     const totalAnnualUsed = Number(annualUsedResult?.total ?? 0);
     const totalAnnualPending = Number(annualPendingResult?.total ?? 0);
+
+    // Sum available OIL per user (clamped to 0 per user, matching per-user breakdown logic)
+    const totalOilAvailable = oilPerUserRows.reduce((sum, row) => {
+        const quota = Number(row.oilQuota ?? 0);
+        const used = Number(row.oilUsed ?? 0);
+        const pending = Number(row.oilPending ?? 0);
+        return sum + Math.max(0, quota - used - pending);
+    }, 0);
+
     const teamLeaveBalance =
-        totalAnnualQuota - totalAnnualUsed - totalAnnualPending;
+        totalAnnualQuota +
+        totalOilAvailable -
+        totalAnnualUsed -
+        totalAnnualPending;
 
     return {
         totalUsedDays: totalUsedDays.toFixed(2),

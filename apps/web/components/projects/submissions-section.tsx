@@ -40,6 +40,7 @@ export function SubmissionsSection({ project }: { project: Project }) {
         isError,
     } = useProjectSubmissions({
         projectId: project.id,
+        limit: "1000",
     });
 
     const currentUserId = session?.user.id ?? "";
@@ -144,7 +145,7 @@ function SubmissionCard({
                 </div>
 
                 {submission.description && (
-                    <p className="text-foreground mb-2 text-base">
+                    <p className="text-foreground mb-2 whitespace-pre-line text-base">
                         <span className="flex items-center gap-2 font-semibold">
                             <FileText size={18} className="text-secondary" />{" "}
                             Description:

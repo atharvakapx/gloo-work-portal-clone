@@ -10,7 +10,7 @@ import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Clock } from "lucide-react";
+import { Clock, X } from "lucide-react";
 import { useEffect, useMemo } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { TextEditor } from "../text-editor/text-editor";
@@ -278,23 +278,51 @@ export function TaskForm({
                 description="Set time slots and estimated duration for this task. Tasks without times will appear in 'No Time Slot' area."
             >
                 <div className="grid grid-cols-2 gap-6">
-                    <GlassSelectField
-                        name="startTime"
-                        label="Start Time (Optional)"
-                        placeholder="Select start time"
-                        control={control}
-                        error={errors.startTime?.message as string}
-                        options={TIME_SLOTS}
-                    />
+                    <div className="flex items-end gap-2">
+                        <div className="flex-1">
+                            <GlassSelectField
+                                name="startTime"
+                                label="Start Time (Optional)"
+                                placeholder="Select start time"
+                                control={control}
+                                error={errors.startTime?.message as string}
+                                options={TIME_SLOTS}
+                            />
+                        </div>
+                        {startTime && (
+                            <button
+                                type="button"
+                                onClick={() => setValue("startTime", null)}
+                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                title="Clear start time"
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
+                    </div>
 
-                    <GlassSelectField
-                        name="endTime"
-                        label="End Time (Optional)"
-                        placeholder="Select end time"
-                        control={control}
-                        error={errors.endTime?.message as string}
-                        options={TIME_SLOTS}
-                    />
+                    <div className="flex items-end gap-2">
+                        <div className="flex-1">
+                            <GlassSelectField
+                                name="endTime"
+                                label="End Time (Optional)"
+                                placeholder="Select end time"
+                                control={control}
+                                error={errors.endTime?.message as string}
+                                options={TIME_SLOTS}
+                            />
+                        </div>
+                        {endTime && (
+                            <button
+                                type="button"
+                                onClick={() => setValue("endTime", null)}
+                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                title="Clear end time"
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
+                    </div>
                 </div>
 
                 {/* Estimated Hours - Show dropdown if no times, show auto-calculated if times are set */}

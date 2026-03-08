@@ -22,6 +22,9 @@ export const useUpdateTask = () => {
             await queryClient.invalidateQueries({
                 queryKey: ["project-tasks"],
             });
+            await queryClient.invalidateQueries({
+                queryKey: ["time-entries"],
+            });
         },
     });
 };

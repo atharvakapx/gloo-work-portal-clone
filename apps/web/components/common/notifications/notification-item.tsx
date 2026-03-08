@@ -1,6 +1,7 @@
 import type { Notification } from "@gloo-work-portal/api-types";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatTimeAgo } from "@gloo-work-portal/utils/date";
+import { useRouter } from "next/navigation";
 import { NotificationIcon } from "./notification-icon";
 
 type NotificationItemProps = {
@@ -9,13 +10,19 @@ type NotificationItemProps = {
 
 export function NotificationItem({ notification }: NotificationItemProps) {
     const isUnread = notification.status === "delivered";
+    const router = useRouter();
 
     return (
         <button
             type="button"
             onClick={() => {
                 if (notification.link) {
-                    window.location.href = notification.link;
+                    try {
+                        const url = new URL(notification.link);
+                        router.push(url.pathname + url.search + url.hash);
+                    } catch {
+                        router.push(notification.link);
+                    }
                 }
             }}
             className={cn(

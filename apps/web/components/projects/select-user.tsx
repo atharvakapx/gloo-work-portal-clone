@@ -8,9 +8,14 @@ import { useFormContext } from "react-hook-form";
 type SelectUserProps = {
     index: number;
     defaultUser?: SearchUserResult;
+    excludeUserIds?: string[];
 };
 
-export function SelectUser({ index, defaultUser }: SelectUserProps) {
+export function SelectUser({
+    index,
+    defaultUser,
+    excludeUserIds,
+}: SelectUserProps) {
     const [query, setQuery] = useState("");
     const [selected, setSelected] = useState<SearchUserResult | null>(
         defaultUser ?? null
@@ -32,10 +37,15 @@ export function SelectUser({ index, defaultUser }: SelectUserProps) {
         setValue(`items.${index}.userId`, selectedId);
     };
 
-    const options = (searchResults || []).map((user) => ({
-        label: user.name,
-        value: user.id,
-    }));
+    const options = (searchResults || [])
+        .filter(
+            (user) =>
+                !excludeUserIds?.includes(user.id) || user.id === selected?.id
+        )
+        .map((user) => ({
+            label: user.name,
+            value: user.id,
+        }));
 
     return (
         <Combobox
