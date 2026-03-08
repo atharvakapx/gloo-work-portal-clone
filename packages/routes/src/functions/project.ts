@@ -26,7 +26,10 @@ import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
-import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    InvoiceStatusValue,
+    ProjectAccessTypeValue,
+} from "@gloo-work-portal/types/db";
 import type {
     CreateProjectSchema,
     UpdateProjectSchema,
@@ -71,6 +74,7 @@ function getProjectSelect() {
         status: projectTable.status,
         type: projectTable.type,
         title: projectTable.title,
+        additionalLinks: projectTable.additionalLinks,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -108,6 +112,7 @@ export async function createProject(
         type,
         submittedBy,
         invoices,
+        additionalLinks,
     } = data;
 
     const [client] = await db
@@ -137,6 +142,7 @@ export async function createProject(
                 description,
                 status,
                 type,
+                additionalLinks: additionalLinks ?? [],
             })
             .returning({
                 id: projectTable.id,
@@ -150,7 +156,7 @@ export async function createProject(
                     invoiceDate: invoice.invoiceDate,
                     amount: invoice.amount.toFixed(2),
                     fileId: invoice.fileId || null,
-                    isPaid: invoice.isPaid,
+                    status: invoice.status,
                 });
 
                 // Update file status to UPLOADED if fileId is provided
@@ -460,7 +466,7 @@ export async function getProjectById(id: string) {
             projectId: projectInvoiceTable.projectId,
             invoiceDate: projectInvoiceTable.invoiceDate,
             amount: projectInvoiceTable.amount,
-            isPaid: projectInvoiceTable.isPaid,
+            status: projectInvoiceTable.status,
             fileId: projectInvoiceTable.fileId,
             fileKey: uploadTable.key,
         })
@@ -474,7 +480,7 @@ export async function getProjectById(id: string) {
             projectId: invoice.projectId,
             invoiceDate: invoice.invoiceDate,
             amount: invoice.amount,
-            isPaid: invoice.isPaid,
+            status: invoice.status as InvoiceStatusValue,
             file:
                 invoice.fileId && invoice.fileKey
                     ? {
@@ -507,14 +513,26 @@ export async function updateProject(
         throw new Error("Project not found!");
     }
 
-    const { description, startDate, endDate, status, title, type, invoices } =
-        data;
+    const {
+        description,
+        startDate,
+        endDate,
+        status,
+        title,
+        type,
+        invoices,
+        additionalLinks,
+    } = data;
 
     const projectData: Partial<NewProject> = {
         description,
         title,
         status,
     };
+
+    if (additionalLinks !== undefined) {
+        projectData.additionalLinks = additionalLinks;
+    }
 
     if (type) {
         projectData.type = type;
@@ -567,7 +585,7 @@ export async function updateProject(
                             invoiceDate: invoice.invoiceDate,
                             amount: invoice.amount.toFixed(2),
                             fileId: invoice.fileId || null,
-                            isPaid: invoice.isPaid,
+                            status: invoice.status,
                         })
                         .where(eq(projectInvoiceTable.id, invoice.id));
                 } else {
@@ -577,7 +595,7 @@ export async function updateProject(
                         invoiceDate: invoice.invoiceDate,
                         amount: invoice.amount.toFixed(2),
                         fileId: invoice.fileId || null,
-                        isPaid: invoice.isPaid,
+                        status: invoice.status,
                     });
                 }
 

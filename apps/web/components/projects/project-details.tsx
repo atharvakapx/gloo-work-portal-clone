@@ -21,10 +21,13 @@ import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { formatNumber } from "@gloo-work-portal/utils/general";
 import {
+    AlignLeft,
     Building2,
     CalendarDays,
     CheckCircle,
     Clock,
+    ExternalLink,
+    Link2,
     Pencil,
     PlayCircle,
     Receipt,
@@ -208,10 +211,21 @@ export function ProjectDetails() {
                 </div>
 
                 <div className="p-6">
-                    {project.description && (
-                        <p className="text-muted-foreground mb-6 text-sm">
-                            {project.description}
-                        </p>
+                    {project.description?.trim() && (
+                        <div className="mb-6">
+                            <div className="mb-2 flex items-center gap-2">
+                                <AlignLeft
+                                    size={16}
+                                    className="text-muted-foreground flex-shrink-0"
+                                />
+                                <span className="text-muted-foreground text-sm font-medium">
+                                    Description
+                                </span>
+                            </div>
+                            <p className="text-foreground whitespace-pre-line text-sm leading-relaxed">
+                                {project.description}
+                            </p>
+                        </div>
                     )}
 
                     {/* Project Core Details Grid */}
@@ -220,7 +234,7 @@ export function ProjectDetails() {
                             icon={
                                 <Building2
                                     size={16}
-                                    className="text-muted-foreground flex-shrink-0"
+                                    className="text-muted-foreground shrink-0"
                                 />
                             }
                             label="Client"
@@ -314,6 +328,54 @@ export function ProjectDetails() {
                         </div>
                     ) : null}
                 </div>
+            </div>
+
+            {/* --- Additional Links Section --- */}
+            <div className="bg-card border-border space-y-8 rounded-xl border p-6 shadow-sm">
+                <div>
+                    <h2 className="text-foreground mb-2 flex items-center gap-2 text-2xl font-bold">
+                        <Link2 size={24} className="text-primary" />
+                        Additional Links
+                    </h2>
+                    <p className="text-muted-foreground text-sm">
+                        Quick access links related to this project
+                    </p>
+                </div>
+
+                {project.additionalLinks &&
+                project.additionalLinks.length > 0 ? (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {project.additionalLinks.map((link, index) => (
+                            <div
+                                key={index}
+                                className="bg-muted/50 border-border rounded-lg border p-4"
+                            >
+                                <a
+                                    href={
+                                        link.link.startsWith("http")
+                                            ? link.link
+                                            : `https://${link.link}`
+                                    }
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="text-primary flex items-start gap-2 text-sm hover:underline"
+                                >
+                                    <ExternalLink
+                                        size={14}
+                                        className="mt-0.5 shrink-0"
+                                    />
+                                    <span className="break-words">
+                                        {link.description || link.link}
+                                    </span>
+                                </a>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="bg-muted border-border text-muted-foreground rounded-xl border p-6 text-center text-sm">
+                        No links added yet.
+                    </div>
+                )}
             </div>
 
             {/* --- Tasks Section --- */}

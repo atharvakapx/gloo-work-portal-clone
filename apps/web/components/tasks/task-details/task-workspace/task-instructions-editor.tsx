@@ -119,7 +119,7 @@ export function TaskInstructionsEditor({
                         />
                     ) : (
                         <div
-                            className="prose prose-sm min-h-[100px] max-w-none"
+                            className="prose prose-sm dark:prose-invert min-h-[100px] max-w-none [&_li]:mb-1 [&_ol]:ml-4 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:ml-4 [&_ul]:list-disc"
                             dangerouslySetInnerHTML={{
                                 __html: DOMPurify.sanitize(description),
                             }}

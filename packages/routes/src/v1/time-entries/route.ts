@@ -55,7 +55,11 @@ timeEntriesRoutes.post(
         // Check if time entry is in the past (only for non-admins)
         // Skip time-based check for unscheduled entries (no startTime)
         if (user.type !== USER_TYPES.ADMIN) {
-            const now = new Date();
+            // Get current time in the user's timezone to avoid server/client timezone mismatch
+            const userTz = data.timezone || "UTC";
+            const nowInUserTz = new Date(
+                new Date().toLocaleString("en-US", { timeZone: userTz })
+            );
             const entryDate = new Date(data.date);
 
             // Only check time if startTime is provided (not unscheduled)
@@ -67,7 +71,7 @@ timeEntriesRoutes.post(
             if (data.allDay || data.isUnscheduled) {
                 const entryDateOnly = new Date(entryDate);
                 entryDateOnly.setHours(0, 0, 0, 0);
-                const today = new Date(now);
+                const today = new Date(nowInUserTz);
                 today.setHours(0, 0, 0, 0);
 
                 if (entryDateOnly < today) {
@@ -79,7 +83,7 @@ timeEntriesRoutes.post(
                     );
                 }
             } else {
-                if (entryDate < now) {
+                if (entryDate < nowInUserTz) {
                     return c.json(
                         getErrorApiResponse(
                             "Cannot create time entries in the past. Only admins can create time entries for past times."
@@ -138,10 +142,12 @@ timeEntriesRoutes.patch(
 
         // Check if updated time entry is in the past (only for non-admins)
         if (user.type !== USER_TYPES.ADMIN && (data.date || data.startTime)) {
-            const now = new Date();
-            // We need to get the existing entry to check what's being updated
-            // For now, we'll validate if date/startTime are provided
             if (data.date && data.startTime) {
+                // Get current time in the user's timezone to avoid server/client timezone mismatch
+                const userTz = data.timezone || "UTC";
+                const nowInUserTz = new Date(
+                    new Date().toLocaleString("en-US", { timeZone: userTz })
+                );
                 const entryDate = new Date(data.date);
                 const [hours, minutes] = data.startTime.split(":").map(Number);
                 entryDate.setHours(hours, minutes || 0, 0, 0);
@@ -151,7 +157,7 @@ timeEntriesRoutes.patch(
                 if (allDay) {
                     const entryDateOnly = new Date(entryDate);
                     entryDateOnly.setHours(0, 0, 0, 0);
-                    const today = new Date(now);
+                    const today = new Date(nowInUserTz);
                     today.setHours(0, 0, 0, 0);
 
                     if (entryDateOnly < today) {
@@ -163,7 +169,7 @@ timeEntriesRoutes.patch(
                         );
                     }
                 } else {
-                    if (entryDate < now) {
+                    if (entryDate < nowInUserTz) {
                         return c.json(
                             getErrorApiResponse(
                                 "Cannot update time entries to the past. Only admins can update time entries to past times."

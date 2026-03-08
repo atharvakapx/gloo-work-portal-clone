@@ -1,5 +1,6 @@
 import type {
     DeleteTaskApiResponse,
+    DuplicateTaskApiResponse,
     GetTaskByIdApiResponse,
     UpdateTaskApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -19,6 +20,7 @@ import { updateTaskSchema } from "@gloo-work-portal/validators/task";
 import { Hono } from "hono";
 import {
     deleteTask,
+    duplicateTask,
     getTaskById,
     isUserTaskAssignee,
     isUserTaskCreator,
@@ -279,6 +281,88 @@ tasksRoutes.delete(
                 result,
                 "Task deleted successfully!"
             ) satisfies DeleteTaskApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+/**
+ * Duplicate task - Creates a copy of the task (and optionally subtasks)
+ * Access control:
+ * - Manager/Admin: Can duplicate any task in the project
+ * - Team: Can duplicate tasks assigned to them
+ */
+tasksRoutes.post(
+    "/:id/duplicate",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
+    async (c) => {
+        const id = c.req.param("id");
+        const user = c.get("user");
+
+        const existingTask = await getTaskById(id);
+
+        if (!existingTask) {
+            return c.json(
+                getErrorApiResponse("Task not found!"),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        // Check project access
+        const { hasAccess, accessType } = await checkProjectAccess(
+            user.id,
+            existingTask.projectId
+        );
+
+        const isAdmin = user.type === USER_TYPES.ADMIN;
+
+        if (!isAdmin && !hasAccess) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You do not have access to this project."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        // Team/External can only duplicate tasks assigned to them
+        if (!isAdmin && accessType !== PROJECT_ACCESS_TYPES.MANAGER) {
+            const isAssignee = await isUserTaskAssignee(id, user.id);
+            if (!isAssignee) {
+                return c.json(
+                    getErrorApiResponse(
+                        "Unauthorized! You can only duplicate tasks assigned to you."
+                    ),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
+                );
+            }
+        }
+
+        const body = await c.req.json<{ includeSubtasks?: boolean }>();
+
+        const [result, duplicateError] = await tryCatch(
+            duplicateTask({
+                taskId: id,
+                includeSubtasks: body.includeSubtasks ?? false,
+                submittedBy: { id: user.id, name: user.name },
+            })
+        );
+
+        if (duplicateError) {
+            return c.json(
+                getErrorApiResponse(getErrorMessage(duplicateError)),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Task duplicated successfully!"
+            ) satisfies DuplicateTaskApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

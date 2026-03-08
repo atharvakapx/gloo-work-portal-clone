@@ -19,6 +19,10 @@ export const useUpdateTimeEntry = () => {
         mutationKey: ["time-entries", { type: "update" }],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["time-entries"] });
+            await queryClient.invalidateQueries({ queryKey: ["tasks"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["project-tasks"],
+            });
         },
     });
 };

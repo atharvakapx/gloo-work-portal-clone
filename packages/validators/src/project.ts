@@ -1,4 +1,8 @@
-import { PROJECT_STATUS, PROJECT_TYPE } from "@gloo-work-portal/constants/db";
+import {
+    INVOICE_STATUS,
+    PROJECT_STATUS,
+    PROJECT_TYPE,
+} from "@gloo-work-portal/constants/db";
 import {
     constructDateFromISOString,
     isValidDate,
@@ -24,53 +28,66 @@ const projectInvoiceSchema = z.object({
         }),
     amount: z.number().positive("Amount must be positive"),
     fileId: z.string().optional(),
-    isPaid: z.boolean().default(false),
+    status: z.enum(Object.values(INVOICE_STATUS)).default("new"),
 });
 
-export const createProjectSchema = z.object({
-    clientId: z.string().trim().min(1, "Client ID is required"),
-    title: z.string().trim().min(1, "Title is required"),
-    status: z.enum(Object.values(PROJECT_STATUS)),
-    type: z.enum(Object.values(PROJECT_TYPE)),
-    description: z.string().trim().optional(),
-    startDate: z
-        .string()
-        .min(1, "Start date is required")
-        .check((val) => {
-            if (val.value) {
-                const date = constructDateFromISOString(val.value);
-                if (!isValidDate(date)) {
-                    val.issues.push({
-                        code: "custom",
-                        message: "Invalid date, it should be ISO format",
-                        input: val.value,
-                    });
+export const createProjectSchema = z
+    .object({
+        clientId: z.string().trim().min(1, "Client ID is required"),
+        title: z.string().trim().min(1, "Title is required"),
+        status: z.enum(Object.values(PROJECT_STATUS)),
+        type: z.enum(Object.values(PROJECT_TYPE)),
+        description: z.string().trim().optional(),
+        startDate: z
+            .string()
+            .min(1, "Start date is required")
+            .check((val) => {
+                if (val.value) {
+                    const date = constructDateFromISOString(val.value);
+                    if (!isValidDate(date)) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "Invalid date, it should be ISO format",
+                            input: val.value,
+                        });
+                    }
                 }
-            }
-        })
-        .transform((val) => val && constructDateFromISOString(val)),
-    endDate: z
-        .string()
-        .optional()
-        .check((val) => {
-            if (val.value) {
-                const date = constructDateFromISOString(val.value);
-                if (!isValidDate(date)) {
-                    val.issues.push({
-                        code: "custom",
-                        message: "Invalid date, it should be ISO format",
-                        input: val.value,
-                    });
+            })
+            .transform((val) => val && constructDateFromISOString(val)),
+        endDate: z
+            .string()
+            .optional()
+            .check((val) => {
+                if (val.value) {
+                    const date = constructDateFromISOString(val.value);
+                    if (!isValidDate(date)) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "Invalid date, it should be ISO format",
+                            input: val.value,
+                        });
+                    }
                 }
+            })
+            .transform((val) => val && constructDateFromISOString(val)),
+        additionalLinks: z
+            .array(z.object({ description: z.string(), link: z.string() }))
+            .optional()
+            .default([]),
+        invoices: z.array(projectInvoiceSchema).optional().default([]),
+    })
+    .check((ctx) => {
+        if (ctx.value.startDate && ctx.value.endDate) {
+            if (ctx.value.endDate < ctx.value.startDate) {
+                ctx.issues.push({
+                    code: "custom",
+                    path: ["endDate"],
+                    input: ctx.value,
+                    message: "End date must be on or after the start date",
+                });
             }
-        })
-        .transform((val) => val && constructDateFromISOString(val)),
-    invoices: z
-        .array(projectInvoiceSchema)
-        .min(1, "At least one invoice is required"),
-});
-// .check((ctx) => {
-// });
+        }
+    });
 
 export const updateProjectSchema = createProjectSchema.partial();
 

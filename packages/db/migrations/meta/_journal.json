@@ -267,6 +267,13 @@
             "when": 1772541610230,
             "tag": "20260303124010_perpetual_vengeance",
             "breakpoints": true
+        },
+        {
+            "idx": 38,
+            "version": "7",
+            "when": 1772821409365,
+            "tag": "20260306182329_thankful_zarda",
+            "breakpoints": true
         }
     ]
 }

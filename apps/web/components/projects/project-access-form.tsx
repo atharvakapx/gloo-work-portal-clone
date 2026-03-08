@@ -36,7 +36,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
         register,
     } = useFormContext();
 
-    const { fields, append, update } = useFieldArray({
+    const { fields, append, update, remove } = useFieldArray({
         control,
         name: "items",
     });
@@ -55,13 +55,25 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
 
     function softRemove(index: number) {
         const current = items[index];
-        update(index, { ...current, access: false });
+        if (!current.userId) {
+            remove(index);
+        } else {
+            update(index, { ...current, access: false });
+        }
     }
 
     // Only show items that are currently granted (access=true)
     const visibleFields = fields.filter(
         (_, idx) => items?.[idx]?.access !== false
     );
+
+    const currentUserIds =
+        items
+            ?.filter(
+                (item: { access?: boolean; userId?: string }) =>
+                    item.access !== false && item.userId
+            )
+            .map((item: { userId?: string }) => item.userId) ?? [];
 
     return (
         <div className="flex flex-col gap-6">
@@ -90,6 +102,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                     defaultUser={
                                         defaultData?.team?.[realIndex]?.user
                                     }
+                                    excludeUserIds={currentUserIds}
                                 />
 
                                 {getItemError(

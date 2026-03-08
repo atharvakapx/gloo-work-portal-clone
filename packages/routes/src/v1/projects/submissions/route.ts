@@ -84,6 +84,26 @@ projectsSubmissionsRoutes.post(
             );
         }
 
+        // Notify the responder about the new submission
+        if (data.responseBy) {
+            try {
+                const submitter = c.get("user");
+                await notificationService.sendToUser(data.responseBy, {
+                    type: NOTIFICATION_TYPES.SUBMISSIONS.RESPONSE_REQUESTED,
+                    title: "Response Requested",
+                    description: `${submitter.name} requested a response from you on a project`,
+                    link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
+                    triggeredByUserId: submitter.id,
+                    metadata: {
+                        projectId,
+                        submissionId: submission.id,
+                    },
+                });
+            } catch {
+                // Non-critical: don't fail submission creation if notification fails
+            }
+        }
+
         return c.json(
             getSuccessApiResponse(
                 submission,

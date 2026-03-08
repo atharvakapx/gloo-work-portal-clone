@@ -42,6 +42,7 @@ export type Project = {
         id: string;
         name: string | null;
     };
+    additionalLinks?: { description: string; link: string }[] | null;
     team?: ProjectAccess[];
     invoices?: ProjectInvoice[];
 };

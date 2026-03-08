@@ -19,7 +19,10 @@ export function SelectClient({
     const {
         formState: { errors },
         setValue,
+        watch,
     } = useFormContext();
+
+    const clientIdValue = watch("clientId");
 
     const debouncedQuery = useDebounce(query, 500);
 
@@ -33,6 +36,14 @@ export function SelectClient({
             setValue("clientId", defaultData.id);
         }
     }, [defaultData, setValue]);
+
+    // When clientId is reset externally (e.g., form reset), clear local state
+    useEffect(() => {
+        if (!clientIdValue) {
+            setSelected(null);
+            setQuery("");
+        }
+    }, [clientIdValue]);
 
     const handleChange = (selectedId: string) => {
         const selectedClient = searchResults?.find(

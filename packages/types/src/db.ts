@@ -20,6 +20,7 @@ import {
     type CLIENT_TYPES,
     type COST_TYPES,
     type EXPENSE_TYPES,
+    type INVOICE_STATUS,
     type LEAD_STATUS,
     type LEAD_TYPE,
     type NOTIFICATION_CHANNELS,
@@ -88,6 +89,9 @@ export type RenewalTypeValue = (typeof RENEWAL_TYPES)[RenewalType];
 
 export type BillingStatus = keyof typeof BILLING_STATUS;
 export type BillingStatusValue = (typeof BILLING_STATUS)[BillingStatus];
+
+export type InvoiceStatus = keyof typeof INVOICE_STATUS;
+export type InvoiceStatusValue = (typeof INVOICE_STATUS)[InvoiceStatus];
 
 export type PoofProfitType = keyof typeof POOF_PROFIT_TYPES;
 export type PoofProfitTypeValue = (typeof POOF_PROFIT_TYPES)[PoofProfitType];

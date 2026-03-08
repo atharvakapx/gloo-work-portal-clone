@@ -24,8 +24,7 @@ const isoDateString = z
                 });
             }
         }
-    })
-    .transform((val) => val && constructDateFromISOString(val));
+    });
 
 // Helper to validate time string (HH:MM:SS)
 const timeString = z.string().regex(/^([0-1]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/, {

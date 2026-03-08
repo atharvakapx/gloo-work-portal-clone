@@ -1,8 +1,10 @@
 import type {
     CashflowCurrentMonthDetails,
+    CashflowInvoice,
     CashflowMonth,
     CashflowPeriodSummary,
 } from "@gloo-work-portal/api-types";
+import { buildSortQuery } from "@gloo-work-portal/api-utils/db";
 import {
     COST_TYPES,
     POOF_PROFIT_TYPES,
@@ -19,12 +21,16 @@ import {
     projectAccessTable,
     projectInvoiceTable,
     projectTable,
+    uploadTable,
     users,
 } from "@gloo-work-portal/db/schemas";
+import type { InvoiceStatusValue } from "@gloo-work-portal/types/db";
 import {
     formatToLocalDateString,
     getInclusiveMonthCount,
 } from "@gloo-work-portal/utils/date";
+import { storage } from "@gloo-work-portal/services/storage";
+import type { ApiParams } from "@gloo-work-portal/types/api";
 import {
     addMonths,
     endOfMonth,
@@ -33,6 +39,7 @@ import {
     startOfMonth,
 } from "date-fns";
 import { and, between, eq, sql } from "drizzle-orm";
+import { getPaginationMetadata } from "../utils/pagination";
 
 /**
  * Format a Date to a YYYY-MM-DD string using local timezone.
@@ -212,7 +219,7 @@ async function getInvoiceTotalsForMonth(
     const invoices = await db
         .select({
             amount: projectInvoiceTable.amount,
-            isPaid: projectInvoiceTable.isPaid,
+            status: projectInvoiceTable.status,
         })
         .from(projectInvoiceTable)
         .innerJoin(
@@ -234,7 +241,7 @@ async function getInvoiceTotalsForMonth(
     let unpaidInvoices = 0;
 
     for (const inv of invoices) {
-        if (inv.isPaid) {
+        if (inv.status === "paid") {
             paidInvoices += Number(inv.amount);
         } else {
             unpaidInvoices += Number(inv.amount);
@@ -674,7 +681,7 @@ async function getInvoiceTotalsForDateRange(
     const invoices = await db
         .select({
             amount: projectInvoiceTable.amount,
-            isPaid: projectInvoiceTable.isPaid,
+            status: projectInvoiceTable.status,
         })
         .from(projectInvoiceTable)
         .innerJoin(
@@ -696,7 +703,7 @@ async function getInvoiceTotalsForDateRange(
     let unpaidInvoices = 0;
 
     for (const inv of invoices) {
-        if (inv.isPaid) {
+        if (inv.status === "paid") {
             paidInvoices += Number(inv.amount);
         } else {
             unpaidInvoices += Number(inv.amount);
@@ -919,5 +926,108 @@ export async function getCashflowStatsForDateRange(
         netCashflow,
         paidInvoices: invoiceTotals.paidInvoices,
         unpaidInvoices: invoiceTotals.unpaidInvoices,
+    };
+}
+
+const INVOICE_ALLOWED_SORT_COLUMNS = [
+    "invoiceDate",
+    "amount",
+    "createdAt",
+    "updatedAt",
+];
+
+export async function getAllInvoices(params: ApiParams, status?: string) {
+    const conditions = [eq(projectTable.isDeleted, false)];
+
+    if (status) {
+        conditions.push(
+            eq(projectInvoiceTable.status, status as InvoiceStatusValue)
+        );
+    }
+
+    const where = and(...conditions);
+
+    const sortingQuery = buildSortQuery({
+        table: projectInvoiceTable,
+        sort: params.sort,
+        sortColumns: INVOICE_ALLOWED_SORT_COLUMNS,
+    });
+
+    const query = db
+        .select({
+            id: projectInvoiceTable.id,
+            projectId: projectInvoiceTable.projectId,
+            invoiceDate: projectInvoiceTable.invoiceDate,
+            amount: projectInvoiceTable.amount,
+            status: projectInvoiceTable.status,
+            fileId: projectInvoiceTable.fileId,
+            fileKey: uploadTable.key,
+            projectName: projectTable.title,
+            clientId: clientTable.id,
+            clientName: clientTable.organizationName,
+            updatedAt: projectInvoiceTable.updatedAt,
+        })
+        .from(projectInvoiceTable)
+        .innerJoin(
+            projectTable,
+            eq(projectInvoiceTable.projectId, projectTable.id)
+        )
+        .innerJoin(clientTable, eq(projectTable.clientId, clientTable.id))
+        .leftJoin(uploadTable, eq(projectInvoiceTable.fileId, uploadTable.id))
+        .where(where)
+        .limit(params.limit)
+        .offset(params.offset);
+
+    if (sortingQuery) {
+        query.orderBy(sortingQuery);
+    }
+
+    const rows = await query;
+
+    const invoices: CashflowInvoice[] = await Promise.all(
+        rows.map(async (row) => ({
+            id: row.id,
+            projectId: row.projectId,
+            invoiceDate: row.invoiceDate,
+            amount: row.amount,
+            status: row.status as InvoiceStatusValue,
+            file:
+                row.fileId && row.fileKey
+                    ? {
+                          id: row.fileId,
+                          url: await storage.getFileUrl({
+                              key: row.fileKey,
+                              isPublic: false,
+                          }),
+                      }
+                    : null,
+            projectName: row.projectName,
+            clientId: row.clientId,
+            clientName: row.clientName ?? "",
+            paidDate:
+                row.status === "paid" && row.updatedAt
+                    ? row.updatedAt.toISOString()
+                    : null,
+        }))
+    );
+
+    const countQuery = db
+        .select({ totalCount: sql<number>`count(${projectInvoiceTable.id})` })
+        .from(projectInvoiceTable)
+        .innerJoin(
+            projectTable,
+            eq(projectInvoiceTable.projectId, projectTable.id)
+        )
+        .where(where);
+
+    const [{ totalCount }] = await countQuery;
+    const totalItemsCount = Number(totalCount);
+
+    return {
+        invoices,
+        ...getPaginationMetadata({
+            paginationParams: params,
+            totalItemsCount,
+        }),
     };
 }
