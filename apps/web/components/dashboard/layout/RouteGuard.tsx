@@ -27,7 +27,12 @@ export function RouteGuard({
     useEffect(() => {
         const allRoutes = getFlattenedRoutes();
 
-        const matched = allRoutes.find((r) => pathname.startsWith(r.fullPath));
+        const matches = allRoutes.filter((r) =>
+            pathname.startsWith(r.fullPath)
+        );
+        const matched = matches.sort(
+            (a, b) => b.fullPath.length - a.fullPath.length
+        )[0];
         if (!matched) return; // no match → allow
 
         if (!canAccessRoute(matched)) {
