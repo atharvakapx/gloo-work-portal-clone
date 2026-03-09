@@ -6,7 +6,11 @@ import {
     useCompanyLeaveSummary,
     useUserLeaveBreakdown,
 } from "@/hooks/leaves";
-import { LEAVE_APPLICATION_STATUS } from "@gloo-work-portal/constants/db";
+import { useSession } from "@/lib/auth";
+import {
+    LEAVE_APPLICATION_STATUS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     Card,
     CardContent,
@@ -139,6 +143,9 @@ export function AdminLeaveOverview() {
         return () => clearTimeout(timer);
     }, [searchInput]);
 
+    const { data: session } = useSession();
+    const isSuperAdmin = session?.user?.type === USER_TYPES.ADMIN;
+
     const { data: pendingData, isLoading: isPendingLoading } =
         useAdminLeaveApplications({
             status: LEAVE_APPLICATION_STATUS.PENDING,
@@ -237,24 +244,28 @@ export function AdminLeaveOverview() {
                         icon={IconCalendarEvent}
                         href="/dashboard/leave-manager/admin/applications"
                     />
-                    <QuickLinkCard
-                        title="Public Holidays"
-                        description="Manage public holidays for different regions"
-                        icon={IconCalendarOff}
-                        href="/dashboard/leave-manager/admin/public-holidays"
-                    />
-                    <QuickLinkCard
-                        title="Block Out Dates"
-                        description="Manage dates when leave cannot be taken"
-                        icon={IconX}
-                        href="/dashboard/leave-manager/admin/block-out-dates"
-                    />
-                    <QuickLinkCard
-                        title="Settings"
-                        description="Configure leave settings"
-                        icon={IconSettings}
-                        href="/dashboard/leave-manager/admin/settings"
-                    />
+                    {isSuperAdmin && (
+                        <>
+                            <QuickLinkCard
+                                title="Public Holidays"
+                                description="Manage public holidays for different regions"
+                                icon={IconCalendarOff}
+                                href="/dashboard/leave-manager/admin/public-holidays"
+                            />
+                            <QuickLinkCard
+                                title="Block Out Dates"
+                                description="Manage dates when leave cannot be taken"
+                                icon={IconX}
+                                href="/dashboard/leave-manager/admin/block-out-dates"
+                            />
+                            <QuickLinkCard
+                                title="Settings"
+                                description="Configure leave settings"
+                                icon={IconSettings}
+                                href="/dashboard/leave-manager/admin/settings"
+                            />
+                        </>
+                    )}
                 </div>
             </div>
 

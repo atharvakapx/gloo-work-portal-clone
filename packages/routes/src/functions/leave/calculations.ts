@@ -1,4 +1,7 @@
-import { LEAVE_APPLICATION_STATUS } from "@gloo-work-portal/constants/db";
+import {
+    LEAVE_APPLICATION_STATUS,
+    SUPPORTED_COUNTRIES,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     blockOutDateTable,
@@ -8,6 +11,16 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { isWeekend } from "./utils";
+
+function resolveCountryCode(country: string): string {
+    if (country in SUPPORTED_COUNTRIES) return country;
+
+    const entry = Object.entries(SUPPORTED_COUNTRIES).find(
+        ([, name]) => name.toLowerCase() === country.toLowerCase()
+    );
+
+    return entry?.[0] ?? country;
+}
 
 export async function calculateLeaveDays(
     startDate: string,
@@ -19,13 +32,17 @@ export async function calculateLeaveDays(
     const end = new Date(endDate);
     const year = start.getFullYear();
 
+    const resolvedCountry = country ? resolveCountryCode(country) : undefined;
+
     const holidays = await db
         .select({ date: publicHolidayTable.date })
         .from(publicHolidayTable)
         .where(
             and(
                 eq(publicHolidayTable.year, year),
-                country ? eq(publicHolidayTable.country, country) : undefined
+                resolvedCountry
+                    ? eq(publicHolidayTable.country, resolvedCountry)
+                    : undefined
             )
         );
 

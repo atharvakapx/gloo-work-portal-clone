@@ -58,9 +58,7 @@ const adminLeavesRoutes = new Hono<{ Variables: HonoVariables }>();
 
 adminLeavesRoutes.get(
     "/admin/leaves",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -99,9 +97,7 @@ adminLeavesRoutes.get(
 
 adminLeavesRoutes.post(
     "/admin/leaves/apply-on-behalf",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -149,9 +145,7 @@ adminLeavesRoutes.post(
 
 adminLeavesRoutes.get(
     "/admin/leaves/company-summary",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -185,9 +179,7 @@ adminLeavesRoutes.get(
 
 adminLeavesRoutes.get(
     "/admin/leaves/user-breakdown",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -229,9 +221,7 @@ adminLeavesRoutes.get(
 
 adminLeavesRoutes.patch(
     "/admin/leaves/:id/approve",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -271,9 +261,7 @@ adminLeavesRoutes.patch(
 
 adminLeavesRoutes.patch(
     "/admin/leaves/:id/decline",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -325,9 +313,7 @@ adminLeavesRoutes.patch(
 
 adminLeavesRoutes.patch(
     "/admin/leaves/:id/cancel",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -367,9 +353,7 @@ adminLeavesRoutes.patch(
 
 adminLeavesRoutes.patch(
     "/admin/leaves/balance/adjust",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -416,9 +400,7 @@ adminLeavesRoutes.patch(
 
 adminLeavesRoutes.patch(
     "/admin/leaves/quota",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
@@ -465,9 +447,7 @@ adminLeavesRoutes.patch(
 
 adminLeavesRoutes.patch(
     "/admin/leaves/:id",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.LEAVE_MANAGER,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],

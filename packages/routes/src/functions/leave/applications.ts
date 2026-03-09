@@ -17,6 +17,7 @@ import { db } from "@gloo-work-portal/db";
 import {
     appAccessTable,
     leaveApplicationTable,
+    leaveBalanceAdjustmentTable,
     leaveBalanceTable,
     leaveDocumentTable,
     publicHolidayTable,
@@ -74,15 +75,59 @@ function calculateTimeOffHours(startTime: string, endTime: string): number {
     return (endMinutes - startMinutes) / 60;
 }
 
-async function validateOffInLieuDayBalance(
+const QUOTA_LEAVE_TYPE_CONFIG: Record<
+    string,
+    {
+        quotaColumn:
+            | "annualQuota"
+            | "medicalQuota"
+            | "childcareQuota"
+            | "compassionateQuota"
+            | "offInLieuQuota";
+        label: string;
+    }
+> = {
+    [LEAVE_TYPES.ANNUAL]: { quotaColumn: "annualQuota", label: "Annual Leave" },
+    [LEAVE_TYPES.MEDICAL]: {
+        quotaColumn: "medicalQuota",
+        label: "Medical Leave",
+    },
+    [LEAVE_TYPES.CHILDCARE]: {
+        quotaColumn: "childcareQuota",
+        label: "Childcare Leave",
+    },
+    [LEAVE_TYPES.COMPASSIONATE]: {
+        quotaColumn: "compassionateQuota",
+        label: "Compassionate Leave",
+    },
+    [LEAVE_TYPES.OFF_IN_LIEU]: {
+        quotaColumn: "offInLieuQuota",
+        label: "Off-in-Lieu",
+    },
+};
+
+const QUOTA_LEAVE_TYPES = [
+    LEAVE_TYPES.ANNUAL,
+    LEAVE_TYPES.MEDICAL,
+    LEAVE_TYPES.CHILDCARE,
+    LEAVE_TYPES.COMPASSIONATE,
+    LEAVE_TYPES.OFF_IN_LIEU,
+] as const;
+
+async function validateLeaveQuota(
     userId: string,
     year: number,
+    leaveType: string,
     requestedDays: number,
     excludeApplicationId?: string
 ) {
+    const config = QUOTA_LEAVE_TYPE_CONFIG[leaveType];
+    if (!config) return;
+
     const [balanceRecord] = await db
         .select({
-            offInLieuQuota: leaveBalanceTable.offInLieuQuota,
+            id: leaveBalanceTable.id,
+            quota: leaveBalanceTable[config.quotaColumn],
         })
         .from(leaveBalanceTable)
         .where(
@@ -92,7 +137,37 @@ async function validateOffInLieuDayBalance(
             )
         );
 
-    const totalQuota = Number(balanceRecord?.offInLieuQuota ?? 0);
+    const baseQuota = Number(balanceRecord?.quota ?? 0);
+
+    // Sum adjustments for this leave type
+    let adjustmentTotal = 0;
+    if (balanceRecord?.id) {
+        const adjustments = await db
+            .select({
+                adjustmentType: leaveBalanceAdjustmentTable.adjustmentType,
+                days: leaveBalanceAdjustmentTable.days,
+            })
+            .from(leaveBalanceAdjustmentTable)
+            .where(
+                and(
+                    eq(
+                        leaveBalanceAdjustmentTable.leaveBalanceId,
+                        balanceRecord.id
+                    ),
+                    eq(
+                        leaveBalanceAdjustmentTable.leaveType,
+                        leaveType as LeaveTypeValue
+                    )
+                )
+            );
+
+        adjustmentTotal = adjustments.reduce((acc, a) => {
+            const days = Number(a.days);
+            return a.adjustmentType === "add" ? acc + days : acc - days;
+        }, 0);
+    }
+
+    const totalQuota = baseQuota + adjustmentTotal;
 
     const [approvedResult] = await db
         .select({
@@ -103,7 +178,10 @@ async function validateOffInLieuDayBalance(
             and(
                 eq(leaveApplicationTable.userId, userId),
                 eq(leaveApplicationTable.year, year),
-                eq(leaveApplicationTable.leaveType, LEAVE_TYPES.OFF_IN_LIEU),
+                eq(
+                    leaveApplicationTable.leaveType,
+                    leaveType as LeaveTypeValue
+                ),
                 eq(
                     leaveApplicationTable.status,
                     LEAVE_APPLICATION_STATUS.APPROVED
@@ -116,7 +194,7 @@ async function validateOffInLieuDayBalance(
     const pendingConditions = [
         eq(leaveApplicationTable.userId, userId),
         eq(leaveApplicationTable.year, year),
-        eq(leaveApplicationTable.leaveType, LEAVE_TYPES.OFF_IN_LIEU),
+        eq(leaveApplicationTable.leaveType, leaveType as LeaveTypeValue),
         eq(leaveApplicationTable.status, LEAVE_APPLICATION_STATUS.PENDING),
     ];
 
@@ -139,7 +217,7 @@ async function validateOffInLieuDayBalance(
 
     if (requestedDays > available) {
         throw new Error(
-            `Insufficient Off-in-Lieu balance. Available: ${available.toFixed(2)} day(s), Requested: ${requestedDays.toFixed(2)} day(s)`
+            `Insufficient ${config.label} balance. Available: ${available.toFixed(2)} day(s), Requested: ${requestedDays.toFixed(2)} day(s)`
         );
     }
 }
@@ -194,9 +272,9 @@ export async function createLeaveApplication(
 
     const year = new Date(data.startDate).getFullYear();
 
-    // Validate Off-in-Lieu balance for OIL requests
-    if (data.leaveType === LEAVE_TYPES.OFF_IN_LIEU) {
-        await validateOffInLieuDayBalance(data.userId, year, totalDays);
+    // Validate leave quota for quota-backed leave types
+    if ((QUOTA_LEAVE_TYPES as readonly string[]).includes(data.leaveType)) {
+        await validateLeaveQuota(data.userId, year, data.leaveType, totalDays);
     }
 
     if (data.documentIds && data.documentIds.length > 0) {
@@ -718,13 +796,14 @@ export async function updateLeaveApplication(
         }
     }
 
-    // Validate OIL balance for Off-in-Lieu updates
-    if (existing.leaveType === LEAVE_TYPES.OFF_IN_LIEU) {
+    // Validate leave quota for quota-backed leave types
+    if ((QUOTA_LEAVE_TYPES as readonly string[]).includes(existing.leaveType)) {
         const newTotalDays = Number(updateData.totalDays ?? 0);
         if (newTotalDays > 0) {
-            await validateOffInLieuDayBalance(
+            await validateLeaveQuota(
                 existing.userId,
                 existing.year,
+                existing.leaveType,
                 newTotalDays,
                 data.id
             );
