@@ -59,7 +59,13 @@ export function buildSearchQuery({
         search?.value &&
         searchColumns.includes(search.by as (typeof searchColumns)[number])
     ) {
-        const column = table[search.by as keyof typeof table] as AnyPgColumn;
+        const column = table[search.by as keyof typeof table] as
+            | AnyPgColumn
+            | undefined;
+
+        if (!column) {
+            return undefined;
+        }
 
         return ilike(column, `%${search.value}%`);
     } else {
