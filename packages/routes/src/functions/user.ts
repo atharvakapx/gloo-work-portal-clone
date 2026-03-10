@@ -461,8 +461,6 @@ export async function searchUsersByName(query: string, userId: string) {
             .limit(20);
     }
 
-    const tsQuery = trimmedQuery.toLowerCase() + ":*";
-
     const userRecords = await db
         .select({
             id: users.id,
@@ -471,11 +469,11 @@ export async function searchUsersByName(query: string, userId: string) {
         .from(users)
         .where(
             and(
-                sql`
-                to_tsvector('english', ${users.name}) 
-                @@ to_tsquery('english', ${tsQuery})
+                sql`(
+                to_tsvector('english', ${users.name})
+                @@ plainto_tsquery('english', ${trimmedQuery})
                 OR ${users.name} ILIKE ${"%" + trimmedQuery + "%"}
-              `,
+              )`,
                 eq(users.isDeleted, false),
                 ne(users.id, userId)
             )

@@ -83,6 +83,7 @@ export const checkAppAccessOrRejectUnauthorized = ({
         }
 
         if (user.type === USER_TYPES.ADMIN) {
+            c.set("userAppAccess", APP_ACCESS_TYPES.ADMIN);
             return next();
         }
 
@@ -97,6 +98,7 @@ export const checkAppAccessOrRejectUnauthorized = ({
             );
 
         if (appAccess && appAccess.accessType === APP_ACCESS_TYPES.ADMIN) {
+            c.set("userAppAccess", APP_ACCESS_TYPES.ADMIN);
             return next();
         }
 

@@ -25,7 +25,7 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
 
     const { data: searchResults, isLoading } = useClients({
         search: {
-            by: "name",
+            by: "organizationName",
             value: debouncedQuery,
         },
     });
