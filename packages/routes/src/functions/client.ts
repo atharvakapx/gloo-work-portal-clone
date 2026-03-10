@@ -279,8 +279,6 @@ export async function searchClientsByOrganizationName(query: string) {
             .limit(20);
     }
 
-    const tsQuery = trimmedQuery.toLowerCase() + ":*";
-
     const clients = await db
         .select({
             id: clientTable.id,
@@ -288,11 +286,11 @@ export async function searchClientsByOrganizationName(query: string) {
         })
         .from(clientTable)
         .where(
-            sql`
+            sql`(
               to_tsvector('english', ${clientTable.organizationName})
-              @@ to_tsquery('english', ${tsQuery})
+              @@ plainto_tsquery('english', ${trimmedQuery})
               OR ${clientTable.organizationName} ILIKE ${"%" + trimmedQuery + "%"}
-            `
+            )`
         )
         .limit(6);
 

@@ -814,11 +814,9 @@ export async function searchProjectsByName(
             .limit(20);
     }
 
-    const tsQuery = trimmedQuery.toLowerCase() + ":*";
-
     // Build search condition
     const searchCondition = or(
-        sql`to_tsvector('english', ${projectTable.title}) @@ to_tsquery('english', ${tsQuery})`,
+        sql`to_tsvector('english', ${projectTable.title}) @@ plainto_tsquery('english', ${trimmedQuery})`,
         ilike(projectTable.title, "%" + trimmedQuery + "%")
     );
 
