@@ -11,6 +11,7 @@ import { calendarGoogleRoutes } from "./calendar/google/route";
 import { campaignStatsRoutes } from "./campaign/analytics/route";
 import { campaignsRoutes } from "./campaign/route";
 import { cashflowRoutes } from "./cashflow/route";
+import { adminDashboardRoutes, userDashboardRoutes } from "./dashboard/route";
 import { clientsProjectsRoutes } from "./clients/projects/route";
 import { clientsRoutes } from "./clients/route";
 import { costsRoutes } from "./costs/route";
@@ -130,5 +131,7 @@ v1Routes.route("/", adminLeavesRoutes);
 v1Routes.route("/", adminPublicHolidaysRoutes);
 v1Routes.route("/", adminBlockOutDatesRoutes);
 v1Routes.route("/", teamDirectoryRoutes);
+v1Routes.route("/", userDashboardRoutes);
+v1Routes.route("/", adminDashboardRoutes);
 
 export { v1Routes };

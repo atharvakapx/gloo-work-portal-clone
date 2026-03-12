@@ -8,7 +8,8 @@ import {
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
 import { formatTimeAgo } from "@gloo-work-portal/utils/date";
-import { AlertCircle, CheckCircle2, MessageSquare, User } from "lucide-react";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
+import { AlertCircle, MessageSquare, User } from "lucide-react";
 import Link from "next/link";
 
 type PendingResponseRequestsProps = {
@@ -22,7 +23,7 @@ export function PendingResponseRequests({
 
     if (isLoading) {
         return (
-            <Card>
+            <Card className="h-full">
                 <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
                         <MessageSquare className="size-5" />
@@ -31,7 +32,7 @@ export function PendingResponseRequests({
                 </CardHeader>
                 <CardContent>
                     <div className="text-muted-foreground animate-pulse">
-                        Loading...
+                        Loading…
                     </div>
                 </CardContent>
             </Card>
@@ -41,7 +42,7 @@ export function PendingResponseRequests({
     const requests = data ?? [];
 
     return (
-        <Card>
+        <Card className="h-full">
             <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <MessageSquare className="size-5" />
@@ -55,10 +56,11 @@ export function PendingResponseRequests({
             </CardHeader>
             <CardContent>
                 {requests.length === 0 ? (
-                    <div className="text-muted-foreground flex flex-col items-center justify-center py-6 text-center text-sm">
-                        <CheckCircle2 className="text-muted-foreground mb-2 size-8" />
-                        <p>No pending response requests</p>
-                    </div>
+                    <DashboardEmptyState
+                        message="No pending response requests"
+                        linkHref="/dashboard/time-manager?view=queue"
+                        linkText="View queue"
+                    />
                 ) : (
                     <div className="flex flex-col gap-2">
                         {requests.slice(0, 5).map((request) => (

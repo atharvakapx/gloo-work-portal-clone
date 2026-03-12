@@ -1,0 +1,84 @@
+import type {
+    GetAdminDashboardSummaryApiResponse,
+    GetDashboardSummaryApiResponse,
+} from "@gloo-work-portal/api-types";
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    getErrorApiResponse,
+    getSuccessApiResponse,
+} from "@gloo-work-portal/utils/api";
+import { tryCatch } from "@gloo-work-portal/utils/general";
+import { Hono } from "hono";
+import {
+    getAdminDashboardSummary,
+    getDashboardSummary,
+} from "../../functions/dashboard";
+import type { HonoVariables } from "../../types";
+import { checkAuthOrRejectUnauthorized } from "../../utils/auth";
+
+const userDashboardRoutes = new Hono<{
+    Variables: HonoVariables;
+}>().basePath("/users/:userId/dashboard-summary");
+
+userDashboardRoutes.get("/", checkAuthOrRejectUnauthorized(), async (c) => {
+    const userId = c.req.param("userId");
+    const user = c.get("user");
+
+    if (userId !== user.id && user.type !== USER_TYPES.ADMIN) {
+        return c.json(
+            getErrorApiResponse(
+                "You are not authorized to view this dashboard!"
+            ),
+            API_RESPONSE_STATUS_CODES.FORBIDDEN
+        );
+    }
+
+    const [summary, error] = await tryCatch(getDashboardSummary(userId));
+
+    if (error) {
+        return c.json(
+            getErrorApiResponse(
+                "Failed to load dashboard summary. Please try again."
+            ),
+            API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+        );
+    }
+
+    return c.json(
+        getSuccessApiResponse(
+            summary,
+            "Dashboard summary fetched successfully!"
+        ) satisfies GetDashboardSummaryApiResponse
+    );
+});
+
+const adminDashboardRoutes = new Hono<{
+    Variables: HonoVariables;
+}>().basePath("/dashboard");
+
+adminDashboardRoutes.get(
+    "/admin-summary",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const [summary, error] = await tryCatch(getAdminDashboardSummary());
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(
+                    "Failed to load admin dashboard. Please try again."
+                ),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                summary,
+                "Admin dashboard summary fetched successfully!"
+            ) satisfies GetAdminDashboardSummaryApiResponse
+        );
+    }
+);
+
+export { adminDashboardRoutes, userDashboardRoutes };

@@ -23,32 +23,30 @@ type StatCardProps = {
     icon: React.ReactNode;
     href: string;
     description?: string;
-    trend?: "up" | "down" | "neutral";
 };
 
 function StatCard({ title, value, icon, href, description }: StatCardProps) {
     return (
-        <Link href={href}>
-            <Card className="hover:bg-accent/50 cursor-pointer transition-colors">
-                <CardContent className="flex items-center gap-4 p-4">
-                    <div className="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-lg">
-                        {icon}
-                    </div>
-                    <div className="flex flex-col">
-                        <span className="text-muted-foreground text-xs font-medium">
-                            {title}
-                        </span>
-                        <span className="text-foreground text-2xl font-bold">
-                            {value}
-                        </span>
-                        {description && (
-                            <span className="text-muted-foreground text-xs">
-                                {description}
-                            </span>
-                        )}
-                    </div>
-                </CardContent>
-            </Card>
+        <Link
+            href={href}
+            className="bg-muted/50 hover:bg-muted flex items-center gap-4 rounded-lg p-4 transition-colors"
+        >
+            <div className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-lg">
+                {icon}
+            </div>
+            <div className="flex flex-col">
+                <span className="text-muted-foreground text-xs font-medium">
+                    {title}
+                </span>
+                <span className="text-foreground text-lg font-bold">
+                    {value}
+                </span>
+                {description && (
+                    <span className="text-muted-foreground text-xs">
+                        {description}
+                    </span>
+                )}
+            </div>
         </Link>
     );
 }
@@ -78,7 +76,7 @@ export function ModuleSummary({ userId }: ModuleSummaryProps) {
     const isLoading = projectsLoading || requestsLoading || leaveLoading;
 
     return (
-        <Card>
+        <Card className="h-full">
             <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <TrendingUp className="size-5" />
@@ -88,10 +86,10 @@ export function ModuleSummary({ userId }: ModuleSummaryProps) {
             <CardContent>
                 {isLoading ? (
                     <div className="text-muted-foreground animate-pulse">
-                        Loading...
+                        Loading…
                     </div>
                 ) : (
-                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="flex flex-col gap-3">
                         <StatCard
                             title="Active Projects"
                             value={activeProjects}

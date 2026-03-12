@@ -10,7 +10,8 @@ import {
 import { LEAVE_APPLICATION_STATUS } from "@gloo-work-portal/constants/db";
 import { formatDateOnly } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { CalendarDays, CheckCircle2 } from "lucide-react";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
+import { CalendarDays } from "lucide-react";
 import Link from "next/link";
 
 type UpcomingLeaveProps = {
@@ -26,7 +27,7 @@ export function UpcomingLeave({ userId }: UpcomingLeaveProps) {
 
     if (isLoading) {
         return (
-            <Card>
+            <Card className="h-full">
                 <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
                         <CalendarDays className="size-5" />
@@ -35,7 +36,7 @@ export function UpcomingLeave({ userId }: UpcomingLeaveProps) {
                 </CardHeader>
                 <CardContent>
                     <div className="text-muted-foreground animate-pulse">
-                        Loading...
+                        Loading…
                     </div>
                 </CardContent>
             </Card>
@@ -54,7 +55,7 @@ export function UpcomingLeave({ userId }: UpcomingLeaveProps) {
         }) ?? [];
 
     return (
-        <Card>
+        <Card className="h-full">
             <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <CalendarDays className="size-5" />
@@ -68,10 +69,11 @@ export function UpcomingLeave({ userId }: UpcomingLeaveProps) {
             </CardHeader>
             <CardContent>
                 {upcomingLeaves.length === 0 ? (
-                    <div className="text-muted-foreground flex flex-col items-center justify-center py-6 text-center text-sm">
-                        <CheckCircle2 className="text-muted-foreground mb-2 size-8" />
-                        <p>No upcoming leave scheduled</p>
-                    </div>
+                    <DashboardEmptyState
+                        message="No upcoming leave scheduled"
+                        linkHref="/dashboard/leave-manager"
+                        linkText="Apply for leave"
+                    />
                 ) : (
                     <div className="flex flex-col gap-2">
                         {upcomingLeaves.slice(0, 5).map((leave) => (

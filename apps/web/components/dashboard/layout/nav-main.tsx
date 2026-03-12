@@ -60,11 +60,13 @@ export function NavMain({
             <SidebarGroupContent className="flex flex-col gap-2">
                 <SidebarMenu>
                     {items.map((item) => {
-                        const isParentActive =
-                            pathname === item.url ||
-                            pathname.startsWith(item.url + "/");
+                        const hasChildren = !!item.items?.length;
+                        const isParentActive = hasChildren
+                            ? pathname === item.url ||
+                              pathname.startsWith(item.url + "/")
+                            : pathname === item.url;
 
-                        const hasSubItems = !!item.items?.length;
+                        const hasSubItems = hasChildren;
 
                         // Check parent access
                         const isParentAccessible = canAccessItem(item);
