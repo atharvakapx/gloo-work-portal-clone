@@ -1,6 +1,10 @@
 import type {
     AdminDashboardSummary,
+    CapacityEntry,
     DashboardSummary,
+    DepartmentCapacity,
+    HoursBreakdown,
+    TeamCapacityResponse,
 } from "@gloo-work-portal/api-types";
 import {
     LEAD_STATUS,
@@ -12,6 +16,8 @@ import { db } from "@gloo-work-portal/db";
 import {
     campaignTable,
     clientTable,
+    departmentTable,
+    departmentUserTable,
     expenseTable,
     leadTable,
     leaveApplicationTable,
@@ -24,6 +30,7 @@ import {
 import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
 import {
     addDays,
+    differenceInDays,
     endOfMonth,
     endOfWeek,
     startOfMonth,
@@ -32,29 +39,48 @@ import {
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { getUnreadNotificationCount } from "./notification";
 
-function toDateStr(date: Date): string {
-    return formatToLocalDateString(date);
-}
-
-async function getWeeklyHours(userId: string) {
-    const now = new Date();
-    const weekStart = startOfWeek(now, { weekStartsOn: 1 });
-    const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
-
+async function getHoursForPeriod(
+    userId: string,
+    periodStart: Date,
+    periodEnd: Date,
+    expected: number
+): Promise<HoursBreakdown> {
     const [result] = await db
         .select({
             totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
+            billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+            nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
         })
         .from(timeEntryTable)
         .where(
             and(
                 eq(timeEntryTable.userId, userId),
-                gte(timeEntryTable.date, toDateStr(weekStart)),
-                lte(timeEntryTable.date, toDateStr(weekEnd))
+                gte(timeEntryTable.date, formatToLocalDateString(periodStart)),
+                lte(timeEntryTable.date, formatToLocalDateString(periodEnd))
             )
         );
 
-    return { logged: Number(result.totalHours), expected: 40 };
+    return {
+        logged: Number(result.totalHours),
+        expected,
+        billable: Number(result.billableHours),
+        nonBillable: Number(result.nonBillableHours),
+    };
+}
+
+async function getHoursSummary(userId: string) {
+    const now = new Date();
+    const weekStart = startOfWeek(now, { weekStartsOn: 1 });
+    const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
+    const monthStart = startOfMonth(now);
+    const monthEnd = endOfMonth(now);
+
+    const [weekly, monthly] = await Promise.all([
+        getHoursForPeriod(userId, weekStart, weekEnd, 40),
+        getHoursForPeriod(userId, monthStart, monthEnd, 160),
+    ]);
+
+    return { weekly, monthly };
 }
 
 async function getTaskCounts(userId: string) {
@@ -80,8 +106,8 @@ async function getTaskCounts(userId: string) {
     let blocked = 0;
     let dueThisWeek = 0;
 
-    const todayStr = toDateStr(now);
-    const weekEndStr = toDateStr(weekEnd);
+    const todayStr = formatToLocalDateString(now);
+    const weekEndStr = formatToLocalDateString(weekEnd);
 
     for (const task of tasks) {
         if (task.status === TASK_STATUS.IN_PROGRESS) inProgress++;
@@ -130,21 +156,30 @@ async function getExpenseSummary(userId: string) {
 }
 
 export async function getDashboardSummary(
-    userId: string
+    userId: string,
+    isAdmin: boolean
 ): Promise<DashboardSummary> {
-    const [weeklyHours, taskCounts, expenseSummary, notificationUnreadCount] =
-        await Promise.all([
-            getWeeklyHours(userId),
-            getTaskCounts(userId),
-            getExpenseSummary(userId),
-            getUnreadNotificationCount(userId),
-        ]);
-
-    return {
-        weeklyHours,
+    const [
+        hoursSummary,
         taskCounts,
         expenseSummary,
         notificationUnreadCount,
+        teamAvailability,
+    ] = await Promise.all([
+        getHoursSummary(userId),
+        getTaskCounts(userId),
+        getExpenseSummary(userId),
+        getUnreadNotificationCount(userId),
+        isAdmin ? getTeamAvailability() : Promise.resolve(undefined),
+    ]);
+
+    return {
+        weeklyHours: hoursSummary.weekly,
+        monthlyHours: hoursSummary.monthly,
+        taskCounts,
+        expenseSummary,
+        notificationUnreadCount,
+        ...(teamAvailability ? { teamAvailability } : {}),
     };
 }
 
@@ -159,10 +194,10 @@ async function getCashflowSummary() {
         new Date(now.getFullYear(), now.getMonth() - 1, 1)
     );
 
-    const currentMonthStartStr = toDateStr(currentMonthStart);
-    const currentMonthEndStr = toDateStr(currentMonthEnd);
-    const prevMonthStartStr = toDateStr(prevMonthStart);
-    const prevMonthEndStr = toDateStr(prevMonthEnd);
+    const currentMonthStartStr = formatToLocalDateString(currentMonthStart);
+    const currentMonthEndStr = formatToLocalDateString(currentMonthEnd);
+    const prevMonthStartStr = formatToLocalDateString(prevMonthStart);
+    const prevMonthEndStr = formatToLocalDateString(prevMonthEnd);
 
     const revenueQuery = (startStr: string, endStr: string) =>
         db
@@ -266,9 +301,9 @@ async function getLeadPipelineSummary() {
 
 async function getTeamAvailability() {
     const now = new Date();
-    const todayStr = toDateStr(now);
+    const todayStr = formatToLocalDateString(now);
     const weekEnd = endOfWeek(now, { weekStartsOn: 1 });
-    const weekEndStr = toDateStr(weekEnd);
+    const weekEndStr = formatToLocalDateString(weekEnd);
 
     const [[onLeaveToday], [onLeaveThisWeek], [teamSize]] = await Promise.all([
         db
@@ -316,7 +351,7 @@ async function getTeamAvailability() {
 
 async function getCampaignSummary() {
     const now = new Date();
-    const todayStr = toDateStr(now);
+    const todayStr = formatToLocalDateString(now);
 
     const campaigns = await db
         .select({
@@ -365,4 +400,113 @@ export async function getAdminDashboardSummary(): Promise<AdminDashboardSummary>
         ]);
 
     return { cashflow, leadPipeline, teamAvailability, campaigns };
+}
+
+const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
+
+export async function getTeamCapacity(
+    startDate: string,
+    endDate: string
+): Promise<TeamCapacityResponse> {
+    const [activeUsers, timeAggregations] = await Promise.all([
+        db
+            .select({
+                userId: users.id,
+                userName: users.name,
+                availableHoursPerMonth: users.availableHoursPerMonth,
+                departmentId: departmentTable.id,
+                departmentName: departmentTable.name,
+            })
+            .from(users)
+            .leftJoin(
+                departmentUserTable,
+                eq(departmentUserTable.userId, users.id)
+            )
+            .leftJoin(
+                departmentTable,
+                eq(departmentTable.id, departmentUserTable.departmentId)
+            )
+            .where(eq(users.isDeleted, false)),
+        db
+            .select({
+                userId: timeEntryTable.userId,
+                totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
+                billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+            })
+            .from(timeEntryTable)
+            .where(
+                and(
+                    gte(timeEntryTable.date, startDate),
+                    lte(timeEntryTable.date, endDate)
+                )
+            )
+            .groupBy(timeEntryTable.userId),
+    ]);
+
+    const timeMap = new Map(timeAggregations.map((t) => [t.userId, t]));
+
+    const daysInRange =
+        differenceInDays(new Date(endDate), new Date(startDate)) + 1;
+
+    const entries: CapacityEntry[] = activeUsers.map((user) => {
+        const time = timeMap.get(user.userId);
+        const monthlyHours =
+            user.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
+        const availableHours = Number(
+            ((monthlyHours * daysInRange) / 30).toFixed(1)
+        );
+
+        return {
+            userId: user.userId,
+            userName: user.userName,
+            departmentId: user.departmentId,
+            departmentName: user.departmentName,
+            totalHours: Number(Number(time?.totalHours ?? 0).toFixed(1)),
+            billableHours: Number(Number(time?.billableHours ?? 0).toFixed(1)),
+            nonBillableHours: Number(
+                Number(time?.nonBillableHours ?? 0).toFixed(1)
+            ),
+            availableHours,
+        };
+    });
+
+    const departmentMap = new Map<string, DepartmentCapacity>();
+    const unassigned: CapacityEntry[] = [];
+
+    for (const entry of entries) {
+        if (!entry.departmentId || !entry.departmentName) {
+            unassigned.push(entry);
+            continue;
+        }
+
+        const existing = departmentMap.get(entry.departmentId);
+        if (existing) {
+            existing.totalHours += entry.totalHours;
+            existing.billableHours += entry.billableHours;
+            existing.nonBillableHours += entry.nonBillableHours;
+            existing.availableHours += entry.availableHours;
+            existing.members.push(entry);
+        } else {
+            departmentMap.set(entry.departmentId, {
+                departmentId: entry.departmentId,
+                departmentName: entry.departmentName,
+                totalHours: entry.totalHours,
+                billableHours: entry.billableHours,
+                nonBillableHours: entry.nonBillableHours,
+                availableHours: entry.availableHours,
+                members: [entry],
+            });
+        }
+    }
+
+    const departments = [...departmentMap.values()].map((dept) => ({
+        ...dept,
+        totalHours: Number(dept.totalHours.toFixed(1)),
+        billableHours: Number(dept.billableHours.toFixed(1)),
+        nonBillableHours: Number(dept.nonBillableHours.toFixed(1)),
+        availableHours: Number(dept.availableHours.toFixed(1)),
+    }));
+
+    return { departments, unassigned };
 }

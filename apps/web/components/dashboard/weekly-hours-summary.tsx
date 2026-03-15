@@ -1,6 +1,7 @@
 "use client";
 
-import { useDashboardSummary } from "@/hooks/dashboard/useDashboardSummary";
+import { useState } from "react";
+import type { DashboardSummary } from "@gloo-work-portal/api-types";
 import {
     Card,
     CardContent,
@@ -8,13 +9,20 @@ import {
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
 import { Clock } from "lucide-react";
+import { getTabClassName } from "./utils";
 
 type WeeklyHoursSummaryProps = {
-    userId: string;
+    data: DashboardSummary | undefined;
+    isLoading: boolean;
 };
 
-export function WeeklyHoursSummary({ userId }: WeeklyHoursSummaryProps) {
-    const { data, isLoading } = useDashboardSummary(userId);
+type ActiveTab = "weekly" | "monthly";
+
+export function WeeklyHoursSummary({
+    data,
+    isLoading,
+}: WeeklyHoursSummaryProps) {
+    const [activeTab, setActiveTab] = useState<ActiveTab>("weekly");
 
     if (isLoading) {
         return (
@@ -22,7 +30,7 @@ export function WeeklyHoursSummary({ userId }: WeeklyHoursSummaryProps) {
                 <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
                         <Clock className="size-5" />
-                        Weekly Hours
+                        Hours
                     </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -34,8 +42,12 @@ export function WeeklyHoursSummary({ userId }: WeeklyHoursSummaryProps) {
         );
     }
 
-    const logged = data?.weeklyHours.logged ?? 0;
-    const expected = data?.weeklyHours.expected ?? 40;
+    const hours =
+        activeTab === "weekly" ? data?.weeklyHours : data?.monthlyHours;
+    const logged = hours?.logged ?? 0;
+    const expected = hours?.expected ?? (activeTab === "weekly" ? 40 : 160);
+    const billable = hours?.billable ?? 0;
+    const nonBillable = hours?.nonBillable ?? 0;
     const percentage =
         expected > 0 ? Math.min(Math.round((logged / expected) * 100), 100) : 0;
 
@@ -44,7 +56,23 @@ export function WeeklyHoursSummary({ userId }: WeeklyHoursSummaryProps) {
             <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <Clock className="size-5" />
-                    Weekly Hours
+                    Hours
+                    <div className="bg-muted ml-auto flex rounded-lg p-0.5">
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("weekly")}
+                            className={getTabClassName(activeTab === "weekly")}
+                        >
+                            Weekly
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("monthly")}
+                            className={getTabClassName(activeTab === "monthly")}
+                        >
+                            Monthly
+                        </button>
+                    </div>
                 </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col">
@@ -63,9 +91,21 @@ export function WeeklyHoursSummary({ userId }: WeeklyHoursSummaryProps) {
                             style={{ transform: `scaleX(${percentage / 100})` }}
                         />
                     </div>
-                    <span className="text-muted-foreground text-xs">
-                        {percentage}% of weekly target
-                    </span>
+                    <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground text-xs">
+                            {percentage}% of {activeTab} target
+                        </span>
+                    </div>
+                    <div className="text-muted-foreground flex items-center gap-3 text-xs">
+                        <span className="flex items-center gap-1">
+                            <span className="bg-primary inline-block size-2 rounded-full" />
+                            Billable: {billable.toFixed(1)}h
+                        </span>
+                        <span className="flex items-center gap-1">
+                            <span className="bg-muted-foreground inline-block size-2 rounded-full" />
+                            Non-billable: {nonBillable.toFixed(1)}h
+                        </span>
+                    </div>
                 </div>
             </CardContent>
         </Card>

@@ -12,6 +12,8 @@ import { IconBrandDiscord } from "@tabler/icons-react";
 import { format, parse } from "date-fns";
 import {
     Cake,
+    Calendar,
+    Clock,
     FileText,
     Key,
     Mail,
@@ -19,6 +21,7 @@ import {
     Phone,
     Shield,
     User as UserIcon,
+    Users as UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import type React from "react";
@@ -195,6 +198,60 @@ export function UserDetails({
                                     />
                                 </div>
                             </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="bg-card/30 border-border/30 flex items-start gap-3 rounded-xl border p-4 backdrop-blur-sm">
+                                    <Calendar className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                                    <InfoItem
+                                        label="Start Date"
+                                        value={
+                                            user.startDate
+                                                ? format(
+                                                      parse(
+                                                          user.startDate,
+                                                          "yyyy-MM-dd",
+                                                          new Date()
+                                                      ),
+                                                      "MMMM d, yyyy"
+                                                  )
+                                                : "N/A"
+                                        }
+                                    />
+                                </div>
+                                <div className="bg-card/30 border-border/30 flex items-start gap-3 rounded-xl border p-4 backdrop-blur-sm">
+                                    <Clock className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                                    <InfoItem
+                                        label="Available Hours/Month"
+                                        value={
+                                            user.availableHoursPerMonth
+                                                ? `${user.availableHoursPerMonth}h`
+                                                : "115h (default)"
+                                        }
+                                    />
+                                </div>
+                            </div>
+
+                            {user.managers && user.managers.length > 0 && (
+                                <div className="bg-card/30 border-border/30 rounded-xl border p-4 backdrop-blur-sm">
+                                    <div className="mb-3 flex items-center gap-2">
+                                        <UsersIcon className="text-muted-foreground size-4" />
+                                        <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">
+                                            Managers
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {user.managers.map((manager) => (
+                                            <Link
+                                                key={manager.id}
+                                                href={`/dashboard/users/${manager.id}`}
+                                                className="bg-primary/10 text-primary border-primary/20 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium hover:underline"
+                                            >
+                                                {manager.name}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             {canViewRates && (
                                 <div className="grid gap-4 sm:grid-cols-2">

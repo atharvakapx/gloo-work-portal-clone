@@ -1,7 +1,15 @@
 import type { ApiResponseSuccess } from "@gloo-work-portal/types/api";
 
+export type HoursBreakdown = {
+    logged: number;
+    expected: number;
+    billable: number;
+    nonBillable: number;
+};
+
 export type DashboardSummary = {
-    weeklyHours: { logged: number; expected: number };
+    weeklyHours: HoursBreakdown;
+    monthlyHours: HoursBreakdown;
     taskCounts: {
         inProgress: number;
         forReview: number;
@@ -15,6 +23,11 @@ export type DashboardSummary = {
         unpaidAmount: number;
     };
     notificationUnreadCount: number;
+    teamAvailability?: {
+        onLeaveToday: number;
+        onLeaveThisWeek: number;
+        totalTeamSize: number;
+    };
 };
 
 export type AdminDashboardSummary = {
@@ -40,3 +53,32 @@ export type GetDashboardSummaryApiResponse =
 
 export type GetAdminDashboardSummaryApiResponse =
     ApiResponseSuccess<AdminDashboardSummary>;
+
+export type CapacityEntry = {
+    userId: string;
+    userName: string;
+    departmentId: string | null;
+    departmentName: string | null;
+    totalHours: number;
+    billableHours: number;
+    nonBillableHours: number;
+    availableHours: number;
+};
+
+export type DepartmentCapacity = {
+    departmentId: string;
+    departmentName: string;
+    totalHours: number;
+    billableHours: number;
+    nonBillableHours: number;
+    availableHours: number;
+    members: CapacityEntry[];
+};
+
+export type TeamCapacityResponse = {
+    departments: DepartmentCapacity[];
+    unassigned: CapacityEntry[];
+};
+
+export type GetTeamCapacityApiResponse =
+    ApiResponseSuccess<TeamCapacityResponse>;

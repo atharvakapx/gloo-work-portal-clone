@@ -1,24 +1,30 @@
 "use client";
 
 import { useLeaveApplications } from "@/hooks/leaves/useLeaveApplications";
+import type { DashboardSummary } from "@gloo-work-portal/api-types";
 import {
     Card,
     CardContent,
     CardHeader,
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
+import { Separator } from "@gloo-work-portal/ui/components/separator";
 import { LEAVE_APPLICATION_STATUS } from "@gloo-work-portal/constants/db";
 import { formatDateOnly } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Users } from "lucide-react";
 import Link from "next/link";
 
 type UpcomingLeaveProps = {
     userId: string;
+    teamAvailability?: DashboardSummary["teamAvailability"];
 };
 
-export function UpcomingLeave({ userId }: UpcomingLeaveProps) {
+export function UpcomingLeave({
+    userId,
+    teamAvailability,
+}: UpcomingLeaveProps) {
     const { data, isLoading } = useLeaveApplications({
         userId,
         status: LEAVE_APPLICATION_STATUS.APPROVED,
@@ -46,7 +52,6 @@ export function UpcomingLeave({ userId }: UpcomingLeaveProps) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // Filter for upcoming leaves (start date >= today)
     const upcomingLeaves =
         data?.applications?.filter((leave) => {
             const startDate = new Date(leave.startDate);
@@ -68,6 +73,26 @@ export function UpcomingLeave({ userId }: UpcomingLeaveProps) {
                 </CardTitle>
             </CardHeader>
             <CardContent>
+                {teamAvailability && (
+                    <>
+                        <div className="bg-muted/50 flex items-center gap-3 rounded-lg p-3">
+                            <Users className="text-muted-foreground size-4 shrink-0" />
+                            <div className="text-sm">
+                                <span className="font-medium">
+                                    {teamAvailability.onLeaveToday} on leave
+                                    today
+                                </span>
+                                <span className="text-muted-foreground">
+                                    {" · "}
+                                    {teamAvailability.onLeaveThisWeek} this week
+                                    {" · "}
+                                    {teamAvailability.totalTeamSize} total
+                                </span>
+                            </div>
+                        </div>
+                        <Separator className="my-3" />
+                    </>
+                )}
                 {upcomingLeaves.length === 0 ? (
                     <DashboardEmptyState
                         message="No upcoming leave scheduled"

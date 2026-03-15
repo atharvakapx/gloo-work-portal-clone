@@ -5,11 +5,12 @@ import {
     date,
     index,
     pgTable,
+    primaryKey,
     smallint,
     text,
     timestamp,
 } from "drizzle-orm/pg-core";
-import { generateDbId } from "../utils";
+import { generateDbId, getTableTrackingColumns } from "../utils";
 
 export const users = pgTable(
     "users",
@@ -45,6 +46,10 @@ export const users = pgTable(
         googleAccessToken: text("google_access_token"),
         googleRefreshToken: text("google_refresh_token"),
         birthday: date("birthday"),
+        availableHoursPerMonth: smallint("available_hours_per_month").default(
+            115
+        ),
+        startDate: date("start_date"),
     },
     (table) => [
         index("user_name_idx").using(
@@ -103,3 +108,17 @@ export const verifications = pgTable("verifications", {
         () => /* @__PURE__ */ new Date()
     ),
 });
+
+export const userManagerTable = pgTable(
+    "user_managers",
+    {
+        ...getTableTrackingColumns(),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id),
+        managerId: text("manager_id")
+            .notNull()
+            .references(() => users.id),
+    },
+    (table) => [primaryKey({ columns: [table.userId, table.managerId] })]
+);

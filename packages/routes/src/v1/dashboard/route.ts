@@ -1,6 +1,7 @@
 import type {
     GetAdminDashboardSummaryApiResponse,
     GetDashboardSummaryApiResponse,
+    GetTeamCapacityApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
@@ -13,6 +14,7 @@ import { Hono } from "hono";
 import {
     getAdminDashboardSummary,
     getDashboardSummary,
+    getTeamCapacity,
 } from "../../functions/dashboard";
 import type { HonoVariables } from "../../types";
 import { checkAuthOrRejectUnauthorized } from "../../utils/auth";
@@ -34,7 +36,10 @@ userDashboardRoutes.get("/", checkAuthOrRejectUnauthorized(), async (c) => {
         );
     }
 
-    const [summary, error] = await tryCatch(getDashboardSummary(userId));
+    const isAdmin = user.type === USER_TYPES.ADMIN;
+    const [summary, error] = await tryCatch(
+        getDashboardSummary(userId, isAdmin)
+    );
 
     if (error) {
         return c.json(
@@ -77,6 +82,60 @@ adminDashboardRoutes.get(
                 summary,
                 "Admin dashboard summary fetched successfully!"
             ) satisfies GetAdminDashboardSummaryApiResponse
+        );
+    }
+);
+
+adminDashboardRoutes.get(
+    "/team-capacity",
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
+    async (c) => {
+        const startDate = c.req.query("startDate");
+        const endDate = c.req.query("endDate");
+
+        if (!startDate || !endDate) {
+            return c.json(
+                getErrorApiResponse(
+                    "startDate and endDate query parameters are required!"
+                ),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+        if (
+            !dateRegex.test(startDate) ||
+            !dateRegex.test(endDate) ||
+            isNaN(Date.parse(startDate)) ||
+            isNaN(Date.parse(endDate)) ||
+            startDate > endDate
+        ) {
+            return c.json(
+                getErrorApiResponse(
+                    "Invalid date format. Use YYYY-MM-DD and ensure startDate <= endDate."
+                ),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [capacity, error] = await tryCatch(
+            getTeamCapacity(startDate, endDate)
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(
+                    "Failed to load team capacity. Please try again."
+                ),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                capacity,
+                "Team capacity fetched successfully!"
+            ) satisfies GetTeamCapacityApiResponse
         );
     }
 );
