@@ -11,9 +11,12 @@ export type DashboardSummary = {
     weeklyHours: HoursBreakdown;
     monthlyHours: HoursBreakdown;
     taskCounts: {
+        new: number;
         inProgress: number;
         forReview: number;
-        blocked: number;
+        forRevision: number;
+        onHold: number;
+        delayed: number;
         dueThisWeek: number;
     };
     expenseSummary: {
@@ -31,6 +34,10 @@ export type DashboardSummary = {
 };
 
 export type AdminDashboardSummary = {
+    annualRevenue: {
+        currentYearTotal: number;
+        trend: "up" | "down" | "neutral";
+    };
     cashflow: {
         currentMonthNet: number;
         trend: "up" | "down" | "neutral";

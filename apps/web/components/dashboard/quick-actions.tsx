@@ -1,50 +1,85 @@
+"use client";
+
+import { useUser } from "@/hooks/users/userUser";
+import { mapAppAccesses } from "@/lib/mapAppAccesses";
+import { useSession } from "@/lib/auth";
+import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
+import type { AppValue } from "@gloo-work-portal/types/db";
 import {
     Briefcase,
     CalendarPlus,
     Clock,
     FileText,
+    type LucideIcon,
     PlaneTakeoff,
     UserPlus,
 } from "lucide-react";
 import Link from "next/link";
 
-const QUICK_ACTIONS = [
+type QuickAction = {
+    label: string;
+    href: string;
+    icon: LucideIcon;
+    appKey: AppValue;
+};
+
+const QUICK_ACTIONS: QuickAction[] = [
     {
         label: "Log Time",
         href: "/dashboard/time-manager",
         icon: Clock,
+        appKey: APPS.TIME_MANAGER,
     },
     {
         label: "Submit Expense",
         href: "/dashboard/expenses",
         icon: FileText,
+        appKey: APPS.SUBMIT_EXPENSE_FORM,
     },
     {
         label: "Apply Leave",
         href: "/dashboard/leave-manager",
         icon: PlaneTakeoff,
+        appKey: APPS.LEAVE_MANAGER,
     },
     {
         label: "View Tasks",
         href: "/dashboard/time-manager?view=tasks",
         icon: Briefcase,
+        appKey: APPS.TIME_MANAGER,
     },
     {
         label: "View Calendar",
         href: "/dashboard/time-manager?view=calendar",
         icon: CalendarPlus,
+        appKey: APPS.TIME_MANAGER,
     },
     {
         label: "Create Lead",
         href: "/dashboard/leads",
         icon: UserPlus,
+        appKey: APPS.SALES_MANAGER,
     },
-] as const;
+];
 
 export function QuickActions() {
+    const { data: session } = useSession();
+    const userId = session?.user?.id ?? "";
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
+    const { data: user } = useUser(userId, !!userId);
+
+    const appAccessMap = mapAppAccesses(user?.appAccesses);
+
+    const visibleActions = QUICK_ACTIONS.filter((action) => {
+        if (isAdmin) return true;
+        return !!appAccessMap[action.appKey];
+    });
+
+    if (visibleActions.length === 0) return null;
+
     return (
         <div className="flex flex-wrap gap-2">
-            {QUICK_ACTIONS.map((action) => (
+            {visibleActions.map((action) => (
                 <Link
                     key={action.href}
                     href={action.href}

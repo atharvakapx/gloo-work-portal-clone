@@ -4,7 +4,7 @@ import { CompanyPulse } from "@/components/dashboard/company-pulse";
 import { TeamCapacity } from "@/components/dashboard/team-capacity";
 import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { MyExpenses } from "@/components/dashboard/my-expenses";
-import { MyTasksOverview } from "@/components/dashboard/my-tasks-overview";
+import { MyTaskbar } from "@/components/dashboard/my-taskbar";
 import { PendingResponseRequests } from "@/components/dashboard/pending-response-requests";
 import { QuickActions } from "@/components/dashboard/quick-actions";
 import { RecentNotifications } from "@/components/dashboard/recent-notifications";
@@ -56,32 +56,21 @@ export default function DashboardPage() {
                 </div>
             </section>
 
-            <section className="flex flex-col gap-3">
-                <h2 className="text-muted-foreground text-sm font-medium uppercase tracking-wide">
-                    This Week
-                </h2>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    <WeeklyHoursSummary
-                        data={dashboardData}
-                        isLoading={isDashboardLoading}
-                    />
-                    <MyTasksOverview userId={userId} />
-                    <UpcomingDeadlines userId={userId} />
-                </div>
-            </section>
+            <MyTaskbar data={dashboardData} isLoading={isDashboardLoading} />
 
-            <section className="flex flex-col gap-3">
-                <h2 className="text-muted-foreground text-sm font-medium uppercase tracking-wide">
-                    My Summary
-                </h2>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-2">
-                    <UpcomingLeave
-                        userId={userId}
-                        teamAvailability={dashboardData?.teamAvailability}
-                    />
-                    <MyExpenses userId={userId} />
-                </div>
-            </section>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <WeeklyHoursSummary
+                    data={dashboardData}
+                    isLoading={isDashboardLoading}
+                />
+                <UpcomingLeave
+                    userId={userId}
+                    teamAvailability={dashboardData?.teamAvailability}
+                />
+                <UpcomingDeadlines userId={userId} />
+            </div>
+
+            <MyExpenses userId={userId} />
 
             {isAdmin && <CompanyPulse />}
             {isAdmin && <TeamCapacity />}

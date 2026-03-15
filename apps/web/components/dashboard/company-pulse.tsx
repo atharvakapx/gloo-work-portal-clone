@@ -15,6 +15,7 @@ import {
     Megaphone,
     Minus,
     Target,
+    TrendingUp,
 } from "lucide-react";
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -87,20 +88,20 @@ export function CompanyPulse() {
                 </CardTitle>
             </CardHeader>
             <CardContent>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                     <PulseMetric
                         href="/dashboard/cashflow"
-                        icon={<DollarSign className="size-5" />}
-                        label="Cashflow (This Month)"
+                        icon={<TrendingUp className="size-5" />}
+                        label="Annual Revenue"
                     >
                         <div className="flex items-center gap-1">
                             <span className="text-lg font-bold">
                                 {formatCurrency(
-                                    data?.cashflow.currentMonthNet ?? 0
+                                    data?.annualRevenue.currentYearTotal ?? 0
                                 )}
                             </span>
                             <TrendIcon
-                                trend={data?.cashflow.trend ?? "neutral"}
+                                trend={data?.annualRevenue.trend ?? "neutral"}
                             />
                         </div>
                     </PulseMetric>
@@ -118,6 +119,23 @@ export function CompanyPulse() {
                             value · {data?.leadPipeline.avgCloseRate ?? 0}%
                             close rate
                         </span>
+                    </PulseMetric>
+
+                    <PulseMetric
+                        href="/dashboard/cashflow"
+                        icon={<DollarSign className="size-5" />}
+                        label="Monthly Cashflow"
+                    >
+                        <div className="flex items-center gap-1">
+                            <span className="text-lg font-bold">
+                                {formatCurrency(
+                                    data?.cashflow.currentMonthNet ?? 0
+                                )}
+                            </span>
+                            <TrendIcon
+                                trend={data?.cashflow.trend ?? "neutral"}
+                            />
+                        </div>
                     </PulseMetric>
 
                     <PulseMetric

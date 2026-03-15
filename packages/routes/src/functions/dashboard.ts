@@ -35,6 +35,7 @@ import {
     endOfWeek,
     startOfMonth,
     startOfWeek,
+    startOfYear,
 } from "date-fns";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { getUnreadNotificationCount } from "./notification";
@@ -97,36 +98,46 @@ async function getTaskCounts(userId: string) {
         .where(
             and(
                 eq(taskAssigneeTable.userId, userId),
-                eq(taskTable.isDeleted, false)
+                eq(taskTable.isDeleted, false),
+                sql`${taskTable.status} != ${TASK_STATUS.CLOSED}`
             )
         );
 
+    let newCount = 0;
     let inProgress = 0;
     let forReview = 0;
-    let blocked = 0;
+    let forRevision = 0;
+    let onHold = 0;
+    let delayed = 0;
     let dueThisWeek = 0;
 
     const todayStr = formatToLocalDateString(now);
     const weekEndStr = formatToLocalDateString(weekEnd);
 
     for (const task of tasks) {
+        if (task.status === TASK_STATUS.NEW) newCount++;
         if (task.status === TASK_STATUS.IN_PROGRESS) inProgress++;
         if (task.status === TASK_STATUS.FOR_REVIEW) forReview++;
-        if (
-            task.status === TASK_STATUS.ON_HOLD ||
-            task.status === TASK_STATUS.DELAYED
-        )
-            blocked++;
+        if (task.status === TASK_STATUS.FOR_REVISION) forRevision++;
+        if (task.status === TASK_STATUS.ON_HOLD) onHold++;
+        if (task.status === TASK_STATUS.DELAYED) delayed++;
         if (
             task.dueDate &&
             task.dueDate >= todayStr &&
-            task.dueDate <= weekEndStr &&
-            task.status !== TASK_STATUS.CLOSED
+            task.dueDate <= weekEndStr
         )
             dueThisWeek++;
     }
 
-    return { inProgress, forReview, blocked, dueThisWeek };
+    return {
+        new: newCount,
+        inProgress,
+        forReview,
+        forRevision,
+        onHold,
+        delayed,
+        dueThisWeek,
+    };
 }
 
 async function getExpenseSummary(userId: string) {
@@ -183,6 +194,34 @@ export async function getDashboardSummary(
     };
 }
 
+function getRevenueForPeriod(startStr: string, endStr: string) {
+    return db
+        .select({
+            total: sql<number>`COALESCE(SUM(CAST(${campaignTable.billedAmount} AS numeric)), 0)`,
+        })
+        .from(campaignTable)
+        .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
+        .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
+        .where(
+            and(
+                eq(campaignTable.isDeleted, false),
+                eq(projectTable.isDeleted, false),
+                eq(clientTable.isDeleted, false),
+                sql`${campaignTable.startDate}::date <= ${endStr}::date`,
+                sql`${campaignTable.endDate}::date >= ${startStr}::date`
+            )
+        );
+}
+
+function computeTrend(
+    current: number,
+    previous: number
+): "up" | "down" | "neutral" {
+    if (current > previous) return "up";
+    if (current < previous) return "down";
+    return "neutral";
+}
+
 async function getCashflowSummary() {
     const now = new Date();
     const currentMonthStart = startOfMonth(now);
@@ -198,27 +237,6 @@ async function getCashflowSummary() {
     const currentMonthEndStr = formatToLocalDateString(currentMonthEnd);
     const prevMonthStartStr = formatToLocalDateString(prevMonthStart);
     const prevMonthEndStr = formatToLocalDateString(prevMonthEnd);
-
-    const revenueQuery = (startStr: string, endStr: string) =>
-        db
-            .select({
-                total: sql<number>`COALESCE(SUM(CAST(${campaignTable.billedAmount} AS numeric)), 0)`,
-            })
-            .from(campaignTable)
-            .innerJoin(
-                projectTable,
-                eq(campaignTable.projectId, projectTable.id)
-            )
-            .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
-            .where(
-                and(
-                    eq(campaignTable.isDeleted, false),
-                    eq(projectTable.isDeleted, false),
-                    eq(clientTable.isDeleted, false),
-                    sql`${campaignTable.startDate}::date <= ${endStr}::date`,
-                    sql`${campaignTable.endDate}::date >= ${startStr}::date`
-                )
-            );
 
     const expenseQuery = (startStr: string, endStr: string) =>
         db
@@ -236,9 +254,9 @@ async function getCashflowSummary() {
 
     const [[currentRevenue], [currentExpenses], [prevRevenue], [prevExpenses]] =
         await Promise.all([
-            revenueQuery(currentMonthStartStr, currentMonthEndStr),
+            getRevenueForPeriod(currentMonthStartStr, currentMonthEndStr),
             expenseQuery(currentMonthStartStr, currentMonthEndStr),
-            revenueQuery(prevMonthStartStr, prevMonthEndStr),
+            getRevenueForPeriod(prevMonthStartStr, prevMonthEndStr),
             expenseQuery(prevMonthStartStr, prevMonthEndStr),
         ]);
 
@@ -246,11 +264,10 @@ async function getCashflowSummary() {
         Number(currentRevenue.total) - Number(currentExpenses.total);
     const prevNet = Number(prevRevenue.total) - Number(prevExpenses.total);
 
-    let trend: "up" | "down" | "neutral" = "neutral";
-    if (currentNet > prevNet) trend = "up";
-    else if (currentNet < prevNet) trend = "down";
-
-    return { currentMonthNet: Number(currentNet.toFixed(2)), trend };
+    return {
+        currentMonthNet: Number(currentNet.toFixed(2)),
+        trend: computeTrend(currentNet, prevNet),
+    };
 }
 
 async function getLeadPipelineSummary() {
@@ -390,16 +407,49 @@ async function getCampaignSummary() {
     };
 }
 
+async function getAnnualRevenue() {
+    const now = new Date();
+    const currentYearStart = formatToLocalDateString(startOfYear(now));
+    const currentYearEnd = formatToLocalDateString(now);
+
+    const prevYearStart = formatToLocalDateString(
+        new Date(now.getFullYear() - 1, 0, 1)
+    );
+    const prevYearEnd = formatToLocalDateString(
+        new Date(now.getFullYear() - 1, now.getMonth(), now.getDate())
+    );
+
+    const [[currentYear], [previousYear]] = await Promise.all([
+        getRevenueForPeriod(currentYearStart, currentYearEnd),
+        getRevenueForPeriod(prevYearStart, prevYearEnd),
+    ]);
+
+    const currentTotal = Number(currentYear.total);
+    const prevTotal = Number(previousYear.total);
+
+    return {
+        currentYearTotal: Number(currentTotal.toFixed(2)),
+        trend: computeTrend(currentTotal, prevTotal),
+    };
+}
+
 export async function getAdminDashboardSummary(): Promise<AdminDashboardSummary> {
-    const [cashflow, leadPipeline, teamAvailability, campaigns] =
+    const [annualRevenue, cashflow, leadPipeline, teamAvailability, campaigns] =
         await Promise.all([
+            getAnnualRevenue(),
             getCashflowSummary(),
             getLeadPipelineSummary(),
             getTeamAvailability(),
             getCampaignSummary(),
         ]);
 
-    return { cashflow, leadPipeline, teamAvailability, campaigns };
+    return {
+        annualRevenue,
+        cashflow,
+        leadPipeline,
+        teamAvailability,
+        campaigns,
+    };
 }
 
 const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
