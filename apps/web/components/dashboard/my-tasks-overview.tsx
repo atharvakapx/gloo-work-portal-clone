@@ -26,8 +26,8 @@ const STATUS_CONFIG = [
         color: "bg-yellow-500/10 text-yellow-600 hover:bg-yellow-500/20 dark:text-yellow-400",
     },
     {
-        key: "blocked" as const,
-        label: "Blocked",
+        key: "onHold" as const,
+        label: "On Hold",
         color: "bg-red-500/10 text-red-600 hover:bg-red-500/20 dark:text-red-400",
     },
 ];
