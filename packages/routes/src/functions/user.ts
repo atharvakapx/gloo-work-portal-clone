@@ -17,6 +17,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewUser } from "@gloo-work-portal/db/types";
+import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
 import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
@@ -279,7 +280,7 @@ export async function getAllUsers(params: ApiParams) {
 
     const appAccessMap = new Map<
         string,
-        { app: string; accessType: string }[]
+        { app: AppValue; accessType: AppAccessTypeValue }[]
     >();
     for (const access of allAppAccesses) {
         const existing = appAccessMap.get(access.userId) ?? [];
