@@ -24,6 +24,14 @@ export const createUserSchema = z.object({
     imageId: z.string().optional().nullable(),
     departmentId: z.string().trim().min(1, "Department is required"),
     birthday: z.string().optional().nullable(),
+    availableHoursPerMonth: z
+        .number()
+        .min(1, "Must be at least 1 hour")
+        .max(744, "Cannot exceed 744 hours per month")
+        .optional()
+        .nullable(),
+    startDate: z.string().optional().nullable(),
+    managerIds: z.array(z.string()).optional(),
 });
 
 export const updateUserSchema = createUserSchema.partial();

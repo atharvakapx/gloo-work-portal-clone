@@ -10,7 +10,8 @@ import {
 import { TIME_ENTRY_TYPES } from "@gloo-work-portal/constants/db";
 import { formatDateOnly } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Calendar, CheckCircle, Clock } from "lucide-react";
+import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
+import { Calendar, Clock } from "lucide-react";
 import Link from "next/link";
 
 type TodaysTasksProps = {
@@ -34,7 +35,7 @@ export function TodaysTasks({ userId }: TodaysTasksProps) {
 
     if (isLoading) {
         return (
-            <Card>
+            <Card className="h-full">
                 <CardHeader className="pb-3">
                     <CardTitle className="flex items-center gap-2 text-lg">
                         <Calendar className="size-5" />
@@ -43,7 +44,7 @@ export function TodaysTasks({ userId }: TodaysTasksProps) {
                 </CardHeader>
                 <CardContent>
                     <div className="text-muted-foreground animate-pulse">
-                        Loading...
+                        Loading…
                     </div>
                 </CardContent>
             </Card>
@@ -51,7 +52,7 @@ export function TodaysTasks({ userId }: TodaysTasksProps) {
     }
 
     return (
-        <Card>
+        <Card className="h-full">
             <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <Calendar className="size-5" />
@@ -65,10 +66,11 @@ export function TodaysTasks({ userId }: TodaysTasksProps) {
             </CardHeader>
             <CardContent>
                 {todaysTasks.length === 0 ? (
-                    <div className="text-muted-foreground flex flex-col items-center justify-center py-6 text-center text-sm">
-                        <CheckCircle className="text-muted-foreground mb-2 size-8" />
-                        <p>No tasks scheduled for today</p>
-                    </div>
+                    <DashboardEmptyState
+                        message="No tasks scheduled for today"
+                        linkHref="/dashboard/time-manager"
+                        linkText="Log time"
+                    />
                 ) : (
                     <div className="flex flex-col gap-2">
                         {todaysTasks.slice(0, 5).map((task) => (

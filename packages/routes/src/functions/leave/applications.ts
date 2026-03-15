@@ -23,6 +23,7 @@ import {
     publicHolidayTable,
     timeEntryTable,
     uploadTable,
+    userManagerTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type {
@@ -341,31 +342,61 @@ export async function createLeaveApplication(
         return newApplication;
     });
 
-    const [applicant] = await db
-        .select({ name: users.name })
-        .from(users)
-        .where(eq(users.id, data.appliedBy));
-
-    const adminAccessList = await db
-        .select({ userId: appAccessTable.userId })
-        .from(appAccessTable)
-        .where(
-            and(
-                eq(appAccessTable.app, APPS.LEAVE_MANAGER),
-                eq(appAccessTable.accessType, APP_ACCESS_TYPES.ADMIN)
-            )
-        );
+    const [[applicant], adminAccessList, managerRecords] = await Promise.all([
+        db
+            .select({ name: users.name })
+            .from(users)
+            .where(eq(users.id, data.appliedBy)),
+        db
+            .select({ userId: appAccessTable.userId })
+            .from(appAccessTable)
+            .where(
+                and(
+                    eq(appAccessTable.app, APPS.LEAVE_MANAGER),
+                    eq(appAccessTable.accessType, APP_ACCESS_TYPES.ADMIN)
+                )
+            ),
+        db
+            .select({ managerId: userManagerTable.managerId })
+            .from(userManagerTable)
+            .where(eq(userManagerTable.userId, data.userId)),
+    ]);
 
     const adminUserIds = adminAccessList.map((a) => a.userId);
+    const notificationDescription = `${applicant?.name || "A team member"} has applied for ${data.leaveType.replace(/_/g, " ")} leave (${totalDays} day${Number(totalDays) !== 1 ? "s" : ""})`;
+
+    const notificationPromises: Promise<unknown>[] = [];
 
     if (adminUserIds.length > 0) {
-        await notificationService.sendToUsers(adminUserIds, {
-            type: NOTIFICATION_TYPES.LEAVES.LEAVE_APPLICATION_SUBMITTED,
-            title: "Leave Application Submitted",
-            description: `${applicant?.name || "A team member"} has applied for ${data.leaveType.replace("_", " ")} leave (${totalDays} day${Number(totalDays) !== 1 ? "s" : ""})`,
-            link: `${API_ENV.WEBAPP_URL}/dashboard/leave-manager/admin/applications`,
-            priority: "high",
-        });
+        notificationPromises.push(
+            notificationService.sendToUsers(adminUserIds, {
+                type: NOTIFICATION_TYPES.LEAVES.LEAVE_APPLICATION_SUBMITTED,
+                title: "Leave Application Submitted",
+                description: notificationDescription,
+                link: `${API_ENV.WEBAPP_URL}/dashboard/leave-manager/admin/applications`,
+                priority: "high",
+            })
+        );
+    }
+
+    const managerIds = managerRecords
+        .map((m) => m.managerId)
+        .filter((id) => !adminUserIds.includes(id));
+
+    if (managerIds.length > 0) {
+        notificationPromises.push(
+            notificationService.sendToUsers(managerIds, {
+                type: NOTIFICATION_TYPES.LEAVES.LEAVE_APPLICATION_SUBMITTED,
+                title: "Leave Application Submitted",
+                description: notificationDescription,
+                link: `${API_ENV.WEBAPP_URL}/dashboard/leave-manager/applications/${application.id}`,
+                priority: "high",
+            })
+        );
+    }
+
+    if (notificationPromises.length > 0) {
+        await Promise.all(notificationPromises);
     }
 
     return application;

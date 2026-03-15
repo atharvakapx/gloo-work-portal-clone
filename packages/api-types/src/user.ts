@@ -39,6 +39,9 @@ export type User = {
     name: string;
     title: string | null;
     birthday: string | null;
+    availableHoursPerMonth: number | null;
+    startDate: string | null;
+    managers: { id: string; name: string }[];
     image: UserImage;
     hasGoogleCalendar?: boolean;
     appAccesses?: {

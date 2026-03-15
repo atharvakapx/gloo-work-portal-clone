@@ -12,6 +12,7 @@ import {
     IconFolders,
     IconHierarchy,
     IconKey,
+    IconLayoutDashboard,
     IconReceipt,
     IconSpeakerphone,
     IconUserCog,
@@ -45,6 +46,11 @@ export type SidebarItem = {
 };
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
+    {
+        title: "Dashboard",
+        url: "/dashboard",
+        icon: IconLayoutDashboard,
+    },
     {
         title: "House Rules",
         url: "/dashboard/house-rules",

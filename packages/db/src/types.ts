@@ -23,7 +23,13 @@ import type {
     taskTable,
 } from "./schemas";
 import { appAccessTable } from "./schemas/access";
-import { accounts, sessions, users, verifications } from "./schemas/auth";
+import {
+    accounts,
+    sessions,
+    userManagerTable,
+    users,
+    verifications,
+} from "./schemas/auth";
 import { clientTable } from "./schemas/client";
 import { costTable } from "./schemas/cost";
 import { expenseItemsTable, expenseTable } from "./schemas/expense";
@@ -55,6 +61,9 @@ export type NewAccount = InferInsertModel<typeof accounts>;
 
 export type Verification = InferSelectModel<typeof verifications>;
 export type NewVerification = InferInsertModel<typeof verifications>;
+
+export type UserManager = InferSelectModel<typeof userManagerTable>;
+export type NewUserManager = InferInsertModel<typeof userManagerTable>;
 
 export type Expense = InferSelectModel<typeof expenseTable>;
 export type NewExpense = InferInsertModel<typeof expenseTable>;
