@@ -5,6 +5,12 @@ import {
 } from "@gloo-work-portal/utils/date";
 import { z } from "zod";
 
+function getStartOfToday() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+}
+
 export const createTaskSchema = z
     .object({
         parentTaskId: z.string().trim().optional().nullable(),
@@ -24,6 +30,12 @@ export const createTaskSchema = z
                             message: "Invalid date, it should be ISO format",
                             input: val.value,
                         });
+                    } else if (date < getStartOfToday()) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "Start date cannot be in the past",
+                            input: val.value,
+                        });
                     }
                 }
             }),
@@ -37,6 +49,12 @@ export const createTaskSchema = z
                         val.issues.push({
                             code: "custom",
                             message: "Invalid date, it should be ISO format",
+                            input: val.value,
+                        });
+                    } else if (date < getStartOfToday()) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "Due date cannot be in the past",
                             input: val.value,
                         });
                     }
@@ -157,6 +175,32 @@ export const createTaskSchema = z
                     input: ctx.value,
                     message: "Due date must be on or after the start date",
                 });
+            }
+        }
+
+        // 5. If start date is today and start time is provided, it must not be in the past
+        if (ctx.value.startDate && ctx.value.startTime) {
+            const startDate = constructDateFromISOString(ctx.value.startDate);
+            const today = getStartOfToday();
+            if (
+                isValidDate(startDate) &&
+                startDate.getTime() === today.getTime()
+            ) {
+                const now = new Date();
+                const [startH, startM] = ctx.value.startTime
+                    .split(":")
+                    .map(Number);
+                const currentMinutes = now.getHours() * 60 + now.getMinutes();
+                const startMinutes = startH * 60 + startM;
+
+                if (startMinutes < currentMinutes) {
+                    ctx.issues.push({
+                        code: "custom",
+                        path: ["startTime"],
+                        input: ctx.value,
+                        message: "Start time cannot be in the past",
+                    });
+                }
             }
         }
     });

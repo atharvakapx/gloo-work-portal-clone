@@ -16,6 +16,7 @@ interface GlassDateFieldProps {
     className?: string;
     onDateSelect?: (date: Date | undefined) => void;
     defaultValue?: Date | string;
+    disablePastDates?: boolean;
 }
 
 export function GlassDateField({
@@ -28,6 +29,7 @@ export function GlassDateField({
     className,
     onDateSelect,
     defaultValue,
+    disablePastDates = false,
 }: GlassDateFieldProps) {
     return (
         <div className={cn("flex flex-col gap-3", className)}>
@@ -61,6 +63,11 @@ export function GlassDateField({
                                 field.onChange(date);
                             }
                         }}
+                        disabled={
+                            disablePastDates
+                                ? { before: new Date() }
+                                : undefined
+                        }
                     />
                 )}
             />

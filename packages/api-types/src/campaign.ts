@@ -84,6 +84,8 @@ export type GetAllCampaignsApiResponse = ApiResponseSuccess<
 
 export type GetCampaignByIdApiResponse = ApiResponseSuccess<Campaign>;
 
+export type DeleteCampaignApiResponse = ApiResponseSuccess<{ id: string }>;
+
 export type GetCampaignStatsApiResponse = ApiResponseSuccess<{
     totalCampaigns: number;
     totalPaidMediaLiability: string;

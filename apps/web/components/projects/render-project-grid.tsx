@@ -62,19 +62,19 @@ export function RenderProjectGrid({
     };
 
     return (
-        <>
+        <div>
             <div className="border-border bg-card group flex h-full flex-col overflow-hidden rounded-xl border shadow-sm transition-all duration-200 ease-in-out hover:shadow-md">
                 {/* Header */}
                 <div className="bg-muted flex items-center justify-between p-4">
                     <Link
                         href={`/dashboard/projects/${project.id}?redirectView=grid${status ? `&status=${status}` : ""}`}
-                        className="min-w-0 flex-grow"
+                        className="min-w-0 grow"
                     >
                         <h3 className="text-foreground truncate text-lg font-bold">
                             {project.title}
                         </h3>
                     </Link>
-                    <div className="ml-3 flex flex-shrink-0 items-center gap-2">
+                    <div className="ml-3 flex shrink-0 items-center gap-2">
                         <div
                             className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium uppercase ${getStatusClasses(
                                 project.status
@@ -99,7 +99,7 @@ export function RenderProjectGrid({
                         <div className="flex items-center gap-2">
                             <Building2
                                 size={14}
-                                className="text-muted-foreground flex-shrink-0"
+                                className="text-muted-foreground shrink-0"
                             />
                             <span className="text-foreground truncate font-medium">
                                 {project.client.name}
@@ -108,7 +108,7 @@ export function RenderProjectGrid({
                         <div className="flex items-center gap-2">
                             <User
                                 size={14}
-                                className="text-muted-foreground flex-shrink-0"
+                                className="text-muted-foreground shrink-0"
                             />
                             <span className="text-muted-foreground truncate text-xs">
                                 {project.createdBy.name}
@@ -117,7 +117,7 @@ export function RenderProjectGrid({
                         <div className="flex items-center gap-2">
                             <CalendarDays
                                 size={14}
-                                className="text-muted-foreground flex-shrink-0"
+                                className="text-muted-foreground shrink-0"
                             />
                             <span className="text-muted-foreground text-xs">
                                 {formatDate(project.startDate)}
@@ -230,7 +230,7 @@ export function RenderProjectGrid({
                     setOpen={(v) => setOpenAccess(v)}
                 />
             </div>
-        </>
+        </div>
     );
 }
 

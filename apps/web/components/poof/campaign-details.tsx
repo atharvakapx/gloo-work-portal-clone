@@ -3,6 +3,8 @@
 import { GlassCard } from "@/components/ui/glass";
 import { useCampaign } from "@/hooks/campaigns/useCampaign";
 import { useFileDownloader } from "@/hooks/useFileDownloader";
+import { useSession } from "@/lib/auth";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import type {
     BillingStatusValue,
     CampaignStatusValue,
@@ -28,6 +30,7 @@ import type React from "react";
 import { useState } from "react";
 import { FaArrowLeftLong } from "react-icons/fa6";
 import { CampaignLogs } from "./campaign-logs";
+import { DeleteCampaign } from "./delete-campaign";
 import { UpdateCampaign } from "./update-campaign";
 
 export function CampaignDetails() {
@@ -35,6 +38,9 @@ export function CampaignDetails() {
     const campaignId = params.campaignId as string;
     const [openUpdate, setOpenUpdate] = useState(false);
     const { downloadFile } = useFileDownloader();
+    const { data: session } = useSession();
+
+    const canDelete = session?.user.type === USER_TYPES.ADMIN;
 
     const { data, isLoading, isError } = useCampaign(campaignId);
 
@@ -129,15 +135,26 @@ export function CampaignDetails() {
                                     </div>
                                 </div>
                                 <div className="flex flex-col items-start gap-3 sm:items-end">
-                                    <Button
-                                        onClick={() => setOpenUpdate(true)}
-                                        variant="outline"
-                                        type="button"
-                                        className="w-full sm:w-auto"
-                                    >
-                                        <Pencil size={16} className="mr-2" />
-                                        Edit Campaign
-                                    </Button>
+                                    <div className="flex items-center gap-2">
+                                        <Button
+                                            onClick={() => setOpenUpdate(true)}
+                                            variant="outline"
+                                            type="button"
+                                            className="w-full sm:w-auto"
+                                        >
+                                            <Pencil
+                                                size={16}
+                                                className="mr-2"
+                                            />
+                                            Edit Campaign
+                                        </Button>
+                                        {canDelete && (
+                                            <DeleteCampaign
+                                                id={campaignId}
+                                                navigateOnSuccess
+                                            />
+                                        )}
+                                    </div>
                                     <div className="flex flex-wrap gap-2">
                                         {/* Status Badge */}
                                         <span
