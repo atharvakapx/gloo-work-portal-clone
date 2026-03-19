@@ -10,12 +10,16 @@ type BirthdayDatePickerProps = {
     selected: Date | undefined;
     onSelect: (date: Date | undefined) => void;
     placeholder?: string;
+    startYear?: number;
+    defaultYear?: number;
 };
 
 export function BirthdayDatePicker({
     selected,
     onSelect,
     placeholder = "Select birthday",
+    startYear = 1940,
+    defaultYear,
 }: BirthdayDatePickerProps) {
     const currentYear = new Date().getFullYear();
 
@@ -41,9 +45,12 @@ export function BirthdayDatePicker({
                     selected={selected}
                     onSelect={onSelect}
                     captionLayout="dropdown"
-                    startMonth={new Date(1940, 0)}
+                    startMonth={new Date(startYear, 0)}
                     endMonth={new Date(currentYear, 11)}
-                    defaultMonth={selected || new Date(currentYear - 25, 0, 1)}
+                    defaultMonth={
+                        selected ||
+                        new Date(defaultYear ?? currentYear - 25, 0, 1)
+                    }
                 />
             </PopoverContent>
         </Popover>

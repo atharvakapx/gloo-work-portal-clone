@@ -331,6 +331,9 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                                                 : null
                                         )
                                     }
+                                    placeholder="Select date"
+                                    startYear={2021}
+                                    defaultYear={new Date().getFullYear()}
                                 />
                             );
                         }}
