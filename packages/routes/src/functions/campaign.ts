@@ -394,26 +394,28 @@ export async function updateCampaign(
 
     const campaignData: Partial<NewCampaign> = {};
 
-    if (data.billedAmount)
+    if (data.billedAmount !== undefined)
         campaignData.billedAmount = data.billedAmount.toFixed(2);
 
-    if (data.billingStatus) campaignData.billingStatus = data.billingStatus;
+    if (data.billingStatus !== undefined)
+        campaignData.billingStatus = data.billingStatus;
 
-    if (data.endDate)
+    if (data.endDate !== undefined)
         campaignData.endDate = new Date(data.endDate).toISOString();
 
-    if (data.startDate)
+    if (data.startDate !== undefined)
         campaignData.startDate = new Date(data.startDate).toISOString();
 
-    if (data.poofProfitAmount)
+    if (data.poofProfitAmount !== undefined)
         campaignData.poofProfitAmount = data.poofProfitAmount.toFixed(2);
 
-    if (data.poofProfitType) campaignData.poofProfitType = data.poofProfitType;
+    if (data.poofProfitType !== undefined)
+        campaignData.poofProfitType = data.poofProfitType;
 
-    if (data.spentAmount)
+    if (data.spentAmount !== undefined)
         campaignData.spentAmount = data.spentAmount.toFixed(2);
 
-    if (data.status) campaignData.status = data.status;
+    if (data.status !== undefined) campaignData.status = data.status;
 
     if (data.additionalLinks !== undefined) {
         campaignData.additionalLinks = data.additionalLinks;
@@ -475,7 +477,7 @@ export async function updateCampaign(
         }
 
         // Log spent amount change if spent amount was updated
-        if (data.spentAmount) {
+        if (data.spentAmount !== undefined) {
             const existingSpentAmount = existingCampaign.spentAmount
                 ? parseFloat(existingCampaign.spentAmount)
                 : 0;
