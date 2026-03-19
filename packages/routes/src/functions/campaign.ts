@@ -322,7 +322,12 @@ export async function getCampaignById(campaignId: string) {
         .innerJoin(clientTable, eq(campaignTable.clientId, clientTable.id))
         .innerJoin(projectTable, eq(campaignTable.projectId, projectTable.id))
         .leftJoin(users, eq(campaignTable.createdBy, users.id))
-        .where(eq(campaignTable.id, campaignId));
+        .where(
+            and(
+                eq(campaignTable.id, campaignId),
+                eq(campaignTable.isDeleted, false)
+            )
+        );
 
     if (!campaign) {
         return null;
@@ -386,7 +391,12 @@ export async function updateCampaign(
             billedAmount: campaignTable.billedAmount,
         })
         .from(campaignTable)
-        .where(eq(campaignTable.id, data.id));
+        .where(
+            and(
+                eq(campaignTable.id, data.id),
+                eq(campaignTable.isDeleted, false)
+            )
+        );
 
     if (!existingCampaign) {
         throw new Error("Campaign not found!");
@@ -536,10 +546,12 @@ export async function getCampaignStats(params?: ApiParams) {
         filterColumns: ["startDate", "endDate", "createdAt"],
     });
 
-    const baseWhere = filterWhere ? filterWhere : undefined;
+    const baseWhere = filterWhere
+        ? and(eq(campaignTable.isDeleted, false), filterWhere)
+        : eq(campaignTable.isDeleted, false);
 
     // 1. Basic aggregates
-    let aggregatesQuery = db
+    const aggregatesQuery = db
         .select({
             totalCampaigns: sql<number>`COUNT(*)`,
             totalCampaignsValue: sql<string>`COALESCE(CAST(SUM(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
@@ -580,45 +592,30 @@ export async function getCampaignStats(params?: ApiParams) {
                 )
             `,
         })
-        .from(campaignTable);
-
-    if (baseWhere) {
-        aggregatesQuery = aggregatesQuery.where(
-            baseWhere
-        ) as typeof aggregatesQuery;
-    }
+        .from(campaignTable)
+        .where(baseWhere);
 
     const [aggregates] = await aggregatesQuery;
 
     // 2. Grouped counts by status
-    let statusQuery = db
+    const statusRows = await db
         .select({
             status: campaignTable.status,
             count: sql<number>`COUNT(*)`,
         })
         .from(campaignTable)
+        .where(baseWhere)
         .groupBy(campaignTable.status);
 
-    if (baseWhere) {
-        statusQuery = statusQuery.where(baseWhere) as typeof statusQuery;
-    }
-
-    const statusRows = await statusQuery;
-
     // 3. Grouped sums by billing status (total campaign value amounts)
-    let billingQuery = db
+    const billingStatusRows = await db
         .select({
             billingStatus: campaignTable.billingStatus,
             totalValue: sql<string>`COALESCE(CAST(SUM(${campaignTable.billedAmount}) AS numeric(10,2)), 0)`,
         })
         .from(campaignTable)
+        .where(baseWhere)
         .groupBy(campaignTable.billingStatus);
-
-    if (baseWhere) {
-        billingQuery = billingQuery.where(baseWhere) as typeof billingQuery;
-    }
-
-    const billingStatusRows = await billingQuery;
 
     // --- Map results with fallbacks ---
     const byStatus: Record<string, { totalCount: number; percent: string }> =
@@ -664,6 +661,26 @@ export async function getProjectTotalRevenue(
         .where(eq(projectInvoiceTable.projectId, projectId));
 
     return Number(result.total);
+}
+
+export async function deleteCampaign(id: string) {
+    const [existingCampaign] = await db
+        .select({ id: campaignTable.id })
+        .from(campaignTable)
+        .where(
+            and(eq(campaignTable.id, id), eq(campaignTable.isDeleted, false))
+        );
+
+    if (!existingCampaign) {
+        throw new Error("Campaign not found!");
+    }
+
+    await db
+        .update(campaignTable)
+        .set({ isDeleted: true })
+        .where(eq(campaignTable.id, id));
+
+    return id;
 }
 
 /**

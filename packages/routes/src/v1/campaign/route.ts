@@ -1,11 +1,12 @@
 import type {
     CreateCampaignApiResponse,
+    DeleteCampaignApiResponse,
     GetAllCampaignsApiResponse,
     GetCampaignByIdApiResponse,
     UpdateCampaignApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS } from "@gloo-work-portal/constants/db";
+import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -20,6 +21,7 @@ import {
 import { Hono } from "hono";
 import {
     createCampaign,
+    deleteCampaign,
     getAllCampaigns,
     getCampaignById,
     updateCampaign,
@@ -220,6 +222,35 @@ campaignsRoutes.patch(
                 { id },
                 "Campaign updated successfully!"
             ) satisfies UpdateCampaignApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+campaignsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteError] = await tryCatch(deleteCampaign(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Campaign deleted successfully!"
+            ) satisfies DeleteCampaignApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

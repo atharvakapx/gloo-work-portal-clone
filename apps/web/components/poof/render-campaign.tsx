@@ -1,5 +1,6 @@
+import { useSession } from "@/lib/auth";
 import type { Campaign } from "@gloo-work-portal/api-types";
-import { POOF_PROFIT_TYPES } from "@gloo-work-portal/constants/db";
+import { POOF_PROFIT_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import type {
     BillingStatusValue,
     CampaignStatusValue,
@@ -18,10 +19,14 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import React, { useState } from "react";
+import { DeleteCampaign } from "./delete-campaign";
 import { UpdateCampaign } from "./update-campaign";
 
 export function RenderCampaign({ campaign }: { campaign: Campaign }) {
     const [openUpdate, setOpenUpdate] = useState(false);
+    const { data: session } = useSession();
+
+    const canDelete = session?.user.type === USER_TYPES.ADMIN;
 
     const getStatusIndicatorColor = (status: CampaignStatusValue) => {
         switch (status) {
@@ -121,17 +126,20 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                             <Pencil size={16} />
                         </button> */}
 
-                        {/* Edit Button */}
-                        <Button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                setOpenUpdate(true);
-                            }}
-                            variant="ghost"
-                            type="button"
-                        >
-                            <Pencil size={16} />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                            {/* Edit Button */}
+                            <Button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenUpdate(true);
+                                }}
+                                variant="ghost"
+                                type="button"
+                            >
+                                <Pencil size={16} />
+                            </Button>
+                            {canDelete && <DeleteCampaign id={campaign.id} />}
+                        </div>
                     </div>
 
                     {/* Content Grid */}
