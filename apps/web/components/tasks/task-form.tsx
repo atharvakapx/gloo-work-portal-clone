@@ -249,6 +249,7 @@ export function TaskForm({
                                 ? new Date(defaultData.startDate)
                                 : undefined
                         }
+                        disablePastDates={!defaultData}
                     />
 
                     <GlassDateField
@@ -268,6 +269,7 @@ export function TaskForm({
                                 ? new Date(defaultData.dueDate)
                                 : undefined
                         }
+                        disablePastDates={!defaultData}
                     />
                 </div>
             </GlassFormSection>
@@ -277,8 +279,8 @@ export function TaskForm({
                 title="Scheduling"
                 description="Set time slots and estimated duration for this task. Tasks without times will appear in 'No Time Slot' area."
             >
-                <div className="grid grid-cols-2 gap-6">
-                    <div className="flex items-end gap-2">
+                <div className="grid grid-cols-2 items-start gap-6">
+                    <div className="flex items-start gap-2">
                         <div className="flex-1">
                             <GlassSelectField
                                 name="startTime"
@@ -289,11 +291,12 @@ export function TaskForm({
                                 options={TIME_SLOTS}
                             />
                         </div>
+
                         {startTime && (
                             <button
                                 type="button"
                                 onClick={() => setValue("startTime", null)}
-                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                className="text-muted-foreground hover:text-destructive mt-6 flex h-10 items-center justify-center rounded-md p-2 transition-colors"
                                 title="Clear start time"
                             >
                                 <X size={16} />
@@ -301,7 +304,7 @@ export function TaskForm({
                         )}
                     </div>
 
-                    <div className="flex items-end gap-2">
+                    <div className="flex items-start gap-2">
                         <div className="flex-1">
                             <GlassSelectField
                                 name="endTime"
@@ -312,11 +315,12 @@ export function TaskForm({
                                 options={TIME_SLOTS}
                             />
                         </div>
+
                         {endTime && (
                             <button
                                 type="button"
                                 onClick={() => setValue("endTime", null)}
-                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                className="text-muted-foreground hover:text-destructive mt-6 flex h-10 items-center justify-center rounded-md p-2 transition-colors"
                                 title="Clear end time"
                             >
                                 <X size={16} />

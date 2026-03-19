@@ -34,7 +34,7 @@ export default function CashflowInvoicesPage() {
     const sortOrder =
         (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
 
-    const [status, setStatus] = useState("new");
+    const [status, setStatus] = useState("all");
 
     const { data, isLoading, isError } = useCashflowInvoices({
         page,
