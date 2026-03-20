@@ -3,7 +3,11 @@ import type {
     GetProjectTasksApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, PROJECT_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -49,6 +53,20 @@ projectsTasksRoutes.post(
                 getErrorApiResponse(error),
                 API_RESPONSE_STATUS_CODES.BAD_REQUEST
             );
+        }
+
+        // Non-admin users cannot set a start date in the past
+        if (user.type !== USER_TYPES.ADMIN && data.startDate) {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            const [year, month, day] = data.startDate.split("-").map(Number);
+            const startDate = new Date(year, month - 1, day);
+            if (startDate < today) {
+                return c.json(
+                    getErrorApiResponse("Start date cannot be in the past."),
+                    API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                );
+            }
         }
 
         // Team users can only assign tasks to themselves

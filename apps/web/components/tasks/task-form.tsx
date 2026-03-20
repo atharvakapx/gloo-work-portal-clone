@@ -1,14 +1,16 @@
 import { AdditionalLinks } from "@/components/leads/additional-links";
 import { SelectUsers } from "@/components/shared/select-users";
+import { useSession } from "@/lib/auth";
 import type { Task } from "@gloo-work-portal/api-types";
 import {
     PROJECT_ACCESS_TYPES,
     TASK_STATUS,
+    USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Label } from "@gloo-work-portal/ui/components/label";
-import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
+import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Clock, X } from "lucide-react";
 import { useEffect, useMemo } from "react";
@@ -116,8 +118,14 @@ function generateDurationOptions(): { value: string; label: string }[] {
     return options;
 }
 
+// Sentinel value for clearing time selection
+const CLEAR_TIME_VALUE = "__clear__";
+
 // Generate time slots once
-const TIME_SLOTS = generateTimeSlots();
+const TIME_SLOTS = [
+    { value: CLEAR_TIME_VALUE, label: "No Time" },
+    ...generateTimeSlots(),
+];
 const DURATION_OPTIONS = generateDurationOptions();
 
 type TaskFormProps = {
@@ -132,6 +140,8 @@ export function TaskForm({
     userAccessType,
     currentUserId,
 }: TaskFormProps) {
+    const { data: session } = useSession();
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
     // Team users can only assign to themselves
     const isTeamUser = userAccessType === PROJECT_ACCESS_TYPES.TEAM;
     const canSelectAssignees = !isTeamUser;
@@ -240,13 +250,18 @@ export function TaskForm({
                         error={errors.startDate?.message as string}
                         onDateSelect={(date: Date | undefined) => {
                             const iso = date
-                                ? toUTCDateOnlyISOString(date)
+                                ? formatToLocalDateString(date)
                                 : "";
                             setValue("startDate", iso);
                         }}
-                        defaultValue={
-                            defaultData?.startDate
-                                ? new Date(defaultData.startDate)
+                        defaultValue={defaultData?.startDate ?? undefined}
+                        disabledDates={
+                            !isAdmin
+                                ? (date) => {
+                                      const today = new Date();
+                                      today.setHours(0, 0, 0, 0);
+                                      return date < today;
+                                  }
                                 : undefined
                         }
                         disablePastDates={!defaultData}
@@ -260,15 +275,11 @@ export function TaskForm({
                         error={errors.dueDate?.message as string}
                         onDateSelect={(date: Date | undefined) => {
                             const iso = date
-                                ? toUTCDateOnlyISOString(date)
+                                ? formatToLocalDateString(date)
                                 : "";
                             setValue("dueDate", iso);
                         }}
-                        defaultValue={
-                            defaultData?.dueDate
-                                ? new Date(defaultData.dueDate)
-                                : undefined
-                        }
+                        defaultValue={defaultData?.dueDate ?? undefined}
                         disablePastDates={!defaultData}
                     />
                 </div>
@@ -289,14 +300,26 @@ export function TaskForm({
                                 control={control}
                                 error={errors.startTime?.message as string}
                                 options={TIME_SLOTS}
+                                onValueChange={(value) => {
+                                    setValue(
+                                        "startTime",
+                                        value === CLEAR_TIME_VALUE
+                                            ? null
+                                            : value
+                                    );
+                                }}
                             />
                         </div>
 
                         {startTime && (
                             <button
                                 type="button"
-                                onClick={() => setValue("startTime", null)}
-                                className="text-muted-foreground hover:text-destructive mt-6 flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                onClick={() =>
+                                    setValue("startTime", null, {
+                                        shouldValidate: true,
+                                    })
+                                }
+                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
                                 title="Clear start time"
                             >
                                 <X size={16} />
@@ -313,14 +336,26 @@ export function TaskForm({
                                 control={control}
                                 error={errors.endTime?.message as string}
                                 options={TIME_SLOTS}
+                                onValueChange={(value) => {
+                                    setValue(
+                                        "endTime",
+                                        value === CLEAR_TIME_VALUE
+                                            ? null
+                                            : value
+                                    );
+                                }}
                             />
                         </div>
 
                         {endTime && (
                             <button
                                 type="button"
-                                onClick={() => setValue("endTime", null)}
-                                className="text-muted-foreground hover:text-destructive mt-6 flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                onClick={() =>
+                                    setValue("endTime", null, {
+                                        shouldValidate: true,
+                                    })
+                                }
+                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
                                 title="Clear end time"
                             >
                                 <X size={16} />

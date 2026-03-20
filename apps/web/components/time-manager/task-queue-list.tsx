@@ -1,9 +1,11 @@
 "use client";
 
+import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
 import { useUserTasksForTimeManager } from "@/hooks/users/useUserTasksForTimeManager";
 import { useSession } from "@/lib/auth";
 import { TIME_MANAGER_COLORS } from "@/lib/calendar";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
+import { TASK_STATUS } from "@gloo-work-portal/constants/db";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Calendar as CalendarComponent } from "@gloo-work-portal/ui/components/calendar";
@@ -21,14 +23,15 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@gloo-work-portal/ui/components/select";
-import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { format, isSameDay } from "date-fns";
 import DOMPurify from "dompurify";
 import {
-    AlertCircle,
+    AlertTriangle,
     Briefcase,
     Calendar,
+    CheckCircle2,
     ChevronLeft,
     ChevronRight,
     Clock,
@@ -42,7 +45,12 @@ import { useTheme } from "next-themes";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-type DueDatePeriod = "this-week" | "this-month" | "next-month";
+type DueDatePeriod =
+    | "this-week"
+    | "this-month"
+    | "next-month"
+    | "overdue"
+    | "this-year";
 
 /**
  * Get category icon
@@ -86,13 +94,31 @@ export function TaskQueueList() {
     const { data: session } = useSession();
     const userId = session?.user?.id;
     const [dueDateFilter, setDueDateFilter] = useState<DueDatePeriod | null>(
-        null
+        "this-week"
     );
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    const { mutateAsync: updateTask } = useUpdateTask();
     const { resolvedTheme } = useTheme();
     const isDarkMode = resolvedTheme === "dark";
     const themeKey = isDarkMode ? "dark" : "light";
+
+    const handleMarkComplete = async (taskId: string) => {
+        const toast = new ToastNotification("mark-task-complete");
+        try {
+            toast.loading("Marking task as complete...");
+            const response = await updateTask({
+                id: taskId,
+                status: TASK_STATUS.CLOSED,
+            });
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+            toast.success("Task marked as complete!");
+        } catch {
+            toast.error("Failed to mark task as complete");
+        }
+    };
 
     // Format selected date as YYYY-MM-DD for API
     // Only use startDate if no period filter is active
@@ -273,6 +299,9 @@ export function TaskQueueList() {
                                     <SelectValue placeholder="Filter by period" />
                                 </SelectTrigger>
                                 <SelectContent>
+                                    <SelectItem value="overdue">
+                                        Overdue
+                                    </SelectItem>
                                     <SelectItem value="this-week">
                                         This Week
                                     </SelectItem>
@@ -281,6 +310,9 @@ export function TaskQueueList() {
                                     </SelectItem>
                                     <SelectItem value="next-month">
                                         Next Month
+                                    </SelectItem>
+                                    <SelectItem value="this-year">
+                                        This Year
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
@@ -323,46 +355,65 @@ export function TaskQueueList() {
                 ) : (
                     <div className="flex flex-col gap-2">
                         {sortedTasks.map((task) => {
-                            // Validate task has required properties before rendering
-                            if (!task.projectId || !task.id) {
+                            if (!task.id) {
                                 return null;
                             }
 
-                            const colorKey = task.isUrgent
+                            const isHighPriority = Boolean(task.isUrgent);
+                            const isOverdue =
+                                !!task.dueDate &&
+                                new Date(task.dueDate) <
+                                    new Date(
+                                        new Date().toISOString().split("T")[0]
+                                    );
+
+                            const colorKey = isHighPriority
                                 ? "highPriority"
                                 : getCategoryColorKey(undefined);
                             const colors =
                                 TIME_MANAGER_COLORS[colorKey][themeKey];
 
-                            return (
+                            const taskCard = (
                                 <div
-                                    key={task.id}
                                     className={cn(
-                                        "hover:bg-accent/50 flex flex-col gap-2 rounded-lg border-l-4 p-3 transition-colors"
+                                        "hover:bg-accent/50 flex flex-col gap-2 rounded-lg border-l-4 p-3 transition-colors",
+                                        isHighPriority &&
+                                            "ring-destructive/30 ring-1"
                                     )}
                                     style={{
-                                        backgroundColor: task.isUrgent
+                                        backgroundColor: isHighPriority
                                             ? colors.bgFallback
                                             : undefined,
-                                        borderLeftColor: task.isUrgent
+                                        borderLeftColor: isHighPriority
                                             ? colors.borderFallback
-                                            : "var(--border)",
+                                            : isOverdue
+                                              ? "var(--destructive)"
+                                              : "var(--border)",
                                     }}
                                 >
                                     <div className="flex items-start justify-between gap-2">
-                                        <Link
-                                            href={`/dashboard/projects/${task.projectId}/tasks/${task.id}`}
-                                            target="_blank"
-                                            className="text-foreground text-sm font-medium hover:underline"
-                                        >
+                                        <span className="text-foreground text-sm font-medium">
                                             {task.title}
-                                        </Link>
-                                        {task.isUrgent && (
-                                            <AlertCircle
-                                                size={14}
-                                                className="text-primary shrink-0"
-                                            />
-                                        )}
+                                        </span>
+                                        <div className="flex shrink-0 items-center gap-1.5">
+                                            {isHighPriority && (
+                                                <Badge
+                                                    variant="destructive"
+                                                    className="h-5 px-1.5 text-[10px]"
+                                                >
+                                                    HIGH PRIORITY
+                                                </Badge>
+                                            )}
+                                            {isOverdue && !isHighPriority && (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="text-destructive border-destructive/40 h-5 gap-1 px-1.5 text-[10px]"
+                                                >
+                                                    <AlertTriangle size={10} />
+                                                    OVERDUE
+                                                </Badge>
+                                            )}
+                                        </div>
                                     </div>
                                     {task.description && (
                                         <div
@@ -376,7 +427,13 @@ export function TaskQueueList() {
                                     )}
                                     <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
                                         {task.dueDate && (
-                                            <div className="flex items-center gap-1">
+                                            <div
+                                                className={cn(
+                                                    "flex items-center gap-1",
+                                                    isOverdue &&
+                                                        "text-destructive font-medium"
+                                                )}
+                                            >
                                                 <Calendar size={12} />
                                                 <span>
                                                     Due:{" "}
@@ -412,8 +469,38 @@ export function TaskQueueList() {
                                             </span>
                                         </div>
                                     </div>
+                                    <div className="flex items-center justify-end pt-1">
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="text-muted-foreground h-7 gap-1.5 text-xs hover:border-green-500 hover:text-green-600"
+                                            title="Mark task as complete"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                handleMarkComplete(task.id);
+                                            }}
+                                        >
+                                            <CheckCircle2 size={14} />
+                                            Mark Complete
+                                        </Button>
+                                    </div>
                                 </div>
                             );
+
+                            if (task.projectId) {
+                                return (
+                                    <Link
+                                        key={task.id}
+                                        href={`/dashboard/projects/${task.projectId}/tasks/${task.id}`}
+                                        target="_blank"
+                                    >
+                                        {taskCard}
+                                    </Link>
+                                );
+                            }
+
+                            return <div key={task.id}>{taskCard}</div>;
                         })}
                     </div>
                 )}

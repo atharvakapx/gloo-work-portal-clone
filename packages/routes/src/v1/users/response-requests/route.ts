@@ -1,4 +1,4 @@
-import type { GetTaskSubmissionsApiResponse } from "@gloo-work-portal/api-types";
+import type { GetPendingResponseRequestsApiResponse } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
@@ -37,7 +37,7 @@ userResponseRequestsRoutes.get(
             getSuccessApiResponse(
                 requests,
                 "Pending response requests fetched successfully!"
-            ) satisfies GetTaskSubmissionsApiResponse,
+            ) satisfies GetPendingResponseRequestsApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

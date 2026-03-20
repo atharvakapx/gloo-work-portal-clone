@@ -73,7 +73,7 @@ export function GlassSelectField({
                     render={({ field }) => (
                         <Select
                             value={field.value ?? undefined}
-                            onValueChange={field.onChange}
+                            onValueChange={onValueChange ?? field.onChange}
                             disabled={disabled}
                         >
                             <SelectTrigger

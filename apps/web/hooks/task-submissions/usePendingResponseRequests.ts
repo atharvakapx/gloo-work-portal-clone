@@ -1,5 +1,5 @@
 import { apiInstance } from "@/lib/api";
-import type { GetTaskSubmissionsApiResponse } from "@gloo-work-portal/api-types";
+import type { GetPendingResponseRequestsApiResponse } from "@gloo-work-portal/api-types";
 import { useQuery } from "@tanstack/react-query";
 
 type Params = {
@@ -11,7 +11,7 @@ export async function getPendingResponseRequests(params: Params) {
 
     const response = await apiInstance.get(url);
 
-    const responseData = response.data as GetTaskSubmissionsApiResponse;
+    const responseData = response.data as GetPendingResponseRequestsApiResponse;
 
     if (!responseData.success) {
         throw new Error(responseData.message);

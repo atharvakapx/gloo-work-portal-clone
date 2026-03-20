@@ -19,7 +19,7 @@ import type {
     CreateTimeEntrySchema,
     UpdateTimeEntrySchema,
 } from "@gloo-work-portal/validators/time-entry";
-import { SQL, and, eq } from "drizzle-orm";
+import { SQL, and, eq, ne } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 import { getBusyTimeFromGoogleCalendar } from "./calendar";
@@ -169,7 +169,10 @@ export async function getAllTimeEntriesOfUser(
         searchColumns: ["title"],
     });
 
-    let defaultWhere = eq(timeEntryTable.userId, userId);
+    let defaultWhere: SQL<unknown> = and(
+        eq(timeEntryTable.userId, userId),
+        ne(timeEntryTable.status, "cancelled")
+    ) as SQL<unknown>;
 
     // If there's a search filter, combine with AND
     if (searchWhere) {

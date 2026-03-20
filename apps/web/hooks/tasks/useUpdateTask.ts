@@ -25,6 +25,9 @@ export const useUpdateTask = () => {
             await queryClient.invalidateQueries({
                 queryKey: ["time-entries"],
             });
+            await queryClient.invalidateQueries({
+                queryKey: ["user-tasks-time-manager"],
+            });
         },
     });
 };

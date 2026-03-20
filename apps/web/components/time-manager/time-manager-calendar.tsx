@@ -20,12 +20,20 @@ import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import { Button } from "@gloo-work-portal/ui/components/button";
+import { Calendar as CalendarPicker } from "@gloo-work-portal/ui/components/calendar";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "@gloo-work-portal/ui/components/popover";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getDateDifferenceInHours } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import type { UpdateTimeEntrySchema } from "@gloo-work-portal/validators/time-entry";
+import { Calendar as CalendarIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 import { CreateTimeEntry } from "./create-time-entry";
@@ -93,6 +101,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
     const [selectedInfo, setSelectedInfo] = useState<DateSelectArg | null>(
         null
     );
+    const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
     const calendarEvents = transformToFullCalendarEvents(
         data?.entries ?? [],
@@ -449,7 +458,33 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                 containerRef={unscheduledContainerRef}
             />
 
-            <div className="bg-card border-border [&_.fc-button]:bg-background [&_.fc-button]:border-border [&_.fc-button]:text-foreground [&_.fc-button]:shadow-xs [&_.fc-button:hover]:bg-accent [&_.fc-button:hover]:text-accent-foreground [&_.fc-button-primary:not(:disabled):active]:bg-primary [&_.fc-button-primary:not(:disabled):active]:text-primary-foreground [&_.fc-button-primary:not(:disabled):active]:border-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:bg-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:text-primary-foreground [&_.fc-button-primary:not(:disabled).fc-button-active]:border-primary [&_.fc-toolbar-title]:text-foreground [&_.fc-event-urgent]:border-l-primary [&_.fc-col-header-cell]:text-muted-foreground [&_.fc-timegrid-slot-label]:text-muted-foreground rounded-xl border p-5 shadow-sm [&_.fc-button]:rounded-md [&_.fc-button]:px-3 [&_.fc-button]:py-1.5 [&_.fc-button]:text-sm [&_.fc-button]:font-medium [&_.fc-col-header-cell]:text-xs [&_.fc-col-header-cell]:font-medium [&_.fc-daygrid-event]:shadow-sm [&_.fc-event-urgent]:border-l-4 [&_.fc-event]:rounded-md [&_.fc-event]:border-l-4 [&_.fc-event]:px-2 [&_.fc-event]:py-0.5 [&_.fc-timegrid-event]:shadow-sm [&_.fc-timegrid-slot-label]:text-xs [&_.fc-toolbar-title]:text-lg [&_.fc-toolbar-title]:font-semibold">
+            <div className="mb-3 flex justify-end">
+                <Popover
+                    open={isDatePickerOpen}
+                    onOpenChange={setIsDatePickerOpen}
+                >
+                    <PopoverTrigger asChild>
+                        <Button variant="outline" size="sm">
+                            <CalendarIcon className="mr-2 size-4" />
+                            Jump to Date
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="end">
+                        <CalendarPicker
+                            mode="single"
+                            onSelect={(date) => {
+                                if (date && calendarRef.current) {
+                                    calendarRef.current.getApi().gotoDate(date);
+                                    setIsDatePickerOpen(false);
+                                }
+                            }}
+                            initialFocus
+                        />
+                    </PopoverContent>
+                </Popover>
+            </div>
+
+            <div className="bg-card border-border [&_.fc-button]:bg-background [&_.fc-button]:border-border [&_.fc-button]:text-foreground [&_.fc-button]:shadow-xs [&_.fc-button:hover]:bg-accent [&_.fc-button:hover]:text-accent-foreground [&_.fc-button-primary:not(:disabled):active]:bg-primary [&_.fc-button-primary:not(:disabled):active]:text-primary-foreground [&_.fc-button-primary:not(:disabled):active]:border-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:bg-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:text-primary-foreground [&_.fc-button-primary:not(:disabled).fc-button-active]:border-primary [&_.fc-toolbar-title]:text-foreground [&_.fc-event-urgent]:bg-destructive/10 [&_.fc-event-urgent]:border-l-destructive [&_.fc-col-header-cell]:text-muted-foreground [&_.fc-timegrid-slot-label]:text-muted-foreground rounded-xl border p-5 shadow-sm [&_.fc-button]:rounded-md [&_.fc-button]:px-3 [&_.fc-button]:py-1.5 [&_.fc-button]:text-sm [&_.fc-button]:font-medium [&_.fc-col-header-cell]:text-xs [&_.fc-col-header-cell]:font-medium [&_.fc-daygrid-event]:shadow-sm [&_.fc-event-urgent]:border-l-4 [&_.fc-event-urgent]:font-semibold [&_.fc-event]:rounded-md [&_.fc-event]:border-l-4 [&_.fc-event]:px-2 [&_.fc-event]:py-0.5 [&_.fc-timegrid-event]:shadow-sm [&_.fc-timegrid-slot-label]:text-xs [&_.fc-toolbar-title]:text-lg [&_.fc-toolbar-title]:font-semibold">
                 <FullCalendar
                     ref={calendarRef}
                     plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -462,6 +497,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                     views={{
                         dayGridMonth: {
                             buttonText: "Month",
+                            dayHeaderFormat: { weekday: "long" },
                         },
                         timeGridWeek: {
                             buttonText: "Week",
@@ -480,6 +516,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                     slotMinTime="00:00:00"
                     slotMaxTime="24:00:00"
                     scrollTime="09:30:00"
+                    scrollTimeReset={false}
                     eventResizableFromStart={true}
                     eventResize={eventResizeHandler}
                     initialEvents={calendarEvents}
@@ -493,10 +530,23 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                         minute: "2-digit",
                         hour12: true,
                     }}
-                    dayHeaderFormat={{
-                        weekday: "short",
-                        day: "2-digit",
-                        month: "2-digit",
+                    dayHeaderContent={(arg) => {
+                        const view = arg.view?.type;
+                        if (view === "dayGridMonth") {
+                            return arg.text;
+                        }
+                        const date = arg.date;
+                        const day = String(date.getDate()).padStart(2, "0");
+                        const month = String(date.getMonth() + 1).padStart(
+                            2,
+                            "0"
+                        );
+                        const weekday = date
+                            .toLocaleDateString("en-US", {
+                                weekday: "short",
+                            })
+                            .toUpperCase();
+                        return `${weekday} ${day}/${month}`;
                     }}
                 />
             </div>
