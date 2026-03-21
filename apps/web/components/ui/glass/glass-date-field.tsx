@@ -45,14 +45,14 @@ export function GlassDateField({
     disablePastDates = false,
     disabledDates,
 }: GlassDateFieldProps) {
-    const calendarDisabled: ComponentProps<
-        typeof DatePicker
-    >["disabled"] = (() => {
-        if (!disablePastDates && !disabledDates) return undefined;
-        if (disablePastDates && !disabledDates) return { before: new Date() };
-        if (!disablePastDates && disabledDates) return disabledDates;
-        return [disabledDates!, { before: new Date() }];
-    })();
+    const calendarDisabled: ComponentProps<typeof DatePicker>["disabled"] =
+        (() => {
+            if (!disablePastDates && !disabledDates) return undefined;
+            if (disablePastDates && !disabledDates)
+                return { before: new Date() };
+            if (!disablePastDates && disabledDates) return disabledDates;
+            return [disabledDates!, { before: new Date() }];
+        })();
     return (
         <div className={cn("flex flex-col gap-3", className)}>
             <Label className="text-card-foreground font-semibold">
