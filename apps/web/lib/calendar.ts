@@ -92,19 +92,19 @@ const CATEGORY_COLORS = {
             borderFallback: "#9ca3af",
         },
     },
-    // High priority override - uses primary color
+    // High priority override - bright red, clearly distinct from all other categories
     highPriority: {
         light: {
-            bg: "rgba(253, 45, 125, 0.2)",
-            border: "#fd2d7d",
-            bgFallback: "rgba(253, 45, 125, 0.2)",
-            borderFallback: "#fd2d7d",
+            bg: "rgba(220, 38, 38, 0.15)",
+            border: "#dc2626",
+            bgFallback: "rgba(220, 38, 38, 0.15)",
+            borderFallback: "#dc2626",
         },
         dark: {
-            bg: "rgba(253, 45, 125, 0.25)",
-            border: "#fd2d7d",
-            bgFallback: "rgba(253, 45, 125, 0.25)",
-            borderFallback: "#fd2d7d",
+            bg: "rgba(248, 113, 113, 0.20)",
+            border: "#f87171",
+            bgFallback: "rgba(248, 113, 113, 0.20)",
+            borderFallback: "#f87171",
         },
     },
 };
@@ -171,9 +171,13 @@ export function transformToFullCalendarEvents(
             classNames.push("fc-event-urgent"); // Urgent: border-l-destructive border-l-4
         }
 
+        const displayTitle = entry.isHighPriority
+            ? `URGENT: ${entry.title}`
+            : entry.title;
+
         return {
             id: entry.id,
-            title: entry.title,
+            title: displayTitle,
             start,
             end,
             allDay: entry.allDay,

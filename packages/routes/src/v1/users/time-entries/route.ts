@@ -56,6 +56,8 @@ usersTimeEntriesRoutes.get(
             | "this-week"
             | "this-month"
             | "next-month"
+            | "overdue"
+            | "this-year"
             | undefined;
 
         const tasks = await getUserTasksForTimeManager({

@@ -1,8 +1,10 @@
 "use client";
 
 import { useMarkSubmissionAsRead } from "@/hooks/task-submissions/useMarkSubmissionAsRead";
+import { useMarkTaskSubmissionAsAnswered } from "@/hooks/task-submissions/useMarkTaskSubmissionAsAnswered";
 import { usePendingResponseRequests } from "@/hooks/task-submissions/usePendingResponseRequests";
 import { useSession } from "@/lib/auth";
+import type { PendingResponseRequest } from "@gloo-work-portal/api-types";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
@@ -15,7 +17,8 @@ import { Separator } from "@gloo-work-portal/ui/components/separator";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { formatDistanceToNow } from "date-fns";
-import { MessageSquare } from "lucide-react";
+import { CheckCircle2, ExternalLink, MessageSquare } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 export function ResponseRequestBadge() {
@@ -26,20 +29,42 @@ export function ResponseRequestBadge() {
         userId: userId || "",
     });
     const { mutateAsync: markAsRead } = useMarkSubmissionAsRead();
+    const { mutateAsync: markAsAnswered } = useMarkTaskSubmissionAsAnswered();
 
     const count = requests.length;
 
-    async function handleMarkAsRead(submissionId: string) {
+    async function handleOpenRequest(request: PendingResponseRequest) {
         if (!userId) return;
 
-        const toast = new ToastNotification("mark-submission-read");
+        // Mark as read silently (no toast needed for navigation)
+        if (!request.isRead) {
+            markAsRead({ userId, submissionId: request.id }).catch(() => {
+                // Silent - navigation is the primary action
+            });
+        }
+
+        setIsOpen(false);
+    }
+
+    async function handleMarkDone(
+        e: React.MouseEvent,
+        request: PendingResponseRequest
+    ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (!userId) return;
+
+        const toast = new ToastNotification("mark-submission-done");
 
         try {
-            toast.loading("Marking as read...");
-            await markAsRead({ userId, submissionId });
-            toast.success("Marked as read!");
+            toast.loading("Marking as done...");
+            await markAsAnswered({
+                taskId: request.taskId,
+                submissionId: request.id,
+            });
+            toast.success("Response request completed!");
         } catch (error) {
-            toast.error("Failed to mark as read", {
+            toast.error("Failed to mark as done", {
                 description: getErrorMessage(error),
             });
         }
@@ -83,17 +108,24 @@ export function ResponseRequestBadge() {
                 ) : (
                     <div className="max-h-[400px] overflow-y-auto">
                         {requests.map((request) => (
-                            <button
+                            <div
                                 key={request.id}
-                                type="button"
-                                onClick={() => handleMarkAsRead(request.id)}
-                                className="hover:bg-accent flex w-full gap-3 rounded-lg p-3 text-left transition-colors"
+                                className="hover:bg-accent border-border border-b p-3 transition-colors last:border-b-0"
                             >
-                                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                <Link
+                                    href={`/dashboard/projects/${request.task.projectId}/tasks/${request.taskId}`}
+                                    target="_blank"
+                                    onClick={() => handleOpenRequest(request)}
+                                    className="flex min-w-0 flex-1 flex-col gap-1"
+                                >
                                     <div className="flex items-start justify-between gap-2">
                                         <h4 className="text-sm font-medium">
-                                            Task Submission
+                                            {request.task.title}
                                         </h4>
+                                        <ExternalLink
+                                            size={14}
+                                            className="text-muted-foreground mt-0.5 shrink-0"
+                                        />
                                     </div>
                                     {request.description && (
                                         <p className="text-muted-foreground line-clamp-2 text-xs">
@@ -106,7 +138,7 @@ export function ResponseRequestBadge() {
                                         </span>
                                         {request.responseDeadline && (
                                             <>
-                                                <span>•</span>
+                                                <span>&middot;</span>
                                                 <span>
                                                     Due:{" "}
                                                     {formatDistanceToNow(
@@ -119,8 +151,21 @@ export function ResponseRequestBadge() {
                                             </>
                                         )}
                                     </div>
+                                </Link>
+                                <div className="mt-2 flex justify-end">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="text-muted-foreground h-7 gap-1.5 text-xs hover:border-green-500 hover:text-green-600"
+                                        onClick={(e) =>
+                                            handleMarkDone(e, request)
+                                        }
+                                    >
+                                        <CheckCircle2 size={14} />
+                                        Mark Done
+                                    </Button>
                                 </div>
-                            </button>
+                            </div>
                         ))}
                     </div>
                 )}

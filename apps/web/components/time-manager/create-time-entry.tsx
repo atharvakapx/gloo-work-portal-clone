@@ -27,7 +27,7 @@ import { TimeEntryForm } from "./time-entry-form";
 type Props = {
     open: boolean;
     setOpen: (open: boolean) => void;
-    onCreate?: (id: string, title: string) => void;
+    onCreate?: () => void;
     selectInfo: DateSelectArg;
     userId: string;
 } & React.ComponentProps<"div">;
@@ -180,7 +180,7 @@ export function CreateTimeEntry({
             }
 
             toast.success("Time Entry created successfully!");
-            onCreate?.(response.result.id, data.title);
+            onCreate?.();
             methods.reset();
             setOpen(false);
         } catch (error) {

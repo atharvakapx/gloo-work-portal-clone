@@ -5,7 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 type Params = {
     userId: string;
     startDate?: string;
-    dueDatePeriod?: "this-week" | "this-month" | "next-month";
+    dueDatePeriod?:
+        | "this-week"
+        | "this-month"
+        | "next-month"
+        | "overdue"
+        | "this-year";
 };
 
 export async function getUserTasksForTimeManager(params: Params) {

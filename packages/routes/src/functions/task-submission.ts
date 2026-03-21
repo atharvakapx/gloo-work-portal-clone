@@ -227,7 +227,13 @@ export async function getPendingResponseRequests({
     const submittedByTable = alias(users, "submitted_by");
 
     const submissions = await db
-        .select(getSubmissionSelect())
+        .select({
+            ...getSubmissionSelect(),
+            task: {
+                title: taskTable.title,
+                projectId: taskTable.projectId,
+            },
+        })
         .from(taskSubmissionTable)
         .innerJoin(
             submittedByTable,
@@ -237,6 +243,7 @@ export async function getPendingResponseRequests({
             responseByTable,
             eq(taskSubmissionTable.responseBy, responseByTable.id)
         )
+        .innerJoin(taskTable, eq(taskSubmissionTable.taskId, taskTable.id))
         .where(
             and(
                 eq(taskSubmissionTable.responseBy, userId),
@@ -245,7 +252,9 @@ export async function getPendingResponseRequests({
         )
         .orderBy(desc(taskSubmissionTable.createdAt));
 
-    const result: TaskSubmission[] = [];
+    const result: (TaskSubmission & {
+        task: { title: string; projectId: string };
+    })[] = [];
 
     for (const submission of submissions) {
         const [file] = await db

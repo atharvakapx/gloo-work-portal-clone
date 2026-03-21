@@ -1,8 +1,20 @@
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import type { ComponentProps } from "react";
 import type { Control } from "react-hook-form";
 import { Controller } from "react-hook-form";
+
+/**
+ * Parse a YYYY-MM-DD string into a local-midnight Date to avoid
+ * the off-by-one bug caused by `new Date("YYYY-MM-DD")` treating
+ * the string as UTC midnight.
+ */
+function parseDateString(value: string | Date): Date {
+    if (value instanceof Date) return value;
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(year, month - 1, day);
+}
 
 interface GlassDateFieldProps {
     label: string;
@@ -17,6 +29,7 @@ interface GlassDateFieldProps {
     onDateSelect?: (date: Date | undefined) => void;
     defaultValue?: Date | string;
     disablePastDates?: boolean;
+    disabledDates?: (date: Date) => boolean;
 }
 
 export function GlassDateField({
@@ -30,7 +43,16 @@ export function GlassDateField({
     onDateSelect,
     defaultValue,
     disablePastDates = false,
+    disabledDates,
 }: GlassDateFieldProps) {
+    const calendarDisabled: ComponentProps<typeof DatePicker>["disabled"] =
+        (() => {
+            if (!disablePastDates && !disabledDates) return undefined;
+            if (disablePastDates && !disabledDates)
+                return { before: new Date() };
+            if (!disablePastDates && disabledDates) return disabledDates;
+            return [disabledDates!, { before: new Date() }];
+        })();
     return (
         <div className={cn("flex flex-col gap-3", className)}>
             <Label className="text-card-foreground font-semibold">
@@ -49,9 +71,9 @@ export function GlassDateField({
                     <DatePicker
                         selected={
                             field.value
-                                ? new Date(field.value)
+                                ? parseDateString(field.value)
                                 : defaultValue
-                                  ? new Date(defaultValue)
+                                  ? parseDateString(defaultValue)
                                   : undefined
                         }
                         onSelect={(date) => {
@@ -63,11 +85,7 @@ export function GlassDateField({
                                 field.onChange(date);
                             }
                         }}
-                        disabled={
-                            disablePastDates
-                                ? { before: new Date() }
-                                : undefined
-                        }
+                        disabled={calendarDisabled}
                     />
                 )}
             />

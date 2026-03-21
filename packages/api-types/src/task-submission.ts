@@ -28,6 +28,17 @@ export type GetTaskSubmissionsApiResponse = ApiResponseSuccess<
     TaskSubmission[]
 >;
 
+export type PendingResponseRequest = TaskSubmission & {
+    task: {
+        title: string;
+        projectId: string;
+    };
+};
+
+export type GetPendingResponseRequestsApiResponse = ApiResponseSuccess<
+    PendingResponseRequest[]
+>;
+
 export type MarkTaskSubmissionAsAnsweredApiResponse = ApiResponseSuccess<{
     id: string;
     isAnswered: boolean;

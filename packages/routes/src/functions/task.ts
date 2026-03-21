@@ -504,6 +504,7 @@ export async function updateTask(
             title: taskTable.title,
             status: taskTable.status,
             startDate: taskTable.startDate,
+            dueDate: taskTable.dueDate,
             startTime: taskTable.startTime,
             endTime: taskTable.endTime,
             estimatedHours: taskTable.estimatedHours,
@@ -563,6 +564,22 @@ export async function updateTask(
 
     if (dueDate !== undefined) {
         taskData.dueDate = dueDate;
+    }
+
+    // Validate startDate <= dueDate when either is changed
+    if (startDate !== undefined || dueDate !== undefined) {
+        const effectiveStartDate =
+            startDate !== undefined ? startDate : existingTask.startDate;
+        const effectiveDueDate =
+            dueDate !== undefined ? dueDate : existingTask.dueDate;
+
+        if (
+            effectiveStartDate &&
+            effectiveDueDate &&
+            effectiveStartDate > effectiveDueDate
+        ) {
+            throw new Error("Start date cannot be after the due date");
+        }
     }
 
     // Handle scheduling fields for time manager integration
@@ -675,6 +692,14 @@ export async function updateTask(
                 .update(taskTable)
                 .set(taskData)
                 .where(eq(taskTable.id, data.id));
+        }
+
+        // Sync isHighPriority on time entries when task urgency changes
+        if (isUrgent !== undefined) {
+            await trx
+                .update(timeEntryTable)
+                .set({ isHighPriority: isUrgent })
+                .where(eq(timeEntryTable.taskId, data.id));
         }
 
         // Sync time entries when task date/time changes
@@ -1055,10 +1080,16 @@ export async function getUserTasksForTimeManager({
 }: {
     userId: string;
     startDate?: string;
-    dueDatePeriod?: "this-week" | "this-month" | "next-month";
+    dueDatePeriod?:
+        | "this-week"
+        | "this-month"
+        | "next-month"
+        | "overdue"
+        | "this-year";
 }) {
     const conditions: SQL<unknown>[] = [
         eq(taskTable.isDeleted, false),
+        eq(projectTable.isDeleted, false),
         ne(taskTable.status, TASK_STATUS.CLOSED),
         eq(taskAssigneeTable.userId, userId),
     ];
@@ -1068,6 +1099,7 @@ export async function getUserTasksForTimeManager({
         // Filter by due date period
         const now = new Date();
         now.setHours(0, 0, 0, 0);
+        const today = now.toISOString().split("T")[0];
 
         switch (dueDatePeriod) {
             case "this-week": {
@@ -1079,11 +1111,17 @@ export async function getUserTasksForTimeManager({
                 weekEnd.setDate(weekStart.getDate() + 6);
                 weekEnd.setHours(23, 59, 59, 999);
 
+                // Include overdue tasks (dueDate < today) alongside this week's tasks
                 conditions.push(
                     and(
                         sql`${taskTable.dueDate} IS NOT NULL`,
-                        sql`DATE(${taskTable.dueDate}) >= DATE(${weekStart.toISOString().split("T")[0]})`,
-                        sql`DATE(${taskTable.dueDate}) <= DATE(${weekEnd.toISOString().split("T")[0]})`
+                        or(
+                            sql`DATE(${taskTable.dueDate}) < DATE(${today})`,
+                            and(
+                                sql`DATE(${taskTable.dueDate}) >= DATE(${weekStart.toISOString().split("T")[0]})`,
+                                sql`DATE(${taskTable.dueDate}) <= DATE(${weekEnd.toISOString().split("T")[0]})`
+                            )
+                        )
                     ) as SQL<unknown>
                 );
                 break;
@@ -1132,6 +1170,25 @@ export async function getUserTasksForTimeManager({
                 );
                 break;
             }
+            case "overdue": {
+                conditions.push(
+                    and(
+                        sql`${taskTable.dueDate} IS NOT NULL`,
+                        sql`DATE(${taskTable.dueDate}) < DATE(${today})`
+                    ) as SQL<unknown>
+                );
+                break;
+            }
+            case "this-year": {
+                const currentYear = now.getFullYear();
+                conditions.push(
+                    and(
+                        sql`${taskTable.dueDate} IS NOT NULL`,
+                        sql`EXTRACT(YEAR FROM ${taskTable.dueDate}::date) = ${currentYear}`
+                    ) as SQL<unknown>
+                );
+                break;
+            }
         }
     } else if (startDate) {
         // Filter by start date only if no period filter is applied
@@ -1148,6 +1205,7 @@ export async function getUserTasksForTimeManager({
         .select(getTaskSelect())
         .from(taskTable)
         .innerJoin(users, eq(taskTable.createdBy, users.id))
+        .innerJoin(projectTable, eq(taskTable.projectId, projectTable.id))
         .leftJoin(taskAssigneeTable, eq(taskTable.id, taskAssigneeTable.taskId))
         .where(and(...conditions))
         .orderBy(desc(taskTable.isUrgent), asc(taskTable.dueDate));
