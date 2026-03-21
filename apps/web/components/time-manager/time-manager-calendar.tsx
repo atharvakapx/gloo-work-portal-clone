@@ -8,7 +8,6 @@ import type {
     DateSelectArg,
     EventClickArg,
     EventDropArg,
-    EventSourceInput,
 } from "@fullcalendar/core/index.js";
 import dayGridPlugin from "@fullcalendar/daygrid";
 import interactionPlugin, {
@@ -35,7 +34,7 @@ import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import type { UpdateTimeEntrySchema } from "@gloo-work-portal/validators/time-entry";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { useTheme } from "next-themes";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CreateTimeEntry } from "./create-time-entry";
 import { UnscheduledTasksRow } from "./unscheduled-tasks-row";
 import { UpdateTimeEntry } from "./update-time-entry";
@@ -53,6 +52,12 @@ function formatLocalTime(date: Date): string {
     const minutes = String(date.getMinutes()).padStart(2, "0");
     const seconds = String(date.getSeconds()).padStart(2, "0");
     return `${hours}:${minutes}:${seconds}`;
+}
+
+// Format YYYY-MM-DD for user-facing display
+function formatDueDate(dateStr: string): string {
+    const [year, month, day] = dateStr.split("-").map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString();
 }
 
 // Helper to check if a date is in the past
@@ -77,8 +82,9 @@ function isDateBeyondDueDate(date: Date, dueDate: string | null): boolean {
     const checkDate = new Date(date);
     checkDate.setHours(0, 0, 0, 0);
 
-    const dueDateObj = new Date(dueDate);
-    dueDateObj.setHours(0, 0, 0, 0);
+    // Parse dueDate string as local date to avoid UTC interpretation
+    const [year, month, day] = dueDate.split("-").map(Number);
+    const dueDateObj = new Date(year, month - 1, day, 0, 0, 0, 0);
 
     return checkDate > dueDateObj;
 }
@@ -103,20 +109,18 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
     );
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
 
-    const calendarEvents = transformToFullCalendarEvents(
-        data?.entries ?? [],
-        data?.calendarBusySlots ?? [],
-        isDarkMode
+    const calendarEvents = useMemo(
+        () =>
+            transformToFullCalendarEvents(
+                data?.entries ?? [],
+                data?.calendarBusySlots ?? [],
+                isDarkMode
+            ),
+        [data?.entries, data?.calendarBusySlots, isDarkMode]
     );
 
-    useEffect(() => {
-        if (!calendarRef.current) return;
-
-        const calendarApi = calendarRef.current.getApi();
-
-        calendarApi.removeAllEvents(); // clear old events
-        calendarApi.addEventSource(calendarEvents as EventSourceInput); // add new ones
-    }, [calendarEvents]);
+    // Events are managed reactively via the `events` prop on FullCalendar.
+    // No manual removeAllEvents/addEventSource needed.
 
     // Initialize FullCalendar Draggable for external drag and drop
     useEffect(() => {
@@ -190,6 +194,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                         ? "You can't add time entries for past dates."
                         : "You can't add time entries for past times.",
                 });
+                selectInfo.view.calendar.unselect();
                 return;
             }
         }
@@ -198,21 +203,10 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         setOpen(true);
     }
 
-    function onCreateHandler(id: string, title: string) {
+    function onCreateHandler() {
         if (!selectedInfo) return;
 
-        const calendarApi = selectedInfo.view.calendar;
-
-        calendarApi.unselect(); // optional: clear selection
-
-        calendarApi.addEvent({
-            id,
-            title,
-            start: selectedInfo.startStr,
-            end: selectedInfo.endStr,
-            allDay: selectedInfo.allDay,
-        });
-
+        selectedInfo.view.calendar.unselect();
         setSelectedInfo(null);
     }
 
@@ -244,7 +238,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
             isDateBeyondDueDate(event.start, timeEntry.task.dueDate)
         ) {
             toast.error("Cannot move beyond due date", {
-                description: `This task is due on ${new Date(timeEntry.task.dueDate).toLocaleDateString()}. You cannot schedule it after the due date.`,
+                description: `This task is due on ${formatDueDate(timeEntry.task.dueDate)}. You cannot schedule it after the due date.`,
             });
             info.revert();
             return;
@@ -300,7 +294,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
             isDateBeyondDueDate(event.end, timeEntry.task.dueDate)
         ) {
             toast.error("Cannot extend beyond due date", {
-                description: `This task is due on ${new Date(timeEntry.task.dueDate).toLocaleDateString()}. You cannot extend it past the due date.`,
+                description: `This task is due on ${formatDueDate(timeEntry.task.dueDate)}. You cannot extend it past the due date.`,
             });
             info.revert();
             return;
@@ -396,7 +390,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
             isDateBeyondDueDate(dropDate, taskDueDate)
         ) {
             toast.error("Cannot schedule beyond due date", {
-                description: `This task is due on ${new Date(taskDueDate).toLocaleDateString()}. You cannot schedule it after the due date.`,
+                description: `This task is due on ${formatDueDate(taskDueDate)}. You cannot schedule it after the due date.`,
             });
             // Remove the event from the calendar
             const calendarApi = calendarRef.current?.getApi();
@@ -484,7 +478,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                 </Popover>
             </div>
 
-            <div className="bg-card border-border [&_.fc-button]:bg-background [&_.fc-button]:border-border [&_.fc-button]:text-foreground [&_.fc-button]:shadow-xs [&_.fc-button:hover]:bg-accent [&_.fc-button:hover]:text-accent-foreground [&_.fc-button-primary:not(:disabled):active]:bg-primary [&_.fc-button-primary:not(:disabled):active]:text-primary-foreground [&_.fc-button-primary:not(:disabled):active]:border-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:bg-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:text-primary-foreground [&_.fc-button-primary:not(:disabled).fc-button-active]:border-primary [&_.fc-toolbar-title]:text-foreground [&_.fc-event-urgent]:bg-destructive/10 [&_.fc-event-urgent]:border-l-destructive [&_.fc-col-header-cell]:text-muted-foreground [&_.fc-timegrid-slot-label]:text-muted-foreground rounded-xl border p-5 shadow-sm [&_.fc-button]:rounded-md [&_.fc-button]:px-3 [&_.fc-button]:py-1.5 [&_.fc-button]:text-sm [&_.fc-button]:font-medium [&_.fc-col-header-cell]:text-xs [&_.fc-col-header-cell]:font-medium [&_.fc-daygrid-event]:shadow-sm [&_.fc-event-urgent]:border-l-4 [&_.fc-event-urgent]:font-semibold [&_.fc-event]:rounded-md [&_.fc-event]:border-l-4 [&_.fc-event]:px-2 [&_.fc-event]:py-0.5 [&_.fc-timegrid-event]:shadow-sm [&_.fc-timegrid-slot-label]:text-xs [&_.fc-toolbar-title]:text-lg [&_.fc-toolbar-title]:font-semibold">
+            <div className="bg-card border-border [&_.fc-button]:bg-background [&_.fc-button]:border-border [&_.fc-button]:text-foreground [&_.fc-button]:shadow-xs [&_.fc-button:hover]:bg-accent [&_.fc-button:hover]:text-accent-foreground [&_.fc-button-primary:not(:disabled):active]:bg-primary [&_.fc-button-primary:not(:disabled):active]:text-primary-foreground [&_.fc-button-primary:not(:disabled):active]:border-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:bg-primary [&_.fc-button-primary:not(:disabled).fc-button-active]:text-primary-foreground [&_.fc-button-primary:not(:disabled).fc-button-active]:border-primary [&_.fc-toolbar-title]:text-foreground [&_.fc-event-urgent]:bg-destructive/10 [&_.fc-event-urgent]:border-l-destructive [&_.fc-col-header-cell]:text-muted-foreground [&_.fc-timegrid-slot-label]:text-muted-foreground [&_.fc-col-header-cell]:bg-card [&_.fc-timegrid-axis]:bg-card [&_.fc-daygrid-body]:bg-card rounded-xl border p-5 shadow-sm [&_.fc-button]:rounded-md [&_.fc-button]:px-3 [&_.fc-button]:py-1.5 [&_.fc-button]:text-sm [&_.fc-button]:font-medium [&_.fc-col-header-cell]:text-xs [&_.fc-col-header-cell]:font-medium [&_.fc-daygrid-event]:shadow-sm [&_.fc-event-urgent]:border-l-4 [&_.fc-event-urgent]:font-semibold [&_.fc-event]:rounded-md [&_.fc-event]:border-l-4 [&_.fc-event]:px-2 [&_.fc-event]:py-0.5 [&_.fc-scrollgrid-section-header]:sticky [&_.fc-scrollgrid-section-header]:top-0 [&_.fc-scrollgrid-section-header]:z-10 [&_.fc-timegrid-event]:shadow-sm [&_.fc-timegrid-slot-label]:text-xs [&_.fc-toolbar-title]:text-lg [&_.fc-toolbar-title]:font-semibold">
                 <FullCalendar
                     ref={calendarRef}
                     plugins={[dayGridPlugin, timeGridPlugin, interactionPlugin]}
@@ -494,6 +488,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                         right: "dayGridMonth,timeGridWeek,timeGridDay",
                     }}
                     initialView="timeGridWeek"
+                    stickyHeaderDates={true}
                     views={{
                         dayGridMonth: {
                             buttonText: "Month",
@@ -519,7 +514,7 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                     scrollTimeReset={false}
                     eventResizableFromStart={true}
                     eventResize={eventResizeHandler}
-                    initialEvents={calendarEvents}
+                    events={calendarEvents}
                     eventClick={eventClickHandler}
                     select={handleDateSelect}
                     eventDrop={eventDropHandler}

@@ -26,6 +26,57 @@ import {
     checkAuthOrRejectUnauthorized,
 } from "../../utils/auth";
 
+function getNowInTimezone(tz: string) {
+    const tzFormatter = new Intl.DateTimeFormat("en-CA", {
+        timeZone: tz,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+    });
+    const nowParts = tzFormatter.formatToParts(new Date());
+    const getPart = (type: string) =>
+        nowParts.find((p) => p.type === type)?.value ?? "0";
+    return {
+        year: parseInt(getPart("year")),
+        month: parseInt(getPart("month")),
+        day: parseInt(getPart("day")),
+        hour: parseInt(getPart("hour")),
+        minute: parseInt(getPart("minute")),
+    };
+}
+
+function isDayInPast(
+    entryYear: number,
+    entryMonth: number,
+    entryDay: number,
+    now: ReturnType<typeof getNowInTimezone>
+) {
+    return (
+        entryYear * 10000 + entryMonth * 100 + entryDay <
+        now.year * 10000 + now.month * 100 + now.day
+    );
+}
+
+function isTimeInPast(
+    entryYear: number,
+    entryMonth: number,
+    entryDay: number,
+    hours: number,
+    minutes: number,
+    now: ReturnType<typeof getNowInTimezone>
+) {
+    const entryMinutes =
+        ((entryYear * 10000 + entryMonth * 100 + entryDay) * 24 + hours) * 60 +
+        (minutes || 0);
+    const nowMinutes =
+        ((now.year * 10000 + now.month * 100 + now.day) * 24 + now.hour) * 60 +
+        now.minute;
+    return entryMinutes < nowMinutes;
+}
+
 const timeEntriesRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
     "/time-entries"
 );
@@ -53,28 +104,12 @@ timeEntriesRoutes.post(
         }
 
         // Check if time entry is in the past (only for non-admins)
-        // Skip time-based check for unscheduled entries (no startTime)
         if (user.type !== USER_TYPES.ADMIN) {
-            // Get current time in the user's timezone to avoid server/client timezone mismatch
-            const userTz = data.timezone || "UTC";
-            const nowInUserTz = new Date(
-                new Date().toLocaleString("en-US", { timeZone: userTz })
-            );
-            const entryDate = new Date(data.date);
-
-            // Only check time if startTime is provided (not unscheduled)
-            if (data.startTime) {
-                const [hours, minutes] = data.startTime.split(":").map(Number);
-                entryDate.setHours(hours, minutes || 0, 0, 0);
-            }
+            const now = getNowInTimezone(data.timezone || "UTC");
+            const [year, month, day] = data.date.split("-").map(Number);
 
             if (data.allDay || data.isUnscheduled) {
-                const entryDateOnly = new Date(entryDate);
-                entryDateOnly.setHours(0, 0, 0, 0);
-                const today = new Date(nowInUserTz);
-                today.setHours(0, 0, 0, 0);
-
-                if (entryDateOnly < today) {
+                if (isDayInPast(year, month, day, now)) {
                     return c.json(
                         getErrorApiResponse(
                             "Cannot create time entries in the past. Only admins can create time entries for past dates."
@@ -82,8 +117,9 @@ timeEntriesRoutes.post(
                         API_RESPONSE_STATUS_CODES.BAD_REQUEST
                     );
                 }
-            } else {
-                if (entryDate < nowInUserTz) {
+            } else if (data.startTime) {
+                const [hours, minutes] = data.startTime.split(":").map(Number);
+                if (isTimeInPast(year, month, day, hours, minutes, now)) {
                     return c.json(
                         getErrorApiResponse(
                             "Cannot create time entries in the past. Only admins can create time entries for past times."
@@ -141,42 +177,38 @@ timeEntriesRoutes.patch(
         }
 
         // Check if updated time entry is in the past (only for non-admins)
-        if (user.type !== USER_TYPES.ADMIN && (data.date || data.startTime)) {
-            if (data.date && data.startTime) {
-                // Get current time in the user's timezone to avoid server/client timezone mismatch
-                const userTz = data.timezone || "UTC";
-                const nowInUserTz = new Date(
-                    new Date().toLocaleString("en-US", { timeZone: userTz })
-                );
-                const entryDate = new Date(data.date);
+        if (user.type !== USER_TYPES.ADMIN && data.date) {
+            const now = getNowInTimezone(data.timezone || "UTC");
+            const [year, month, day] = data.date.split("-").map(Number);
+
+            if (data.allDay) {
+                if (isDayInPast(year, month, day, now)) {
+                    return c.json(
+                        getErrorApiResponse(
+                            "Cannot update time entries to the past. Only admins can update time entries to past dates."
+                        ),
+                        API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                    );
+                }
+            } else if (data.startTime) {
                 const [hours, minutes] = data.startTime.split(":").map(Number);
-                entryDate.setHours(hours, minutes || 0, 0, 0);
-
-                const allDay = data.allDay !== undefined ? data.allDay : false;
-
-                if (allDay) {
-                    const entryDateOnly = new Date(entryDate);
-                    entryDateOnly.setHours(0, 0, 0, 0);
-                    const today = new Date(nowInUserTz);
-                    today.setHours(0, 0, 0, 0);
-
-                    if (entryDateOnly < today) {
-                        return c.json(
-                            getErrorApiResponse(
-                                "Cannot update time entries to the past. Only admins can update time entries to past dates."
-                            ),
-                            API_RESPONSE_STATUS_CODES.BAD_REQUEST
-                        );
-                    }
-                } else {
-                    if (entryDate < nowInUserTz) {
-                        return c.json(
-                            getErrorApiResponse(
-                                "Cannot update time entries to the past. Only admins can update time entries to past times."
-                            ),
-                            API_RESPONSE_STATUS_CODES.BAD_REQUEST
-                        );
-                    }
+                if (isTimeInPast(year, month, day, hours, minutes, now)) {
+                    return c.json(
+                        getErrorApiResponse(
+                            "Cannot update time entries to the past. Only admins can update time entries to past times."
+                        ),
+                        API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                    );
+                }
+            } else {
+                // Date changed without startTime — validate at day level
+                if (isDayInPast(year, month, day, now)) {
+                    return c.json(
+                        getErrorApiResponse(
+                            "Cannot update time entries to the past. Only admins can update time entries to past dates."
+                        ),
+                        API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                    );
                 }
             }
         }

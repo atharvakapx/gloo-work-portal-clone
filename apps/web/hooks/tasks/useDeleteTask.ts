@@ -19,6 +19,15 @@ export const useDeleteTask = () => {
             await queryClient.invalidateQueries({
                 queryKey: ["project-tasks"],
             });
+            await queryClient.invalidateQueries({
+                queryKey: ["time-entries"],
+            });
+            await queryClient.invalidateQueries({
+                queryKey: ["project-time-stats"],
+            });
+            await queryClient.invalidateQueries({
+                queryKey: ["user-tasks-time-manager"],
+            });
         },
     });
 };
