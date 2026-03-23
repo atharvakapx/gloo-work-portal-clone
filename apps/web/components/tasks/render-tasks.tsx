@@ -5,6 +5,7 @@ import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
 import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
 import { useSession } from "@/lib/auth";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     DndContext,
     DragOverlay,
@@ -48,6 +49,8 @@ export function RenderTasks({ projectId, filter }: RenderTasksProps) {
     const [tasks, setTasks] = useState<Task[]>([]);
     const [activeTask, setActiveTask] = useState<Task | null>(null);
     const { mutateAsync } = useUpdateTask();
+
+    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
 
     const userAccessType = useMemo(() => {
         const userProjectAccess = project?.team?.find(
@@ -177,6 +180,7 @@ export function RenderTasks({ projectId, filter }: RenderTasksProps) {
                         tasks={tasks}
                         userAccessType={userAccessType}
                         currentUserId={session?.user.id}
+                        isAdmin={isAdmin}
                     />
                 ))}
             </div>

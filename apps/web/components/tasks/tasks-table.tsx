@@ -6,6 +6,7 @@ import { useProject } from "@/hooks/projects/useProject";
 import { useProjectTasks } from "@/hooks/projects/useProjectTasks";
 import { useSession } from "@/lib/auth";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import type { Filter } from "@gloo-work-portal/types/api";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -32,6 +33,8 @@ export function TasksTable({
     const page = searchParams.get("page") as string;
     const limit = (searchParams.get("limit") as string) ?? undefined;
 
+    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
+
     const userAccessType = useMemo(() => {
         const userProjectAccess = project?.team?.find(
             (member) => member.user.id === session?.user.id
@@ -44,8 +47,9 @@ export function TasksTable({
             getColumns({
                 userAccessType,
                 currentUserId: session?.user.id,
+                isAdmin,
             }),
-        [userAccessType, session?.user.id]
+        [userAccessType, session?.user.id, isAdmin]
     );
 
     const { data, isLoading, isError } = useProjectTasks({

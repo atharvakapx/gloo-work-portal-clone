@@ -376,7 +376,7 @@ export function TaskQueueList() {
                             const taskCard = (
                                 <div
                                     className={cn(
-                                        "hover:bg-accent/50 flex flex-col gap-2 rounded-lg border-l-4 p-3 transition-colors",
+                                        "hover:bg-accent/50 flex flex-col gap-2 rounded-lg border border-l-4 p-3 transition-colors",
                                         isHighPriority &&
                                             "ring-destructive/30 ring-1"
                                     )}
@@ -417,7 +417,7 @@ export function TaskQueueList() {
                                     </div>
                                     {task.description && (
                                         <div
-                                            className="text-muted-foreground prose prose-sm max-h-[2.5rem] max-w-none overflow-hidden text-xs [&_p]:m-0 [&_p]:line-clamp-2"
+                                            className="text-muted-foreground line-clamp-2 max-w-[75%] text-xs [&_*]:m-0 [&_*]:inline"
                                             dangerouslySetInnerHTML={{
                                                 __html: DOMPurify.sanitize(
                                                     task.description

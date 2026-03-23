@@ -21,6 +21,7 @@ type TaskColumnProps = {
     tasks: Task[];
     userAccessType?: ProjectAccessTypeValue;
     currentUserId?: string;
+    isAdmin?: boolean;
 };
 
 export default function TaskColumn({
@@ -29,6 +30,7 @@ export default function TaskColumn({
     tasks,
     userAccessType,
     currentUserId,
+    isAdmin,
 }: TaskColumnProps) {
     const { setNodeRef, isOver } = useDroppable({ id });
     const [isDragging, setIsDragging] = useState(false);
@@ -51,6 +53,14 @@ export default function TaskColumn({
         }
 
         return false;
+    };
+
+    const canDeleteTask = (task: Task): boolean => {
+        return (
+            isAdmin === true ||
+            userAccessType === PROJECT_ACCESS_TYPES.MANAGER ||
+            task.createdBy.id === currentUserId
+        );
     };
 
     // Monitor drag state to conditionally disable overflow
@@ -138,6 +148,7 @@ export default function TaskColumn({
                             key={task.id}
                             task={task}
                             canEditTask={canEditTask(task)}
+                            canDeleteTask={canDeleteTask(task)}
                         />
                     ))}
 

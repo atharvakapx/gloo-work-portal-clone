@@ -3,27 +3,25 @@
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import type { Task } from "@gloo-work-portal/api-types";
-import { Button } from "@gloo-work-portal/ui/components/button";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDate } from "@gloo-work-portal/utils/date";
-import { Calendar, CheckSquare, Pencil, User, Users } from "lucide-react";
+import { Calendar, CheckSquare, User, Users } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
-import { UpdateTask } from "./update-task";
+import { TaskActionCell } from "./task-action-cell";
 
 type TaskCardProps = {
     task: Task;
     isDragOverlay?: boolean;
     canEditTask?: boolean;
+    canDeleteTask?: boolean;
 };
 
 export default function TaskCard({
     task,
     isDragOverlay = false,
     canEditTask = true,
+    canDeleteTask = false,
 }: TaskCardProps) {
-    const [openUpdate, setOpenUpdate] = useState(false);
-
     const { attributes, listeners, setNodeRef, transform, isDragging } =
         useDraggable({
             id: task.id,
@@ -131,31 +129,22 @@ export default function TaskCard({
                     <div className="mt-2 flex h-6 items-center justify-between">
                         {task.isUrgent ? <UrgentBadge /> : <div />}
 
-                        {/* Action Button - Only show when not drag overlay and can edit */}
-                        {!isDragOverlay && canEditTask && (
-                            <div className="flex gap-1">
-                                <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    className="text-muted-foreground hover:bg-muted hover:text-foreground h-8 w-8 flex-shrink-0 p-2"
-                                    onPointerDown={stopDrag}
-                                    onClick={() => setOpenUpdate(true)}
-                                >
-                                    <Pencil className="h-4 w-4" />
-                                </Button>
+                        {/* Action Button - Only show when not drag overlay */}
+                        {!isDragOverlay && (canEditTask || canDeleteTask) && (
+                            <div
+                                className="flex gap-1"
+                                onPointerDown={stopDrag}
+                            >
+                                <TaskActionCell
+                                    task={task}
+                                    canEdit={canEditTask}
+                                    canDelete={canDeleteTask}
+                                />
                             </div>
                         )}
                     </div>
                 </div>
             </div>
-
-            {canEditTask && (
-                <UpdateTask
-                    open={openUpdate}
-                    defaultData={task}
-                    setOpen={(v) => setOpenUpdate(v)}
-                />
-            )}
         </>
     );
 }
