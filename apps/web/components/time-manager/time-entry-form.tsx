@@ -25,6 +25,7 @@ import { AdditionalLinks } from "./additional-links";
 import { AddNotes } from "./add-notes";
 import { SelectCategory } from "./select-category";
 import { SelectTask } from "./select-task";
+import { TaskStatusSync } from "./task-status-sync";
 import { TimeDetails } from "./time-details";
 
 export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
@@ -32,7 +33,11 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
         register,
         formState: { errors },
         control,
+        watch,
     } = useFormContext();
+
+    const formTaskId = watch("taskId") as string | undefined | null;
+    const taskId = formTaskId || defaultData?.task?.id;
 
     return (
         <div className="flex w-full flex-col gap-6">
@@ -149,6 +154,9 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
                             </p>
                         )}
                     </div>
+
+                    {/* task status - syncs with project manager */}
+                    {taskId && <TaskStatusSync taskId={taskId} />}
 
                     {/* priority */}
                     <div className="flex flex-col gap-2">
