@@ -43,6 +43,7 @@ import {
     eq,
     ilike,
     inArray,
+    isNull,
     ne,
     or,
     sql,
@@ -868,7 +869,7 @@ export async function getProjectTimeStats(projectId: string) {
         .innerJoin(users, eq(users.id, projectAccessTable.userId))
         .where(eq(projectAccessTable.projectId, projectId));
 
-    // 2. Get actual hours per user from time entries for this project (excluding cancelled)
+    // 2. Get actual hours per user from time entries for this project (excluding cancelled and deleted tasks)
     const actualTimeByUser = await db
         .select({
             userId: timeEntryTable.userId,
@@ -877,10 +878,15 @@ export async function getProjectTimeStats(projectId: string) {
             nonBillableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
         })
         .from(timeEntryTable)
+        .leftJoin(taskTable, eq(timeEntryTable.taskId, taskTable.id))
         .where(
             and(
                 eq(timeEntryTable.projectId, projectId),
-                ne(timeEntryTable.status, "cancelled")
+                ne(timeEntryTable.status, "cancelled"),
+                or(
+                    isNull(timeEntryTable.taskId),
+                    eq(taskTable.isDeleted, false)
+                )
             )
         )
         .groupBy(timeEntryTable.userId);
