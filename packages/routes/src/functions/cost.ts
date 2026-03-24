@@ -5,12 +5,13 @@ import {
 } from "@gloo-work-portal/api-utils/db";
 import {
     COST_TYPES,
-    PROJECT_ACCESS_TYPES,
+    EXCLUDED_COST_DEPARTMENTS,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     costTable,
-    projectAccessTable,
+    departmentTable,
+    departmentUserTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewCost } from "@gloo-work-portal/db/types";
@@ -73,9 +74,10 @@ export async function createCost(
         const [{ usersCount }] = await db
             .select({
                 usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
-                        SELECT 1 FROM ${projectAccessTable}
-                        WHERE ${projectAccessTable.userId} = ${users.id}
-                        AND ${projectAccessTable.accessType} = ${PROJECT_ACCESS_TYPES.EXTERNAL}
+                        SELECT 1 FROM ${departmentUserTable}
+                        INNER JOIN ${departmentTable} ON ${departmentTable.id} = ${departmentUserTable.departmentId}
+                        WHERE ${departmentUserTable.userId} = ${users.id}
+                        AND ${departmentTable.name} = ${EXCLUDED_COST_DEPARTMENTS.EXTERNAL_VENDOR}
                     ))`,
             })
             .from(users)
@@ -224,9 +226,10 @@ export async function updateCost(data: UpdateCostSchema & { id: string }) {
             const [{ usersCount }] = await db
                 .select({
                     usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
-                            SELECT 1 FROM ${projectAccessTable}
-                            WHERE ${projectAccessTable.userId} = ${users.id}
-                            AND ${projectAccessTable.accessType} = ${PROJECT_ACCESS_TYPES.EXTERNAL}
+                            SELECT 1 FROM ${departmentUserTable}
+                            INNER JOIN ${departmentTable} ON ${departmentTable.id} = ${departmentUserTable.departmentId}
+                            WHERE ${departmentUserTable.userId} = ${users.id}
+                            AND ${departmentTable.name} = ${EXCLUDED_COST_DEPARTMENTS.EXTERNAL_VENDOR}
                         ))`,
                 })
                 .from(users)

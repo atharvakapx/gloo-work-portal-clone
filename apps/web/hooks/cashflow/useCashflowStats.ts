@@ -1,9 +1,12 @@
 import { apiInstance } from "@/lib/api";
 import type { GetCashflowOverviewResponse } from "@gloo-work-portal/api-types";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-export async function getCashflowStats() {
-    const url = `/cashflow/stats`;
+export async function getCashflowStats(year?: number) {
+    let url = `/cashflow/stats`;
+    if (year) {
+        url += `?year=${year}`;
+    }
 
     const response = await apiInstance.get(url);
 
@@ -16,9 +19,10 @@ export async function getCashflowStats() {
     return responseData.result;
 }
 
-export function useCashflowStats() {
+export function useCashflowStats(year?: number) {
     return useQuery({
-        queryKey: ["cashflow-stats"],
-        queryFn: () => getCashflowStats(),
+        queryKey: ["cashflow-stats", year],
+        queryFn: () => getCashflowStats(year),
+        placeholderData: keepPreviousData,
     });
 }

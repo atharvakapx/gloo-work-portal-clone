@@ -38,6 +38,7 @@ import {
     and,
     asc,
     count,
+    countDistinct,
     desc,
     eq,
     inArray,
@@ -1056,10 +1057,12 @@ export async function getUserProjectTasks(
         query.orderBy(sortingQuery);
     }
 
-    const tasks = await query.where(defaultWhere);
+    const tasks = await query
+        .where(defaultWhere)
+        .groupBy(taskTable.id, users.id, users.name);
 
     const [{ totalItemsCount }] = await db
-        .select({ totalItemsCount: count(taskTable.id) })
+        .select({ totalItemsCount: countDistinct(taskTable.id) })
         .from(taskTable)
         .leftJoin(taskAssigneeTable, eq(taskTable.id, taskAssigneeTable.taskId))
         .where(defaultWhere);

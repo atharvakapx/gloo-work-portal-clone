@@ -54,9 +54,15 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
 
     const isAdmin = session?.user.type === USER_TYPES.ADMIN;
     const isCreator = task.createdBy.id === session?.user.id;
+    const isManager = useMemo(() => {
+        const userProjectAccess = project.team?.find(
+            (member) => member.user.id === session?.user.id
+        );
+        return userProjectAccess?.accessType === PROJECT_ACCESS_TYPES.MANAGER;
+    }, [project.team, session?.user.id]);
 
-    // Only Admin or Creator can delete
-    const canDelete = isAdmin || isCreator;
+    // Admin, Manager, or Creator can delete
+    const canDelete = isAdmin || isManager || isCreator;
 
     const canEdit = useMemo(() => {
         const hasAppPermission = hasAppAccess({

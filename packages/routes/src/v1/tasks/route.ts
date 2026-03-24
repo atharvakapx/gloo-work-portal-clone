@@ -252,14 +252,19 @@ tasksRoutes.delete(
             );
         }
 
-        // Check if user is admin or creator
+        // Check if user is admin, manager, or creator
         const isAdmin = user.type === USER_TYPES.ADMIN;
         const isCreator = await isUserTaskCreator(id, user.id);
+        const { accessType } = await checkProjectAccess(
+            user.id,
+            existingTask.projectId
+        );
+        const isManager = accessType === PROJECT_ACCESS_TYPES.MANAGER;
 
-        if (!isAdmin && !isCreator) {
+        if (!isAdmin && !isManager && !isCreator) {
             return c.json(
                 getErrorApiResponse(
-                    "Unauthorized! Only admins or the task creator can delete this task."
+                    "Unauthorized! Only admins, managers, or the task creator can delete this task."
                 ),
                 API_RESPONSE_STATUS_CODES.FORBIDDEN
             );

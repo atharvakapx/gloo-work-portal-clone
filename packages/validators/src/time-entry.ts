@@ -35,7 +35,7 @@ export const createTimeEntrySchema = z
     .object({
         // Core fields
         title: z.string().min(1, "Title is required"),
-        description: z.string().optional(),
+        description: z.string().optional().nullable(),
         type: z.enum(Object.values(TIME_ENTRY_TYPES)),
         status: z.enum(Object.values(TIME_ENTRY_STATUS)),
 

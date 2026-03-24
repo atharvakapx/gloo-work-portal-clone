@@ -11,8 +11,22 @@ import { SQL, and, eq, gte, lte, or, sql } from "drizzle-orm";
 export async function getTeamLeaveCalendar(
     startDate: string,
     endDate: string,
-    country?: string
+    country?: string,
+    userId?: string
 ) {
+    const leaveConditions: SQL<unknown>[] = [
+        or(
+            eq(leaveApplicationTable.status, LEAVE_APPLICATION_STATUS.APPROVED),
+            eq(leaveApplicationTable.status, LEAVE_APPLICATION_STATUS.PENDING)
+        ) as SQL<unknown>,
+        lte(leaveApplicationTable.startDate, endDate),
+        gte(leaveApplicationTable.endDate, startDate),
+    ];
+
+    if (userId) {
+        leaveConditions.push(eq(leaveApplicationTable.userId, userId));
+    }
+
     const leaves = await db
         .select({
             id: leaveApplicationTable.id,
@@ -32,22 +46,7 @@ export async function getTeamLeaveCalendar(
         })
         .from(leaveApplicationTable)
         .innerJoin(users, eq(leaveApplicationTable.userId, users.id))
-        .where(
-            and(
-                or(
-                    eq(
-                        leaveApplicationTable.status,
-                        LEAVE_APPLICATION_STATUS.APPROVED
-                    ),
-                    eq(
-                        leaveApplicationTable.status,
-                        LEAVE_APPLICATION_STATUS.PENDING
-                    )
-                ),
-                lte(leaveApplicationTable.startDate, endDate),
-                gte(leaveApplicationTable.endDate, startDate)
-            )
-        );
+        .where(and(...leaveConditions));
 
     const startYear = new Date(startDate).getFullYear();
     const endYear = new Date(endDate).getFullYear();

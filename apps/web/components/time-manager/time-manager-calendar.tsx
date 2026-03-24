@@ -54,9 +54,10 @@ function formatLocalTime(date: Date): string {
     return `${hours}:${minutes}:${seconds}`;
 }
 
-// Format YYYY-MM-DD for user-facing display
+// Format YYYY-MM-DD or ISO string for user-facing display
 function formatDueDate(dateStr: string): string {
-    const [year, month, day] = dateStr.split("-").map(Number);
+    const dateOnly = dateStr.split("T")[0];
+    const [year, month, day] = dateOnly.split("-").map(Number);
     return new Date(year, month - 1, day).toLocaleDateString();
 }
 
@@ -83,7 +84,8 @@ function isDateBeyondDueDate(date: Date, dueDate: string | null): boolean {
     checkDate.setHours(0, 0, 0, 0);
 
     // Parse dueDate string as local date to avoid UTC interpretation
-    const [year, month, day] = dueDate.split("-").map(Number);
+    const dateOnly = dueDate.split("T")[0];
+    const [year, month, day] = dateOnly.split("-").map(Number);
     const dueDateObj = new Date(year, month - 1, day, 0, 0, 0, 0);
 
     return checkDate > dueDateObj;

@@ -228,6 +228,10 @@ export const USER_TYPES = {
     ADMIN: "admin",
 } as const;
 
+export const EXCLUDED_COST_DEPARTMENTS = {
+    EXTERNAL_VENDOR: "External Vendor",
+} as const;
+
 export const UPLOAD_STATUSES = {
     PENDING: "pending",
     UPLOADED: "uploaded",

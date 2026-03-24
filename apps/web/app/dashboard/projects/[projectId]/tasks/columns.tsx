@@ -116,7 +116,9 @@ export const getColumns = ({
                     currentUserId
                 )}
                 canDelete={
-                    isAdmin || row.original.createdBy.id === currentUserId
+                    isAdmin ||
+                    userAccessType === PROJECT_ACCESS_TYPES.MANAGER ||
+                    row.original.createdBy.id === currentUserId
                 }
             />
         ),

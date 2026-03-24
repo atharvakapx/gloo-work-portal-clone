@@ -205,7 +205,42 @@ export const createTaskSchema = z
         }
     });
 
-export const updateTaskSchema = createTaskSchema.partial();
+export const updateTaskSchema = createTaskSchema.partial().extend({
+    // Override date fields to remove past-date validation for updates
+    // (existing tasks can have dates in the past)
+    startDate: z
+        .string()
+        .min(1, "Start date is required")
+        .check((val) => {
+            if (val.value) {
+                const date = constructDateFromISOString(val.value);
+                if (!isValidDate(date)) {
+                    val.issues.push({
+                        code: "custom",
+                        message: "Invalid date, it should be ISO format",
+                        input: val.value,
+                    });
+                }
+            }
+        })
+        .optional(),
+    dueDate: z
+        .string()
+        .min(1, "Due date is required")
+        .check((val) => {
+            if (val.value) {
+                const date = constructDateFromISOString(val.value);
+                if (!isValidDate(date)) {
+                    val.issues.push({
+                        code: "custom",
+                        message: "Invalid date, it should be ISO format",
+                        input: val.value,
+                    });
+                }
+            }
+        })
+        .optional(),
+});
 
 export type CreateTaskSchema = z.infer<typeof createTaskSchema>;
 

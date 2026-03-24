@@ -8,9 +8,12 @@ import type {
     TimeEntryCategoryValue,
     TimeEntryTypeValue,
 } from "@gloo-work-portal/types/db";
+import { Button } from "@gloo-work-portal/ui/components/button";
 import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 
@@ -71,15 +74,35 @@ export function SelectTask({ defaultData }: { defaultData?: TaskType }) {
     return (
         <div className="flex w-full flex-col gap-2">
             <Label htmlFor="projectId">Select Task</Label>
-            <Combobox
-                options={options}
-                value={selected?.id || ""}
-                onChange={handleChange}
-                onSearchChange={setQuery}
-                searchValue={query}
-                loading={isLoading}
-                placeholder="Type at least 2 characters"
-            />
+            <div className="flex items-center gap-2">
+                <div className="flex-1">
+                    <Combobox
+                        options={options}
+                        value={selected?.id || ""}
+                        onChange={handleChange}
+                        onSearchChange={setQuery}
+                        searchValue={query}
+                        loading={isLoading}
+                        placeholder="Type at least 2 characters"
+                    />
+                </div>
+                {selected?.id && projectId && (
+                    <Button
+                        variant="outline"
+                        size="icon"
+                        className="h-9 w-9 shrink-0"
+                        asChild
+                    >
+                        <Link
+                            href={`/dashboard/projects/${projectId}/tasks/${selected.id}`}
+                            target="_blank"
+                            title="Open task in Project Manager"
+                        >
+                            <ExternalLink className="h-4 w-4" />
+                        </Link>
+                    </Button>
+                )}
+            </div>
 
             {errors.taskId && (
                 <p className="text-sm text-red-500">
