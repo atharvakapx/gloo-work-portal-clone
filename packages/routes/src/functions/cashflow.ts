@@ -7,8 +7,8 @@ import type {
 import { buildSortQuery } from "@gloo-work-portal/api-utils/db";
 import {
     COST_TYPES,
+    EXCLUDED_COST_DEPARTMENTS,
     POOF_PROFIT_TYPES,
-    PROJECT_ACCESS_TYPES,
     PROJECT_TYPE,
     RENEWAL_TYPES,
 } from "@gloo-work-portal/constants/db";
@@ -17,8 +17,9 @@ import {
     campaignTable,
     clientTable,
     costTable,
+    departmentTable,
+    departmentUserTable,
     expenseTable,
-    projectAccessTable,
     projectInvoiceTable,
     projectTable,
     uploadTable,
@@ -50,16 +51,18 @@ function toDateStr(date: Date): string {
 }
 
 /**
- * Get the count of internal (non-external, non-deleted) users.
+ * Get the count of internal (non-deleted) users, excluding users
+ * in the "External Vendor" department.
  * Used for dynamically calculating per-user subscription costs.
  */
 async function getInternalUserCount(): Promise<number> {
     const [{ usersCount }] = await db
         .select({
             usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
-                    SELECT 1 FROM ${projectAccessTable}
-                    WHERE ${projectAccessTable.userId} = ${users.id}
-                    AND ${projectAccessTable.accessType} = ${PROJECT_ACCESS_TYPES.EXTERNAL}
+                    SELECT 1 FROM ${departmentUserTable}
+                    INNER JOIN ${departmentTable} ON ${departmentTable.id} = ${departmentUserTable.departmentId}
+                    WHERE ${departmentUserTable.userId} = ${users.id}
+                    AND ${departmentTable.name} = ${EXCLUDED_COST_DEPARTMENTS.EXTERNAL_VENDOR}
                 ))`,
         })
         .from(users)
@@ -410,18 +413,30 @@ async function getMonthDetails(
     };
 }
 
-export async function getCashflowStats() {
-    const now = new Date();
+export async function getCashflowStats(year?: number) {
     const months: { start: Date; end: Date; label: string }[] = [];
 
-    // Generate next 12 months (including current)
-    for (let i = 0; i < 12; i++) {
-        const date = addMonths(now, i);
-        months.push({
-            start: startOfMonth(date),
-            end: endOfMonth(date),
-            label: formatDate(date, "MMM-yyyy"),
-        });
+    if (year) {
+        // Generate Jan-Dec of the specified year
+        for (let i = 0; i < 12; i++) {
+            const date = new Date(year, i, 1);
+            months.push({
+                start: startOfMonth(date),
+                end: endOfMonth(date),
+                label: formatDate(date, "MMM-yyyy"),
+            });
+        }
+    } else {
+        // Default: next 12 months (including current)
+        const now = new Date();
+        for (let i = 0; i < 12; i++) {
+            const date = addMonths(now, i);
+            months.push({
+                start: startOfMonth(date),
+                end: endOfMonth(date),
+                label: formatDate(date, "MMM-yyyy"),
+            });
+        }
     }
 
     // Get full month details for all months (reuse first element as currentMonth)

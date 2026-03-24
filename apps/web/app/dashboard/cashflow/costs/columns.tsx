@@ -32,7 +32,7 @@ export const columns: ColumnDef<Cost>[] = [
             const { type, renewalType } = row.original;
             if (type === COST_TYPES.FIXED) {
                 return (
-                    <span className="text-muted-foreground text-sm">
+                    <span className="border-border rounded-full border px-3 py-1">
                         One-time
                     </span>
                 );

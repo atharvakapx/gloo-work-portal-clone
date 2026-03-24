@@ -8,25 +8,43 @@ import { useCashflowDateRange } from "@/hooks/cashflow/useCashflowDateRange";
 import { useCashflowStats } from "@/hooks/cashflow/useCashflowStats";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
-import { useMemo, useState } from "react";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@gloo-work-portal/ui/components/select";
+import { useEffect, useMemo, useRef, useState } from "react";
+
+const currentYear = new Date().getFullYear();
+const START_YEAR = 2021;
+const END_YEAR = currentYear + 5;
+const YEAR_OPTIONS = Array.from(
+    { length: END_YEAR - START_YEAR + 1 },
+    (_, i) => START_YEAR + i
+);
 
 export default function CashflowPage() {
-    // Default to current year
-    const currentYear = new Date().getFullYear();
+    const trendRef = useRef<HTMLDivElement>(null);
+    const [selectedYear, setSelectedYear] = useState<number | undefined>(
+        undefined
+    );
+    const [hasInitialData, setHasInitialData] = useState(false);
     const [dateRange, setDateRange] = useState<{
         from: Date | undefined;
         to: Date | undefined;
     }>({
-        from: new Date(currentYear, 0, 1), // January 1
-        to: new Date(currentYear, 11, 31), // December 31
+        from: new Date(currentYear, 0, 1),
+        to: new Date(currentYear, 11, 31),
     });
 
-    // Get summary and trend data (always use stats for these)
+    // Get summary and trend data, optionally filtered by year
     const {
         data: statsData,
         isLoading: statsLoading,
         isError: statsError,
-    } = useCashflowStats();
+    } = useCashflowStats(selectedYear);
 
     // Get date range specific data
     const {
@@ -47,7 +65,39 @@ export default function CashflowPage() {
         return dateRangeData;
     }, [dateRangeData, statsData]);
 
-    if (isLoading) {
+    // Track when we first get data so we only show full-page loading on initial load
+    useEffect(() => {
+        if (statsData && !hasInitialData) {
+            setHasInitialData(true);
+        }
+    }, [statsData, hasInitialData]);
+
+    // Scroll back to trend section after data reloads from year change
+    useEffect(() => {
+        if (statsData && hasInitialData && selectedYear !== undefined) {
+            trendRef.current?.scrollIntoView({ behavior: "smooth" });
+        }
+    }, [statsData, hasInitialData, selectedYear]);
+
+    const handleYearChange = (value: string) => {
+        if (value === "default") {
+            setSelectedYear(undefined);
+            setDateRange({
+                from: new Date(currentYear, 0, 1),
+                to: new Date(currentYear, 11, 31),
+            });
+        } else {
+            const year = Number(value);
+            setSelectedYear(year);
+            setDateRange({
+                from: new Date(year, 0, 1),
+                to: new Date(year, 11, 31),
+            });
+        }
+    };
+
+    // Only show full-page loading on initial load, not on year change
+    if (isLoading && !hasInitialData) {
         return <PageLoading />;
     }
 
@@ -62,7 +112,7 @@ export default function CashflowPage() {
     return (
         <div className="w-full p-8">
             <div className="mx-auto flex max-w-7xl flex-col gap-8">
-                {/* Date Range Selector */}
+                {/* Header */}
                 <div className="flex items-center justify-between">
                     <h1 className="text-4xl font-semibold">Cashflow Manager</h1>
                     <DateRangeFilter
@@ -76,6 +126,27 @@ export default function CashflowPage() {
 
                 {periodData && <CashflowCurrentMonth data={periodData} />}
 
+                {/* Year selector + Monthly trend table */}
+                <div ref={trendRef} className="flex items-center justify-end">
+                    <Select
+                        value={selectedYear ? String(selectedYear) : "default"}
+                        onValueChange={handleYearChange}
+                    >
+                        <SelectTrigger className="w-[180px]">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="max-h-60 overflow-y-auto">
+                            <SelectItem value="default">
+                                Rolling 12 Months
+                            </SelectItem>
+                            {YEAR_OPTIONS.map((year) => (
+                                <SelectItem key={year} value={year.toString()}>
+                                    {year}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
                 <CashflowMonthlyTrend data={statsData?.monthlyTrend} />
             </div>
         </div>

@@ -33,7 +33,20 @@ cashflowRoutes.get(
         allowedAccessTypes: [APP_ACCESS_TYPES.USER, APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
-        const cashflowStats = await getCashflowStats();
+        const yearStr = c.req.query("year");
+        const year = yearStr ? Number(yearStr) : undefined;
+
+        if (year !== undefined && (isNaN(year) || year < 1900 || year > 2100)) {
+            return c.json(
+                {
+                    success: false,
+                    message: "Invalid year. Must be a valid 4-digit year.",
+                },
+                400
+            );
+        }
+
+        const cashflowStats = await getCashflowStats(year);
 
         return c.json(
             getSuccessApiResponse(
