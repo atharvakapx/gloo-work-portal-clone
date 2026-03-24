@@ -19,7 +19,7 @@ import type {
     CreateTimeEntrySchema,
     UpdateTimeEntrySchema,
 } from "@gloo-work-portal/validators/time-entry";
-import { SQL, and, eq, isNull, ne, or } from "drizzle-orm";
+import { SQL, and, eq, isNull, ne, not, exists, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 import { getBusyTimeFromGoogleCalendar } from "./calendar";
@@ -172,7 +172,22 @@ export async function getAllTimeEntriesOfUser(
     let defaultWhere: SQL<unknown> = and(
         eq(timeEntryTable.userId, userId),
         ne(timeEntryTable.status, "cancelled"),
-        or(isNull(timeEntryTable.taskId), eq(taskTable.isDeleted, false))
+        or(
+            isNull(timeEntryTable.taskId),
+            not(
+                exists(
+                    db
+                        .select({ id: taskTable.id })
+                        .from(taskTable)
+                        .where(
+                            and(
+                                eq(taskTable.id, timeEntryTable.taskId),
+                                eq(taskTable.isDeleted, true)
+                            )
+                        )
+                )
+            )
+        )
     ) as SQL<unknown>;
 
     // If there's a search filter, combine with AND

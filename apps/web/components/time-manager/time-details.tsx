@@ -7,13 +7,15 @@ import { Controller, useFormContext } from "react-hook-form";
 import { GlassFormSection } from "../ui/glass";
 
 /**
- * Parse a YYYY-MM-DD string into a local-midnight Date to avoid
+ * Parse a date string into a local-midnight Date to avoid
  * the off-by-one bug caused by `new Date("YYYY-MM-DD")` treating
  * the string as UTC midnight.
+ * Handles both "YYYY-MM-DD" and full ISO strings like "YYYY-MM-DDT00:00:00.000Z".
  */
 function parseDateString(value: string | Date): Date {
     if (value instanceof Date) return value;
-    const [year, month, day] = value.split("-").map(Number);
+    const dateOnly = value.split("T")[0];
+    const [year, month, day] = dateOnly.split("-").map(Number);
     return new Date(year, month - 1, day);
 }
 
