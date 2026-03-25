@@ -8,11 +8,7 @@ import type {
     UpdateLeaveApplicationApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import {
-    APP_ACCESS_TYPES,
-    APPS,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { APPS } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -133,17 +129,10 @@ leavesRoutes.get(
             );
         }
 
-        const user = c.get("user");
-        const userAppAccess = c.get("userAppAccess");
-        const isAdmin =
-            user.type === USER_TYPES.ADMIN ||
-            userAppAccess === APP_ACCESS_TYPES.ADMIN;
-
         const calendar = await getTeamLeaveCalendar(
             startDate,
             endDate,
-            country,
-            isAdmin ? undefined : user.id
+            country
         );
 
         return c.json(
