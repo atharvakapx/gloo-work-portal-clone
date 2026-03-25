@@ -41,6 +41,8 @@ import {
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { getUnreadNotificationCount } from "./notification";
 
+const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
+
 async function getHoursForPeriod(
     userId: string,
     periodStart: Date,
@@ -102,9 +104,20 @@ async function getHoursSummary(userId: string) {
     const monthStart = startOfMonth(now);
     const monthEnd = endOfMonth(now);
 
+    const [userResult] = await db
+        .select({
+            availableHoursPerMonth: users.availableHoursPerMonth,
+        })
+        .from(users)
+        .where(eq(users.id, userId));
+
+    const monthlyHours =
+        userResult?.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
+    const weeklyHours = Math.round((monthlyHours * 7) / 30);
+
     const [weekly, monthly] = await Promise.all([
-        getHoursForPeriod(userId, weekStart, weekEnd, 40),
-        getHoursForPeriod(userId, monthStart, monthEnd, 160),
+        getHoursForPeriod(userId, weekStart, weekEnd, weeklyHours),
+        getHoursForPeriod(userId, monthStart, monthEnd, monthlyHours),
     ]);
 
     return { weekly, monthly };
@@ -477,8 +490,6 @@ export async function getAdminDashboardSummary(): Promise<AdminDashboardSummary>
         campaigns,
     };
 }
-
-const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
 
 export async function getTeamCapacity(
     startDate: string,
