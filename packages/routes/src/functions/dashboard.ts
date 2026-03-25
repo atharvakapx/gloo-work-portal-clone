@@ -99,7 +99,7 @@ async function getHoursSummary(userId: string) {
 
     const monthlyHours =
         userResult?.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
-    const weeklyHours = Math.round((monthlyHours * 7) / 30);
+    const weeklyHours = Math.round(monthlyHours / 4);
 
     const [weekly, monthly] = await Promise.all([
         getHoursForPeriod(userId, weekStart, weekEnd, weeklyHours),
@@ -575,6 +575,7 @@ export async function getTeamCapacity(
                 billableHours: entry.billableHours,
                 nonBillableHours: entry.nonBillableHours,
                 availableHours: entry.availableHours,
+                memberCount: 0,
                 members: [entry],
             });
         }
@@ -586,6 +587,7 @@ export async function getTeamCapacity(
         billableHours: Number(dept.billableHours.toFixed(1)),
         nonBillableHours: Number(dept.nonBillableHours.toFixed(1)),
         availableHours: Number(dept.availableHours.toFixed(1)),
+        memberCount: dept.members.length,
     }));
 
     return { departments, unassigned };
