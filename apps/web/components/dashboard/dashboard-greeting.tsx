@@ -9,6 +9,7 @@ import { formatDateOnly } from "@gloo-work-portal/utils/date";
 type DashboardGreetingProps = {
     userId: string;
     userName: string;
+    showSummary?: boolean;
 };
 
 function getGreeting(): string {
@@ -30,6 +31,7 @@ function formatCurrentDate(): string {
 export function DashboardGreeting({
     userId,
     userName,
+    showSummary = true,
 }: DashboardGreetingProps) {
     const [greeting, setGreeting] = useState("");
     const [currentDate, setCurrentDate] = useState("");
@@ -77,8 +79,12 @@ export function DashboardGreeting({
             </h1>
             <div className="text-muted-foreground flex items-center gap-2 text-sm">
                 <span>{currentDate}</span>
-                <span>·</span>
-                <span>{oneLiner}</span>
+                {showSummary && (
+                    <>
+                        <span>·</span>
+                        <span>{oneLiner}</span>
+                    </>
+                )}
             </div>
         </div>
     );

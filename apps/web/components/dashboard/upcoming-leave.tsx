@@ -94,11 +94,7 @@ export function UpcomingLeave({
                     </>
                 )}
                 {upcomingLeaves.length === 0 ? (
-                    <DashboardEmptyState
-                        message="No upcoming leave scheduled"
-                        linkHref="/dashboard/leave-manager"
-                        linkText="Apply for leave"
-                    />
+                    <DashboardEmptyState message="No upcoming leave scheduled" />
                 ) : (
                     <div className="flex flex-col gap-2">
                         {upcomingLeaves.slice(0, 5).map((leave) => (

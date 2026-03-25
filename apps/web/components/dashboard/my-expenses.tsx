@@ -55,11 +55,7 @@ export function MyExpenses({ userId }: MyExpensesProps) {
             </CardHeader>
             <CardContent>
                 {!hasExpenses ? (
-                    <DashboardEmptyState
-                        message="All expenses settled"
-                        linkHref="/dashboard/expenses"
-                        linkText="Submit expense"
-                    />
+                    <DashboardEmptyState message="All expenses settled" />
                 ) : (
                     <div className="flex flex-col gap-3">
                         <div className="bg-muted/50 flex items-center justify-between rounded-lg p-3">

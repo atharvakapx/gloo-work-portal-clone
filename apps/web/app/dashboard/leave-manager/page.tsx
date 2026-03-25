@@ -2,17 +2,35 @@
 
 import { LeaveBalanceCards } from "@/components/leave-manager/leave-balance-cards";
 import { LeaveManagerCalendar } from "@/components/leave-manager/leave-manager-calendar";
+import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
+import { hasAppAccess } from "@/lib/mapAppAccesses";
 import { Button } from "@gloo-work-portal/ui/components/button";
+import {
+    APP_ACCESS_TYPES,
+    APPS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { IconPlus } from "@tabler/icons-react";
 import Link from "next/link";
 
 export default function LeaveManagerPage() {
     const { data: session } = useSession();
+    const userId = session?.user?.id ?? "";
+    const { data: user } = useUser(userId, !!userId);
 
     if (!session?.user) {
         return null;
     }
+
+    const isMasterAdmin = session.user.type === USER_TYPES.ADMIN;
+    const isLeaveManagerAdmin =
+        isMasterAdmin ||
+        hasAppAccess({
+            user,
+            app: APPS.LEAVE_MANAGER,
+            requiredAccessType: APP_ACCESS_TYPES.ADMIN,
+        });
 
     return (
         <>
@@ -36,7 +54,10 @@ export default function LeaveManagerPage() {
             </div>
 
             <div className="p-8">
-                <LeaveManagerCalendar />
+                <LeaveManagerCalendar
+                    currentUserId={session.user.id}
+                    isLeaveManagerAdmin={isLeaveManagerAdmin}
+                />
             </div>
         </>
     );

@@ -50,6 +50,10 @@ import {
     sum,
 } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+import {
+    billableHoursCase,
+    nonBillableHoursCase,
+} from "../utils/sql-fragments";
 
 const ALLOWED_SORT_COLUMNS = [
     "title",
@@ -874,11 +878,18 @@ export async function getProjectTimeStats(projectId: string) {
         .select({
             userId: timeEntryTable.userId,
             totalHours: sum(timeEntryTable.durationInHours),
-            billableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
-            nonBillableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
+            billableHours: sql<string>`SUM(${billableHoursCase})`,
+            nonBillableHours: sql<string>`SUM(${nonBillableHoursCase})`,
         })
         .from(timeEntryTable)
         .leftJoin(taskTable, eq(timeEntryTable.taskId, taskTable.id))
+        .leftJoin(
+            projectAccessTable,
+            and(
+                eq(projectAccessTable.userId, timeEntryTable.userId),
+                eq(projectAccessTable.projectId, timeEntryTable.projectId)
+            )
+        )
         .where(
             and(
                 eq(timeEntryTable.projectId, projectId),

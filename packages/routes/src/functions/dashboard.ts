@@ -21,6 +21,7 @@ import {
     expenseTable,
     leadTable,
     leaveApplicationTable,
+    projectAccessTable,
     projectTable,
     taskAssigneeTable,
     taskTable,
@@ -38,7 +39,13 @@ import {
     startOfYear,
 } from "date-fns";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
+import {
+    billableHoursCase,
+    nonBillableHoursCase,
+} from "../utils/sql-fragments";
 import { getUnreadNotificationCount } from "./notification";
+
+const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
 
 async function getHoursForPeriod(
     userId: string,
@@ -49,10 +56,17 @@ async function getHoursForPeriod(
     const [result] = await db
         .select({
             totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-            billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
-            nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+            billableHours: sql<number>`COALESCE(SUM(${billableHoursCase}), 0)`,
+            nonBillableHours: sql<number>`COALESCE(SUM(${nonBillableHoursCase}), 0)`,
         })
         .from(timeEntryTable)
+        .leftJoin(
+            projectAccessTable,
+            and(
+                eq(projectAccessTable.userId, timeEntryTable.userId),
+                eq(projectAccessTable.projectId, timeEntryTable.projectId)
+            )
+        )
         .where(
             and(
                 eq(timeEntryTable.userId, userId),
@@ -76,9 +90,20 @@ async function getHoursSummary(userId: string) {
     const monthStart = startOfMonth(now);
     const monthEnd = endOfMonth(now);
 
+    const [userResult] = await db
+        .select({
+            availableHoursPerMonth: users.availableHoursPerMonth,
+        })
+        .from(users)
+        .where(eq(users.id, userId));
+
+    const monthlyHours =
+        userResult?.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
+    const weeklyHours = Math.round((monthlyHours * 7) / 30);
+
     const [weekly, monthly] = await Promise.all([
-        getHoursForPeriod(userId, weekStart, weekEnd, 40),
-        getHoursForPeriod(userId, monthStart, monthEnd, 160),
+        getHoursForPeriod(userId, weekStart, weekEnd, weeklyHours),
+        getHoursForPeriod(userId, monthStart, monthEnd, monthlyHours),
     ]);
 
     return { weekly, monthly };
@@ -452,8 +477,6 @@ export async function getAdminDashboardSummary(): Promise<AdminDashboardSummary>
     };
 }
 
-const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
-
 export async function getTeamCapacity(
     startDate: string,
     endDate: string
@@ -481,10 +504,17 @@ export async function getTeamCapacity(
             .select({
                 userId: timeEntryTable.userId,
                 totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-                billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
-                nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                billableHours: sql<number>`COALESCE(SUM(${billableHoursCase}), 0)`,
+                nonBillableHours: sql<number>`COALESCE(SUM(${nonBillableHoursCase}), 0)`,
             })
             .from(timeEntryTable)
+            .leftJoin(
+                projectAccessTable,
+                and(
+                    eq(projectAccessTable.userId, timeEntryTable.userId),
+                    eq(projectAccessTable.projectId, timeEntryTable.projectId)
+                )
+            )
             .where(
                 and(
                     gte(timeEntryTable.date, startDate),

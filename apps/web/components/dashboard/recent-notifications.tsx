@@ -107,14 +107,6 @@ export function RecentNotifications({ userId }: RecentNotificationsProps) {
                                 )}
                             </div>
                         ))}
-                        {notifications.length > 5 && (
-                            <Link
-                                href="/dashboard"
-                                className="text-primary mt-2 text-center text-sm hover:underline"
-                            >
-                                View all notifications
-                            </Link>
-                        )}
                     </div>
                 )}
             </CardContent>

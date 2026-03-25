@@ -82,7 +82,8 @@ function transformToCalendarEvents(
     leaves: LeaveApplication[],
     holidays: PublicHoliday[],
     birthdays: UserBirthday[],
-    blockOutDates: BlockOutDate[]
+    blockOutDates: BlockOutDate[],
+    currentUserId: string
 ): CalendarEvent[] {
     const events: CalendarEvent[] = [];
 
@@ -98,13 +99,14 @@ function transformToCalendarEvents(
                 border: "#4F46E5",
             };
             const isPending = leave.status === LEAVE_APPLICATION_STATUS.PENDING;
+            const isOwnLeave = leave.user.id === currentUserId;
 
             const endDate = parse(leave.endDate, "yyyy-MM-dd", new Date());
             const endDatePlusOne = addDays(endDate, 1);
 
             events.push({
                 id: `leave-${leave.id}`,
-                title: `${isPending ? "[Pending] " : ""}${leave.user.name || "Unknown"} - ${getLeaveTypeLabel(leave.leaveType)}`,
+                title: `${isPending ? "[Pending] " : ""}${isOwnLeave ? "You" : leave.user.name || "Unknown"} - ${getLeaveTypeLabel(leave.leaveType)}`,
                 start: leave.startDate,
                 end: format(endDatePlusOne, "yyyy-MM-dd"),
                 allDay: true,
@@ -181,7 +183,15 @@ function transformToCalendarEvents(
     return events;
 }
 
-export function LeaveManagerCalendar() {
+type LeaveManagerCalendarProps = {
+    currentUserId: string;
+    isLeaveManagerAdmin: boolean;
+};
+
+export function LeaveManagerCalendar({
+    currentUserId,
+    isLeaveManagerAdmin,
+}: LeaveManagerCalendarProps) {
     const router = useRouter();
     const calendarRef = useRef<FullCalendar | null>(null);
     const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -206,9 +216,10 @@ export function LeaveManagerCalendar() {
             data.leaves,
             data.holidays,
             data.birthdays,
-            data.blockOutDates
+            data.blockOutDates,
+            currentUserId
         );
-    }, [data]);
+    }, [data, currentUserId]);
 
     useEffect(() => {
         if (!calendarRef.current) return;
@@ -227,9 +238,13 @@ export function LeaveManagerCalendar() {
         const { type, leaveApplication } = info.event.extendedProps;
 
         if (type === "leave" && leaveApplication) {
-            router.push(
-                `/dashboard/leave-manager/applications/${leaveApplication.id}`
-            );
+            const isOwnLeave = leaveApplication.user.id === currentUserId;
+
+            if (isLeaveManagerAdmin || isOwnLeave) {
+                router.push(
+                    `/dashboard/leave-manager/applications/${leaveApplication.id}`
+                );
+            }
         }
     }
 
@@ -341,6 +356,18 @@ export function LeaveManagerCalendar() {
                     eventClick={handleEventClick}
                     datesSet={handleDatesSet}
                     eventDisplay="block"
+                    eventDidMount={(info) => {
+                        if (isLeaveManagerAdmin) return;
+                        const { type, leaveApplication } =
+                            info.event.extendedProps;
+                        if (
+                            type === "leave" &&
+                            leaveApplication &&
+                            leaveApplication.user.id !== currentUserId
+                        ) {
+                            info.el.style.cursor = "default";
+                        }
+                    }}
                 />
             </div>
         </div>

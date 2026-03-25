@@ -4,7 +4,6 @@ import type { DashboardSummary } from "@gloo-work-portal/api-types";
 import {
     Card,
     CardContent,
-    CardHeader,
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
 import { Loader2 } from "lucide-react";
@@ -35,16 +34,12 @@ type MyTaskbarProps = {
 export function MyTaskbar({ data, isLoading }: MyTaskbarProps) {
     return (
         <Card className="h-full">
-            <CardHeader className="pb-3">
-                <CardTitle className="text-lg">My Taskbar</CardTitle>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="flex items-center gap-6 py-4">
+                <CardTitle className="shrink-0 text-lg">My Taskbar</CardTitle>
                 {isLoading ? (
-                    <div className="flex items-center justify-center py-4">
-                        <Loader2 className="text-muted-foreground size-5 animate-spin" />
-                    </div>
+                    <Loader2 className="text-muted-foreground size-5 animate-spin" />
                 ) : (
-                    <div className="flex gap-2 overflow-x-auto pb-1">
+                    <div className="flex gap-2 overflow-x-auto">
                         {STATUS_CONFIG.map((status) => (
                             <Link
                                 key={status.key}

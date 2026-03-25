@@ -50,6 +50,15 @@ export function WeeklyHoursSummary({
     const nonBillable = hours?.nonBillable ?? 0;
     const percentage =
         expected > 0 ? Math.min(Math.round((logged / expected) * 100), 100) : 0;
+    const billablePercent =
+        expected > 0 ? Math.min((billable / expected) * 100, 100) : 0;
+    const nonBillablePercent =
+        expected > 0
+            ? Math.min((nonBillable / expected) * 100, 100 - billablePercent)
+            : 0;
+
+    const hasBillable = billablePercent > 0;
+    const hasNonBillable = nonBillablePercent > 0;
 
     return (
         <Card className="h-full">
@@ -85,11 +94,27 @@ export function WeeklyHoursSummary({
                             / {expected} hrs
                         </span>
                     </div>
-                    <div className="bg-muted h-3 overflow-hidden rounded-full">
-                        <div
-                            className="bg-primary h-full origin-left rounded-full transition-transform"
-                            style={{ transform: `scaleX(${percentage / 100})` }}
-                        />
+                    <div className="bg-muted flex h-3 overflow-hidden rounded-full">
+                        {hasBillable && (
+                            <div
+                                className={`bg-primary h-full transition-all ${
+                                    hasNonBillable
+                                        ? "rounded-l-full"
+                                        : "rounded-full"
+                                }`}
+                                style={{ width: `${billablePercent}%` }}
+                            />
+                        )}
+                        {hasNonBillable && (
+                            <div
+                                className={`bg-primary/40 h-full transition-all ${
+                                    hasBillable
+                                        ? "rounded-r-full"
+                                        : "rounded-full"
+                                }`}
+                                style={{ width: `${nonBillablePercent}%` }}
+                            />
+                        )}
                     </div>
                     <div className="flex items-center justify-between">
                         <span className="text-muted-foreground text-xs">
@@ -102,7 +127,7 @@ export function WeeklyHoursSummary({
                             Billable: {billable.toFixed(1)}h
                         </span>
                         <span className="flex items-center gap-1">
-                            <span className="bg-muted-foreground inline-block size-2 rounded-full" />
+                            <span className="bg-primary/40 inline-block size-2 rounded-full" />
                             Non-billable: {nonBillable.toFixed(1)}h
                         </span>
                     </div>
