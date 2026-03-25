@@ -27,7 +27,8 @@
         "./task-note": "./src/task-note.ts",
         "./task-submission": "./src/task-submission.ts",
         "./calendar": "./src/calendar.ts",
-        "./leave": "./src/leave.ts"
+        "./leave": "./src/leave.ts",
+        "./team-rule": "./src/team-rule.ts"
     },
     "files": [
         "dist"

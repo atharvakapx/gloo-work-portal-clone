@@ -1,23 +1,39 @@
-import { Button } from "@gloo-work-portal/ui/components/button";
+"use client";
 
-const data = [
-    { label: "Basic Guidelines", href: "#basic-guidelines" },
-    { label: "Public Holidays", href: "#public-holidays" },
-    { label: "Work Tools", href: "#work-tools" },
-    { label: "Singapore Team", href: "#singapore-team" },
-    { label: "Remote Teams", href: "#remote-teams" },
-    { label: "Raises & Bonuses", href: "#raises-and-bonuses" },
-    { label: "Expense Claims", href: "#expense-claims" },
-    { label: "Hardware Policy", href: "#hardware-policy" },
-];
+import { useTeamRuleSections } from "@/hooks/team-rules/useTeamRuleSections";
+import { Button } from "@gloo-work-portal/ui/components/button";
+import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 
 export function HouseRulesButtons() {
+    const { data, isLoading } = useTeamRuleSections();
+
+    const sections = data?.sections ?? [];
+
+    if (isLoading) {
+        return (
+            <div className="bg-background sticky top-0 z-50 flex w-full items-center justify-center rounded-t-xl p-8 shadow-sm shadow-black/50">
+                <div className="grid w-full max-w-5xl grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                        <Skeleton key={i} className="h-10 w-full" />
+                    ))}
+                </div>
+            </div>
+        );
+    }
+
+    if (!sections.length) return null;
+
     return (
         <div className="bg-background sticky top-0 z-50 flex w-full items-center justify-center rounded-t-xl p-8 shadow-sm shadow-black/50">
             <div className="grid w-full max-w-5xl grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-4">
-                {data.map((option, idx) => (
-                    <Button key={idx} asChild variant="default" size="lg">
-                        <a href={option.href}>{option.label}</a>
+                {sections.map((section) => (
+                    <Button
+                        key={section.id}
+                        asChild
+                        variant="default"
+                        size="lg"
+                    >
+                        <a href={`#${section.slug}`}>{section.tabTitle}</a>
                     </Button>
                 ))}
             </div>

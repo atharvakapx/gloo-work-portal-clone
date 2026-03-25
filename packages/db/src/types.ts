@@ -1,5 +1,6 @@
 // INFO: If no allowed roles, all users get access.
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
+import type { teamRuleSectionTable } from "./schemas/team-rule";
 import type {
     blockOutDateTable,
     clientContactsTable,
@@ -206,3 +207,6 @@ export type NewBlockOutDate = InferInsertModel<typeof blockOutDateTable>;
 
 export type LeaveSettings = InferSelectModel<typeof leaveSettingsTable>;
 export type NewLeaveSettings = InferInsertModel<typeof leaveSettingsTable>;
+
+export type TeamRuleSection = InferSelectModel<typeof teamRuleSectionTable>;
+export type NewTeamRuleSection = InferInsertModel<typeof teamRuleSectionTable>;
