@@ -38,6 +38,7 @@ export const DB_ID_PREFIXES = {
     LEAVE_DOCUMENT: "ldc",
     LEAVE_SETTINGS: "lsg",
     PROJECT_INVOICE: "piv",
+    TEAM_RULE_SECTION: "trs",
 } as const;
 
 export const EXPENSE_TYPES = {

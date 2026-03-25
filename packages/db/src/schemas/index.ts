@@ -16,4 +16,5 @@ export * from "./quotation";
 export * from "./service";
 export * from "./task";
 export * from "./time";
+export * from "./team-rule";
 export * from "./upload";

@@ -1,7 +1,12 @@
 "use client";
 
 import { useAccessControl } from "@/hooks/general/useAccessControl";
-import { APP_ACCESS_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
+import { useTeamRuleSections } from "@/hooks/team-rules/useTeamRuleSections";
+import {
+    APP_ACCESS_TYPES,
+    APPS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import type {
     AppAccessTypeValue,
     AppValue,
@@ -33,7 +38,7 @@ import { useHash } from "@gloo-work-portal/ui/hooks/use-hash";
 import { ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { SidebarItem } from "./sidebar-items";
+import type { SidebarItem, SidebarSubItem } from "./sidebar-items";
 
 export function NavMain({
     items,
@@ -47,6 +52,12 @@ export function NavMain({
     const pathname = usePathname();
     const hash = useHash();
     const { state } = useSidebar();
+    const hasHouseRulesAccess =
+        currentUserRole === USER_TYPES.ADMIN ||
+        !!appAccessMap[APPS.HOUSE_RULES];
+    const { data: teamRuleSections } = useTeamRuleSections({
+        enabled: hasHouseRulesAccess,
+    });
 
     const fullUrl = `${pathname}${hash}`;
 
@@ -55,11 +66,28 @@ export function NavMain({
         appAccessMap
     );
 
+    // Inject dynamic sub-items for items with dynamicItems: true
+    const resolvedItems = items.map((item) => {
+        if (!item.dynamicItems) return item;
+
+        const dynamicSubItems: SidebarSubItem[] = (
+            teamRuleSections?.sections ?? []
+        ).map((section) => ({
+            title: section.tabTitle,
+            url: `#${section.slug}`,
+        }));
+
+        return {
+            ...item,
+            items: [...dynamicSubItems, ...(item.items ?? [])],
+        };
+    });
+
     return (
         <SidebarGroup>
             <SidebarGroupContent className="flex flex-col gap-2">
                 <SidebarMenu>
-                    {items.map((item) => {
+                    {resolvedItems.map((item) => {
                         const hasChildren = !!item.items?.length;
                         const isParentActive = hasChildren
                             ? pathname === item.url ||

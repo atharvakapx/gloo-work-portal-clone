@@ -25,7 +25,7 @@ export default function UsersPage() {
     const filteredUsers =
         useMemo(() => {
             if (!session?.user?.id) return data?.users;
-            return data?.users.filter((user) => user.id !== session.user.id);
+            return data?.users?.filter((user) => user.id !== session.user.id);
         }, [data?.users, session?.user?.id]) || [];
 
     if (isError) {
