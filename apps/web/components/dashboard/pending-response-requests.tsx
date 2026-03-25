@@ -56,11 +56,7 @@ export function PendingResponseRequests({
             </CardHeader>
             <CardContent>
                 {requests.length === 0 ? (
-                    <DashboardEmptyState
-                        message="No pending response requests"
-                        linkHref="/dashboard/time-manager?view=queue"
-                        linkText="View queue"
-                    />
+                    <DashboardEmptyState message="No pending response requests" />
                 ) : (
                     <div className="flex flex-col gap-2">
                         {requests.slice(0, 5).map((request) => (

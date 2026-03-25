@@ -1,8 +1,8 @@
 "use client";
 
 import { useUser } from "@/hooks/users/userUser";
-import { mapAppAccesses } from "@/lib/mapAppAccesses";
 import { useSession } from "@/lib/auth";
+import { mapAppAccesses } from "@/lib/mapAppAccesses";
 import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import type { AppValue } from "@gloo-work-portal/types/db";
 import {
@@ -32,19 +32,19 @@ const QUICK_ACTIONS: QuickAction[] = [
     },
     {
         label: "Submit Expense",
-        href: "/dashboard/expenses",
+        href: "/dashboard/expenses/create",
         icon: FileText,
         appKey: APPS.SUBMIT_EXPENSE_FORM,
     },
     {
         label: "Apply Leave",
-        href: "/dashboard/leave-manager",
+        href: "/dashboard/leave-manager/apply",
         icon: PlaneTakeoff,
         appKey: APPS.LEAVE_MANAGER,
     },
     {
         label: "View Tasks",
-        href: "/dashboard/time-manager?view=tasks",
+        href: "/dashboard/time-manager?view=queue",
         icon: Briefcase,
         appKey: APPS.TIME_MANAGER,
     },

@@ -9,7 +9,6 @@ import {
 } from "@gloo-work-portal/ui/components/card";
 import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { AlertTriangle } from "lucide-react";
-import Link from "next/link";
 
 type UpcomingDeadlinesProps = {
     userId: string;
@@ -53,11 +52,7 @@ export function UpcomingDeadlines({ userId }: UpcomingDeadlinesProps) {
             </CardHeader>
             <CardContent className="flex flex-1 flex-col">
                 {dueThisWeek === 0 ? (
-                    <DashboardEmptyState
-                        message="No upcoming deadlines this week"
-                        linkHref="/dashboard/time-manager?view=tasks"
-                        linkText="View tasks"
-                    />
+                    <DashboardEmptyState message="No upcoming deadlines this week" />
                 ) : (
                     <div className="flex flex-1 flex-col items-center justify-center gap-2 py-4">
                         <span className="text-4xl font-bold">
@@ -66,12 +61,6 @@ export function UpcomingDeadlines({ userId }: UpcomingDeadlinesProps) {
                         <span className="text-muted-foreground text-sm">
                             task{dueThisWeek !== 1 ? "s" : ""} due this week
                         </span>
-                        <Link
-                            href="/dashboard/time-manager?view=tasks"
-                            className="text-primary mt-2 text-sm hover:underline"
-                        >
-                            View tasks
-                        </Link>
                     </div>
                 )}
             </CardContent>

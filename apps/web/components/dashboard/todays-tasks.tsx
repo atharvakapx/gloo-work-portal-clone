@@ -66,11 +66,7 @@ export function TodaysTasks({ userId }: TodaysTasksProps) {
             </CardHeader>
             <CardContent>
                 {todaysTasks.length === 0 ? (
-                    <DashboardEmptyState
-                        message="No tasks scheduled for today"
-                        linkHref="/dashboard/time-manager"
-                        linkText="Log time"
-                    />
+                    <DashboardEmptyState message="No tasks scheduled for today" />
                 ) : (
                     <div className="flex flex-col gap-2">
                         {todaysTasks.slice(0, 5).map((task) => (
