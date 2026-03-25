@@ -15,7 +15,7 @@ export default function UserDetailsPage() {
 
     const { data, isLoading, isError } = useUser(userId);
 
-    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
 
     if (isLoading) {
         return <PageLoading />;
