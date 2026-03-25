@@ -13,10 +13,12 @@ import {
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
 import {
+    endOfDay,
     endOfMonth,
     endOfWeek,
     endOfYear,
     format,
+    startOfDay,
     startOfMonth,
     startOfWeek,
     startOfYear,
@@ -24,7 +26,7 @@ import {
 import { Users } from "lucide-react";
 import { getTabClassName } from "./utils";
 
-type PeriodPreset = "week" | "month" | "year";
+type PeriodPreset = "today" | "week" | "month" | "year";
 type ViewTab = "department" | "individual";
 
 function getPeriodDates(preset: PeriodPreset): {
@@ -35,6 +37,11 @@ function getPeriodDates(preset: PeriodPreset): {
     const formatDate = (d: Date) => format(d, "yyyy-MM-dd");
 
     switch (preset) {
+        case "today":
+            return {
+                startDate: formatDate(startOfDay(now)),
+                endDate: formatDate(endOfDay(now)),
+            };
         case "week":
             return {
                 startDate: formatDate(startOfWeek(now, { weekStartsOn: 1 })),
@@ -56,22 +63,52 @@ function getPeriodDates(preset: PeriodPreset): {
 function CapacityBar({
     totalHours,
     availableHours,
+    billableHours,
+    nonBillableHours,
 }: {
     totalHours: number;
     availableHours: number;
+    billableHours: number;
+    nonBillableHours: number;
 }) {
     const percentage =
         availableHours > 0
             ? Math.min(Math.round((totalHours / availableHours) * 100), 100)
             : 0;
+    const billablePercent =
+        availableHours > 0
+            ? Math.min((billableHours / availableHours) * 100, 100)
+            : 0;
+    const nonBillablePercent =
+        availableHours > 0
+            ? Math.min(
+                  (nonBillableHours / availableHours) * 100,
+                  100 - billablePercent
+              )
+            : 0;
+
+    const hasBillable = billablePercent > 0;
+    const hasNonBillable = nonBillablePercent > 0;
 
     return (
         <div className="flex items-center gap-2">
-            <div className="bg-muted h-2.5 flex-1 overflow-hidden rounded-full">
-                <div
-                    className="bg-primary h-full origin-left rounded-full transition-transform"
-                    style={{ transform: `scaleX(${percentage / 100})` }}
-                />
+            <div className="bg-muted flex h-2.5 flex-1 overflow-hidden rounded-full">
+                {hasBillable && (
+                    <div
+                        className={`bg-primary h-full transition-all ${
+                            hasNonBillable ? "rounded-l-full" : "rounded-full"
+                        }`}
+                        style={{ width: `${billablePercent}%` }}
+                    />
+                )}
+                {hasNonBillable && (
+                    <div
+                        className={`bg-primary/40 h-full transition-all ${
+                            hasBillable ? "rounded-r-full" : "rounded-full"
+                        }`}
+                        style={{ width: `${nonBillablePercent}%` }}
+                    />
+                )}
             </div>
             <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
                 {percentage}%
@@ -101,6 +138,8 @@ function IndividualRow({ entry }: { entry: CapacityEntry }) {
             <CapacityBar
                 totalHours={entry.totalHours}
                 availableHours={entry.availableHours}
+                billableHours={entry.billableHours}
+                nonBillableHours={entry.nonBillableHours}
             />
             <div className="text-muted-foreground flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1">
@@ -108,7 +147,7 @@ function IndividualRow({ entry }: { entry: CapacityEntry }) {
                     Billable: {entry.billableHours}h
                 </span>
                 <span className="flex items-center gap-1">
-                    <span className="bg-muted-foreground inline-block size-2 rounded-full" />
+                    <span className="bg-primary/40 inline-block size-2 rounded-full" />
                     Non-billable: {entry.nonBillableHours}h
                 </span>
             </div>
@@ -136,6 +175,8 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
             <CapacityBar
                 totalHours={dept.totalHours}
                 availableHours={dept.availableHours}
+                billableHours={dept.billableHours}
+                nonBillableHours={dept.nonBillableHours}
             />
             <div className="text-muted-foreground flex items-center gap-3 text-xs">
                 <span className="flex items-center gap-1">
@@ -143,7 +184,7 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
                     Billable: {dept.billableHours}h
                 </span>
                 <span className="flex items-center gap-1">
-                    <span className="bg-muted-foreground inline-block size-2 rounded-full" />
+                    <span className="bg-primary/40 inline-block size-2 rounded-full" />
                     Non-billable: {dept.nonBillableHours}h
                 </span>
             </div>
@@ -151,7 +192,11 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
     );
 }
 
-export function TeamCapacity() {
+export function TeamCapacity({
+    showIndividual = true,
+}: {
+    showIndividual?: boolean;
+}) {
     const [period, setPeriod] = useState<PeriodPreset>("month");
     const [viewTab, setViewTab] = useState<ViewTab>("department");
 
@@ -196,6 +241,13 @@ export function TeamCapacity() {
                     <div className="bg-muted ml-auto flex gap-0.5 rounded-lg p-0.5">
                         <button
                             type="button"
+                            onClick={() => setPeriod("today")}
+                            className={getTabClassName(period === "today")}
+                        >
+                            Today
+                        </button>
+                        <button
+                            type="button"
                             onClick={() => setPeriod("week")}
                             className={getTabClassName(period === "week")}
                         >
@@ -219,25 +271,31 @@ export function TeamCapacity() {
                 </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-                <div className="bg-muted flex w-fit rounded-lg p-0.5">
-                    <button
-                        type="button"
-                        onClick={() => setViewTab("department")}
-                        className={getTabClassName(viewTab === "department")}
-                    >
-                        Department
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setViewTab("individual")}
-                        className={getTabClassName(viewTab === "individual")}
-                    >
-                        Individual
-                    </button>
-                </div>
+                {showIndividual && (
+                    <div className="bg-muted flex w-fit rounded-lg p-0.5">
+                        <button
+                            type="button"
+                            onClick={() => setViewTab("department")}
+                            className={getTabClassName(
+                                viewTab === "department"
+                            )}
+                        >
+                            Department
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setViewTab("individual")}
+                            className={getTabClassName(
+                                viewTab === "individual"
+                            )}
+                        >
+                            Individual
+                        </button>
+                    </div>
+                )}
 
                 <div className="flex flex-col gap-3">
-                    {viewTab === "department" ? (
+                    {!showIndividual || viewTab === "department" ? (
                         <>
                             {data?.departments.map((dept) => (
                                 <DepartmentRow

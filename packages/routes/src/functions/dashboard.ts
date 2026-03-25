@@ -21,6 +21,7 @@ import {
     expenseTable,
     leadTable,
     leaveApplicationTable,
+    projectAccessTable,
     projectTable,
     taskAssigneeTable,
     taskTable,
@@ -49,10 +50,35 @@ async function getHoursForPeriod(
     const [result] = await db
         .select({
             totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-            billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
-            nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+            billableHours: sql<number>`COALESCE(SUM(
+                CASE
+                    WHEN ${projectAccessTable.bHours} IS NOT NULL
+                        AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
+                    THEN CAST(${timeEntryTable.durationInHours} AS numeric)
+                        * CAST(${projectAccessTable.bHours} AS numeric)
+                        / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
+                    ELSE 0
+                END
+            ), 0)`,
+            nonBillableHours: sql<number>`COALESCE(SUM(
+                CASE
+                    WHEN ${projectAccessTable.bHours} IS NOT NULL
+                        AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
+                    THEN CAST(${timeEntryTable.durationInHours} AS numeric)
+                        * CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)
+                        / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
+                    ELSE CAST(${timeEntryTable.durationInHours} AS numeric)
+                END
+            ), 0)`,
         })
         .from(timeEntryTable)
+        .leftJoin(
+            projectAccessTable,
+            and(
+                eq(projectAccessTable.userId, timeEntryTable.userId),
+                eq(projectAccessTable.projectId, timeEntryTable.projectId)
+            )
+        )
         .where(
             and(
                 eq(timeEntryTable.userId, userId),
@@ -481,10 +507,35 @@ export async function getTeamCapacity(
             .select({
                 userId: timeEntryTable.userId,
                 totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-                billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
-                nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                billableHours: sql<number>`COALESCE(SUM(
+                    CASE
+                        WHEN ${projectAccessTable.bHours} IS NOT NULL
+                            AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
+                        THEN CAST(${timeEntryTable.durationInHours} AS numeric)
+                            * CAST(${projectAccessTable.bHours} AS numeric)
+                            / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
+                        ELSE 0
+                    END
+                ), 0)`,
+                nonBillableHours: sql<number>`COALESCE(SUM(
+                    CASE
+                        WHEN ${projectAccessTable.bHours} IS NOT NULL
+                            AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
+                        THEN CAST(${timeEntryTable.durationInHours} AS numeric)
+                            * CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)
+                            / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
+                        ELSE CAST(${timeEntryTable.durationInHours} AS numeric)
+                    END
+                ), 0)`,
             })
             .from(timeEntryTable)
+            .leftJoin(
+                projectAccessTable,
+                and(
+                    eq(projectAccessTable.userId, timeEntryTable.userId),
+                    eq(projectAccessTable.projectId, timeEntryTable.projectId)
+                )
+            )
             .where(
                 and(
                     gte(timeEntryTable.date, startDate),

@@ -874,11 +874,36 @@ export async function getProjectTimeStats(projectId: string) {
         .select({
             userId: timeEntryTable.userId,
             totalHours: sum(timeEntryTable.durationInHours),
-            billableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = true THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
-            nonBillableHours: sql<string>`SUM(CASE WHEN ${timeEntryTable.isBillable} = false THEN CAST(${timeEntryTable.durationInHours} AS NUMERIC) ELSE 0 END)`,
+            billableHours: sql<string>`SUM(
+                CASE
+                    WHEN ${projectAccessTable.bHours} IS NOT NULL
+                        AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
+                    THEN CAST(${timeEntryTable.durationInHours} AS numeric)
+                        * CAST(${projectAccessTable.bHours} AS numeric)
+                        / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
+                    ELSE 0
+                END
+            )`,
+            nonBillableHours: sql<string>`SUM(
+                CASE
+                    WHEN ${projectAccessTable.bHours} IS NOT NULL
+                        AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
+                    THEN CAST(${timeEntryTable.durationInHours} AS numeric)
+                        * CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)
+                        / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
+                    ELSE CAST(${timeEntryTable.durationInHours} AS numeric)
+                END
+            )`,
         })
         .from(timeEntryTable)
         .leftJoin(taskTable, eq(timeEntryTable.taskId, taskTable.id))
+        .leftJoin(
+            projectAccessTable,
+            and(
+                eq(projectAccessTable.userId, timeEntryTable.userId),
+                eq(projectAccessTable.projectId, timeEntryTable.projectId)
+            )
+        )
         .where(
             and(
                 eq(timeEntryTable.projectId, projectId),
