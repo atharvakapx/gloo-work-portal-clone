@@ -39,6 +39,10 @@ import {
     startOfYear,
 } from "date-fns";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
+import {
+    billableHoursCase,
+    nonBillableHoursCase,
+} from "../utils/sql-fragments";
 import { getUnreadNotificationCount } from "./notification";
 
 const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
@@ -52,26 +56,8 @@ async function getHoursForPeriod(
     const [result] = await db
         .select({
             totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-            billableHours: sql<number>`COALESCE(SUM(
-                CASE
-                    WHEN ${projectAccessTable.bHours} IS NOT NULL
-                        AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
-                    THEN CAST(${timeEntryTable.durationInHours} AS numeric)
-                        * CAST(${projectAccessTable.bHours} AS numeric)
-                        / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
-                    ELSE 0
-                END
-            ), 0)`,
-            nonBillableHours: sql<number>`COALESCE(SUM(
-                CASE
-                    WHEN ${projectAccessTable.bHours} IS NOT NULL
-                        AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
-                    THEN CAST(${timeEntryTable.durationInHours} AS numeric)
-                        * CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)
-                        / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
-                    ELSE CAST(${timeEntryTable.durationInHours} AS numeric)
-                END
-            ), 0)`,
+            billableHours: sql<number>`COALESCE(SUM(${billableHoursCase}), 0)`,
+            nonBillableHours: sql<number>`COALESCE(SUM(${nonBillableHoursCase}), 0)`,
         })
         .from(timeEntryTable)
         .leftJoin(
@@ -518,26 +504,8 @@ export async function getTeamCapacity(
             .select({
                 userId: timeEntryTable.userId,
                 totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-                billableHours: sql<number>`COALESCE(SUM(
-                    CASE
-                        WHEN ${projectAccessTable.bHours} IS NOT NULL
-                            AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
-                        THEN CAST(${timeEntryTable.durationInHours} AS numeric)
-                            * CAST(${projectAccessTable.bHours} AS numeric)
-                            / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
-                        ELSE 0
-                    END
-                ), 0)`,
-                nonBillableHours: sql<number>`COALESCE(SUM(
-                    CASE
-                        WHEN ${projectAccessTable.bHours} IS NOT NULL
-                            AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
-                        THEN CAST(${timeEntryTable.durationInHours} AS numeric)
-                            * CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)
-                            / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
-                        ELSE CAST(${timeEntryTable.durationInHours} AS numeric)
-                    END
-                ), 0)`,
+                billableHours: sql<number>`COALESCE(SUM(${billableHoursCase}), 0)`,
+                nonBillableHours: sql<number>`COALESCE(SUM(${nonBillableHoursCase}), 0)`,
             })
             .from(timeEntryTable)
             .leftJoin(

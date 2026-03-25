@@ -50,6 +50,10 @@ import {
     sum,
 } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+import {
+    billableHoursCase,
+    nonBillableHoursCase,
+} from "../utils/sql-fragments";
 
 const ALLOWED_SORT_COLUMNS = [
     "title",
@@ -874,26 +878,8 @@ export async function getProjectTimeStats(projectId: string) {
         .select({
             userId: timeEntryTable.userId,
             totalHours: sum(timeEntryTable.durationInHours),
-            billableHours: sql<string>`SUM(
-                CASE
-                    WHEN ${projectAccessTable.bHours} IS NOT NULL
-                        AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
-                    THEN CAST(${timeEntryTable.durationInHours} AS numeric)
-                        * CAST(${projectAccessTable.bHours} AS numeric)
-                        / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
-                    ELSE 0
-                END
-            )`,
-            nonBillableHours: sql<string>`SUM(
-                CASE
-                    WHEN ${projectAccessTable.bHours} IS NOT NULL
-                        AND (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)) > 0
-                    THEN CAST(${timeEntryTable.durationInHours} AS numeric)
-                        * CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)
-                        / (CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric))
-                    ELSE CAST(${timeEntryTable.durationInHours} AS numeric)
-                END
-            )`,
+            billableHours: sql<string>`SUM(${billableHoursCase})`,
+            nonBillableHours: sql<string>`SUM(${nonBillableHoursCase})`,
         })
         .from(timeEntryTable)
         .leftJoin(taskTable, eq(timeEntryTable.taskId, taskTable.id))

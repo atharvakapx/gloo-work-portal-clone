@@ -148,9 +148,25 @@ adminDashboardRoutes.get(
             );
         }
 
+        const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
+        const isAdmin =
+            user.type === USER_TYPES.ADMIN ||
+            userAppAccess === APP_ACCESS_TYPES.ADMIN;
+
+        const result = isAdmin
+            ? capacity
+            : {
+                  departments: capacity.departments.map((dept) => ({
+                      ...dept,
+                      members: [],
+                  })),
+                  unassigned: [],
+              };
+
         return c.json(
             getSuccessApiResponse(
-                capacity,
+                result,
                 "Team capacity fetched successfully!"
             ) satisfies GetTeamCapacityApiResponse
         );
