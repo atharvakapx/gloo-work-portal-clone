@@ -116,8 +116,7 @@ export function CompanyPulse() {
                         </span>
                         <span className="text-muted-foreground text-xs">
                             {formatCurrency(data?.leadPipeline.totalValue ?? 0)}{" "}
-                            value · {data?.leadPipeline.avgCloseRate ?? 0}%
-                            close rate
+                            value
                         </span>
                     </PulseMetric>
 
