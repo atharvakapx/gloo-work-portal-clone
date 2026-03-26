@@ -104,9 +104,14 @@ function transformToCalendarEvents(
             const endDate = parse(leave.endDate, "yyyy-MM-dd", new Date());
             const endDatePlusOne = addDays(endDate, 1);
 
+            const halfDaySuffix =
+                leave.isHalfDay && leave.halfDayPeriod
+                    ? ` (${leave.halfDayPeriod === "morning" ? "AM" : "PM"})`
+                    : "";
+
             events.push({
                 id: `leave-${leave.id}`,
-                title: `${isPending ? "[Pending] " : ""}${isOwnLeave ? "You" : leave.user.name || "Unknown"} - ${getLeaveTypeLabel(leave.leaveType)}`,
+                title: `${isPending ? "[Pending] " : ""}${isOwnLeave ? "You" : leave.user.name || "Unknown"} - ${getLeaveTypeLabel(leave.leaveType)}${halfDaySuffix}`,
                 start: leave.startDate,
                 end: format(endDatePlusOne, "yyyy-MM-dd"),
                 allDay: true,
