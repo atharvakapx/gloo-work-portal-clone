@@ -99,7 +99,7 @@ async function getHoursSummary(userId: string) {
 
     const monthlyHours =
         userResult?.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
-    const weeklyHours = Math.round(monthlyHours / 4);
+    const weeklyHours = Number((monthlyHours / 4).toFixed(1));
 
     const [weekly, monthly] = await Promise.all([
         getHoursForPeriod(userId, weekStart, weekEnd, weeklyHours),
