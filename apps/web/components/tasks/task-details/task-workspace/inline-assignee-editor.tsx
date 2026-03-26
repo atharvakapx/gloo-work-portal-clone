@@ -96,29 +96,70 @@ export function InlineAssigneeEditor({
     const firstName = assignees[0]?.name ?? null;
     const extraCount = assignees.length - 1;
 
-    // Read-only display for external users
+    const namesList = (
+        <>
+            {assignees.length === 0 ? (
+                <span className="text-muted-foreground text-sm">
+                    Unassigned
+                </span>
+            ) : (
+                <>
+                    <span
+                        className="text-foreground max-w-[160px] truncate text-sm"
+                        title={firstName ?? ""}
+                    >
+                        {firstName}
+                    </span>
+                    {extraCount > 0 && (
+                        <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium">
+                            +{extraCount}
+                        </span>
+                    )}
+                </>
+            )}
+        </>
+    );
+
+    // Read-only display for external users — click to view all assignees
     if (disabled) {
         return (
-            <div className="flex items-center gap-1.5 overflow-hidden">
-                {assignees.length === 0 ? (
-                    <span className="text-muted-foreground text-sm">
-                        Unassigned
-                    </span>
-                ) : (
-                    <>
-                        <span
-                            className="text-foreground max-w-[100px] truncate text-sm"
-                            title={firstName ?? ""}
+            <div
+                className="max-w-full overflow-hidden"
+                onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                }}
+            >
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <button
+                            type="button"
+                            className="hover:bg-muted/50 flex max-w-full items-center gap-1.5 overflow-hidden rounded-md px-1.5 py-1 transition-colors"
                         >
-                            {firstName}
-                        </span>
-                        {extraCount > 0 && (
-                            <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium">
-                                +{extraCount}
-                            </span>
-                        )}
-                    </>
-                )}
+                            {namesList}
+                        </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                        className="w-[220px] p-2"
+                        align="start"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <p className="text-muted-foreground mb-2 text-xs font-medium">
+                            Assignees
+                        </p>
+                        <div className="space-y-1">
+                            {assignees.map((a) => (
+                                <div
+                                    key={a.id}
+                                    className="text-foreground truncate rounded-md px-2 py-1 text-sm"
+                                    title={a.name}
+                                >
+                                    {a.name}
+                                </div>
+                            ))}
+                        </div>
+                    </PopoverContent>
+                </Popover>
             </div>
         );
     }
@@ -136,29 +177,11 @@ export function InlineAssigneeEditor({
                     <button
                         type="button"
                         className={cn(
-                            "hover:bg-muted/50 group/assignee flex max-w-full items-center gap-1.5 overflow-hidden rounded-md px-1.5 py-1 transition-colors",
+                            "hover:bg-muted/50 group/assignee flex max-w-full items-center gap-1 overflow-hidden rounded-md px-1.5 py-1 transition-colors",
                             open && "bg-muted/50"
                         )}
                     >
-                        {assignees.length === 0 ? (
-                            <span className="text-muted-foreground text-sm">
-                                Unassigned
-                            </span>
-                        ) : (
-                            <>
-                                <span
-                                    className="text-foreground max-w-[100px] truncate text-sm"
-                                    title={firstName ?? ""}
-                                >
-                                    {firstName}
-                                </span>
-                                {extraCount > 0 && (
-                                    <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-1.5 py-0.5 text-xs font-medium">
-                                        +{extraCount}
-                                    </span>
-                                )}
-                            </>
-                        )}
+                        {namesList}
                         {isPending ? (
                             <Loader2
                                 size={12}

@@ -104,7 +104,7 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                     )}
                     <span
                         className={cn(
-                            "line-clamp-2 break-words",
+                            "wrap-break-word line-clamp-2",
                             isClosed
                                 ? "text-muted-foreground line-through"
                                 : "text-foreground font-medium"
@@ -116,7 +116,7 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                 </div>
 
                 {/* Status */}
-                <div className="col-span-2 flex items-center">
+                <div className="col-span-1 flex items-center">
                     <span
                         className={cn(
                             "rounded-full border px-2.5 py-0.5 text-xs font-medium",
@@ -128,7 +128,7 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                 </div>
 
                 {/* Assignees */}
-                <div className="col-span-2 flex min-w-0 items-center overflow-hidden">
+                <div className="col-span-3 flex min-w-0 items-center overflow-hidden">
                     <InlineAssigneeEditor
                         subtask={subtask}
                         disabled={isExternalUser}
@@ -220,8 +220,8 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                     {/* Header */}
                     <div className="border-border bg-muted/30 grid grid-cols-12 gap-4 border-b px-4 py-3 text-sm font-medium">
                         <div className="col-span-4">Subtask</div>
-                        <div className="col-span-2">Status</div>
-                        <div className="col-span-2">Assignees</div>
+                        <div className="col-span-1">Status</div>
+                        <div className="col-span-3">Assignees</div>
                         <button
                             type="button"
                             onClick={() => setSortAsc(!sortAsc)}
