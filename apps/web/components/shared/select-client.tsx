@@ -3,7 +3,7 @@ import type { SearchClientResult } from "@gloo-work-portal/api-types";
 import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFormContext } from "react-hook-form";
 
 export function SelectClient({
@@ -37,13 +37,20 @@ export function SelectClient({
         }
     }, [defaultData, setValue]);
 
-    // When clientId is reset externally (e.g., form reset), clear local state
+    // When clientId is reset externally (e.g., form reset), clear local state.
+    // When clientId matches defaultData, restore selected from defaultData.
     useEffect(() => {
         if (!clientIdValue) {
             setSelected(null);
             setQuery("");
+        } else if (
+            defaultData &&
+            clientIdValue === defaultData.id &&
+            !selected
+        ) {
+            setSelected(defaultData);
         }
-    }, [clientIdValue]);
+    }, [clientIdValue, defaultData]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const handleChange = (selectedId: string) => {
         const selectedClient = searchResults?.find(
@@ -53,10 +60,25 @@ export function SelectClient({
         setValue("clientId", selectedId);
     };
 
-    const options = (searchResults || []).map((client) => ({
-        label: client.name ?? "Unknown",
-        value: client.id,
-    }));
+    const options = useMemo(() => {
+        const results = (searchResults || []).map((client) => ({
+            label: client.name ?? "Unknown",
+            value: client.id,
+        }));
+
+        // Ensure the selected client is always in the options so the Combobox can display its label
+        if (
+            selected &&
+            !results.some((option) => option.value === selected.id)
+        ) {
+            results.unshift({
+                label: selected.name ?? "Unknown",
+                value: selected.id,
+            });
+        }
+
+        return results;
+    }, [searchResults, selected]);
 
     return (
         <div className="flex w-full flex-col gap-3">
