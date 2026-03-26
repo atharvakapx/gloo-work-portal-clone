@@ -2,6 +2,7 @@
 
 import { CreateTask } from "@/components/tasks/create-task";
 import { getTaskStatusClass } from "@/components/tasks/status-styles";
+import { InlineAssigneeEditor } from "@/components/tasks/task-details/task-workspace/inline-assignee-editor";
 import { UpdateTask } from "@/components/tasks/update-task";
 import { useSession } from "@/lib/auth";
 import { formatMinutesToLabel } from "@/lib/date-time";
@@ -11,12 +12,6 @@ import {
     TASK_STATUS,
 } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@gloo-work-portal/ui/components/tooltip";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDateShort } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
@@ -133,37 +128,11 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                 </div>
 
                 {/* Assignees */}
-                <div className="col-span-2 flex items-center">
-                    {subtask.assignees?.length ? (
-                        <TooltipProvider>
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <span className="bg-muted text-foreground cursor-default rounded-md px-2 py-0.5 text-xs font-medium">
-                                        {subtask.assignees.length}{" "}
-                                        {subtask.assignees.length === 1
-                                            ? "assignee"
-                                            : "assignees"}
-                                    </span>
-                                </TooltipTrigger>
-                                <TooltipContent className="w-fit max-w-sm p-2.5">
-                                    <div className="flex flex-wrap gap-1.5">
-                                        {subtask.assignees.map((a) => (
-                                            <span
-                                                key={a.id}
-                                                className="rounded-md bg-white/20 px-2 py-0.5 text-xs font-medium text-white"
-                                            >
-                                                {a.name}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </TooltipContent>
-                            </Tooltip>
-                        </TooltipProvider>
-                    ) : (
-                        <span className="text-muted-foreground text-sm">
-                            Unassigned
-                        </span>
-                    )}
+                <div className="col-span-2 flex min-w-0 items-center overflow-hidden">
+                    <InlineAssigneeEditor
+                        subtask={subtask}
+                        disabled={isExternalUser}
+                    />
                 </div>
 
                 {/* Due Date */}
