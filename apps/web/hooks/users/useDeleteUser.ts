@@ -16,6 +16,9 @@ export const useDeleteUser = () => {
         mutationKey: ["users", { type: "delete" }],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["users"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["team-directory-users"],
+            });
         },
     });
 };

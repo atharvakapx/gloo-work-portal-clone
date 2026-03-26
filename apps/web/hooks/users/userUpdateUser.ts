@@ -23,6 +23,9 @@ export const useUpdateUser = () => {
             await queryClient.invalidateQueries({
                 queryKey: ["users", { userId: variables.id }],
             });
+            await queryClient.invalidateQueries({
+                queryKey: ["team-directory-users"],
+            });
         },
     });
 };
