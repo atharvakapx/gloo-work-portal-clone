@@ -7,7 +7,6 @@ import {
 } from "@/components/ui/glass";
 import {
     TIME_ENTRY_CATEGORIES,
-    TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
@@ -74,22 +73,6 @@ export function ProjectTimeEntryForm({ projectId }: ProjectTimeEntryFormProps) {
                         }))}
                         control={control}
                         error={errors.type?.message as string | undefined}
-                    />
-
-                    {/* Status */}
-                    <GlassSelectField
-                        name="status"
-                        label="Status"
-                        required
-                        placeholder="Select status"
-                        options={Object.values(TIME_ENTRY_STATUS).map(
-                            (val) => ({
-                                value: val,
-                                label: Capitalize(val),
-                            })
-                        )}
-                        control={control}
-                        error={errors.status?.message as string | undefined}
                     />
 
                     {/* Task Selection */}

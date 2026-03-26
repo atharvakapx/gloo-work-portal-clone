@@ -70,6 +70,7 @@ async function getHoursForPeriod(
         .where(
             and(
                 eq(timeEntryTable.userId, userId),
+                eq(timeEntryTable.isDeleted, false),
                 gte(timeEntryTable.date, formatToLocalDateString(periodStart)),
                 lte(timeEntryTable.date, formatToLocalDateString(periodEnd))
             )
@@ -517,6 +518,7 @@ export async function getTeamCapacity(
             )
             .where(
                 and(
+                    eq(timeEntryTable.isDeleted, false),
                     gte(timeEntryTable.date, startDate),
                     lte(timeEntryTable.date, endDate)
                 )

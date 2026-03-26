@@ -19,7 +19,7 @@ import type {
     CreateTimeEntrySchema,
     UpdateTimeEntrySchema,
 } from "@gloo-work-portal/validators/time-entry";
-import { SQL, and, eq, isNull, ne, not, exists, or } from "drizzle-orm";
+import { SQL, and, eq, isNull, not, exists, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 import { getBusyTimeFromGoogleCalendar } from "./calendar";
@@ -39,7 +39,6 @@ function getTimeEntrySelect() {
         additionalLinks: timeEntryTable.additionalLinks,
         isHighPriority: timeEntryTable.isHighPriority,
         isUnscheduled: timeEntryTable.isUnscheduled,
-        status: timeEntryTable.status,
         timezone: timeEntryTable.timezone,
         type: timeEntryTable.type,
         createdBy: {
@@ -136,7 +135,6 @@ export async function createTimeEntry(
         notes: data.notes,
         additionalLinks: data.additionalLinks,
         location: data.location,
-        status: data.status,
         type: data.type,
         timezone: data.timezone,
         originalDate: data.originalDate ?? undefined,
@@ -171,7 +169,7 @@ export async function getAllTimeEntriesOfUser(
 
     let defaultWhere: SQL<unknown> = and(
         eq(timeEntryTable.userId, userId),
-        ne(timeEntryTable.status, "cancelled"),
+        eq(timeEntryTable.isDeleted, false),
         or(
             isNull(timeEntryTable.taskId),
             not(
@@ -253,11 +251,12 @@ export async function updateTimeEntry(
         .select({
             id: timeEntryTable.id,
             taskId: timeEntryTable.taskId,
+            isDeleted: timeEntryTable.isDeleted,
         })
         .from(timeEntryTable)
         .where(eq(timeEntryTable.id, data.id));
 
-    if (!existingEntry) {
+    if (!existingEntry || existingEntry.isDeleted) {
         throw new Error("Time entry not found!");
     }
 
@@ -267,7 +266,6 @@ export async function updateTimeEntry(
     if (data.title) entryData.title = data.title;
     if (data.description) entryData.description = data.description;
     if (data.type) entryData.type = data.type;
-    if (data.status) entryData.status = data.status;
 
     // Project/Client
     if (data.clientId) {
@@ -406,4 +404,30 @@ export async function updateTimeEntry(
     }
 
     return { id: data.id };
+}
+
+export async function softDeleteTimeEntry(
+    id: string,
+    requestingUserId: string,
+    isAdmin: boolean
+) {
+    const [existingEntry] = await db
+        .select({ id: timeEntryTable.id, userId: timeEntryTable.userId })
+        .from(timeEntryTable)
+        .where(eq(timeEntryTable.id, id));
+
+    if (!existingEntry) {
+        throw new Error("Time entry not found!");
+    }
+
+    if (!isAdmin && existingEntry.userId !== requestingUserId) {
+        throw new Error("You can only delete your own time entries.");
+    }
+
+    await db
+        .update(timeEntryTable)
+        .set({ isDeleted: true })
+        .where(eq(timeEntryTable.id, id));
+
+    return { id };
 }

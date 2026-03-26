@@ -1,10 +1,7 @@
 "use client";
 
 import type { TimeEntry } from "@gloo-work-portal/api-types";
-import {
-    TIME_ENTRY_STATUS,
-    TIME_ENTRY_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { TIME_ENTRY_TYPES } from "@gloo-work-portal/constants/db";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
@@ -111,49 +108,6 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
 
                     {/* task */}
                     <SelectTask defaultData={defaultData?.task ?? undefined} />
-
-                    {/* status */}
-                    <div className="flex w-full flex-col gap-2">
-                        <Label htmlFor="type">Status *</Label>
-                        <Controller
-                            name="status"
-                            control={control}
-                            render={({ field }) => (
-                                <Select
-                                    onValueChange={field.onChange}
-                                    value={field.value}
-                                >
-                                    <SelectTrigger
-                                        id="status"
-                                        className="w-full"
-                                    >
-                                        <SelectValue placeholder="Select status" />
-                                    </SelectTrigger>
-
-                                    <SelectContent>
-                                        <SelectGroup>
-                                            {Object.values(
-                                                TIME_ENTRY_STATUS
-                                            ).map((val, idx) => (
-                                                <SelectItem
-                                                    key={idx}
-                                                    value={val}
-                                                >
-                                                    {Capitalize(val)}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
-                                    </SelectContent>
-                                </Select>
-                            )}
-                        />
-
-                        {errors.status && (
-                            <p className="text-sm text-red-500">
-                                {errors.status.message as string}
-                            </p>
-                        )}
-                    </div>
 
                     {/* task status - syncs with project manager */}
                     {taskId && <TaskStatusSync taskId={taskId} />}

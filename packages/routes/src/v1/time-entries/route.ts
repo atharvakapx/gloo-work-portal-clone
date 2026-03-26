@@ -1,5 +1,6 @@
 import type {
     CreateTimeEntryApiResponse,
+    DeleteTimeEntryApiResponse,
     UpdateTimeEntryApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -19,7 +20,11 @@ import {
     updateTimeEntrySchema,
 } from "@gloo-work-portal/validators/time-entry";
 import { Hono } from "hono";
-import { createTimeEntry, updateTimeEntry } from "../../functions/time-entry";
+import {
+    createTimeEntry,
+    softDeleteTimeEntry,
+    updateTimeEntry,
+} from "../../functions/time-entry";
 import type { HonoVariables } from "../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
@@ -231,6 +236,40 @@ timeEntriesRoutes.patch(
                 entry,
                 "Time entry updated successfully!"
             ) satisfies UpdateTimeEntryApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+timeEntriesRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.TIME_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+        const user = c.get("user");
+
+        const [entry, deleteError] = await tryCatch(
+            softDeleteTimeEntry(id, user.id, user.type === USER_TYPES.ADMIN)
+        );
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                entry,
+                "Time entry deleted successfully!"
+            ) satisfies DeleteTimeEntryApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

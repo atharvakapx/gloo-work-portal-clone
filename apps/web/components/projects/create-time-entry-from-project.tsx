@@ -5,7 +5,6 @@ import { useCreateTimeEntry } from "@/hooks/time-entry/useCreateTimeEntry";
 import type { Project } from "@gloo-work-portal/api-types";
 import {
     TIME_ENTRY_CATEGORIES,
-    TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
@@ -49,7 +48,6 @@ export function CreateTimeEntryFromProject({
     const methods = useForm({
         resolver: zodResolver(extendedTimeEntrySchema),
         defaultValues: {
-            status: TIME_ENTRY_STATUS.DRAFT,
             type: TIME_ENTRY_TYPES.TASK,
             category: TIME_ENTRY_CATEGORIES.PROJECTS,
             allDay: false,
@@ -69,7 +67,6 @@ export function CreateTimeEntryFromProject({
     useEffect(() => {
         if (open) {
             methods.reset({
-                status: TIME_ENTRY_STATUS.DRAFT,
                 type: TIME_ENTRY_TYPES.TASK,
                 category: TIME_ENTRY_CATEGORIES.PROJECTS,
                 allDay: false,
@@ -158,7 +155,6 @@ export function CreateTimeEntryFromProject({
                 title: formData.title,
                 description: formData.description,
                 type: formData.type,
-                status: formData.status,
                 category: formData.category,
                 projectId: formData.projectId,
                 taskId: formData.taskId,

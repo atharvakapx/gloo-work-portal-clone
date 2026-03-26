@@ -5,7 +5,6 @@ import {
     QUOTATION_PRICING_TYPES,
     QUOTATION_STATUS,
     TASK_STATUS,
-    TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
     TIME_RECURRENCE_FREQUENCIES,
     LEAVE_TYPES,
@@ -109,9 +108,6 @@ export type TimeEntryTypeValue = (typeof TIME_ENTRY_TYPES)[TimeEntryType];
 export type TimeRecurrenceFrequency = keyof typeof TIME_RECURRENCE_FREQUENCIES;
 export type TimeRecurrenceFrequencyValue =
     (typeof TIME_RECURRENCE_FREQUENCIES)[TimeRecurrenceFrequency];
-
-export type TimeEntryStatus = keyof typeof TIME_ENTRY_STATUS;
-export type TimeEntryStatusValue = (typeof TIME_ENTRY_STATUS)[TimeEntryStatus];
 
 export type PasswordAccessType = keyof typeof PASSWORD_ACCESS_TYPES;
 export type PasswordAccessTypeValue =

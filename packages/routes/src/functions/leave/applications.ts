@@ -1027,7 +1027,7 @@ async function cancelTimeEntry(timeEntryIdJson: string): Promise<void> {
 
     await db
         .update(timeEntryTable)
-        .set({ status: "cancelled" })
+        .set({ isDeleted: true })
         .where(inArray(timeEntryTable.id, timeEntryIds));
 }
 
