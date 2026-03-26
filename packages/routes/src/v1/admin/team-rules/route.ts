@@ -39,7 +39,7 @@ adminTeamRulesRoutes.get(
     "/admin/team-rules",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.HOUSE_RULES,
+        appName: APPS.TEAM_RULES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
@@ -59,7 +59,7 @@ adminTeamRulesRoutes.post(
     "/admin/team-rules/reorder",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.HOUSE_RULES,
+        appName: APPS.TEAM_RULES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
@@ -101,7 +101,7 @@ adminTeamRulesRoutes.get(
     "/admin/team-rules/:id",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.HOUSE_RULES,
+        appName: APPS.TEAM_RULES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
@@ -129,7 +129,7 @@ adminTeamRulesRoutes.post(
     "/admin/team-rules",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.HOUSE_RULES,
+        appName: APPS.TEAM_RULES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
@@ -177,7 +177,7 @@ adminTeamRulesRoutes.patch(
     "/admin/team-rules/:id",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.HOUSE_RULES,
+        appName: APPS.TEAM_RULES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
@@ -234,7 +234,7 @@ adminTeamRulesRoutes.delete(
     "/admin/team-rules/:id",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.HOUSE_RULES,
+        appName: APPS.TEAM_RULES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {

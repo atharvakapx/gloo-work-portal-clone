@@ -13,7 +13,7 @@ const teamRulesRoutes = new Hono<{ Variables: HonoVariables }>();
 teamRulesRoutes.get(
     "/team-rules",
     checkAuthOrRejectUnauthorized(),
-    checkAppAccessOrRejectUnauthorized({ appName: APPS.HOUSE_RULES }),
+    checkAppAccessOrRejectUnauthorized({ appName: APPS.TEAM_RULES }),
     async (c) => {
         const sections = await getPublishedTeamRuleSections();
 

@@ -56,7 +56,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         title: "Team Rules",
         url: "/dashboard/house-rules",
         icon: IconBook,
-        appKey: APPS.HOUSE_RULES,
+        appKey: APPS.TEAM_RULES,
         requiredLevel: APP_ACCESS_TYPES.USER,
         dynamicItems: true,
         items: [
