@@ -7,6 +7,8 @@ import {
     HALF_DAY_PERIODS,
     LEAVE_TYPES,
     LEAVE_TYPES_REQUIRING_DOCUMENT,
+    TIME_OFF_END_MAP,
+    TIME_OFF_START_OPTIONS,
     UPLOAD_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -52,8 +54,6 @@ const LEAVE_TYPE_OPTIONS = [
     { value: LEAVE_TYPES.OTHERS, label: "Others" },
 ];
 
-const TIME_OPTIONS = ["09:30", "11:30", "13:30", "15:30", "17:30"];
-
 export function LeaveApplicationForm() {
     const router = useRouter();
     const { data: session, isPending: isSessionLoading } = useSession();
@@ -87,6 +87,7 @@ export function LeaveApplicationForm() {
 
     const leaveType = watch("leaveType");
     const isHalfDay = watch("isHalfDay");
+    const startTime = watch("startTime");
     const isTimeOff = leaveType === LEAVE_TYPES.TIME_OFF;
     const isOthers = leaveType === LEAVE_TYPES.OTHERS;
     const requiresDocument = LEAVE_TYPES_REQUIRING_DOCUMENT.includes(
@@ -141,7 +142,13 @@ export function LeaveApplicationForm() {
                         render={({ field }) => (
                             <Select
                                 value={field.value}
-                                onValueChange={field.onChange}
+                                onValueChange={(val) => {
+                                    field.onChange(val);
+                                    if (val !== LEAVE_TYPES.TIME_OFF) {
+                                        setValue("startTime", undefined);
+                                        setValue("endTime", undefined);
+                                    }
+                                }}
                             >
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select leave type" />
@@ -209,20 +216,28 @@ export function LeaveApplicationForm() {
                                     render={({ field }) => (
                                         <Select
                                             value={field.value}
-                                            onValueChange={field.onChange}
+                                            onValueChange={(val) => {
+                                                field.onChange(val);
+                                                setValue(
+                                                    "endTime",
+                                                    TIME_OFF_END_MAP[val]
+                                                );
+                                            }}
                                         >
                                             <SelectTrigger>
                                                 <SelectValue placeholder="Start time" />
                                             </SelectTrigger>
                                             <SelectContent>
-                                                {TIME_OPTIONS.map((time) => (
-                                                    <SelectItem
-                                                        key={time}
-                                                        value={time}
-                                                    >
-                                                        {time}
-                                                    </SelectItem>
-                                                ))}
+                                                {TIME_OFF_START_OPTIONS.map(
+                                                    (time) => (
+                                                        <SelectItem
+                                                            key={time}
+                                                            value={time}
+                                                        >
+                                                            {time}
+                                                        </SelectItem>
+                                                    )
+                                                )}
                                             </SelectContent>
                                         </Select>
                                     )}
@@ -230,30 +245,11 @@ export function LeaveApplicationForm() {
                             </div>
                             <div className="space-y-2">
                                 <Label>End Time</Label>
-                                <Controller
-                                    control={control}
-                                    name="endTime"
-                                    render={({ field }) => (
-                                        <Select
-                                            value={field.value}
-                                            onValueChange={field.onChange}
-                                        >
-                                            <SelectTrigger>
-                                                <SelectValue placeholder="End time" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {TIME_OPTIONS.map((time) => (
-                                                    <SelectItem
-                                                        key={time}
-                                                        value={time}
-                                                    >
-                                                        {time}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    )}
-                                />
+                                <div className="border-input bg-muted text-muted-foreground flex h-9 w-fit items-center rounded-md border px-3 text-sm">
+                                    {startTime
+                                        ? TIME_OFF_END_MAP[startTime]
+                                        : "—"}
+                                </div>
                             </div>
                         </div>
                         {errors.startTime && (

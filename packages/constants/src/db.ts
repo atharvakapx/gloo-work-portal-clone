@@ -341,6 +341,21 @@ export const HALF_DAY_PERIODS = {
     AFTERNOON: "afternoon",
 } as const;
 
+export const TIME_OFF_START_OPTIONS = [
+    "09:30",
+    "11:30",
+    "13:30",
+    "15:30",
+] as const;
+
+export const TIME_OFF_END_MAP: Record<string, string> = {
+    "09:30": "11:30",
+    "11:30": "13:30",
+    "13:30": "15:30",
+    "15:30": "17:30",
+    "17:30": "19:30",
+};
+
 export const LEAVE_BALANCE_ADJUSTMENT_TYPES = {
     ADD: "add",
     DEDUCT: "deduct",
