@@ -1,11 +1,23 @@
 "use client";
 
 import { GlassDialogContent } from "@/components/ui/glass";
+import { useDeleteTimeEntry } from "@/hooks/time-entry/useDeleteTimeEntry";
 import { useUpdateTimeEntry } from "@/hooks/time-entry/useUpdateTimeEntry";
 import { useSession } from "@/lib/auth";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
-import { Dialog } from "@gloo-work-portal/ui/components/dialog";
+import { TIME_ENTRY_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@gloo-work-portal/ui/components/alert-dialog";
+import { Button } from "@gloo-work-portal/ui/components/button";
+import { Dialog, DialogClose } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { normalizeToLocalDateInputString } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
@@ -14,7 +26,7 @@ import {
     type UpdateTimeEntrySchema,
 } from "@gloo-work-portal/validators/time-entry";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { TimeEntryForm } from "./time-entry-form";
@@ -35,7 +47,11 @@ export function UpdateTimeEntry({
     const { data: session } = useSession();
     const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
     const { mutateAsync } = useUpdateTimeEntry();
+    const { mutateAsync: deleteEntry, isPending: isDeleting } =
+        useDeleteTimeEntry();
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+    const isLeaveEntry = defaultData.type === TIME_ENTRY_TYPES.LEAVE;
 
     const methods = useForm({
         resolver: zodResolver(updateTimeEntrySchema),
@@ -67,6 +83,24 @@ export function UpdateTimeEntry({
             methods.reset(cleaned);
         }
     }, [defaultData, open]); // eslint-disable-line
+
+    async function handleDelete() {
+        const toast = new ToastNotification("delete-time-entry");
+        try {
+            toast.loading("Deleting time entry...");
+            const response = await deleteEntry(defaultData.id);
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+            toast.success("Time entry deleted successfully!");
+            setIsDeleteDialogOpen(false);
+            closeHandler();
+        } catch (error) {
+            toast.error("Failed to delete time entry", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
 
     async function onSubmit(data: UpdateTimeEntrySchema) {
         const toast = new ToastNotification("update-time-entry");
@@ -212,15 +246,75 @@ export function UpdateTimeEntry({
                         title="Update Entry"
                         icon={<FolderOpen className="size-5" />}
                         maxWidth="4xl"
-                        onCancel={() => closeHandler}
-                        onSubmit={methods.handleSubmit(onSubmit)}
-                        submitText="Save Changes"
-                        isSubmitting={isSubmitting}
+                        footer={
+                            <div className="flex w-full items-center justify-between">
+                                <div>
+                                    {!isLeaveEntry && (
+                                        <Button
+                                            variant="destructive"
+                                            onClick={() =>
+                                                setIsDeleteDialogOpen(true)
+                                            }
+                                            disabled={isDeleting}
+                                        >
+                                            <Trash2 className="mr-2 size-4" />
+                                            Delete
+                                        </Button>
+                                    )}
+                                </div>
+                                <div className="flex gap-3">
+                                    <DialogClose asChild>
+                                        <Button
+                                            variant="outline"
+                                            className="bg-card/30 hover:bg-card/50"
+                                        >
+                                            Cancel
+                                        </Button>
+                                    </DialogClose>
+                                    <Button
+                                        onClick={methods.handleSubmit(onSubmit)}
+                                        disabled={isSubmitting}
+                                        className="bg-primary hover:bg-primary/90 shadow-lg"
+                                    >
+                                        {isSubmitting
+                                            ? "Saving..."
+                                            : "Save Changes"}
+                                    </Button>
+                                </div>
+                            </div>
+                        }
                     >
                         <TimeEntryForm defaultData={defaultData} />
                     </GlassDialogContent>
                 </Dialog>
             </FormProvider>
+
+            <AlertDialog
+                open={isDeleteDialogOpen}
+                onOpenChange={setIsDeleteDialogOpen}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Time Entry</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to delete{" "}
+                            <span className="font-semibold">
+                                &quot;{defaultData.title}&quot;
+                            </span>
+                            ? This will remove the time entry.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDelete}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </div>
     );
 }
