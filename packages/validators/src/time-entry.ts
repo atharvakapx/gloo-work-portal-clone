@@ -1,6 +1,5 @@
 import {
     TIME_ENTRY_CATEGORIES,
-    TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
 } from "@gloo-work-portal/constants/db";
 import {
@@ -37,7 +36,6 @@ export const createTimeEntrySchema = z
         title: z.string().min(1, "Title is required"),
         description: z.string().optional().nullable(),
         type: z.enum(Object.values(TIME_ENTRY_TYPES)),
-        status: z.enum(Object.values(TIME_ENTRY_STATUS)),
 
         // User associations
         userId: z.string().min(1, "User ID is required"),

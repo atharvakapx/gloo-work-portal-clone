@@ -3,25 +3,19 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
-import {
-    COST_TYPES,
-    EXCLUDED_COST_DEPARTMENTS,
-} from "@gloo-work-portal/constants/db";
+import { COST_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import {
-    costTable,
-    departmentTable,
-    departmentUserTable,
-    users,
-} from "@gloo-work-portal/db/schemas";
+import { costTable, users } from "@gloo-work-portal/db/schemas";
+
 import type { NewCost } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateCostSchema,
     UpdateCostSchema,
 } from "@gloo-work-portal/validators/cost";
-import { SQL, and, eq, sql } from "drizzle-orm";
+import { SQL, and, eq } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+import { getInternalUserCount } from "../utils/sql-fragments";
 
 const ALLOWED_SORT_COLUMNS = ["name", "createdAt", "type"];
 const ALLOWED_SEARCH_COLUMNS = ["name"];
@@ -71,17 +65,7 @@ export async function createCost(
     if (data.isTotal) {
         costData.totalCost = data.amount.toFixed(2);
     } else {
-        const [{ usersCount }] = await db
-            .select({
-                usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
-                        SELECT 1 FROM ${departmentUserTable}
-                        INNER JOIN ${departmentTable} ON ${departmentTable.id} = ${departmentUserTable.departmentId}
-                        WHERE ${departmentUserTable.userId} = ${users.id}
-                        AND ${departmentTable.name} = ${EXCLUDED_COST_DEPARTMENTS.EXTERNAL_VENDOR}
-                    ))`,
-            })
-            .from(users)
-            .where(eq(users.isDeleted, false));
+        const usersCount = await getInternalUserCount();
 
         costData.usersCount = usersCount;
         costData.totalCost = (data.amount * usersCount).toFixed(2);
@@ -223,17 +207,7 @@ export async function updateCost(data: UpdateCostSchema & { id: string }) {
         if (costData.isTotal) {
             costData.totalCost = costData.cost;
         } else {
-            const [{ usersCount }] = await db
-                .select({
-                    usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
-                            SELECT 1 FROM ${departmentUserTable}
-                            INNER JOIN ${departmentTable} ON ${departmentTable.id} = ${departmentUserTable.departmentId}
-                            WHERE ${departmentUserTable.userId} = ${users.id}
-                            AND ${departmentTable.name} = ${EXCLUDED_COST_DEPARTMENTS.EXTERNAL_VENDOR}
-                        ))`,
-                })
-                .from(users)
-                .where(eq(users.isDeleted, false));
+            const usersCount = await getInternalUserCount();
 
             costData.usersCount = usersCount;
             costData.totalCost = (Number(costData.cost) * usersCount).toFixed(

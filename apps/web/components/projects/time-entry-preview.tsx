@@ -34,7 +34,6 @@ export function TimeEntryPreview({
         ? Capitalize(formData.category.replace("_", " "))
         : "";
     const typeLabel = formData.type ? Capitalize(formData.type) : "";
-    const statusLabel = formData.status ? Capitalize(formData.status) : "";
 
     useEffect(() => {
         window.scrollTo({
@@ -177,12 +176,6 @@ export function TimeEntryPreview({
                                 Type
                             </span>
                             <span>{typeLabel}</span>
-                        </div>
-                        <div className="flex flex-col gap-2">
-                            <span className="text-foreground font-medium">
-                                Status
-                            </span>
-                            <span>{statusLabel}</span>
                         </div>
                         <div className="flex flex-col gap-2">
                             <span className="text-foreground font-medium">

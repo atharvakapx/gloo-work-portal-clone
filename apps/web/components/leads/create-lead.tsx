@@ -23,10 +23,15 @@ import { LeadForm } from "./lead-form";
 
 export function CreateLead({
     className,
+    defaultOpen = false,
+    onOpenChange: onOpenChangeProp,
     ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & {
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+}) {
     const { mutateAsync } = useCreateLead();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(defaultOpen);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const methods = useForm({
@@ -68,7 +73,13 @@ export function CreateLead({
 
     return (
         <div className={cn("flex", className)} {...props}>
-            <Dialog open={open} onOpenChange={setOpen}>
+            <Dialog
+                open={open}
+                onOpenChange={(v) => {
+                    setOpen(v);
+                    onOpenChangeProp?.(v);
+                }}
+            >
                 <DialogTrigger asChild>
                     <Button variant="outline" type="button">
                         <Plus className="mr-2 size-4" /> Add Lead

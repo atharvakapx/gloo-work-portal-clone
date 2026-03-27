@@ -79,6 +79,7 @@ export type DepartmentCapacity = {
     billableHours: number;
     nonBillableHours: number;
     availableHours: number;
+    memberCount: number;
     members: CapacityEntry[];
 };
 

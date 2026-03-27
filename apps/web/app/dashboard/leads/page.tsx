@@ -10,7 +10,7 @@ import type { Filter } from "@gloo-work-portal/types/api";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { Search } from "lucide-react";
-import { parseAsStringEnum, useQueryState } from "nuqs";
+import { parseAsBoolean, parseAsStringEnum, useQueryState } from "nuqs";
 import { useMemo, useState } from "react";
 
 type ViewType = "kanban" | "table";
@@ -19,6 +19,11 @@ export default function LeadsPage() {
     const [view, setView] = useQueryState(
         "view",
         parseAsStringEnum<ViewType>(["kanban", "table"]).withDefault("kanban")
+    );
+
+    const [createLead, setCreateLead] = useQueryState(
+        "createLead",
+        parseAsBoolean.withDefault(false)
     );
 
     const [searchInput, setSearchInput] = useState("");
@@ -145,7 +150,12 @@ export default function LeadsPage() {
                 <div className="flex w-full justify-between p-8 pb-4">
                     <h1 className="text-4xl font-semibold">Leads</h1>
                     <div className="flex items-center gap-4">
-                        <CreateLead />
+                        <CreateLead
+                            defaultOpen={createLead}
+                            onOpenChange={(open) => {
+                                if (!open) setCreateLead(null);
+                            }}
+                        />
                     </div>
                 </div>
 

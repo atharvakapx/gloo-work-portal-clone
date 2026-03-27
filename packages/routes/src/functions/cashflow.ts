@@ -7,7 +7,6 @@ import type {
 import { buildSortQuery } from "@gloo-work-portal/api-utils/db";
 import {
     COST_TYPES,
-    EXCLUDED_COST_DEPARTMENTS,
     POOF_PROFIT_TYPES,
     PROJECT_TYPE,
     RENEWAL_TYPES,
@@ -17,13 +16,10 @@ import {
     campaignTable,
     clientTable,
     costTable,
-    departmentTable,
-    departmentUserTable,
     expenseTable,
     projectInvoiceTable,
     projectTable,
     uploadTable,
-    users,
 } from "@gloo-work-portal/db/schemas";
 import type { InvoiceStatusValue } from "@gloo-work-portal/types/db";
 import {
@@ -41,6 +37,7 @@ import {
 } from "date-fns";
 import { and, between, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
+import { getInternalUserCount } from "../utils/sql-fragments";
 
 /**
  * Format a Date to a YYYY-MM-DD string using local timezone.
@@ -48,27 +45,6 @@ import { getPaginationMetadata } from "../utils/pagination";
  */
 function toDateStr(date: Date): string {
     return formatToLocalDateString(date);
-}
-
-/**
- * Get the count of internal (non-deleted) users, excluding users
- * in the "External Vendor" department.
- * Used for dynamically calculating per-user subscription costs.
- */
-async function getInternalUserCount(): Promise<number> {
-    const [{ usersCount }] = await db
-        .select({
-            usersCount: sql<number>`COUNT(DISTINCT ${users.id}) FILTER (WHERE NOT EXISTS (
-                    SELECT 1 FROM ${departmentUserTable}
-                    INNER JOIN ${departmentTable} ON ${departmentTable.id} = ${departmentUserTable.departmentId}
-                    WHERE ${departmentUserTable.userId} = ${users.id}
-                    AND ${departmentTable.name} = ${EXCLUDED_COST_DEPARTMENTS.EXTERNAL_VENDOR}
-                ))`,
-        })
-        .from(users)
-        .where(eq(users.isDeleted, false));
-
-    return Number(usersCount);
 }
 
 /**

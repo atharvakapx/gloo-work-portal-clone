@@ -6,7 +6,6 @@ import { useSession } from "@/lib/auth";
 import type { DateSelectArg } from "@fullcalendar/core/index.js";
 import {
     TIME_ENTRY_CATEGORIES,
-    TIME_ENTRY_STATUS,
     TIME_ENTRY_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
@@ -74,7 +73,6 @@ export function CreateTimeEntry({
     const methods = useForm({
         resolver: zodResolver(createTimeEntrySchema),
         defaultValues: {
-            status: TIME_ENTRY_STATUS.DRAFT,
             type: TIME_ENTRY_TYPES.MEETING,
             category: TIME_ENTRY_CATEGORIES.RETAINERS,
             allDay: selectInfo?.allDay,
@@ -115,7 +113,6 @@ export function CreateTimeEntry({
                 Intl.DateTimeFormat().resolvedOptions().timeZone;
 
             methods.reset({
-                status: TIME_ENTRY_STATUS.DRAFT,
                 type: TIME_ENTRY_TYPES.TASK,
                 category: TIME_ENTRY_CATEGORIES.RETAINERS,
                 allDay: selectInfo.allDay,

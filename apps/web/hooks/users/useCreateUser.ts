@@ -19,6 +19,9 @@ export const useCreateUser = () => {
         mutationKey: ["users", { type: "create" }],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["users"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["team-directory-users"],
+            });
         },
     });
 };

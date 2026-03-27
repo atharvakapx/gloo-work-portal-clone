@@ -1,5 +1,6 @@
 "use client";
 
+import { useDeleteTimeEntry } from "@/hooks/time-entry/useDeleteTimeEntry";
 import { useUpdateTimeEntry } from "@/hooks/time-entry/useUpdateTimeEntry";
 import { useUserTimeEntries } from "@/hooks/users/useUserTimeEntries";
 import { useSession } from "@/lib/auth";
@@ -19,6 +20,16 @@ import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@gloo-work-portal/ui/components/alert-dialog";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Calendar as CalendarPicker } from "@gloo-work-portal/ui/components/calendar";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
@@ -91,11 +102,14 @@ function isDateBeyondDueDate(date: Date, dueDate: string | null): boolean {
     return checkDate > dueDateObj;
 }
 
+const contextMenuHandlers = new WeakMap<HTMLElement, (e: MouseEvent) => void>();
+
 export function TimeManagerCalendar({ userId }: { userId: string }) {
     const { data: session } = useSession();
     const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
     const { data, isLoading, isError } = useUserTimeEntries({ userId });
     const { mutateAsync: updateTimeEntry } = useUpdateTimeEntry();
+    const { mutateAsync: deleteTimeEntryMutation } = useDeleteTimeEntry();
     const calendarRef = useRef<FullCalendar | null>(null);
     const unscheduledContainerRef = useRef<HTMLDivElement | null>(null);
     const draggableRef = useRef<Draggable | null>(null);
@@ -110,6 +124,13 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         null
     );
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+    const [contextMenu, setContextMenu] = useState<{
+        x: number;
+        y: number;
+        entry: TimeEntry;
+    } | null>(null);
+    const [deleteDialogEntry, setDeleteDialogEntry] =
+        useState<TimeEntry | null>(null);
 
     const calendarEvents = useMemo(
         () =>
@@ -428,8 +449,101 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
         }
     }
 
+    async function handleDeleteEntry() {
+        if (!deleteDialogEntry) return;
+
+        const toast = new ToastNotification("delete-time-entry");
+
+        try {
+            toast.loading("Deleting time entry...");
+
+            const response = await deleteTimeEntryMutation(
+                deleteDialogEntry.id
+            );
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Time entry deleted successfully!");
+        } catch (error) {
+            toast.error("Failed to delete time entry", {
+                description: getErrorMessage(error),
+            });
+        } finally {
+            setDeleteDialogEntry(null);
+        }
+    }
+
     return (
         <>
+            {/* Right-click context menu */}
+            {contextMenu && (
+                <>
+                    <div
+                        className="fixed inset-0 z-50"
+                        onClick={() => setContextMenu(null)}
+                        onContextMenu={(e) => {
+                            e.preventDefault();
+                            setContextMenu(null);
+                        }}
+                    />
+                    <div
+                        className="bg-popover text-popover-foreground border-border fixed z-50 min-w-[160px] overflow-hidden rounded-md border p-1 shadow-md"
+                        style={{
+                            left: Math.min(
+                                contextMenu.x,
+                                window.innerWidth - 180
+                            ),
+                            top: Math.min(
+                                contextMenu.y,
+                                window.innerHeight - 50
+                            ),
+                        }}
+                    >
+                        <button
+                            className="hover:bg-destructive/10 text-destructive flex w-full items-center rounded-sm px-3 py-2 text-sm"
+                            onClick={() => {
+                                setDeleteDialogEntry(contextMenu.entry);
+                                setContextMenu(null);
+                            }}
+                        >
+                            Delete
+                        </button>
+                    </div>
+                </>
+            )}
+
+            {/* Delete confirmation dialog */}
+            <AlertDialog
+                open={!!deleteDialogEntry}
+                onOpenChange={(open) => {
+                    if (!open) setDeleteDialogEntry(null);
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Delete Time Entry</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Are you sure you want to delete{" "}
+                            <span className="font-semibold">
+                                &quot;{deleteDialogEntry?.title}&quot;
+                            </span>
+                            ? This will remove the time entry.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            onClick={handleDeleteEntry}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                            Delete
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
+
             {selectedInfo && (
                 <CreateTimeEntry
                     onCreate={onCreateHandler}
@@ -522,6 +636,32 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                     eventDrop={eventDropHandler}
                     droppable={true}
                     drop={handleExternalDrop}
+                    eventDidMount={(info) => {
+                        const eventType = info.event.extendedProps.type;
+                        if (eventType === "busy-slot") return;
+
+                        const handler = (e: MouseEvent) => {
+                            e.preventDefault();
+                            const timeEntry = info.event.extendedProps
+                                .timeEntry as TimeEntry;
+                            if (timeEntry) {
+                                setContextMenu({
+                                    x: e.clientX,
+                                    y: e.clientY,
+                                    entry: timeEntry,
+                                });
+                            }
+                        };
+                        info.el.addEventListener("contextmenu", handler);
+                        contextMenuHandlers.set(info.el, handler);
+                    }}
+                    eventWillUnmount={(info) => {
+                        const handler = contextMenuHandlers.get(info.el);
+                        if (handler) {
+                            info.el.removeEventListener("contextmenu", handler);
+                            contextMenuHandlers.delete(info.el);
+                        }
+                    }}
                     slotLabelFormat={{
                         hour: "numeric",
                         minute: "2-digit",

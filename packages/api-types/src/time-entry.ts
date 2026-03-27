@@ -4,7 +4,6 @@ import type {
 } from "@gloo-work-portal/types/api";
 import type {
     TimeEntryCategoryValue,
-    TimeEntryStatusValue,
     TimeEntryTypeValue,
 } from "@gloo-work-portal/types/db";
 import type { CalendarBusyTime } from "./calendar.ts";
@@ -23,7 +22,6 @@ export type TimeEntry = {
     additionalLinks: { description: string; link: string }[] | null;
     isHighPriority: boolean;
     isUnscheduled: boolean; // True for tasks without specific time slots
-    status: TimeEntryStatusValue;
     timezone: string;
     type: TimeEntryTypeValue;
     createdBy: {

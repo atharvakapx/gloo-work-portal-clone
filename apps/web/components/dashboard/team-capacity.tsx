@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import { useTeamCapacity } from "@/hooks/dashboard/useTeamCapacity";
 import type {
     CapacityEntry,
@@ -24,6 +23,7 @@ import {
     startOfYear,
 } from "date-fns";
 import { Users } from "lucide-react";
+import { useMemo, useState } from "react";
 import { getTabClassName } from "./utils";
 
 type PeriodPreset = "today" | "week" | "month" | "year";
@@ -73,7 +73,7 @@ function CapacityBar({
 }) {
     const percentage =
         availableHours > 0
-            ? Math.min(Math.round((totalHours / availableHours) * 100), 100)
+            ? Math.round((totalHours / availableHours) * 100)
             : 0;
     const billablePercent =
         availableHours > 0
@@ -110,7 +110,9 @@ function CapacityBar({
                     />
                 )}
             </div>
-            <span className="text-muted-foreground w-10 text-right text-xs tabular-nums">
+            <span
+                className={`w-12 text-right text-xs tabular-nums ${percentage > 100 ? "text-destructive font-medium" : "text-muted-foreground"}`}
+            >
                 {percentage}%
             </span>
         </div>
@@ -164,8 +166,8 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
                         {dept.departmentName}
                     </span>
                     <span className="text-muted-foreground text-xs">
-                        {dept.members.length} member
-                        {dept.members.length !== 1 ? "s" : ""}
+                        {dept.memberCount} member
+                        {dept.memberCount !== 1 ? "s" : ""}
                     </span>
                 </div>
                 <span className="text-muted-foreground text-xs tabular-nums">

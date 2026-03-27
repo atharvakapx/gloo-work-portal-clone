@@ -9,7 +9,6 @@ import {
 } from "@gloo-work-portal/ui/components/card";
 import { TIME_ENTRY_TYPES } from "@gloo-work-portal/constants/db";
 import { formatDateOnly } from "@gloo-work-portal/utils/date";
-import { Capitalize } from "@gloo-work-portal/utils/string";
 import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
 import { Calendar, Clock } from "lucide-react";
 import Link from "next/link";
@@ -94,17 +93,6 @@ export function TodaysTasks({ userId }: TodaysTasksProps) {
                                         )}
                                     </div>
                                 </div>
-                                <span
-                                    className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                                        task.status === "confirmed"
-                                            ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                                            : task.status === "draft"
-                                              ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300"
-                                              : "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300"
-                                    }`}
-                                >
-                                    {Capitalize(task.status)}
-                                </span>
                             </div>
                         ))}
                         {todaysTasks.length > 5 && (

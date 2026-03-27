@@ -84,7 +84,7 @@ function getTaskSelect() {
     SELECT COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS NUMERIC)) * 60, 0)
                 FROM ${timeEntryTable}
                 WHERE ${timeEntryTable.taskId} = ${taskTable.id}
-                AND ${timeEntryTable.status} != 'cancelled'
+                AND ${timeEntryTable.isDeleted} = false
              )
         `.as("total_time_minutes"),
 
@@ -278,7 +278,6 @@ export async function createTask(
             const timeEntriesData: NewTimeEntry[] = assignees.map((userId) => ({
                 title,
                 type: "task" as const,
-                status: "draft" as const,
                 userId,
                 createdBy: submittedBy.id,
                 projectId,
@@ -915,7 +914,6 @@ export async function updateTask(
                     (userId) => ({
                         title: title ?? existingTask.title,
                         type: "task" as const,
-                        status: "draft" as const,
                         userId,
                         createdBy: data.userId ?? userId,
                         projectId: existingTask.projectId,
@@ -947,10 +945,10 @@ export async function updateTask(
                         )
                     );
 
-                // Cancel time entries for removed assignees
+                // Soft delete time entries for removed assignees
                 await trx
                     .update(timeEntryTable)
-                    .set({ status: "cancelled" })
+                    .set({ isDeleted: true })
                     .where(
                         and(
                             eq(timeEntryTable.taskId, data.id),
@@ -1257,7 +1255,7 @@ export async function deleteTask(taskId: string) {
     // Also soft delete any associated time entries
     await db
         .update(timeEntryTable)
-        .set({ status: "cancelled" })
+        .set({ isDeleted: true })
         .where(eq(timeEntryTable.taskId, taskId));
 
     return { id: taskId };

@@ -70,6 +70,7 @@ async function getHoursForPeriod(
         .where(
             and(
                 eq(timeEntryTable.userId, userId),
+                eq(timeEntryTable.isDeleted, false),
                 gte(timeEntryTable.date, formatToLocalDateString(periodStart)),
                 lte(timeEntryTable.date, formatToLocalDateString(periodEnd))
             )
@@ -99,7 +100,7 @@ async function getHoursSummary(userId: string) {
 
     const monthlyHours =
         userResult?.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
-    const weeklyHours = Math.round((monthlyHours * 7) / 30);
+    const weeklyHours = Number((monthlyHours / 4).toFixed(1));
 
     const [weekly, monthly] = await Promise.all([
         getHoursForPeriod(userId, weekStart, weekEnd, weeklyHours),
@@ -517,6 +518,7 @@ export async function getTeamCapacity(
             )
             .where(
                 and(
+                    eq(timeEntryTable.isDeleted, false),
                     gte(timeEntryTable.date, startDate),
                     lte(timeEntryTable.date, endDate)
                 )
@@ -575,6 +577,7 @@ export async function getTeamCapacity(
                 billableHours: entry.billableHours,
                 nonBillableHours: entry.nonBillableHours,
                 availableHours: entry.availableHours,
+                memberCount: 0,
                 members: [entry],
             });
         }
@@ -586,6 +589,7 @@ export async function getTeamCapacity(
         billableHours: Number(dept.billableHours.toFixed(1)),
         nonBillableHours: Number(dept.nonBillableHours.toFixed(1)),
         availableHours: Number(dept.availableHours.toFixed(1)),
+        memberCount: dept.members.length,
     }));
 
     return { departments, unassigned };

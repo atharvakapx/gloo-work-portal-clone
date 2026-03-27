@@ -33,12 +33,6 @@ export const recurrenceFrequencyEnum = pgEnum("recurrence_frequency", [
     "yearly",
 ]);
 
-export const timeEntryStatusEnum = pgEnum("time_entry_status", [
-    "draft",
-    "confirmed",
-    "cancelled",
-]);
-
 export const recurrencePatternTable = pgTable("recurrence_patterns", {
     id: getTableIdColumnType("RECURRENCE_PATTERN"),
     ...getTableTrackingColumns(),
@@ -60,7 +54,7 @@ export const timeEntryTable = pgTable(
         title: text("title").notNull(),
         description: text("description"),
         type: timeEntryTypeEnum("type").notNull().default("time_block"),
-        status: timeEntryStatusEnum("status").notNull().default("confirmed"),
+        isDeleted: boolean("is_deleted").notNull().default(false),
 
         // User associations
         userId: text("user_id")

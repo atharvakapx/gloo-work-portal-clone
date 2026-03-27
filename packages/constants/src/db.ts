@@ -90,18 +90,18 @@ export const PROJECT_ACCESS_TYPES = {
 
 export const APPS = {
     DASHBOARD: "dashboard",
-    TIME_MANAGER: "time_manager",
-    CLIENT_MANAGER: "client_manager",
-    PROJECT_MANAGER: "project_manager",
-    SALES_MANAGER: "sales_manager",
-    CASHFLOW_MANAGER: "cashflow_manager",
-    PASSWORD_MANAGER: "password_manager",
+    TEAM_RULES: "house_rules",
+    TEAM_DIRECTORY: "team_directory",
     SUBMIT_EXPENSE_FORM: "submit_expense_form",
+    PASSWORD_MANAGER: "password_manager",
+    SALES_MANAGER: "sales_manager",
     QUOTATION_GENERATOR: "quotation_generator",
     POOF_TRACKER: "poof_tracker",
+    CASHFLOW_MANAGER: "cashflow_manager",
+    PROJECT_MANAGER: "project_manager",
+    TIME_MANAGER: "time_manager",
     LEAVE_MANAGER: "leave_manager",
-    HOUSE_RULES: "house_rules",
-    TEAM_DIRECTORY: "team_directory",
+    CLIENT_MANAGER: "client_manager",
 } as const;
 
 export const PROJECT_STATUS = {
@@ -201,12 +201,6 @@ export const TIME_RECURRENCE_FREQUENCIES = {
     WEEKLY: "weekly",
     MONTHLY: "monthly",
     YEARLY: "yearly",
-} as const;
-
-export const TIME_ENTRY_STATUS = {
-    DRAFT: "draft",
-    CONFIRMED: "confirmed",
-    CANCELLED: "cancelled",
 } as const;
 
 export const PASSWORD_ACCESS_TYPES = {

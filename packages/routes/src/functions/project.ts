@@ -44,7 +44,6 @@ import {
     ilike,
     inArray,
     isNull,
-    ne,
     or,
     sql,
     sum,
@@ -893,7 +892,7 @@ export async function getProjectTimeStats(projectId: string) {
         .where(
             and(
                 eq(timeEntryTable.projectId, projectId),
-                ne(timeEntryTable.status, "cancelled"),
+                eq(timeEntryTable.isDeleted, false),
                 or(
                     isNull(timeEntryTable.taskId),
                     eq(taskTable.isDeleted, false)

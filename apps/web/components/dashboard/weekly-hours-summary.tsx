@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { DashboardSummary } from "@gloo-work-portal/api-types";
 import {
     Card,
@@ -9,6 +8,7 @@ import {
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
 import { Clock } from "lucide-react";
+import { useState } from "react";
 import { getTabClassName } from "./utils";
 
 type WeeklyHoursSummaryProps = {
@@ -48,8 +48,7 @@ export function WeeklyHoursSummary({
     const expected = hours?.expected ?? (activeTab === "weekly" ? 40 : 160);
     const billable = hours?.billable ?? 0;
     const nonBillable = hours?.nonBillable ?? 0;
-    const percentage =
-        expected > 0 ? Math.min(Math.round((logged / expected) * 100), 100) : 0;
+    const percentage = expected > 0 ? Math.round((logged / expected) * 100) : 0;
     const billablePercent =
         expected > 0 ? Math.min((billable / expected) * 100, 100) : 0;
     const nonBillablePercent =
@@ -117,7 +116,9 @@ export function WeeklyHoursSummary({
                         )}
                     </div>
                     <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground text-xs">
+                        <span
+                            className={`text-xs ${percentage > 100 ? "text-destructive font-medium" : "text-muted-foreground"}`}
+                        >
                             {percentage}% of {activeTab} target
                         </span>
                     </div>

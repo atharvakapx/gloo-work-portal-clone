@@ -56,7 +56,7 @@ const QUICK_ACTIONS: QuickAction[] = [
     },
     {
         label: "Create Lead",
-        href: "/dashboard/leads",
+        href: "/dashboard/leads?createLead=true",
         icon: UserPlus,
         appKey: APPS.SALES_MANAGER,
     },

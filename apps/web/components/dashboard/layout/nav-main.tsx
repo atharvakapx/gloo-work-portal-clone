@@ -53,8 +53,7 @@ export function NavMain({
     const hash = useHash();
     const { state } = useSidebar();
     const hasHouseRulesAccess =
-        currentUserRole === USER_TYPES.ADMIN ||
-        !!appAccessMap[APPS.HOUSE_RULES];
+        currentUserRole === USER_TYPES.ADMIN || !!appAccessMap[APPS.TEAM_RULES];
     const { data: teamRuleSections } = useTeamRuleSections({
         enabled: hasHouseRulesAccess,
     });
@@ -205,8 +204,8 @@ export function NavMain({
                                             ) : (
                                                 <Link
                                                     href={
-                                                        item.items?.[0]
-                                                            ? `${item.url}${item.items[0].url}`
+                                                        visibleSubItems[0]
+                                                            ? `${item.url}${visibleSubItems[0].url}`
                                                             : item.url
                                                     }
                                                 >

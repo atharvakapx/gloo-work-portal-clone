@@ -402,7 +402,33 @@ export async function updateCampaign(
         throw new Error("Campaign not found!");
     }
 
+    if (data.clientId !== undefined) {
+        const [client] = await db
+            .select({ id: clientTable.id })
+            .from(clientTable)
+            .where(eq(clientTable.id, data.clientId));
+
+        if (!client) {
+            throw new Error("Client doesn't exist!");
+        }
+    }
+
+    if (data.projectId !== undefined) {
+        const [project] = await db
+            .select({ id: projectTable.id })
+            .from(projectTable)
+            .where(eq(projectTable.id, data.projectId));
+
+        if (!project) {
+            throw new Error("Project doesn't exist!");
+        }
+    }
+
     const campaignData: Partial<NewCampaign> = {};
+
+    if (data.clientId !== undefined) campaignData.clientId = data.clientId;
+
+    if (data.projectId !== undefined) campaignData.projectId = data.projectId;
 
     if (data.billedAmount !== undefined)
         campaignData.billedAmount = data.billedAmount.toFixed(2);
