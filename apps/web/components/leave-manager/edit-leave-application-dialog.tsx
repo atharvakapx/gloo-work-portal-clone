@@ -6,6 +6,8 @@ import {
     HALF_DAY_PERIODS,
     LEAVE_TYPES,
     LEAVE_TYPES_REQUIRING_DOCUMENT,
+    TIME_OFF_END_MAP,
+    TIME_OFF_START_OPTIONS,
     UPLOAD_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
@@ -35,6 +37,7 @@ import {
     type UpdateLeaveApplicationSchema,
 } from "@gloo-work-portal/validators/leave";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 
 const LEAVE_TYPE_LABELS: Record<string, string> = {
@@ -48,8 +51,6 @@ const LEAVE_TYPE_LABELS: Record<string, string> = {
     [LEAVE_TYPES.OFF_IN_LIEU]: "Off-in-Lieu",
     [LEAVE_TYPES.OTHERS]: "Others",
 };
-
-const TIME_OPTIONS = ["09:30", "11:30", "13:30", "15:30", "17:30"];
 
 type EditLeaveApplicationDialogProps = {
     open: boolean;
@@ -94,6 +95,16 @@ export function EditLeaveApplicationDialog({
     });
 
     const isHalfDay = watch("isHalfDay");
+    const startTime = watch("startTime");
+
+    // Sync endTime from the 2-hour block map on mount (handles legacy data)
+    useEffect(() => {
+        if (isTimeOff && startTime && TIME_OFF_END_MAP[startTime]) {
+            setValue("endTime", TIME_OFF_END_MAP[startTime], {
+                shouldDirty: false,
+            });
+        }
+    }, [isTimeOff, startTime, setValue]);
 
     async function handleFormSubmit(data: UpdateLeaveApplicationSchema) {
         await onSubmit(data);
@@ -166,13 +177,19 @@ export function EditLeaveApplicationDialog({
                                         render={({ field }) => (
                                             <Select
                                                 value={field.value}
-                                                onValueChange={field.onChange}
+                                                onValueChange={(val) => {
+                                                    field.onChange(val);
+                                                    setValue(
+                                                        "endTime",
+                                                        TIME_OFF_END_MAP[val]
+                                                    );
+                                                }}
                                             >
                                                 <SelectTrigger>
                                                     <SelectValue placeholder="Start time" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {TIME_OPTIONS.map(
+                                                    {TIME_OFF_START_OPTIONS.map(
                                                         (time) => (
                                                             <SelectItem
                                                                 key={time}
@@ -189,32 +206,11 @@ export function EditLeaveApplicationDialog({
                                 </div>
                                 <div className="space-y-2">
                                     <Label>End Time</Label>
-                                    <Controller
-                                        control={control}
-                                        name="endTime"
-                                        render={({ field }) => (
-                                            <Select
-                                                value={field.value}
-                                                onValueChange={field.onChange}
-                                            >
-                                                <SelectTrigger>
-                                                    <SelectValue placeholder="End time" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                    {TIME_OPTIONS.map(
-                                                        (time) => (
-                                                            <SelectItem
-                                                                key={time}
-                                                                value={time}
-                                                            >
-                                                                {time}
-                                                            </SelectItem>
-                                                        )
-                                                    )}
-                                                </SelectContent>
-                                            </Select>
-                                        )}
-                                    />
+                                    <div className="border-input bg-muted text-muted-foreground flex h-9 w-fit items-center rounded-md border px-3 text-sm">
+                                        {startTime
+                                            ? TIME_OFF_END_MAP[startTime]
+                                            : "—"}
+                                    </div>
                                 </div>
                             </div>
                             {errors.startTime && (
