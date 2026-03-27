@@ -33,6 +33,12 @@ teamDirectoryRoutes.get(
     async (c) => {
         const params = getRequestParams(c.req);
 
+        // Default to 500 to fetch all users at once for team directory
+        if (!c.req.query("limit")) {
+            params.limit = 500;
+            params.offset = (params.page - 1) * params.limit;
+        }
+
         const users = await getAllTeamDirectoryUsers(params);
 
         return c.json(

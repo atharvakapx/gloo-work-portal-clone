@@ -19,7 +19,7 @@ import interactionPlugin, {
 import FullCalendar from "@fullcalendar/react";
 import timeGridPlugin from "@fullcalendar/timegrid";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import { TIME_ENTRY_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -644,7 +644,10 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                             e.preventDefault();
                             const timeEntry = info.event.extendedProps
                                 .timeEntry as TimeEntry;
-                            if (timeEntry) {
+                            if (
+                                timeEntry &&
+                                timeEntry.type !== TIME_ENTRY_TYPES.LEAVE
+                            ) {
                                 setContextMenu({
                                     x: e.clientX,
                                     y: e.clientY,

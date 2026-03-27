@@ -77,7 +77,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         title: "Expenses",
         url: "/dashboard/expenses",
         icon: IconReceipt,
-        appKey: APPS.SUBMIT_EXPENSE_FORM,
+        appKey: APPS.EXPENSES,
         items: [
             {
                 title: "View Expenses",
