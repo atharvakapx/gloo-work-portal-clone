@@ -371,7 +371,7 @@ export async function createExpense(
         .from(appAccessTable)
         .where(
             and(
-                eq(appAccessTable.app, APPS.SUBMIT_EXPENSE_FORM),
+                eq(appAccessTable.app, APPS.EXPENSES),
                 eq(appAccessTable.accessType, APP_ACCESS_TYPES.ADMIN)
             )
         );

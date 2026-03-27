@@ -92,7 +92,7 @@ export const APPS = {
     DASHBOARD: "dashboard",
     TEAM_RULES: "house_rules",
     TEAM_DIRECTORY: "team_directory",
-    SUBMIT_EXPENSE_FORM: "submit_expense_form",
+    EXPENSES: "submit_expense_form",
     PASSWORD_MANAGER: "password_manager",
     SALES_MANAGER: "sales_manager",
     QUOTATION_GENERATOR: "quotation_generator",

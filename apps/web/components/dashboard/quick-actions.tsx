@@ -34,7 +34,7 @@ const QUICK_ACTIONS: QuickAction[] = [
         label: "Submit Expense",
         href: "/dashboard/expenses/create",
         icon: FileText,
-        appKey: APPS.SUBMIT_EXPENSE_FORM,
+        appKey: APPS.EXPENSES,
     },
     {
         label: "Apply Leave",

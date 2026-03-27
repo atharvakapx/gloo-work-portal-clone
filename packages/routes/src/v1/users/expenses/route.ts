@@ -20,7 +20,7 @@ usersExpensesRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SUBMIT_EXPENSE_FORM,
+        appName: APPS.EXPENSES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {

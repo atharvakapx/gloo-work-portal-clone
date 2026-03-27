@@ -46,7 +46,7 @@ const expensesRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
  * @route GET /expenses
  * @access Admin only
  * @auth Required
- * @app SUBMIT_EXPENSE_FORM
+ * @app EXPENSES
  *
  * @query {number} [page=1] - Page number for pagination
  * @query {number} [limit=10] - Number of items per page
@@ -66,7 +66,7 @@ expensesRoutes.get(
         allowedRoles: [USER_TYPES.ADMIN],
     }),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SUBMIT_EXPENSE_FORM,
+        appName: APPS.EXPENSES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
@@ -91,7 +91,7 @@ expensesRoutes.get(
  * @route GET /expenses/:id
  * @access User can view their own expenses, Admin can view all
  * @auth Required
- * @app SUBMIT_EXPENSE_FORM
+ * @app EXPENSES
  *
  * @param {string} id - The expense ID
  *
@@ -112,7 +112,7 @@ expensesRoutes.get(
     "/:id",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SUBMIT_EXPENSE_FORM,
+        appName: APPS.EXPENSES,
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -161,7 +161,7 @@ expensesRoutes.get(
  * @route POST /expenses
  * @access Authenticated users with app access
  * @auth Required
- * @app SUBMIT_EXPENSE_FORM
+ * @app EXPENSES
  *
  * @body {Object} expense - Expense data
  * @body {number} expense.amount - Expense amount (required)
@@ -188,7 +188,7 @@ expensesRoutes.post(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SUBMIT_EXPENSE_FORM,
+        appName: APPS.EXPENSES,
     }),
     async (c) => {
         const user = c.get("user");
@@ -242,7 +242,7 @@ expensesRoutes.patch(
     "/:id/mark-as-paid",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SUBMIT_EXPENSE_FORM,
+        appName: APPS.EXPENSES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
