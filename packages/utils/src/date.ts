@@ -10,6 +10,12 @@ import {
     startOfMonth,
 } from "date-fns";
 
+export function getStartOfToday() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+}
+
 export function constructDateFromISOString(date: string) {
     return parseISO(date);
 }

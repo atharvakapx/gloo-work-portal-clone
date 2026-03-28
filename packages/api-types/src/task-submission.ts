@@ -1,5 +1,8 @@
 import type { ApiResponseSuccess } from "@gloo-work-portal/types/api";
-import type { submissionAttachment } from "./project-submission.ts";
+import type {
+    ProjectSubmission,
+    submissionAttachment,
+} from "./project-submission.ts";
 
 export type TaskSubmission = {
     id: string;
@@ -28,12 +31,15 @@ export type GetTaskSubmissionsApiResponse = ApiResponseSuccess<
     TaskSubmission[]
 >;
 
-export type PendingResponseRequest = TaskSubmission & {
-    task: {
-        title: string;
-        projectId: string;
-    };
-};
+export type PendingResponseRequest =
+    | (TaskSubmission & {
+          source: "task";
+          task: { title: string; projectId: string };
+      })
+    | (Omit<ProjectSubmission, "projectId"> & {
+          source: "project";
+          project: { title: string; id: string };
+      });
 
 export type GetPendingResponseRequestsApiResponse = ApiResponseSuccess<
     PendingResponseRequest[]

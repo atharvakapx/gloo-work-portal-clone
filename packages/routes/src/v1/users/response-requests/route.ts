@@ -8,6 +8,10 @@ import {
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { Hono } from "hono";
 import {
+    getPendingProjectResponseRequests,
+    markProjectSubmissionAsRead,
+} from "../../../functions/project-submission";
+import {
     getPendingResponseRequests,
     markTaskSubmissionAsRead,
 } from "../../../functions/task-submission";
@@ -25,17 +29,43 @@ userResponseRequestsRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.TIME_MANAGER,
+        appName: [APPS.TIME_MANAGER, APPS.DASHBOARD],
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const userId = c.req.param("userId");
 
-        const requests = await getPendingResponseRequests({ userId });
+        const [taskRequests, projectRequests] = await Promise.all([
+            getPendingResponseRequests({ userId }),
+            getPendingProjectResponseRequests({ userId }),
+        ]);
+
+        const taggedTaskRequests = taskRequests.map((r) => ({
+            ...r,
+            source: "task" as const,
+        }));
+
+        const taggedProjectRequests = projectRequests.map((r) => ({
+            ...r,
+            source: "project" as const,
+        }));
+
+        const allRequests = [
+            ...taggedTaskRequests,
+            ...taggedProjectRequests,
+        ].sort((a, b) => {
+            const dateA = a.responseDeadline
+                ? new Date(a.responseDeadline).getTime()
+                : Infinity;
+            const dateB = b.responseDeadline
+                ? new Date(b.responseDeadline).getTime()
+                : Infinity;
+            return dateA - dateB;
+        });
 
         return c.json(
             getSuccessApiResponse(
-                requests,
+                allRequests,
                 "Pending response requests fetched successfully!"
             ) satisfies GetPendingResponseRequestsApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
@@ -47,15 +77,18 @@ userResponseRequestsRoutes.patch(
     "/:submissionId/read",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.TIME_MANAGER,
+        appName: [APPS.TIME_MANAGER, APPS.DASHBOARD],
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
         const submissionId = c.req.param("submissionId");
 
-        const [result, error] = await tryCatch(
-            markTaskSubmissionAsRead({ submissionId })
-        );
+        // Determine source from ID prefix: "tsb_" = task, "psn_" = project
+        const markAsRead = submissionId.startsWith("psn_")
+            ? markProjectSubmissionAsRead
+            : markTaskSubmissionAsRead;
+
+        const [result, error] = await tryCatch(markAsRead({ submissionId }));
 
         if (error) {
             return c.json(

@@ -5,6 +5,7 @@ import {
 } from "@gloo-work-portal/constants/db";
 import {
     constructDateFromISOString,
+    getStartOfToday,
     isValidDate,
 } from "@gloo-work-portal/utils/date";
 import { z } from "zod";
@@ -50,6 +51,12 @@ export const createProjectSchema = z
                             message: "Invalid date, it should be ISO format",
                             input: val.value,
                         });
+                    } else if (date < getStartOfToday()) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "Start date cannot be in the past",
+                            input: val.value,
+                        });
                     }
                 }
             })
@@ -64,6 +71,12 @@ export const createProjectSchema = z
                         val.issues.push({
                             code: "custom",
                             message: "Invalid date, it should be ISO format",
+                            input: val.value,
+                        });
+                    } else if (date < getStartOfToday()) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "End date cannot be in the past",
                             input: val.value,
                         });
                     }
@@ -89,7 +102,55 @@ export const createProjectSchema = z
         }
     });
 
-export const updateProjectSchema = createProjectSchema.partial();
+export const updateProjectSchema = createProjectSchema
+    .partial()
+    .extend({
+        // Override date fields to remove past-date validation for updates
+        // (existing projects can have dates in the past)
+        startDate: z
+            .string()
+            .min(1, "Start date is required")
+            .check((val) => {
+                if (val.value) {
+                    const date = constructDateFromISOString(val.value);
+                    if (!isValidDate(date)) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "Invalid date, it should be ISO format",
+                            input: val.value,
+                        });
+                    }
+                }
+            })
+            .optional(),
+        endDate: z
+            .string()
+            .check((val) => {
+                if (val.value) {
+                    const date = constructDateFromISOString(val.value);
+                    if (!isValidDate(date)) {
+                        val.issues.push({
+                            code: "custom",
+                            message: "Invalid date, it should be ISO format",
+                            input: val.value,
+                        });
+                    }
+                }
+            })
+            .optional(),
+    })
+    .check((ctx) => {
+        if (ctx.value.startDate && ctx.value.endDate) {
+            if (ctx.value.endDate < ctx.value.startDate) {
+                ctx.issues.push({
+                    code: "custom",
+                    path: ["endDate"],
+                    input: ctx.value,
+                    message: "End date must be on or after the start date",
+                });
+            }
+        }
+    });
 
 export type CreateProjectSchema = z.infer<typeof createProjectSchema>;
 

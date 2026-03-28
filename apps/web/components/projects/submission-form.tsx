@@ -41,6 +41,7 @@ export function SubmissionForm({ project }: { project: Project }) {
                         required
                         control={control}
                         error={errors.responseDeadline?.message as string}
+                        disablePastDates
                         onDateSelect={(date: Date | undefined) => {
                             const iso = date
                                 ? toUTCDateOnlyISOString(date)

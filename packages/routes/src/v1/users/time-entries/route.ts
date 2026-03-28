@@ -24,7 +24,7 @@ usersTimeEntriesRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.TIME_MANAGER,
+        appName: [APPS.TIME_MANAGER, APPS.DASHBOARD],
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {

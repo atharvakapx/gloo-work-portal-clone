@@ -18,7 +18,7 @@ import type { NewProjectSubmission } from "@gloo-work-portal/db/types";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { CreateProjectSubmissionSchema } from "@gloo-work-portal/validators/project-submission";
-import { SQL, and, eq } from "drizzle-orm";
+import { SQL, and, desc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -300,4 +300,116 @@ export async function markProjectSubmissionAsAnswered({
         .where(eq(projectSubmissionTable.id, submissionId));
 
     return { id: submissionId, isAnswered };
+}
+
+export async function markProjectSubmissionAsRead({
+    submissionId,
+}: {
+    submissionId: string;
+}) {
+    const [submission] = await db
+        .select({ id: projectSubmissionTable.id })
+        .from(projectSubmissionTable)
+        .where(eq(projectSubmissionTable.id, submissionId));
+
+    if (!submission) {
+        throw new Error("Project submission not found!");
+    }
+
+    await db
+        .update(projectSubmissionTable)
+        .set({ isRead: true })
+        .where(eq(projectSubmissionTable.id, submissionId));
+
+    return { id: submissionId };
+}
+
+export async function getPendingProjectResponseRequests({
+    userId,
+}: {
+    userId: string;
+}) {
+    const responseByTable = alias(users, "response_by");
+    const submittedByTable = alias(users, "submitted_by");
+
+    const submissions = await db
+        .select({
+            ...getSubmissionSelect(),
+            project: {
+                title: projectTable.title,
+                id: projectTable.id,
+            },
+        })
+        .from(projectSubmissionTable)
+        .innerJoin(
+            submittedByTable,
+            eq(projectSubmissionTable.submittedBy, submittedByTable.id)
+        )
+        .innerJoin(
+            responseByTable,
+            eq(projectSubmissionTable.responseBy, responseByTable.id)
+        )
+        .innerJoin(
+            projectTable,
+            eq(projectSubmissionTable.projectId, projectTable.id)
+        )
+        .where(
+            and(
+                eq(projectSubmissionTable.responseBy, userId),
+                eq(projectSubmissionTable.isAnswered, false)
+            )
+        )
+        .orderBy(desc(projectSubmissionTable.createdAt));
+
+    const result: (ProjectSubmission & {
+        project: { title: string; id: string };
+    })[] = [];
+
+    for (const submission of submissions) {
+        const [file] = await db
+            .select({
+                id: uploadTable.id,
+                key: uploadTable.key,
+                isPublic: uploadTable.isPublic,
+            })
+            .from(projectSubmissionFilesTable)
+            .innerJoin(
+                uploadTable,
+                eq(uploadTable.id, projectSubmissionFilesTable.fileId)
+            )
+            .where(
+                eq(
+                    projectSubmissionFilesTable.projectSubmissionId,
+                    submission.id
+                )
+            );
+
+        if (!file || !file.key) {
+            result.push({
+                ...submission,
+                attachment: {
+                    id: null,
+                    key: null,
+                    isPublic: null,
+                    url: null,
+                },
+            });
+            continue;
+        }
+
+        const url = await storage.getFileUrl({
+            key: file.key,
+            isPublic: file.isPublic,
+        });
+
+        result.push({
+            ...submission,
+            attachment: {
+                url,
+                ...file,
+            },
+        });
+    }
+
+    return result;
 }

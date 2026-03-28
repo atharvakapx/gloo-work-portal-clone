@@ -17,7 +17,7 @@ import type {
     UserTypeValue,
 } from "@gloo-work-portal/types/db";
 import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { HonoVariables } from "../types";
@@ -69,7 +69,7 @@ export const checkAppAccessOrRejectUnauthorized = ({
     appName,
     allowedAccessTypes,
 }: {
-    appName: AppValue;
+    appName: AppValue | AppValue[];
     allowedAccessTypes?: AppAccessTypeValue[];
 }) =>
     createMiddleware(async (c: Context<{ Variables: HonoVariables }>, next) => {
@@ -87,26 +87,34 @@ export const checkAppAccessOrRejectUnauthorized = ({
             return next();
         }
 
-        const [appAccess] = await db
+        const appNames = Array.isArray(appName) ? appName : [appName];
+
+        const appAccesses = await db
             .select()
             .from(appAccessTable)
             .where(
                 and(
                     eq(appAccessTable.userId, user.id),
-                    eq(appAccessTable.app, appName)
+                    inArray(appAccessTable.app, appNames)
                 )
             );
 
-        if (appAccess && appAccess.accessType === APP_ACCESS_TYPES.ADMIN) {
+        // Check if any of the matched accesses is admin
+        const adminAccess = appAccesses.find(
+            (a) => a.accessType === APP_ACCESS_TYPES.ADMIN
+        );
+        if (adminAccess) {
             c.set("userAppAccess", APP_ACCESS_TYPES.ADMIN);
             return next();
         }
 
-        if (
-            !appAccess ||
-            (allowedAccessTypes &&
-                !allowedAccessTypes.includes(appAccess.accessType))
-        ) {
+        // Check if any matched access has an allowed access type
+        const validAccess = appAccesses.find(
+            (a) =>
+                !allowedAccessTypes || allowedAccessTypes.includes(a.accessType)
+        );
+
+        if (!validAccess) {
             return c.json(
                 getErrorApiResponse(
                     "Unauthorized! You are not allowed to access this resource."
@@ -126,7 +134,7 @@ export const checkAppAccessOrRejectUnauthorized = ({
             );
         }
 
-        c.set("userAppAccess", appAccess.accessType);
+        c.set("userAppAccess", validAccess.accessType);
 
         return next();
     });

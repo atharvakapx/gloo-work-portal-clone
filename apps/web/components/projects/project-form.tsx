@@ -101,6 +101,7 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                                 ? new Date(defaultData.startDate)
                                 : undefined
                         }
+                        disablePastDates={!defaultData}
                     />
 
                     <GlassDateField
@@ -119,6 +120,7 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                                 ? new Date(defaultData.endDate)
                                 : undefined
                         }
+                        disablePastDates={!defaultData}
                     />
                 </div>
             </GlassFormSection>

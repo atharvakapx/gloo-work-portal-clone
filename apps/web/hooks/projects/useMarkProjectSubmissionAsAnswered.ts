@@ -31,6 +31,9 @@ export function useMarkProjectSubmissionAsAnswered() {
             queryClient.invalidateQueries({
                 queryKey: ["project-submissions"],
             });
+            queryClient.invalidateQueries({
+                queryKey: ["pending-response-requests"],
+            });
         },
     });
 }
