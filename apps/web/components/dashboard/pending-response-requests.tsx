@@ -9,8 +9,16 @@ import {
 } from "@gloo-work-portal/ui/components/card";
 import { formatTimeAgo } from "@gloo-work-portal/utils/date";
 import { DashboardEmptyState } from "@/components/dashboard/dashboard-empty-state";
+import type { PendingResponseRequest } from "@gloo-work-portal/api-types";
 import { AlertCircle, MessageSquare, User } from "lucide-react";
 import Link from "next/link";
+
+function getRequestLink(request: PendingResponseRequest) {
+    if (request.source === "task") {
+        return `/dashboard/projects/${request.task.projectId}/tasks/${request.taskId}`;
+    }
+    return `/dashboard/projects/${request.project.id}`;
+}
 
 type PendingResponseRequestsProps = {
     userId: string;
@@ -60,8 +68,9 @@ export function PendingResponseRequests({
                 ) : (
                     <div className="flex flex-col gap-2">
                         {requests.slice(0, 5).map((request) => (
-                            <div
+                            <Link
                                 key={request.id}
+                                href={getRequestLink(request)}
                                 className="bg-muted/50 hover:bg-muted flex items-start justify-between gap-3 rounded-lg p-3 transition-colors"
                             >
                                 <div className="flex flex-col gap-1">
@@ -87,7 +96,7 @@ export function PendingResponseRequests({
                                         </div>
                                     )}
                                 </div>
-                            </div>
+                            </Link>
                         ))}
                         {requests.length > 5 && (
                             <Link

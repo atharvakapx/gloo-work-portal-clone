@@ -1,5 +1,6 @@
 "use client";
 
+import { useMarkProjectSubmissionAsAnswered } from "@/hooks/projects/useMarkProjectSubmissionAsAnswered";
 import { useMarkSubmissionAsRead } from "@/hooks/task-submissions/useMarkSubmissionAsRead";
 import { useMarkTaskSubmissionAsAnswered } from "@/hooks/task-submissions/useMarkTaskSubmissionAsAnswered";
 import { usePendingResponseRequests } from "@/hooks/task-submissions/usePendingResponseRequests";
@@ -29,9 +30,26 @@ export function ResponseRequestBadge() {
         userId: userId || "",
     });
     const { mutateAsync: markAsRead } = useMarkSubmissionAsRead();
-    const { mutateAsync: markAsAnswered } = useMarkTaskSubmissionAsAnswered();
+    const { mutateAsync: markTaskAsAnswered } =
+        useMarkTaskSubmissionAsAnswered();
+    const { mutateAsync: markProjectAsAnswered } =
+        useMarkProjectSubmissionAsAnswered();
 
     const count = requests.length;
+
+    function getRequestLink(request: PendingResponseRequest) {
+        if (request.source === "task") {
+            return `/dashboard/projects/${request.task.projectId}/tasks/${request.taskId}`;
+        }
+        return `/dashboard/projects/${request.project.id}`;
+    }
+
+    function getRequestTitle(request: PendingResponseRequest) {
+        if (request.source === "task") {
+            return request.task.title;
+        }
+        return request.project.title;
+    }
 
     async function handleOpenRequest(request: PendingResponseRequest) {
         if (!userId) return;
@@ -58,10 +76,17 @@ export function ResponseRequestBadge() {
 
         try {
             toast.loading("Marking as done...");
-            await markAsAnswered({
-                taskId: request.taskId,
-                submissionId: request.id,
-            });
+            if (request.source === "task") {
+                await markTaskAsAnswered({
+                    taskId: request.taskId,
+                    submissionId: request.id,
+                });
+            } else {
+                await markProjectAsAnswered({
+                    projectId: request.project.id,
+                    submissionId: request.id,
+                });
+            }
             toast.success("Response request completed!");
         } catch (error) {
             toast.error("Failed to mark as done", {
@@ -113,14 +138,14 @@ export function ResponseRequestBadge() {
                                 className="hover:bg-accent border-border border-b p-3 transition-colors last:border-b-0"
                             >
                                 <Link
-                                    href={`/dashboard/projects/${request.task.projectId}/tasks/${request.taskId}`}
+                                    href={getRequestLink(request)}
                                     target="_blank"
                                     onClick={() => handleOpenRequest(request)}
                                     className="flex min-w-0 flex-1 flex-col gap-1"
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <h4 className="text-sm font-medium">
-                                            {request.task.title}
+                                            {getRequestTitle(request)}
                                         </h4>
                                         <ExternalLink
                                             size={14}

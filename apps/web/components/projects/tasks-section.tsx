@@ -6,6 +6,7 @@ import { useSession } from "@/lib/auth";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
 import {
     PROJECT_ACCESS_TYPES,
+    TASK_STATUS,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
@@ -13,10 +14,11 @@ import { Button } from "@gloo-work-portal/ui/components/button";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Spinner } from "@gloo-work-portal/ui/components/spinner";
-import { CheckSquare, Kanban } from "lucide-react";
+import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { CheckSquare, ChevronDown, Kanban } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { CreateTask } from "../tasks/create-task";
 
 interface TasksSectionProps {
@@ -44,6 +46,8 @@ export function TasksSection({
 
     const isAdmin = session?.user.type === USER_TYPES.ADMIN;
 
+    const [showClosed, setShowClosed] = useState(false);
+
     const columns = useMemo(
         () =>
             getColumns({
@@ -53,6 +57,20 @@ export function TasksSection({
             }),
         [userProjectAccessType, currentUserId, session?.user.id, isAdmin]
     );
+
+    const allTasks = useMemo(
+        () => sortTasksByUrgencyAndDueDate(data?.tasks ?? []),
+        [data?.tasks]
+    );
+
+    const { openTasks, closedTasks } = useMemo(() => {
+        return {
+            openTasks: allTasks.filter((t) => t.status !== TASK_STATUS.CLOSED),
+            closedTasks: allTasks.filter(
+                (t) => t.status === TASK_STATUS.CLOSED
+            ),
+        };
+    }, [allTasks]);
 
     if (isLoading) {
         return (
@@ -65,8 +83,6 @@ export function TasksSection({
     if (isError) {
         return <PageError />;
     }
-
-    const sortedTasks = sortTasksByUrgencyAndDueDate(data?.tasks ?? []);
 
     return (
         <div className="bg-card border-border space-y-8 rounded-xl border p-6 shadow-sm">
@@ -97,11 +113,11 @@ export function TasksSection({
             </div>
 
             <div className="flex h-full w-full flex-col justify-between">
-                {/* Table */}
+                {/* Open Tasks Table */}
                 <div className="overflow-auto">
                     <DataTable
                         columns={columns}
-                        data={sortedTasks}
+                        data={openTasks}
                         onRowClick={(task) =>
                             router.push(
                                 `/dashboard/projects/${projectId}/tasks/${task.id}`
@@ -109,6 +125,39 @@ export function TasksSection({
                         }
                     />
                 </div>
+
+                {/* Closed Tasks Section */}
+                {closedTasks.length > 0 && (
+                    <div className="mt-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowClosed(!showClosed)}
+                            className="border-border text-muted-foreground hover:bg-muted/30 flex w-full items-center gap-2 border-t px-4 py-2.5 text-sm font-medium transition-colors"
+                        >
+                            <ChevronDown
+                                size={14}
+                                className={cn(
+                                    "transition-transform",
+                                    showClosed && "rotate-180"
+                                )}
+                            />
+                            View Closed ({closedTasks.length})
+                        </button>
+                        {showClosed && (
+                            <div className="opacity-60">
+                                <DataTable
+                                    columns={columns}
+                                    data={closedTasks}
+                                    onRowClick={(task) =>
+                                        router.push(
+                                            `/dashboard/projects/${projectId}/tasks/${task.id}`
+                                        )
+                                    }
+                                />
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

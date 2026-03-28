@@ -1,15 +1,10 @@
 import { TASK_STATUS } from "@gloo-work-portal/constants/db";
 import {
     constructDateFromISOString,
+    getStartOfToday,
     isValidDate,
 } from "@gloo-work-portal/utils/date";
 import { z } from "zod";
-
-function getStartOfToday() {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return today;
-}
 
 export const createTaskSchema = z
     .object({
