@@ -485,7 +485,7 @@ export async function getTeamCapacity(
     startDate: string,
     endDate: string
 ): Promise<TeamCapacityResponse> {
-    const [activeUsers, timeAggregations] = await Promise.all([
+    const [activeUsers, allocations] = await Promise.all([
         db
             .select({
                 userId: users.id,
@@ -506,42 +506,32 @@ export async function getTeamCapacity(
             .where(eq(users.isDeleted, false)),
         db
             .select({
-                userId: timeEntryTable.userId,
-                totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-                billableHours: sql<number>`COALESCE(SUM(${billableHoursCase}), 0)`,
-                nonBillableHours: sql<number>`COALESCE(SUM(${nonBillableHoursCase}), 0)`,
+                userId: projectAccessTable.userId,
+                billableHours: sql<number>`COALESCE(SUM(CAST(${projectAccessTable.bHours} AS numeric)), 0)`,
+                nonBillableHours: sql<number>`COALESCE(SUM(CAST(${projectAccessTable.nbHours} AS numeric)), 0)`,
+                totalHours: sql<number>`COALESCE(SUM(CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)), 0)`,
             })
-            .from(timeEntryTable)
-            .leftJoin(
-                projectAccessTable,
-                and(
-                    eq(projectAccessTable.userId, timeEntryTable.userId),
-                    eq(projectAccessTable.projectId, timeEntryTable.projectId)
-                )
-            )
-            .leftJoin(
+            .from(projectAccessTable)
+            .innerJoin(
                 projectTable,
-                eq(projectTable.id, timeEntryTable.projectId)
+                eq(projectTable.id, projectAccessTable.projectId)
             )
             .where(
                 and(
-                    eq(timeEntryTable.isDeleted, false),
-                    isNotNull(timeEntryTable.projectId),
                     eq(projectTable.isDeleted, false),
-                    gte(timeEntryTable.date, startDate),
-                    lte(timeEntryTable.date, endDate)
+                    eq(projectTable.status, "active")
                 )
             )
-            .groupBy(timeEntryTable.userId),
+            .groupBy(projectAccessTable.userId),
     ]);
 
-    const timeMap = new Map(timeAggregations.map((t) => [t.userId, t]));
+    const allocationMap = new Map(allocations.map((a) => [a.userId, a]));
 
     const daysInRange =
         differenceInDays(new Date(endDate), new Date(startDate)) + 1;
 
     const entries: CapacityEntry[] = activeUsers.map((user) => {
-        const time = timeMap.get(user.userId);
+        const allocation = allocationMap.get(user.userId);
         const monthlyHours =
             user.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
         const availableHours = Number(
@@ -553,10 +543,12 @@ export async function getTeamCapacity(
             userName: user.userName,
             departmentId: user.departmentId,
             departmentName: user.departmentName,
-            totalHours: Number(Number(time?.totalHours ?? 0).toFixed(1)),
-            billableHours: Number(Number(time?.billableHours ?? 0).toFixed(1)),
+            totalHours: Number(Number(allocation?.totalHours ?? 0).toFixed(1)),
+            billableHours: Number(
+                Number(allocation?.billableHours ?? 0).toFixed(1)
+            ),
             nonBillableHours: Number(
-                Number(time?.nonBillableHours ?? 0).toFixed(1)
+                Number(allocation?.nonBillableHours ?? 0).toFixed(1)
             ),
             availableHours,
         };
