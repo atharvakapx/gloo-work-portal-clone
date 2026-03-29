@@ -55,7 +55,12 @@ export function SelectTask({ defaultData }: { defaultData?: TaskType }) {
         category === TIME_ENTRY_CATEGORIES.PROJECTS ||
         category === TIME_ENTRY_CATEGORIES.RETAINERS;
 
-    if (type !== TIME_ENTRY_TYPES.TASK || !isProjectOrRetainer || !projectId) {
+    if (
+        (type !== TIME_ENTRY_TYPES.BILLED_TASK &&
+            type !== TIME_ENTRY_TYPES.UNBILLED_TASK) ||
+        !isProjectOrRetainer ||
+        !projectId
+    ) {
         return null;
     }
 

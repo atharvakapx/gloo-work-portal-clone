@@ -233,6 +233,38 @@ export function TaskForm({
                             </Label>
                         </div>
                     </div>
+
+                    {/* Is Billable */}
+                    <div className="flex flex-col gap-2">
+                        <Label className="text-card-foreground text-sm font-semibold">
+                            Billing
+                        </Label>
+                        <div className="bg-card/20 border-border/30 flex items-center gap-3 rounded-lg border p-3">
+                            <Controller
+                                control={control}
+                                name="isBillable"
+                                render={({ field }) => (
+                                    <Checkbox
+                                        id="isBillable"
+                                        checked={
+                                            field.value === undefined
+                                                ? true
+                                                : field.value
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            field.onChange(!!checked)
+                                        }
+                                    />
+                                )}
+                            />
+                            <Label
+                                htmlFor="isBillable"
+                                className="text-sm font-medium"
+                            >
+                                Billed Task
+                            </Label>
+                        </div>
+                    </div>
                 </div>
             </GlassFormSection>
 

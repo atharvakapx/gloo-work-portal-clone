@@ -9,6 +9,7 @@ import {
     NOTIFICATION_TYPES,
     PROJECT_ACCESS_TYPES,
     TASK_STATUS,
+    TIME_ENTRY_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -64,6 +65,7 @@ function getTaskSelect() {
         projectId: taskTable.projectId,
         createdAt: taskTable.createdAt,
         isUrgent: taskTable.isUrgent,
+        isBillable: taskTable.isBillable,
         additionalLinks: taskTable.additionalLinks,
         parentTaskId: taskTable.parentTaskId,
         // Scheduling fields for time manager integration
@@ -136,6 +138,7 @@ export async function createTask(
         submittedBy,
         dueDate,
         isUrgent,
+        isBillable,
         additionalLinks,
         projectId,
         parentTaskId,
@@ -182,6 +185,7 @@ export async function createTask(
                 description,
                 status,
                 isUrgent,
+                isBillable,
                 additionalLinks,
                 startTime: startTime ?? undefined,
                 endTime: endTime ?? undefined,
@@ -275,9 +279,12 @@ export async function createTask(
             const timeEntryCategory =
                 project.type === "retainer" ? "retainers" : "projects";
 
+            const taskIsBillable = isBillable ?? true;
             const timeEntriesData: NewTimeEntry[] = assignees.map((userId) => ({
                 title,
-                type: "task" as const,
+                type: taskIsBillable
+                    ? TIME_ENTRY_TYPES.BILLED_TASK
+                    : TIME_ENTRY_TYPES.UNBILLED_TASK,
                 userId,
                 createdBy: submittedBy.id,
                 projectId,
@@ -287,10 +294,9 @@ export async function createTask(
                 endTime: hasSpecificTimes ? endTime : null,
                 durationInHours,
                 category: timeEntryCategory as "projects" | "retainers",
-                isBillable: false, // Set to false initially; rate will be set when time entry is submitted
                 hourlyRate: "0",
                 isHighPriority: isUrgent ?? false,
-                isUnscheduled: !hasSpecificTimes, // Mark as unscheduled if no specific times
+                isUnscheduled: !hasSpecificTimes,
             }));
 
             await trx.insert(timeEntryTable).values(timeEntriesData);
@@ -501,6 +507,7 @@ export async function updateTask(
             id: taskTable.id,
             projectId: taskTable.projectId,
             isUrgent: taskTable.isUrgent,
+            isBillable: taskTable.isBillable,
             title: taskTable.title,
             status: taskTable.status,
             startDate: taskTable.startDate,
@@ -524,6 +531,7 @@ export async function updateTask(
         title,
         additionalLinks,
         isUrgent,
+        isBillable,
         assignees,
         userId,
         startTime,
@@ -556,6 +564,10 @@ export async function updateTask(
 
     if (isUrgent !== undefined) {
         taskData.isUrgent = isUrgent;
+    }
+
+    if (isBillable !== undefined) {
+        taskData.isBillable = isBillable;
     }
 
     if (startDate !== undefined) {
@@ -699,6 +711,18 @@ export async function updateTask(
             await trx
                 .update(timeEntryTable)
                 .set({ isHighPriority: isUrgent })
+                .where(eq(timeEntryTable.taskId, data.id));
+        }
+
+        // Sync type on time entries when task billability changes
+        if (isBillable !== undefined) {
+            await trx
+                .update(timeEntryTable)
+                .set({
+                    type: isBillable
+                        ? TIME_ENTRY_TYPES.BILLED_TASK
+                        : TIME_ENTRY_TYPES.UNBILLED_TASK,
+                })
                 .where(eq(timeEntryTable.taskId, data.id));
         }
 
@@ -910,10 +934,14 @@ export async function updateTask(
                 const timeEntryCategory =
                     project.type === "retainer" ? "retainers" : "projects";
 
+                const effectiveIsBillable =
+                    isBillable ?? existingTask.isBillable ?? true;
                 const timeEntriesData: NewTimeEntry[] = newAssignees.map(
                     (userId) => ({
                         title: title ?? existingTask.title,
-                        type: "task" as const,
+                        type: effectiveIsBillable
+                            ? TIME_ENTRY_TYPES.BILLED_TASK
+                            : TIME_ENTRY_TYPES.UNBILLED_TASK,
                         userId,
                         createdBy: data.userId ?? userId,
                         projectId: existingTask.projectId,
@@ -923,7 +951,6 @@ export async function updateTask(
                         endTime: hasSpecificTimes ? taskEndTime : null,
                         durationInHours,
                         category: timeEntryCategory as "projects" | "retainers",
-                        isBillable: false,
                         hourlyRate: "0",
                         isHighPriority:
                             isUrgent ?? existingTask.isUrgent ?? false,

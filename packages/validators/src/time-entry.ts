@@ -62,7 +62,6 @@ export const createTimeEntrySchema = z
 
         // Classification
         category: z.enum(Object.values(TIME_ENTRY_CATEGORIES)),
-        isBillable: z.boolean().default(false),
         hourlyRate: z
             .number()
             .positive("Hourly rate must be positive")
@@ -162,22 +161,7 @@ export const createTimeEntrySchema = z
             });
         }
 
-        // 5. Billable check: hourlyRate is required and > 0 if isBillable is true
-        if (
-            ctx.value.isBillable &&
-            (!ctx.value.hourlyRate || ctx.value.hourlyRate <= 0)
-        ) {
-            ctx.issues.push({
-                code: "custom",
-                path: ["hourlyRate"],
-                input: ctx.value,
-
-                message:
-                    "Hourly rate must be a positive number if entry is billable.",
-            });
-        }
-
-        // 6. Recurrence exception check
+        // 5. Recurrence exception check
         if (ctx.value.isRecurrenceException && !ctx.value.originalDate) {
             ctx.issues.push({
                 code: "custom",

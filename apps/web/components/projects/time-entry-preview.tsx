@@ -183,16 +183,13 @@ export function TimeEntryPreview({
                             </span>
                             <span>{project.title}</span>
                         </div>
-                        {formData.isBillable && (
+                        {formData.hourlyRate && (
                             <div className="flex flex-col gap-2">
                                 <span className="text-foreground font-medium">
-                                    Billable
+                                    Hourly Rate
                                 </span>
                                 <span>
-                                    Yes
-                                    {formData.hourlyRate
-                                        ? ` ($${formData.hourlyRate.toFixed(2)}/hr)`
-                                        : ""}
+                                    ${formData.hourlyRate.toFixed(2)}/hr
                                 </span>
                             </div>
                         )}

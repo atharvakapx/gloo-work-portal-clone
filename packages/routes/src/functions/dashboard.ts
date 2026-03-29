@@ -11,6 +11,7 @@ import {
     LEAVE_APPLICATION_STATUS,
     POOF_PROFIT_TYPES,
     TASK_STATUS,
+    TIME_ENTRY_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -21,7 +22,6 @@ import {
     expenseTable,
     leadTable,
     leaveApplicationTable,
-    projectAccessTable,
     projectTable,
     taskAssigneeTable,
     taskTable,
@@ -38,11 +38,7 @@ import {
     startOfWeek,
     startOfYear,
 } from "date-fns";
-import { and, eq, gte, isNotNull, lte, sql } from "drizzle-orm";
-import {
-    billableHoursCase,
-    nonBillableHoursCase,
-} from "../utils/sql-fragments";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getUnreadNotificationCount } from "./notification";
 
 const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
@@ -56,24 +52,18 @@ async function getHoursForPeriod(
     const [result] = await db
         .select({
             totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-            billableHours: sql<number>`COALESCE(SUM(${billableHoursCase}), 0)`,
-            nonBillableHours: sql<number>`COALESCE(SUM(${nonBillableHoursCase}), 0)`,
+            billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.BILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+            nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.UNBILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
         })
         .from(timeEntryTable)
-        .leftJoin(
-            projectAccessTable,
-            and(
-                eq(projectAccessTable.userId, timeEntryTable.userId),
-                eq(projectAccessTable.projectId, timeEntryTable.projectId)
-            )
-        )
-        .leftJoin(projectTable, eq(projectTable.id, timeEntryTable.projectId))
         .where(
             and(
                 eq(timeEntryTable.userId, userId),
                 eq(timeEntryTable.isDeleted, false),
-                isNotNull(timeEntryTable.projectId),
-                eq(projectTable.isDeleted, false),
+                inArray(timeEntryTable.type, [
+                    TIME_ENTRY_TYPES.BILLED_TASK,
+                    TIME_ENTRY_TYPES.UNBILLED_TASK,
+                ]),
                 gte(timeEntryTable.date, formatToLocalDateString(periodStart)),
                 lte(timeEntryTable.date, formatToLocalDateString(periodEnd))
             )
@@ -485,7 +475,7 @@ export async function getTeamCapacity(
     startDate: string,
     endDate: string
 ): Promise<TeamCapacityResponse> {
-    const [activeUsers, allocations] = await Promise.all([
+    const [activeUsers, timeEntries] = await Promise.all([
         db
             .select({
                 userId: users.id,
@@ -506,32 +496,33 @@ export async function getTeamCapacity(
             .where(eq(users.isDeleted, false)),
         db
             .select({
-                userId: projectAccessTable.userId,
-                billableHours: sql<number>`COALESCE(SUM(CAST(${projectAccessTable.bHours} AS numeric)), 0)`,
-                nonBillableHours: sql<number>`COALESCE(SUM(CAST(${projectAccessTable.nbHours} AS numeric)), 0)`,
-                totalHours: sql<number>`COALESCE(SUM(CAST(${projectAccessTable.bHours} AS numeric) + CAST(COALESCE(${projectAccessTable.nbHours}, '0') AS numeric)), 0)`,
+                userId: timeEntryTable.userId,
+                totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
+                billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.BILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.UNBILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
             })
-            .from(projectAccessTable)
-            .innerJoin(
-                projectTable,
-                eq(projectTable.id, projectAccessTable.projectId)
-            )
+            .from(timeEntryTable)
             .where(
                 and(
-                    eq(projectTable.isDeleted, false),
-                    eq(projectTable.status, "active")
+                    eq(timeEntryTable.isDeleted, false),
+                    inArray(timeEntryTable.type, [
+                        TIME_ENTRY_TYPES.BILLED_TASK,
+                        TIME_ENTRY_TYPES.UNBILLED_TASK,
+                    ]),
+                    gte(timeEntryTable.date, startDate),
+                    lte(timeEntryTable.date, endDate)
                 )
             )
-            .groupBy(projectAccessTable.userId),
+            .groupBy(timeEntryTable.userId),
     ]);
 
-    const allocationMap = new Map(allocations.map((a) => [a.userId, a]));
+    const timeMap = new Map(timeEntries.map((t) => [t.userId, t]));
 
     const daysInRange =
         differenceInDays(new Date(endDate), new Date(startDate)) + 1;
 
     const entries: CapacityEntry[] = activeUsers.map((user) => {
-        const allocation = allocationMap.get(user.userId);
+        const time = timeMap.get(user.userId);
         const monthlyHours =
             user.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
         const availableHours = Number(
@@ -543,12 +534,10 @@ export async function getTeamCapacity(
             userName: user.userName,
             departmentId: user.departmentId,
             departmentName: user.departmentName,
-            totalHours: Number(Number(allocation?.totalHours ?? 0).toFixed(1)),
-            billableHours: Number(
-                Number(allocation?.billableHours ?? 0).toFixed(1)
-            ),
+            totalHours: Number(Number(time?.totalHours ?? 0).toFixed(1)),
+            billableHours: Number(Number(time?.billableHours ?? 0).toFixed(1)),
             nonBillableHours: Number(
-                Number(allocation?.nonBillableHours ?? 0).toFixed(1)
+                Number(time?.nonBillableHours ?? 0).toFixed(1)
             ),
             availableHours,
         };

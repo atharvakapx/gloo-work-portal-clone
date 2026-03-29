@@ -129,7 +129,6 @@ export async function createTimeEntry(
         color: data.color,
         description: data.description,
         hourlyRate: data.hourlyRate?.toFixed(2),
-        isBillable: data.isBillable,
         isHighPriority: data.isHighPriority,
         isUnscheduled: data.isUnscheduled ?? false,
         notes: data.notes,
@@ -326,7 +325,6 @@ export async function updateTimeEntry(
 
     // Classification
     if (data.category) entryData.category = data.category;
-    if (data.isBillable !== undefined) entryData.isBillable = data.isBillable;
     if (data.hourlyRate) entryData.hourlyRate = data.hourlyRate.toFixed(2);
 
     // Visual
