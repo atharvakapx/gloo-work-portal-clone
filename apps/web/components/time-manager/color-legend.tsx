@@ -62,12 +62,12 @@ const LEGEND_ITEMS: LegendItem[] = [
         icon: <AlertCircle size={14} />,
         colorKey: "highPriority",
     },
-    {
-        label: "Google Calendar",
-        description: "Synced busy slots from Google Calendar",
-        icon: <Calendar size={14} />,
-        colorKey: "busy",
-    },
+    // {
+    //     label: "Google Calendar",
+    //     description: "Synced busy slots from Google Calendar",
+    //     icon: <Calendar size={14} />,
+    //     colorKey: "busy",
+    // },
 ];
 
 export function ColorLegend() {

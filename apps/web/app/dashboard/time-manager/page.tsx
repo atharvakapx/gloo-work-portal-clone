@@ -48,7 +48,7 @@ export default function TimeManagerPage() {
 
                         <div className="flex items-center gap-3">
                             <ResponseRequestBadge />
-                            <ConnectGoogleCalendar />
+                            {/* <ConnectGoogleCalendar /> */}
                         </div>
                     </div>
 
