@@ -38,7 +38,7 @@ import {
     startOfWeek,
     startOfYear,
 } from "date-fns";
-import { and, eq, gte, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gte, isNotNull, lte, sql } from "drizzle-orm";
 import {
     billableHoursCase,
     nonBillableHoursCase,
@@ -72,10 +72,8 @@ async function getHoursForPeriod(
             and(
                 eq(timeEntryTable.userId, userId),
                 eq(timeEntryTable.isDeleted, false),
-                or(
-                    isNull(timeEntryTable.projectId),
-                    eq(projectTable.isDeleted, false)
-                ),
+                isNotNull(timeEntryTable.projectId),
+                eq(projectTable.isDeleted, false),
                 gte(timeEntryTable.date, formatToLocalDateString(periodStart)),
                 lte(timeEntryTable.date, formatToLocalDateString(periodEnd))
             )
@@ -528,10 +526,8 @@ export async function getTeamCapacity(
             .where(
                 and(
                     eq(timeEntryTable.isDeleted, false),
-                    or(
-                        isNull(timeEntryTable.projectId),
-                        eq(projectTable.isDeleted, false)
-                    ),
+                    isNotNull(timeEntryTable.projectId),
+                    eq(projectTable.isDeleted, false),
                     gte(timeEntryTable.date, startDate),
                     lte(timeEntryTable.date, endDate)
                 )
