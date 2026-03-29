@@ -9,7 +9,6 @@ import {
 import {
     AlertCircle,
     Briefcase,
-    Calendar,
     Folder,
     Info,
     Megaphone,
