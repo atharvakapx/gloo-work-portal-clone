@@ -21,8 +21,8 @@ import { taskTable } from "./task";
 export const timeEntryTypeEnum = pgEnum("time_entry_type", [
     "time_block",
     "meeting",
-    "task",
-    "break",
+    "billed_task",
+    "unbilled_task",
     "leave",
 ]);
 
@@ -86,7 +86,6 @@ export const timeEntryTable = pgTable(
 
         // Classification
         category: text("category").notNull().$type<TimeEntryCategoryValue>(),
-        isBillable: boolean("is_billable").notNull().default(true),
         hourlyRate: numeric("hourly_rate", { precision: 10, scale: 2 }),
 
         // Visual/UX
@@ -120,15 +119,6 @@ export const timeEntryTable = pgTable(
         ),
         check("duration_positive", sql`${table.durationInHours} > 0`),
         check("duration_reasonable", sql`${table.durationInHours} <= 24`),
-
-        // Billing validation
-        check(
-            "billable_rate_check",
-            sql`
-            (${table.isBillable} = false) OR 
-            (${table.isBillable} = true AND ${table.hourlyRate} IS NOT NULL AND ${table.hourlyRate} > 0)
-        `
-        ),
 
         // Recurrence validation
         check(

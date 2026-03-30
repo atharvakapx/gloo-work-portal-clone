@@ -51,6 +51,7 @@ export function CreateTask({
             additionalLinks: [],
             assignees: [],
             isUrgent: false,
+            isBillable: true,
             status: TASK_STATUS.NEW,
             parentTaskId: parentTaskId || undefined,
         },

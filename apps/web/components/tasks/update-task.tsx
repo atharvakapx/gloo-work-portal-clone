@@ -77,7 +77,6 @@ export function UpdateTask({
     }, [defaultData, open, methods]);
 
     async function onSubmit(data: UpdateTaskSchema) {
-        console.log("onSubmit", data);
         const toast = new ToastNotification("update-task");
 
         // Normalize undefined/null to empty string for consistent comparison
@@ -125,8 +124,6 @@ export function UpdateTask({
             }
         }
 
-        console.log({ updatedFields });
-
         // If nothing changed, notify and exit
         if (Object.keys(updatedFields).length === 0) {
             toast.info("No changes detected.");
@@ -159,8 +156,6 @@ export function UpdateTask({
             setIsSubmitting(false);
         }
     }
-
-    console.log(methods.formState.errors);
 
     return (
         <div className={cn("flex w-full justify-end", className)} {...props}>

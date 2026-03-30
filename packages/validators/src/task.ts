@@ -12,6 +12,7 @@ export const createTaskSchema = z
         title: z.string().trim().min(1, "Title is required"),
         description: z.string().trim().optional().nullable(),
         isUrgent: z.boolean().optional(),
+        isBillable: z.boolean(),
         status: z.enum(Object.values(TASK_STATUS)),
         startDate: z
             .string()

@@ -14,6 +14,7 @@ export type Task = {
     dueDate: string | null;
     status: TaskStatusValue;
     isUrgent: boolean | null;
+    isBillable: boolean;
     additionalLinks: { description: string; link: string }[] | null;
     parentTaskId: string | null;
     projectId: string;

@@ -48,7 +48,7 @@ export function CreateTimeEntryFromProject({
     const methods = useForm({
         resolver: zodResolver(extendedTimeEntrySchema),
         defaultValues: {
-            type: TIME_ENTRY_TYPES.TASK,
+            type: TIME_ENTRY_TYPES.BILLED_TASK,
             category: TIME_ENTRY_CATEGORIES.PROJECTS,
             allDay: false,
             date: defaultDate,
@@ -59,7 +59,6 @@ export function CreateTimeEntryFromProject({
             projectId: project.id,
             userIds: [],
             additionalLinks: [],
-            isBillable: false,
             isHighPriority: false,
         },
     });
@@ -67,7 +66,7 @@ export function CreateTimeEntryFromProject({
     useEffect(() => {
         if (open) {
             methods.reset({
-                type: TIME_ENTRY_TYPES.TASK,
+                type: TIME_ENTRY_TYPES.BILLED_TASK,
                 category: TIME_ENTRY_CATEGORIES.PROJECTS,
                 allDay: false,
                 date: formatDateOnly(new Date()),
@@ -78,7 +77,6 @@ export function CreateTimeEntryFromProject({
                 projectId: project.id,
                 userIds: [],
                 additionalLinks: [],
-                isBillable: false,
                 isHighPriority: false,
             });
             setShowPreview(false);
@@ -164,7 +162,6 @@ export function CreateTimeEntryFromProject({
                 timezone: formData.timezone,
                 allDay: formData.allDay,
                 durationInHours: formData.durationInHours,
-                isBillable: formData.isBillable,
                 hourlyRate: formData.hourlyRate,
                 isHighPriority: formData.isHighPriority,
                 color: formData.color,

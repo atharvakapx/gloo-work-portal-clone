@@ -191,8 +191,8 @@ export const TIME_ENTRY_CATEGORIES = {
 export const TIME_ENTRY_TYPES = {
     TIME_BLOCK: "time_block",
     MEETING: "meeting",
-    TASK: "task",
-    BREAK: "break",
+    BILLED_TASK: "billed_task",
+    UNBILLED_TASK: "unbilled_task",
     LEAVE: "leave",
 } as const;
 

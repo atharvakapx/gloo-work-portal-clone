@@ -11,17 +11,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
-import {
-    endOfDay,
-    endOfMonth,
-    endOfWeek,
-    endOfYear,
-    format,
-    startOfDay,
-    startOfMonth,
-    startOfWeek,
-    startOfYear,
-} from "date-fns";
+import { endOfMonth, endOfWeek, endOfYear, format } from "date-fns";
 import { Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getTabClassName } from "./utils";
@@ -33,29 +23,38 @@ function getPeriodDates(preset: PeriodPreset): {
     startDate: string;
     endDate: string;
 } {
-    const now = new Date();
+    // Get current date string in SGT (UTC+8) — used directly as the
+    // start date so it is timezone-correct regardless of the browser's
+    // local timezone.  date-fns helpers still need a Date object for
+    // endOf* calculations; constructing via "YYYY-MM-DD" (no time part)
+    // gives midnight local time, which is fine because we only extract
+    // the date portion back via `format`.
+    const todayStr = new Date().toLocaleDateString("en-CA", {
+        timeZone: "Asia/Singapore",
+    });
+    const today = new Date(todayStr + "T12:00:00+08:00"); // explicit SGT offset
     const formatDate = (d: Date) => format(d, "yyyy-MM-dd");
 
     switch (preset) {
         case "today":
-            return {
-                startDate: formatDate(startOfDay(now)),
-                endDate: formatDate(endOfDay(now)),
-            };
+            return { startDate: todayStr, endDate: todayStr };
         case "week":
+            // From today to end of current week (Sunday), week starts Monday
             return {
-                startDate: formatDate(startOfWeek(now, { weekStartsOn: 1 })),
-                endDate: formatDate(endOfWeek(now, { weekStartsOn: 1 })),
+                startDate: todayStr,
+                endDate: formatDate(endOfWeek(today, { weekStartsOn: 1 })),
             };
         case "month":
+            // From today to end of current month
             return {
-                startDate: formatDate(startOfMonth(now)),
-                endDate: formatDate(endOfMonth(now)),
+                startDate: todayStr,
+                endDate: formatDate(endOfMonth(today)),
             };
         case "year":
+            // From today to end of current year
             return {
-                startDate: formatDate(startOfYear(now)),
-                endDate: formatDate(endOfYear(now)),
+                startDate: todayStr,
+                endDate: formatDate(endOfYear(today)),
             };
     }
 }

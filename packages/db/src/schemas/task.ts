@@ -34,6 +34,7 @@ export const taskTable = pgTable(
         title: text("title").notNull(),
         description: text("description"),
         isUrgent: boolean("is_urgent").default(false),
+        isBillable: boolean("is_billable").notNull().default(true),
         startDate: date("start_date").notNull(),
         dueDate: date("due_date"),
         // Scheduling fields for time manager integration

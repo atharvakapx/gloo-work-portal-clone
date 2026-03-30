@@ -11,6 +11,7 @@ import {
     LEAVE_APPLICATION_STATUS,
     POOF_PROFIT_TYPES,
     TASK_STATUS,
+    TIME_ENTRY_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -21,7 +22,6 @@ import {
     expenseTable,
     leadTable,
     leaveApplicationTable,
-    projectAccessTable,
     projectTable,
     taskAssigneeTable,
     taskTable,
@@ -38,11 +38,7 @@ import {
     startOfWeek,
     startOfYear,
 } from "date-fns";
-import { and, eq, gte, isNotNull, lte, sql } from "drizzle-orm";
-import {
-    billableHoursCase,
-    nonBillableHoursCase,
-} from "../utils/sql-fragments";
+import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getUnreadNotificationCount } from "./notification";
 
 const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
@@ -56,24 +52,18 @@ async function getHoursForPeriod(
     const [result] = await db
         .select({
             totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-            billableHours: sql<number>`COALESCE(SUM(${billableHoursCase}), 0)`,
-            nonBillableHours: sql<number>`COALESCE(SUM(${nonBillableHoursCase}), 0)`,
+            billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.BILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+            nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.UNBILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
         })
         .from(timeEntryTable)
-        .leftJoin(
-            projectAccessTable,
-            and(
-                eq(projectAccessTable.userId, timeEntryTable.userId),
-                eq(projectAccessTable.projectId, timeEntryTable.projectId)
-            )
-        )
-        .leftJoin(projectTable, eq(projectTable.id, timeEntryTable.projectId))
         .where(
             and(
                 eq(timeEntryTable.userId, userId),
                 eq(timeEntryTable.isDeleted, false),
-                isNotNull(timeEntryTable.projectId),
-                eq(projectTable.isDeleted, false),
+                inArray(timeEntryTable.type, [
+                    TIME_ENTRY_TYPES.BILLED_TASK,
+                    TIME_ENTRY_TYPES.UNBILLED_TASK,
+                ]),
                 gte(timeEntryTable.date, formatToLocalDateString(periodStart)),
                 lte(timeEntryTable.date, formatToLocalDateString(periodEnd))
             )
@@ -485,7 +475,7 @@ export async function getTeamCapacity(
     startDate: string,
     endDate: string
 ): Promise<TeamCapacityResponse> {
-    const [activeUsers, timeAggregations] = await Promise.all([
+    const [activeUsers, timeEntries] = await Promise.all([
         db
             .select({
                 userId: users.id,
@@ -508,26 +498,17 @@ export async function getTeamCapacity(
             .select({
                 userId: timeEntryTable.userId,
                 totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-                billableHours: sql<number>`COALESCE(SUM(${billableHoursCase}), 0)`,
-                nonBillableHours: sql<number>`COALESCE(SUM(${nonBillableHoursCase}), 0)`,
+                billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.BILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.UNBILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
             })
             .from(timeEntryTable)
-            .leftJoin(
-                projectAccessTable,
-                and(
-                    eq(projectAccessTable.userId, timeEntryTable.userId),
-                    eq(projectAccessTable.projectId, timeEntryTable.projectId)
-                )
-            )
-            .leftJoin(
-                projectTable,
-                eq(projectTable.id, timeEntryTable.projectId)
-            )
             .where(
                 and(
                     eq(timeEntryTable.isDeleted, false),
-                    isNotNull(timeEntryTable.projectId),
-                    eq(projectTable.isDeleted, false),
+                    inArray(timeEntryTable.type, [
+                        TIME_ENTRY_TYPES.BILLED_TASK,
+                        TIME_ENTRY_TYPES.UNBILLED_TASK,
+                    ]),
                     gte(timeEntryTable.date, startDate),
                     lte(timeEntryTable.date, endDate)
                 )
@@ -535,7 +516,7 @@ export async function getTeamCapacity(
             .groupBy(timeEntryTable.userId),
     ]);
 
-    const timeMap = new Map(timeAggregations.map((t) => [t.userId, t]));
+    const timeMap = new Map(timeEntries.map((t) => [t.userId, t]));
 
     const daysInRange =
         differenceInDays(new Date(endDate), new Date(startDate)) + 1;

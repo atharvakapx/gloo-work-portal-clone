@@ -993,7 +993,6 @@ async function syncLeaveToTimeManager(leaveApplication: {
             durationInHours: hours.toFixed(2),
             category: TIME_ENTRY_CATEGORIES.ADMINISTRATIVE,
             allDay: !isHalfDay,
-            isBillable: false,
             isHighPriority: false,
         };
     });

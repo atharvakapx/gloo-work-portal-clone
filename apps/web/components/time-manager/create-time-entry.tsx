@@ -113,7 +113,7 @@ export function CreateTimeEntry({
                 Intl.DateTimeFormat().resolvedOptions().timeZone;
 
             methods.reset({
-                type: TIME_ENTRY_TYPES.TASK,
+                type: TIME_ENTRY_TYPES.BILLED_TASK,
                 category: TIME_ENTRY_CATEGORIES.RETAINERS,
                 allDay: selectInfo.allDay,
                 date: formatLocalDateOnly(localStart),

@@ -27,7 +27,8 @@ export function TodaysTasks({ userId }: TodaysTasksProps) {
             const entryDate = entry.date?.split("T")[0];
             return (
                 entryDate === today &&
-                (entry.type === TIME_ENTRY_TYPES.TASK ||
+                (entry.type === TIME_ENTRY_TYPES.BILLED_TASK ||
+                    entry.type === TIME_ENTRY_TYPES.UNBILLED_TASK ||
                     entry.type === TIME_ENTRY_TYPES.TIME_BLOCK)
             );
         }) ?? [];
