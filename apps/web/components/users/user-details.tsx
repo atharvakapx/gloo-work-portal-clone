@@ -9,7 +9,11 @@ import {
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { IconBrandDiscord } from "@tabler/icons-react";
+import { format, parse } from "date-fns";
 import {
+    Cake,
+    Calendar,
+    Clock,
     FileText,
     Key,
     Mail,
@@ -17,11 +21,15 @@ import {
     Phone,
     Shield,
     User as UserIcon,
+    Users as UsersIcon,
 } from "lucide-react";
+import Link from "next/link";
 import type React from "react";
 import { useState } from "react";
+import { FaArrowLeftLong } from "react-icons/fa6";
 import { LuPencilLine } from "react-icons/lu";
 import { UserAccess } from "./user-access";
+import { UserLeaveSettings } from "./user-leave-settings";
 
 const defaultImg =
     "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
@@ -29,15 +37,26 @@ const defaultImg =
 export function UserDetails({
     user,
     canViewRates = false,
+    canManageLeave = false,
+    canManageAccess = false,
 }: {
     user: User;
     canViewRates?: boolean;
+    canManageLeave?: boolean;
+    canManageAccess?: boolean;
 }) {
     const [openAccess, setOpenAccess] = useState(false);
 
     return (
         <div className="w-full">
             <div className="mx-auto w-full max-w-4xl space-y-6 p-8">
+                <Button asChild variant="ghost">
+                    <Link href="/dashboard/users">
+                        <FaArrowLeftLong className="h-4 w-4" />
+                        Back
+                    </Link>
+                </Button>
+
                 {/* Header Section */}
                 <div className="bg-card/50 border-border/50 relative w-full rounded-2xl border p-8 shadow-lg backdrop-blur-sm">
                     <div className="from-primary/10 to-primary/5 border-border/30 -m-8 mb-6 rounded-t-2xl border-b bg-gradient-to-br p-8">
@@ -134,6 +153,22 @@ export function UserDetails({
                                 label="Discord"
                                 value={user.discordUsername || "N/A"}
                             />
+                            <ContactItem
+                                icon={<Cake size={16} />}
+                                label="Birthday"
+                                value={
+                                    user.birthday
+                                        ? format(
+                                              parse(
+                                                  user.birthday,
+                                                  "yyyy-MM-dd",
+                                                  new Date()
+                                              ),
+                                              "MMMM d"
+                                          )
+                                        : "N/A"
+                                }
+                            />
                         </div>
                     </div>
 
@@ -163,6 +198,60 @@ export function UserDetails({
                                     />
                                 </div>
                             </div>
+
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div className="bg-card/30 border-border/30 flex items-start gap-3 rounded-xl border p-4 backdrop-blur-sm">
+                                    <Calendar className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                                    <InfoItem
+                                        label="Start Date"
+                                        value={
+                                            user.startDate
+                                                ? format(
+                                                      parse(
+                                                          user.startDate,
+                                                          "yyyy-MM-dd",
+                                                          new Date()
+                                                      ),
+                                                      "MMMM d, yyyy"
+                                                  )
+                                                : "N/A"
+                                        }
+                                    />
+                                </div>
+                                <div className="bg-card/30 border-border/30 flex items-start gap-3 rounded-xl border p-4 backdrop-blur-sm">
+                                    <Clock className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+                                    <InfoItem
+                                        label="Available Hours/Month"
+                                        value={
+                                            user.availableHoursPerMonth
+                                                ? `${user.availableHoursPerMonth}h`
+                                                : "115h (default)"
+                                        }
+                                    />
+                                </div>
+                            </div>
+
+                            {user.managers && user.managers.length > 0 && (
+                                <div className="bg-card/30 border-border/30 rounded-xl border p-4 backdrop-blur-sm">
+                                    <div className="mb-3 flex items-center gap-2">
+                                        <UsersIcon className="text-muted-foreground size-4" />
+                                        <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide">
+                                            Managers
+                                        </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                        {user.managers.map((manager) => (
+                                            <Link
+                                                key={manager.id}
+                                                href={`/dashboard/users/${manager.id}`}
+                                                className="bg-primary/10 text-primary border-primary/20 inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-medium hover:underline"
+                                            >
+                                                {manager.name}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             {canViewRates && (
                                 <div className="grid gap-4 sm:grid-cols-2">
@@ -208,57 +297,66 @@ export function UserDetails({
                     </div>
                 </div>
 
-                {/* app access */}
-                <div className="bg-card/50 border-border/50 flex w-full flex-col rounded-2xl border p-6 shadow-lg backdrop-blur-sm">
-                    <div className="mb-6 flex w-full items-center justify-between">
-                        <div className="flex items-center gap-2">
-                            <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
-                                <Key className="size-4" />
+                {canManageAccess && (
+                    <div className="bg-card/50 border-border/50 flex w-full flex-col rounded-2xl border p-6 shadow-lg backdrop-blur-sm">
+                        <div className="mb-6 flex w-full items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <div className="bg-primary/10 text-primary flex size-8 items-center justify-center rounded-lg">
+                                    <Key className="size-4" />
+                                </div>
+                                <h2 className="text-card-foreground text-xl font-bold">
+                                    Access Details
+                                </h2>
                             </div>
-                            <h2 className="text-card-foreground text-xl font-bold">
-                                Access Details
-                            </h2>
+
+                            <Button
+                                onClick={() => {
+                                    setOpenAccess(true);
+                                }}
+                                className="text-primary hover:bg-primary/10 flex cursor-pointer items-center gap-2 transition-colors hover:text-white"
+                                variant={"ghost"}
+                            >
+                                <LuPencilLine className="size-4" />
+                                Edit Access
+                            </Button>
                         </div>
 
-                        <Button
-                            onClick={() => {
-                                setOpenAccess(true);
-                            }}
-                            className="text-primary hover:bg-primary/10 flex cursor-pointer items-center gap-2 transition-colors hover:text-white"
-                            variant={"ghost"}
-                        >
-                            <LuPencilLine className="size-4" />
-                            Edit Access
-                        </Button>
-                    </div>
+                        <div className="space-y-3">
+                            {user.appAccesses?.map((appAccess, idx) => (
+                                <div
+                                    key={idx}
+                                    className="bg-card/30 border-border/30 hover:bg-card/50 flex justify-between rounded-xl border p-4 backdrop-blur-sm transition-colors"
+                                >
+                                    <InfoItem
+                                        label="App"
+                                        value={Capitalize(appAccess.app)}
+                                    />
 
-                    <div className="space-y-3">
-                        {user.appAccesses?.map((appAccess, idx) => (
-                            <div
-                                key={idx}
-                                className="bg-card/30 border-border/30 hover:bg-card/50 flex justify-between rounded-xl border p-4 backdrop-blur-sm transition-colors"
-                            >
-                                <InfoItem
-                                    label="App"
-                                    value={Capitalize(appAccess.app)}
-                                />
-
-                                <InfoItem
-                                    label="Access Type"
-                                    value={Capitalize(appAccess.accessType)}
-                                />
-                            </div>
-                        ))}
+                                    <InfoItem
+                                        label="Access Type"
+                                        value={Capitalize(appAccess.accessType)}
+                                    />
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                </div>
+                )}
             </div>
 
-            <UserAccess
-                open={openAccess}
-                defaultData={user}
-                setOpen={(v) => setOpenAccess(v)}
-                className="absolute"
-            />
+            {canManageLeave && (
+                <div className="mx-auto w-full max-w-4xl px-8">
+                    <UserLeaveSettings userId={user.id} />
+                </div>
+            )}
+
+            {canManageAccess && (
+                <UserAccess
+                    open={openAccess}
+                    defaultData={user}
+                    setOpen={(v) => setOpenAccess(v)}
+                    className="absolute"
+                />
+            )}
         </div>
     );
 }

@@ -1,6 +1,10 @@
 import type { AuthVariables } from "@gloo-work-portal/auth";
-import type { AppAccessTypeValue } from "@gloo-work-portal/types/db";
+import type {
+    AppAccessTypeValue,
+    ProjectAccessTypeValue,
+} from "@gloo-work-portal/types/db";
 
 export type HonoVariables = AuthVariables & {
     userAppAccess?: AppAccessTypeValue;
+    userProjectAccess?: ProjectAccessTypeValue;
 };

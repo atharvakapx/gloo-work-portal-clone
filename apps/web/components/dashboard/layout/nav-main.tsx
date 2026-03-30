@@ -1,7 +1,12 @@
 "use client";
 
 import { useAccessControl } from "@/hooks/general/useAccessControl";
-import { APP_ACCESS_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
+import { useTeamRuleSections } from "@/hooks/team-rules/useTeamRuleSections";
+import {
+    APP_ACCESS_TYPES,
+    APPS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import type {
     AppAccessTypeValue,
     AppValue,
@@ -13,6 +18,12 @@ import {
     CollapsibleTrigger,
 } from "@gloo-work-portal/ui/components/collapsible";
 import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@gloo-work-portal/ui/components/dropdown-menu";
+import {
     SidebarGroup,
     SidebarGroupContent,
     SidebarMenu,
@@ -23,35 +34,11 @@ import {
     SidebarMenuSubItem,
     useSidebar,
 } from "@gloo-work-portal/ui/components/sidebar";
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from "@gloo-work-portal/ui/components/tooltip";
-import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuTrigger,
-} from "@gloo-work-portal/ui/components/dropdown-menu";
 import { useHash } from "@gloo-work-portal/ui/hooks/use-hash";
-import { type Icon } from "@tabler/icons-react";
 import { ChevronRight, Lock } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-
-type SidebarItem = {
-    title: string;
-    url: string;
-    icon?: Icon;
-    appKey?: AppValue;
-    requiredLevel?: AppAccessTypeValue;
-    items?: {
-        title: string;
-        url: string;
-        requiredLevel?: AppAccessTypeValue;
-    }[];
-};
+import type { SidebarItem, SidebarSubItem } from "./sidebar-items";
 
 export function NavMain({
     items,
@@ -65,6 +52,11 @@ export function NavMain({
     const pathname = usePathname();
     const hash = useHash();
     const { state } = useSidebar();
+    const hasHouseRulesAccess =
+        currentUserRole === USER_TYPES.ADMIN || !!appAccessMap[APPS.TEAM_RULES];
+    const { data: teamRuleSections } = useTeamRuleSections({
+        enabled: hasHouseRulesAccess,
+    });
 
     const fullUrl = `${pathname}${hash}`;
 
@@ -73,16 +65,35 @@ export function NavMain({
         appAccessMap
     );
 
+    // Inject dynamic sub-items for items with dynamicItems: true
+    const resolvedItems = items.map((item) => {
+        if (!item.dynamicItems) return item;
+
+        const dynamicSubItems: SidebarSubItem[] = (
+            teamRuleSections?.sections ?? []
+        ).map((section) => ({
+            title: section.tabTitle,
+            url: `#${section.slug}`,
+        }));
+
+        return {
+            ...item,
+            items: [...dynamicSubItems, ...(item.items ?? [])],
+        };
+    });
+
     return (
         <SidebarGroup>
             <SidebarGroupContent className="flex flex-col gap-2">
                 <SidebarMenu>
-                    {items.map((item) => {
-                        const isParentActive =
-                            pathname === item.url ||
-                            pathname.startsWith(item.url + "/");
+                    {resolvedItems.map((item) => {
+                        const hasChildren = !!item.items?.length;
+                        const isParentActive = hasChildren
+                            ? pathname === item.url ||
+                              pathname.startsWith(item.url + "/")
+                            : pathname === item.url;
 
-                        const hasSubItems = !!item.items?.length;
+                        const hasSubItems = hasChildren;
 
                         // Check parent access
                         const isParentAccessible = canAccessItem(item);
@@ -193,8 +204,8 @@ export function NavMain({
                                             ) : (
                                                 <Link
                                                     href={
-                                                        item.items?.[0]
-                                                            ? `${item.url}${item.items[0].url}`
+                                                        visibleSubItems[0]
+                                                            ? `${item.url}${visibleSubItems[0].url}`
                                                             : item.url
                                                     }
                                                 >
@@ -292,21 +303,13 @@ export function NavMain({
 
 function LockedItem({ item }: { item: SidebarItem }) {
     return (
-        <Tooltip delayDuration={500}>
-            <TooltipTrigger asChild>
-                <div className="flex cursor-not-allowed items-center gap-2 opacity-50">
-                    {item.icon && <item.icon className="h-4 w-4" />}
-
-                    <span>{item.title}</span>
-
-                    <Lock className="ml-auto h-4 w-4" />
-                </div>
-            </TooltipTrigger>
-
-            <TooltipContent>
-                You don&apos;t have access to this app. Please ask admin to
-                provide you access.
-            </TooltipContent>
-        </Tooltip>
+        <SidebarMenuButton
+            tooltip="You don't have access to this app. Please ask admin to provide you access."
+            className="cursor-not-allowed opacity-50"
+        >
+            {item.icon && <item.icon />}
+            <span>{item.title}</span>
+            <Lock className="ml-auto h-4 w-4" />
+        </SidebarMenuButton>
     );
 }

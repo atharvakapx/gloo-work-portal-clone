@@ -141,7 +141,9 @@ export function MultiSelect({
                                         <IconComponent className="mr-2 h-4 w-4" />
                                     )}
                                     {option?.label}
-                                    <button
+                                    <span
+                                        role="button"
+                                        tabIndex={0}
                                         className="ring-offset-background focus:ring-ring ml-1 rounded-full outline-none focus:ring-2 focus:ring-offset-2"
                                         onKeyDown={(e) => {
                                             if (e.key === "Enter") {
@@ -155,7 +157,7 @@ export function MultiSelect({
                                         onClick={() => handleUnselect(value)}
                                     >
                                         <X className="text-muted-foreground hover:text-foreground h-3 w-3" />
-                                    </button>
+                                    </span>
                                 </Badge>
                             );
                         })}
@@ -167,7 +169,9 @@ export function MultiSelect({
                     </div>
                     <div className="flex items-center gap-2">
                         {selectedValues.length > 0 && (
-                            <button
+                            <span
+                                role="button"
+                                tabIndex={0}
                                 className="ring-offset-background focus:ring-ring rounded-full outline-none focus:ring-2 focus:ring-offset-2"
                                 onKeyDown={(e) => {
                                     if (e.key === "Enter") {
@@ -181,7 +185,7 @@ export function MultiSelect({
                                 onClick={handleClear}
                             >
                                 <X className="text-muted-foreground hover:text-foreground h-4 w-4" />
-                            </button>
+                            </span>
                         )}
                         <ChevronDown className="text-muted-foreground h-4 w-4 shrink-0" />
                     </div>

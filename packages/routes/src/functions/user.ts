@@ -3,24 +3,60 @@ import {
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
-import { UPLOAD_STATUSES } from "@gloo-work-portal/constants/db";
+import {
+    NOTIFICATION_TYPES,
+    UPLOAD_STATUSES,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
     appAccessTable,
     departmentTable,
     departmentUserTable,
     uploadTable,
+    userManagerTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewUser } from "@gloo-work-portal/db/types";
+import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import { storage } from "@gloo-work-portal/services/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateUserSchema,
     UpdateUserSchema,
 } from "@gloo-work-portal/validators/user";
-import { SQL, and, eq, ne, sql } from "drizzle-orm";
+import { type SQL, and, eq, inArray, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
+
+async function getManagersForUsers(
+    userIds: string[]
+): Promise<Map<string, { id: string; name: string }[]>> {
+    if (userIds.length === 0) return new Map();
+
+    const managerAlias = alias(users, "manager");
+
+    const records = await db
+        .select({
+            userId: userManagerTable.userId,
+            managerId: managerAlias.id,
+            managerName: managerAlias.name,
+        })
+        .from(userManagerTable)
+        .innerJoin(
+            managerAlias,
+            eq(userManagerTable.managerId, managerAlias.id)
+        )
+        .where(inArray(userManagerTable.userId, userIds));
+
+    const result = new Map<string, { id: string; name: string }[]>();
+    for (const record of records) {
+        const existing = result.get(record.userId) ?? [];
+        existing.push({ id: record.managerId, name: record.managerName });
+        result.set(record.userId, existing);
+    }
+    return result;
+}
 
 function getUserSelect() {
     return {
@@ -37,6 +73,17 @@ function getUserSelect() {
         phone: users.phone,
         name: users.name,
         title: users.title,
+        birthday: users.birthday,
+        availableHoursPerMonth: users.availableHoursPerMonth,
+        startDate: users.startDate,
+        hasGoogleCalendar: sql<boolean>`(
+            CASE
+                WHEN ${users.googleAccessToken} IS NOT NULL
+                AND ${users.googleRefreshToken} IS NOT NULL
+                THEN true
+                ELSE false
+            END
+        )`.as("has_google_calendar"),
         image: {
             id: uploadTable.id,
             key: uploadTable.key,
@@ -65,7 +112,21 @@ export async function createUser(data: CreateUserSchema) {
         role,
         title,
         departmentId,
+        birthday,
+        availableHoursPerMonth,
+        startDate,
+        managerIds,
     } = data;
+
+    // Check if email already exists
+    const [existingUser] = await db
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.email, email));
+
+    if (existingUser) {
+        throw new Error("A user with this email already exists!");
+    }
 
     const [department] = await db
         .select({ id: departmentTable.id })
@@ -88,6 +149,9 @@ export async function createUser(data: CreateUserSchema) {
         phone,
         role,
         title,
+        birthday: birthday ?? null,
+        availableHoursPerMonth: availableHoursPerMonth ?? null,
+        startDate: startDate ?? null,
     };
 
     if (imageId) {
@@ -131,7 +195,26 @@ export async function createUser(data: CreateUserSchema) {
             userId: user.id,
         });
 
+        if (managerIds && managerIds.length > 0) {
+            const validManagerIds = managerIds.filter((id) => id !== user.id);
+            if (validManagerIds.length > 0) {
+                await tx.insert(userManagerTable).values(
+                    validManagerIds.map((managerId) => ({
+                        userId: user.id,
+                        managerId,
+                    }))
+                );
+            }
+        }
+
         return user;
+    });
+
+    await notificationService.sendToUser(user.id, {
+        title: "Welcome to Gloo Work Portal!",
+        type: NOTIFICATION_TYPES.USERS.NEW_USER_CREATED,
+        description: `You have been added to the Gloo Work Portal.`,
+        priority: "high",
     });
 
     return user;
@@ -179,19 +262,41 @@ export async function getAllUsers(params: ApiParams) {
 
     const userRecords = await query;
 
+    const userIds = userRecords.map((u) => u.id);
+
+    const [managersMap, allAppAccesses] = await Promise.all([
+        getManagersForUsers(userIds),
+        userIds.length > 0
+            ? db
+                  .select({
+                      userId: appAccessTable.userId,
+                      app: appAccessTable.app,
+                      accessType: appAccessTable.accessType,
+                  })
+                  .from(appAccessTable)
+                  .where(inArray(appAccessTable.userId, userIds))
+            : Promise.resolve([]),
+    ]);
+
+    const appAccessMap = new Map<
+        string,
+        { app: AppValue; accessType: AppAccessTypeValue }[]
+    >();
+    for (const access of allAppAccesses) {
+        const existing = appAccessMap.get(access.userId) ?? [];
+        existing.push({ app: access.app, accessType: access.accessType });
+        appAccessMap.set(access.userId, existing);
+    }
+
     const usersWithUrl = await Promise.all(
         userRecords.map(async (user) => {
-            const appAccesses = await db
-                .select({
-                    app: appAccessTable.app,
-                    accessType: appAccessTable.accessType,
-                })
-                .from(appAccessTable)
-                .where(eq(appAccessTable.userId, user.id));
+            const appAccesses = appAccessMap.get(user.id) ?? [];
+            const managers = managersMap.get(user.id) ?? [];
 
             if (!user.image?.key) {
                 return {
                     ...user,
+                    managers,
                     image: {
                         id: null,
                         key: null,
@@ -209,6 +314,7 @@ export async function getAllUsers(params: ApiParams) {
 
             return {
                 ...user,
+                managers,
                 image: {
                     ...user.image,
                     url,
@@ -248,17 +354,23 @@ export async function getUserById(id: string) {
         return null;
     }
 
-    const appAccesses = await db
-        .select({
-            app: appAccessTable.app,
-            accessType: appAccessTable.accessType,
-        })
-        .from(appAccessTable)
-        .where(eq(appAccessTable.userId, id));
+    const [appAccesses, managersMap] = await Promise.all([
+        db
+            .select({
+                app: appAccessTable.app,
+                accessType: appAccessTable.accessType,
+            })
+            .from(appAccessTable)
+            .where(eq(appAccessTable.userId, id)),
+        getManagersForUsers([id]),
+    ]);
+
+    const managers = managersMap.get(id) ?? [];
 
     if (!user.image?.key) {
         return {
             ...user,
+            managers,
             image: {
                 id: null,
                 key: null,
@@ -276,6 +388,7 @@ export async function getUserById(id: string) {
 
     return {
         ...user,
+        managers,
         image: {
             ...user.image,
             url,
@@ -322,48 +435,71 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
         title,
         type,
         departmentId,
+        birthday,
+        availableHoursPerMonth,
+        startDate,
+        managerIds,
     } = data;
 
     const userData: Partial<NewUser> = {};
 
-    if (name) userData.name = name;
-    if (baseCostPerHour) userData.baseCostPerHour = baseCostPerHour;
-    if (agencyCostPerHour) userData.agencyCostPerHour = agencyCostPerHour;
-    if (description) userData.description = description;
-    if (country) userData.country = country;
-    if (discordUsername) userData.discordUsername = discordUsername;
-    if (phone) userData.phone = phone;
-    if (role) userData.role = role;
-    if (title) userData.title = title;
+    if (name !== undefined) userData.name = name;
+    if (baseCostPerHour !== undefined)
+        userData.baseCostPerHour = baseCostPerHour;
+    if (agencyCostPerHour !== undefined)
+        userData.agencyCostPerHour = agencyCostPerHour;
+    if (description !== undefined) userData.description = description || null;
+    if (country !== undefined) userData.country = country || null;
+    if (discordUsername !== undefined)
+        userData.discordUsername = discordUsername || null;
+    if (phone !== undefined) userData.phone = phone || null;
+    if (role !== undefined) userData.role = role || null;
+    if (title !== undefined) userData.title = title || null;
+    if (birthday !== undefined) {
+        userData.birthday = birthday ?? null;
+    }
+    if (availableHoursPerMonth !== undefined) {
+        userData.availableHoursPerMonth = availableHoursPerMonth ?? null;
+    }
+    if (startDate !== undefined) {
+        userData.startDate = startDate ?? null;
+    }
 
-    if (type) {
+    if (type !== undefined) {
         userData.type = type;
     }
 
-    if (imageId) {
-        const [upload] = await db
-            .select({ key: uploadTable.key, isPublic: uploadTable.isPublic })
-            .from(uploadTable)
-            .where(eq(uploadTable.id, imageId));
+    if (imageId !== undefined) {
+        if (imageId) {
+            const [upload] = await db
+                .select({
+                    key: uploadTable.key,
+                    isPublic: uploadTable.isPublic,
+                })
+                .from(uploadTable)
+                .where(eq(uploadTable.id, imageId));
 
-        if (!upload) {
-            throw new Error("Upload not found!");
+            if (!upload) {
+                throw new Error("Upload not found!");
+            }
+
+            const doesFileExist = await storage.doesFileExist({
+                key: upload.key,
+                isPublic: upload.isPublic,
+            });
+
+            if (!doesFileExist) {
+                throw new Error("Upload not found!");
+            }
+
+            userData.imageId = imageId;
+        } else {
+            userData.imageId = null;
         }
-
-        const doesFileExist = await storage.doesFileExist({
-            key: upload.key,
-            isPublic: upload.isPublic,
-        });
-
-        if (!doesFileExist) {
-            throw new Error("Upload not found!");
-        }
-
-        userData.imageId = imageId;
     }
 
     await db.transaction(async (tx) => {
-        if (departmentId) {
+        if (departmentId !== undefined) {
             const [department] = await tx
                 .select({ id: departmentTable.id })
                 .from(departmentTable)
@@ -394,6 +530,22 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
                 })
                 .where(eq(uploadTable.id, userData.imageId));
         }
+
+        if (managerIds !== undefined) {
+            await tx
+                .delete(userManagerTable)
+                .where(eq(userManagerTable.userId, data.id));
+
+            const validManagerIds = managerIds.filter((id) => id !== data.id);
+            if (validManagerIds.length > 0) {
+                await tx.insert(userManagerTable).values(
+                    validManagerIds.map((managerId) => ({
+                        userId: data.id,
+                        managerId,
+                    }))
+                );
+            }
+        }
     });
 
     return data.id;
@@ -415,8 +567,6 @@ export async function searchUsersByName(query: string, userId: string) {
             .limit(20);
     }
 
-    const tsQuery = trimmedQuery.toLowerCase() + ":*";
-
     const userRecords = await db
         .select({
             id: users.id,
@@ -425,11 +575,11 @@ export async function searchUsersByName(query: string, userId: string) {
         .from(users)
         .where(
             and(
-                sql`
-                to_tsvector('english', ${users.name}) 
-                @@ to_tsquery('english', ${tsQuery})
+                sql`(
+                to_tsvector('english', ${users.name})
+                @@ plainto_tsquery('english', ${trimmedQuery})
                 OR ${users.name} ILIKE ${"%" + trimmedQuery + "%"}
-              `,
+              )`,
                 eq(users.isDeleted, false),
                 ne(users.id, userId)
             )

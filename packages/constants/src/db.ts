@@ -23,6 +23,22 @@ export const DB_ID_PREFIXES = {
     NOTIFICATION_RECIPIENT: "ntr",
     DEPARTMENT: "dpt",
     QUOTATION: "qtn",
+    SERVICE: "srv",
+    SERVICE_CATEGORY: "scg",
+    PROJECT_TASK: "ptk",
+    TASK_LOG: "tlg",
+    TASK_NOTE: "tnt",
+    TASK_SUBMISSION: "tsb",
+    LEAVE_APPLICATION: "lva",
+    LEAVE_BALANCE: "lvb",
+    LEAVE_BALANCE_ADJUSTMENT: "lba",
+    PUBLIC_HOLIDAY: "phd",
+    BLOCK_OUT_DATE: "bod",
+    OFF_IN_LIEU: "oil",
+    LEAVE_DOCUMENT: "ldc",
+    LEAVE_SETTINGS: "lsg",
+    PROJECT_INVOICE: "piv",
+    TEAM_RULE_SECTION: "trs",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -39,6 +55,8 @@ export const UPLOAD_TYPES = {
     PROJECT_SUBMISSION_FILE: "project-submission-file",
     LEAD_COST_FILE: "lead-cost-file",
     CAMPAIGN_FILE: "campaign-file",
+    LEAVE_DOCUMENT: "leave-document",
+    PROJECT_INVOICE_FILE: "project-invoice-file",
 } as const;
 
 export type UploadType = (typeof UPLOAD_TYPES)[keyof typeof UPLOAD_TYPES];
@@ -65,33 +83,45 @@ export const APP_ACCESS_TYPES = {
 } as const;
 
 export const PROJECT_ACCESS_TYPES = {
-    VIEWER: "viewer",
-    EDITOR: "editor",
-    OWNER: "owner",
+    MANAGER: "manager",
+    TEAM: "team",
+    EXTERNAL: "external",
 } as const;
 
 export const APPS = {
-    TIME_MANAGER: "time_manager",
-    CLIENT_MANAGER: "client_manager",
-    PROJECT_MANAGER: "project_manager",
-    SALES_MANAGER: "sales_manager",
-    CASHFLOW_MANAGER: "cashflow_manager",
-    PASSWORD_MANAGER: "password_manager",
-    SUBMIT_EXPENSE_FORM: "submit_expense_form",
-    QUOTATION_GENERATOR: "quotation_generator",
-    COST_CALCULATOR: "cost_calculator",
-    POOF_TRACKER: "poof_tracker",
-    LEAVE_MANAGER: "leave_manager",
-    ANON_FEEDBACK_FORM: "anon_feedback_form",
-    WELLNESS_CHECK: "wellness_check",
-    HOUSE_RULES: "house_rules",
-    ONBOARDING: "onboarding",
+    DASHBOARD: "dashboard",
+    TEAM_RULES: "house_rules",
     TEAM_DIRECTORY: "team_directory",
+    EXPENSES: "submit_expense_form",
+    PASSWORD_MANAGER: "password_manager",
+    SALES_MANAGER: "sales_manager",
+    QUOTATION_GENERATOR: "quotation_generator",
+    POOF_TRACKER: "poof_tracker",
+    CASHFLOW_MANAGER: "cashflow_manager",
+    PROJECT_MANAGER: "project_manager",
+    TIME_MANAGER: "time_manager",
+    LEAVE_MANAGER: "leave_manager",
+    CLIENT_MANAGER: "client_manager",
 } as const;
 
 export const PROJECT_STATUS = {
     ACTIVE: "active",
     COMPLETED: "completed",
+} as const;
+
+export const PROJECT_TYPE = {
+    RETAINER: "retainer",
+    PROJECT: "project",
+} as const;
+
+export const TASK_STATUS = {
+    NEW: "new",
+    IN_PROGRESS: "in_progress",
+    FOR_REVIEW: "for_review",
+    FOR_REVISION: "for_revision",
+    ON_HOLD: "on_hold",
+    DELAYED: "delayed",
+    CLOSED: "closed",
 } as const;
 
 export const LEAD_STATUS = {
@@ -100,13 +130,13 @@ export const LEAD_STATUS = {
     IN_PROGRESS: "in_progress",
     WITH_CLIENT: "with_client",
     WON: "won",
-    LOST: "lost",
     GHOSTED: "ghosted",
+    LOST: "lost",
 } as const;
 
-export const LEAD_PRIORITY = {
-    LOW: "low",
-    HIGH: "high",
+export const LEAD_CLASSIFICATION = {
+    RETAINER: "retainer",
+    PROJECT: "project",
 } as const;
 
 export const LEAD_TYPE = {
@@ -118,7 +148,7 @@ export const LEAD_TYPE = {
 
 export const COST_TYPES = {
     FIXED: "fixed",
-    TECH: "tech",
+    SUBSCRIPTION: "subscription",
 } as const;
 
 export const RENEWAL_TYPES = {
@@ -128,6 +158,13 @@ export const RENEWAL_TYPES = {
 
 export const BILLING_STATUS = {
     UNBILLED: "unbilled",
+    INVOICED: "invoiced",
+    PAID: "paid",
+} as const;
+
+export const INVOICE_STATUS = {
+    NEW: "new",
+    HOLD: "hold",
     INVOICED: "invoiced",
     PAID: "paid",
 } as const;
@@ -154,8 +191,8 @@ export const TIME_ENTRY_CATEGORIES = {
 export const TIME_ENTRY_TYPES = {
     TIME_BLOCK: "time_block",
     MEETING: "meeting",
-    TASK: "task",
-    BREAK: "break",
+    BILLED_TASK: "billed_task",
+    UNBILLED_TASK: "unbilled_task",
     LEAVE: "leave",
 } as const;
 
@@ -164,12 +201,6 @@ export const TIME_RECURRENCE_FREQUENCIES = {
     WEEKLY: "weekly",
     MONTHLY: "monthly",
     YEARLY: "yearly",
-} as const;
-
-export const TIME_ENTRY_STATUS = {
-    DRAFT: "draft",
-    CONFIRMED: "confirmed",
-    CANCELLED: "cancelled",
 } as const;
 
 export const PASSWORD_ACCESS_TYPES = {
@@ -185,11 +216,16 @@ export const CLIENT_TYPES = {
 
 export const CAMPAIGN_LOG_TYPES = {
     STATUS_CHANGE: "status_change",
+    SPENT_AMOUNT_CHANGE: "spent_amount_change",
 } as const;
 
 export const USER_TYPES = {
     USER: "user",
     ADMIN: "admin",
+} as const;
+
+export const EXCLUDED_COST_DEPARTMENTS = {
+    EXTERNAL_VENDOR: "External Vendor",
 } as const;
 
 export const UPLOAD_STATUSES = {
@@ -205,8 +241,136 @@ export const NOTIFICATION_CHANNELS = {
 } as const;
 
 export const NOTIFICATION_TYPES = {
+    CLIENTS: {
+        CLIENT_CREATED: "client_created",
+    },
+    USERS: {
+        NEW_USER_CREATED: "new_user_created",
+    },
+    PROJECTS: {
+        PROJECT_CREATED: "project_created",
+        TEAM_MEMBER_ADDED: "team_member_added",
+        TEAM_MEMBER_REMOVED: "team_member_removed",
+        PROJECT_STATUS_CHANGED: "project_status_changed",
+    },
+    PASSWORDS: {
+        PASSWORD_SHARED: "password_shared",
+        PASSWORD_UPDATED: "password_updated",
+        PASSWORD_ACCESS_GRANTED: "password_access_granted",
+    },
     EXPENSES: {
         NEW_EXPENSE_SUBMISSION: "new_expense_submission",
         EXPENSE_MARKED_AS_PAID: "expense_marked_as_paid",
+        EXPENSE_APPROVED: "expense_approved",
+    },
+    COSTS: {
+        COST_ADDED: "cost_added",
+        COST_RENEWAL_REMINDER: "cost_renewal_reminder",
+    },
+    LEADS: {
+        LEAD_ASSIGNED: "lead_assigned",
+        LEAD_STATUS_CHANGED: "lead_status_changed",
+    },
+    CAMPAIGNS: {
+        CAMPAIGN_CREATED: "campaign_created",
+        CAMPAIGN_STATUS_CHANGED: "campaign_status_changed",
+    },
+    TIME_ENTRIES: {
+        TIME_ENTRY_APPROVED: "time_entry_approved",
+        TIME_ENTRY_REJECTED: "time_entry_rejected",
+    },
+    TASKS: {
+        TASK_ASSIGNED: "task_assigned",
+        TASK_STATUS_CHANGED: "task_status_changed",
+    },
+    LEAVES: {
+        LEAVE_APPLICATION_SUBMITTED: "leave_application_submitted",
+        LEAVE_APPROVED: "leave_approved",
+        LEAVE_DECLINED: "leave_declined",
+        LEAVE_CANCELLED: "leave_cancelled",
+        LEAVE_ADDED_BY_ADMIN: "leave_added_by_admin",
+        OFF_IN_LIEU_ADDED: "off_in_lieu_added",
+        UPCOMING_BIRTHDAY: "upcoming_birthday",
+    },
+    SUBMISSIONS: {
+        SUBMISSION_ANSWERED: "submission_answered",
+        RESPONSE_REQUESTED: "response_requested",
     },
 } as const;
+
+export const QUOTATION_PRICING_TYPES = {
+    MINIMUM: "minimum",
+    SUGGESTED: "suggested",
+    AGENCY: "agency",
+} as const;
+
+export const QUOTATION_STATUS = {
+    PENDING: "pending",
+    APPROVED: "approved",
+    REJECTED: "rejected",
+} as const;
+
+export const LEAVE_TYPES = {
+    ANNUAL: "annual",
+    NO_PAY: "no_pay",
+    MEDICAL: "medical",
+    COMPASSIONATE: "compassionate",
+    NATIONAL_SERVICE: "national_service",
+    CHILDCARE: "childcare",
+    TIME_OFF: "time_off",
+    OFF_IN_LIEU: "off_in_lieu",
+    OTHERS: "others",
+} as const;
+
+export const LEAVE_APPLICATION_STATUS = {
+    PENDING: "pending",
+    APPROVED: "approved",
+    DECLINED: "declined",
+    CANCELLED: "cancelled",
+} as const;
+
+export const LEAVE_TYPES_REQUIRING_DOCUMENT = [
+    LEAVE_TYPES.MEDICAL,
+    LEAVE_TYPES.COMPASSIONATE,
+    LEAVE_TYPES.NATIONAL_SERVICE,
+    LEAVE_TYPES.CHILDCARE,
+] as const;
+
+export const HALF_DAY_PERIODS = {
+    MORNING: "morning",
+    AFTERNOON: "afternoon",
+} as const;
+
+export const TIME_OFF_START_OPTIONS = [
+    "09:30",
+    "11:30",
+    "13:30",
+    "15:30",
+] as const;
+
+export const TIME_OFF_END_MAP: Record<string, string> = {
+    "09:30": "11:30",
+    "11:30": "13:30",
+    "13:30": "15:30",
+    "15:30": "17:30",
+    "17:30": "19:30",
+};
+
+export const LEAVE_BALANCE_ADJUSTMENT_TYPES = {
+    ADD: "add",
+    DEDUCT: "deduct",
+} as const;
+
+export const ALL_REGIONS_VALUE = "ALL" as const;
+
+export const SUPPORTED_COUNTRIES = {
+    SG: "Singapore",
+    MY: "Malaysia",
+    ID: "Indonesia",
+    IN: "India",
+    PH: "Philippines",
+    VN: "Vietnam",
+    TH: "Thailand",
+} as const;
+
+export type SupportedCountryCode = keyof typeof SUPPORTED_COUNTRIES;

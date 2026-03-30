@@ -17,8 +17,15 @@ export const useUpdateUser = () => {
     return useMutation({
         mutationFn: (data: Data) => updateUser(data),
         mutationKey: ["users", { type: "update" }],
-        onSuccess: async () => {
+        onSuccess: async (_, variables) => {
+            // Invalidate both the list and the specific user query
             await queryClient.invalidateQueries({ queryKey: ["users"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["users", { userId: variables.id }],
+            });
+            await queryClient.invalidateQueries({
+                queryKey: ["team-directory-users"],
+            });
         },
     });
 };

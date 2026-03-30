@@ -1,18 +1,22 @@
+import { Sentry } from "./instrument.js";
+import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import type { HonoVariables } from "@gloo-work-portal/routes/types";
+import { v1Routes } from "@gloo-work-portal/routes/v1";
+import {
+    getQueueService,
+    initializeQueue,
+} from "@gloo-work-portal/services/queue";
+import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { logger as loggerMiddleware } from "hono/logger";
 import { poweredBy } from "hono/powered-by";
 import { requestId } from "hono/request-id";
 import { secureHeaders } from "hono/secure-headers";
 import { timing } from "hono/timing";
 import { trimTrailingSlash } from "hono/trailing-slash";
-
-import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { API_ENV } from "@gloo-work-portal/env/api";
-import type { HonoVariables } from "@gloo-work-portal/routes/types";
-import { v1Routes } from "@gloo-work-portal/routes/v1";
-import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
-import { cors } from "hono/cors";
 
 const CORS_ORIGINS =
     process.env.NODE_ENV === "production"
@@ -38,6 +42,7 @@ app.use(
 );
 
 app.onError((err, c) => {
+    Sentry.captureException(err);
     console.error("Internal server error: ", err);
     return c.json(
         getErrorApiResponse("Internal server error!"),
@@ -53,15 +58,24 @@ app.route("/v1", v1Routes);
 
 // Graceful shutdown handling
 process.on("SIGINT", async () => {
-    console.log("\n🛑 Shutting down gracefully...");
+    console.log("\nShutting down gracefully...");
 
-    console.log("👋 Goodbye!");
+    try {
+        const queue = getQueueService();
+        await queue.shutdown();
+        console.log("Queue service stopped");
+    } catch (error) {
+        console.error("Error stopping queue service:", error);
+    }
+
+    await Sentry.flush(2000);
+    console.log("Goodbye!");
     process.exit(0);
 });
 
 process.on("SIGTERM", async () => {
-    console.log("\n🛑 Received SIGTERM, shutting down gracefully...");
-
+    console.log("\nReceived SIGTERM, shutting down gracefully...");
+    await Sentry.flush(2000);
     process.exit(0);
 });
 
@@ -69,6 +83,11 @@ process.on("SIGTERM", async () => {
 async function startServers() {
     try {
         console.log("🚀 Starting Glow Work Portal API Server...");
+
+        // Initialize queue service for job queuing (worker runs separately)
+        console.log("📋 Initializing queue service...");
+        await initializeQueue();
+        console.log("✅ Queue service initialized (producer mode)");
 
         // Start HTTP server
         serve(
@@ -92,12 +111,16 @@ async function startServers() {
 
 // Handle uncaught exceptions
 process.on("uncaughtException", async (error) => {
-    console.error("💥 Uncaught Exception:", error);
+    console.error("Uncaught Exception:", error);
+    Sentry.captureException(error);
+    await Sentry.flush(2000);
     process.exit(1);
 });
 
 process.on("unhandledRejection", async (reason, promise) => {
-    console.error("💥 Unhandled Rejection at:", promise, "reason:", reason);
+    console.error("Unhandled Rejection at:", promise, "reason:", reason);
+    Sentry.captureException(reason);
+    await Sentry.flush(2000);
     process.exit(1);
 });
 

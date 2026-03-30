@@ -1,11 +1,15 @@
-import { type GetAllProjectsApiResponse } from "@gloo-work-portal/api-types";
-import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
+import {
+    type GetAllProjectsApiResponse,
+    type GetProjectTasksApiResponse,
+} from "@gloo-work-portal/api-types";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getRequestParams,
     getSuccessApiResponse,
 } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
 import { getAllProjectsOfUser } from "../../../functions/project";
+import { getUserProjectTasks } from "../../../functions/task";
 import type { HonoVariables } from "../../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
@@ -35,6 +39,29 @@ usersProjectsRoutes.get(
                 projects,
                 "User projects fetched successfully!"
             ) satisfies GetAllProjectsApiResponse
+        );
+    }
+);
+
+usersProjectsRoutes.get(
+    "/:projectId/tasks",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
+    async (c) => {
+        const params = getRequestParams(c.req);
+
+        const tasks = await getUserProjectTasks(params, {
+            userId: c.req.param("userId"),
+            projectId: c.req.param("projectId"),
+        });
+
+        return c.json(
+            getSuccessApiResponse(
+                tasks,
+                "User project tasks fetched successfully!"
+            ) satisfies GetProjectTasksApiResponse
         );
     }
 );

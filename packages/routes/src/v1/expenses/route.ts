@@ -1,7 +1,9 @@
 import {
     type CreateExpenseApiResponse,
+    type DeleteExpenseApiResponse,
     type GetAllExpensesApiResponse,
     type GetExpenseByIdApiResponse,
+    type UpdateExpenseApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import {
@@ -20,8 +22,10 @@ import { createExpenseSchema } from "@gloo-work-portal/validators/expense";
 import { Hono } from "hono";
 import {
     createExpense,
+    deleteExpense,
     getAllExpenses,
     getExpenseById,
+    markExpenseAsPaid,
 } from "../../functions/expense";
 import type { HonoVariables } from "../../types";
 import {
@@ -42,7 +46,7 @@ const expensesRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
  * @route GET /expenses
  * @access Admin only
  * @auth Required
- * @app SUBMIT_EXPENSE_FORM
+ * @app EXPENSES
  *
  * @query {number} [page=1] - Page number for pagination
  * @query {number} [limit=10] - Number of items per page
@@ -62,7 +66,7 @@ expensesRoutes.get(
         allowedRoles: [USER_TYPES.ADMIN],
     }),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SUBMIT_EXPENSE_FORM,
+        appName: APPS.EXPENSES,
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
@@ -87,7 +91,7 @@ expensesRoutes.get(
  * @route GET /expenses/:id
  * @access User can view their own expenses, Admin can view all
  * @auth Required
- * @app SUBMIT_EXPENSE_FORM
+ * @app EXPENSES
  *
  * @param {string} id - The expense ID
  *
@@ -108,7 +112,7 @@ expensesRoutes.get(
     "/:id",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SUBMIT_EXPENSE_FORM,
+        appName: APPS.EXPENSES,
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -157,7 +161,7 @@ expensesRoutes.get(
  * @route POST /expenses
  * @access Authenticated users with app access
  * @auth Required
- * @app SUBMIT_EXPENSE_FORM
+ * @app EXPENSES
  *
  * @body {Object} expense - Expense data
  * @body {number} expense.amount - Expense amount (required)
@@ -184,7 +188,7 @@ expensesRoutes.post(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.SUBMIT_EXPENSE_FORM,
+        appName: APPS.EXPENSES,
     }),
     async (c) => {
         const user = c.get("user");
@@ -230,6 +234,93 @@ expensesRoutes.post(
                 "Expense created successfully!"
             ) satisfies CreateExpenseApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+expensesRoutes.patch(
+    "/:id/mark-as-paid",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.EXPENSES,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [expense, markExpenseAsPaidError] = await tryCatch(
+            markExpenseAsPaid(id)
+        );
+
+        if (markExpenseAsPaidError) {
+            const errorMessage = getErrorMessage(markExpenseAsPaidError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                expense,
+                "Expense marked as paid successfully!"
+            ) satisfies UpdateExpenseApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+/**
+ * DELETE /expenses/:id
+ *
+ * Soft deletes an expense and its items.
+ *
+ * @route DELETE /expenses/:id
+ * @access Admin only
+ * @auth Required
+ *
+ * @param {string} id - The expense ID
+ *
+ * @returns {Object} 200 - Success response with deleted expense ID
+ * @returns {Object} 404 - Expense not found
+ * @returns {Object} 403 - Not authorized (non-Admin)
+ */
+expensesRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+        const user = c.get("user");
+
+        const [result, deleteExpenseError] = await tryCatch(
+            deleteExpense(id, user.id)
+        );
+
+        if (deleteExpenseError) {
+            const errorMessage = getErrorMessage(deleteExpenseError);
+
+            if (errorMessage.includes("not found")) {
+                return c.json(
+                    getErrorApiResponse(errorMessage),
+                    API_RESPONSE_STATUS_CODES.NOT_FOUND
+                );
+            }
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Expense deleted successfully!"
+            ) satisfies DeleteExpenseApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );

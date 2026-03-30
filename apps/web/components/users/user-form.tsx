@@ -2,6 +2,7 @@ import { FileUploader } from "@/components/upload/file-uploader";
 import { getPhonePrefix } from "@/lib/getPhonePrefix";
 import type { User } from "@gloo-work-portal/api-types";
 import { UPLOAD_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
+import { BirthdayDatePicker } from "@gloo-work-portal/ui/components/birthday-date-picker";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import {
@@ -14,8 +15,10 @@ import {
 } from "@gloo-work-portal/ui/components/select";
 import { Textarea } from "@gloo-work-portal/ui/components/textarea";
 import { Capitalize } from "@gloo-work-portal/utils/string";
+import { format, parse } from "date-fns";
 import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
+import { SelectUsers } from "@/components/shared/select-users";
 import { CountrySelector } from "./country-selector";
 import { SelectDepartment } from "./select-department";
 
@@ -267,6 +270,124 @@ export function UserForm({ defaultData }: { defaultData?: User }) {
                 {errors.description && (
                     <p className="text-sm text-red-500">
                         {errors.description.message as string}
+                    </p>
+                )}
+            </div>
+
+            {/* birthday | start date | available hours */}
+            <div className="grid w-full grid-cols-3 gap-8">
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="birthday">Birthday</Label>
+                    <Controller
+                        control={control}
+                        name="birthday"
+                        render={({ field }) => {
+                            const dateStr =
+                                field.value || defaultData?.birthday;
+                            const selectedDate = dateStr
+                                ? parse(dateStr, "yyyy-MM-dd", new Date())
+                                : undefined;
+
+                            return (
+                                <BirthdayDatePicker
+                                    selected={selectedDate}
+                                    onSelect={(date) =>
+                                        field.onChange(
+                                            date
+                                                ? format(date, "yyyy-MM-dd")
+                                                : null
+                                        )
+                                    }
+                                />
+                            );
+                        }}
+                    />
+                    {errors.birthday && (
+                        <p className="text-sm text-red-500">
+                            {errors.birthday.message as string}
+                        </p>
+                    )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="startDate">Start Date</Label>
+                    <Controller
+                        control={control}
+                        name="startDate"
+                        render={({ field }) => {
+                            const dateStr =
+                                field.value || defaultData?.startDate;
+                            const selectedDate = dateStr
+                                ? parse(dateStr, "yyyy-MM-dd", new Date())
+                                : undefined;
+
+                            return (
+                                <BirthdayDatePicker
+                                    selected={selectedDate}
+                                    onSelect={(date) =>
+                                        field.onChange(
+                                            date
+                                                ? format(date, "yyyy-MM-dd")
+                                                : null
+                                        )
+                                    }
+                                    placeholder="Select date"
+                                    startYear={2021}
+                                    defaultYear={new Date().getFullYear()}
+                                />
+                            );
+                        }}
+                    />
+                    {errors.startDate && (
+                        <p className="text-sm text-red-500">
+                            {errors.startDate.message as string}
+                        </p>
+                    )}
+                </div>
+
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="availableHoursPerMonth">
+                        Available Hours/Month
+                    </Label>
+                    <Input
+                        id="availableHoursPerMonth"
+                        {...register("availableHoursPerMonth", {
+                            valueAsNumber: true,
+                        })}
+                        type="number"
+                        placeholder="115"
+                        min={1}
+                        max={744}
+                        defaultValue={
+                            defaultData?.availableHoursPerMonth ?? 115
+                        }
+                    />
+                    {errors.availableHoursPerMonth && (
+                        <p className="text-sm text-red-500">
+                            {errors.availableHoursPerMonth.message as string}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* managers */}
+            <div className="flex flex-col gap-2">
+                <Label>Managers</Label>
+                <Controller
+                    control={control}
+                    name="managerIds"
+                    render={({ field }) => (
+                        <SelectUsers
+                            onValueChange={field.onChange}
+                            defaultValue={
+                                defaultData?.managers?.map((m) => m.id) ?? []
+                            }
+                        />
+                    )}
+                />
+                {errors.managerIds && (
+                    <p className="text-sm text-red-500">
+                        {errors.managerIds.message as string}
                     </p>
                 )}
             </div>

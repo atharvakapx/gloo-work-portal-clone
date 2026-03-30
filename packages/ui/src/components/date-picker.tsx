@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { format } from "date-fns";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { Button } from "./button";
@@ -9,9 +10,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 type DatePickerProps = {
     selected: Date | undefined;
     onSelect: (date: Date | undefined) => void;
+    disabled?: ComponentProps<typeof Calendar>["disabled"];
 };
 
-export function DatePicker({ selected, onSelect }: DatePickerProps) {
+export function DatePicker({ selected, onSelect, disabled }: DatePickerProps) {
     return (
         <Popover>
             <PopoverTrigger asChild>
@@ -33,6 +35,7 @@ export function DatePicker({ selected, onSelect }: DatePickerProps) {
                     mode="single"
                     selected={selected}
                     onSelect={onSelect}
+                    disabled={disabled}
                 />
             </PopoverContent>
         </Popover>

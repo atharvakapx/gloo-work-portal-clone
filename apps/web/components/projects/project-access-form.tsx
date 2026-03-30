@@ -36,7 +36,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
         register,
     } = useFormContext();
 
-    const { fields, append, update } = useFieldArray({
+    const { fields, append, update, remove } = useFieldArray({
         control,
         name: "items",
     });
@@ -44,18 +44,36 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
     const items = watch("items");
 
     function addItemHandler() {
-        append({ userId: "", accessType: "", access: true, noOfHours: 0 });
+        append({
+            userId: "",
+            accessType: "",
+            access: true,
+            bHours: 0,
+            nbHours: 0,
+        });
     }
 
     function softRemove(index: number) {
         const current = items[index];
-        update(index, { ...current, access: false });
+        if (!current.userId) {
+            remove(index);
+        } else {
+            update(index, { ...current, access: false });
+        }
     }
 
     // Only show items that are currently granted (access=true)
     const visibleFields = fields.filter(
         (_, idx) => items?.[idx]?.access !== false
     );
+
+    const currentUserIds =
+        items
+            ?.filter(
+                (item: { access?: boolean; userId?: string }) =>
+                    item.access !== false && item.userId
+            )
+            .map((item: { userId?: string }) => item.userId) ?? [];
 
     return (
         <div className="flex flex-col gap-6">
@@ -67,16 +85,16 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
 
             {/* Access Items */}
             <div className="flex flex-col gap-8">
-                {visibleFields.map((item, index) => {
+                {visibleFields.map((item) => {
                     const realIndex = fields.findIndex((f) => f.id === item.id);
 
                     return (
                         <div
                             key={item.id}
-                            className="flex w-full items-start justify-between gap-8"
+                            className="grid w-full grid-cols-11 gap-4"
                         >
                             {/* User Select */}
-                            <div className="flex w-1/3 flex-col gap-2">
+                            <div className="col-span-4 flex flex-col gap-2">
                                 <Label htmlFor="userId">Select User</Label>
 
                                 <SelectUser
@@ -84,6 +102,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                     defaultUser={
                                         defaultData?.team?.[realIndex]?.user
                                     }
+                                    excludeUserIds={currentUserIds}
                                 />
 
                                 {getItemError(
@@ -96,7 +115,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                             errors.items as
                                                 | FieldErrors[]
                                                 | undefined,
-                                            index,
+                                            realIndex,
                                             "userId"
                                         )}
                                     </p>
@@ -104,7 +123,7 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                             </div>
 
                             {/* access Select */}
-                            <div className="flex w-1/3 flex-col gap-2">
+                            <div className="col-span-2 flex flex-col gap-2">
                                 <Label>Access</Label>
 
                                 <Controller
@@ -145,57 +164,91 @@ export function ProjectAccessForm({ defaultData }: { defaultData: Project }) {
                                             errors.items as
                                                 | FieldErrors[]
                                                 | undefined,
-                                            index,
+                                            realIndex,
                                             "accessType"
                                         )}
                                     </p>
                                 )}
                             </div>
 
-                            {/* no of hours */}
-                            <div className="flex w-1/3 flex-col gap-2">
-                                <Label htmlFor="noOfHours">No. of hours</Label>
+                            {/* Billable Hours */}
+                            <div className="col-span-2 flex flex-col gap-2">
+                                <Label htmlFor={`bHours-${realIndex}`}>
+                                    Billable Hours (B)
+                                </Label>
                                 <Input
-                                    id="noOfHours"
-                                    {...register(
-                                        `items.${realIndex}.noOfHours`,
-                                        {
-                                            valueAsNumber: true,
-                                        }
-                                    )}
+                                    id={`bHours-${realIndex}`}
+                                    {...register(`items.${realIndex}.bHours`, {
+                                        valueAsNumber: true,
+                                    })}
                                     type="number"
-                                    placeholder="eg: 2 hours"
+                                    placeholder="e.g. 2"
                                     min={0}
-                                    step="0.05"
+                                    step="0.25"
                                 />
 
                                 {getItemError(
                                     errors.items as FieldErrors[] | undefined,
                                     realIndex,
-                                    "noOfHours"
+                                    "bHours"
                                 ) && (
                                     <p className="mt-1 text-sm text-red-500">
                                         {getItemError(
                                             errors.items as
                                                 | FieldErrors[]
                                                 | undefined,
-                                            index,
-                                            "noOfHours"
+                                            realIndex,
+                                            "bHours"
+                                        )}
+                                    </p>
+                                )}
+                            </div>
+
+                            {/* Non-Billable Hours */}
+                            <div className="col-span-2 flex flex-col gap-2">
+                                <Label htmlFor={`nbHours-${realIndex}`}>
+                                    Non-Billable Hours (NB)
+                                </Label>
+                                <Input
+                                    id={`nbHours-${realIndex}`}
+                                    {...register(`items.${realIndex}.nbHours`, {
+                                        valueAsNumber: true,
+                                    })}
+                                    type="number"
+                                    placeholder="e.g. 1.5"
+                                    min={0}
+                                    step="0.25"
+                                />
+
+                                {getItemError(
+                                    errors.items as FieldErrors[] | undefined,
+                                    realIndex,
+                                    "nbHours"
+                                ) && (
+                                    <p className="mt-1 text-sm text-red-500">
+                                        {getItemError(
+                                            errors.items as
+                                                | FieldErrors[]
+                                                | undefined,
+                                            realIndex,
+                                            "nbHours"
                                         )}
                                     </p>
                                 )}
                             </div>
 
                             {/* Remove Button */}
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => softRemove(realIndex)}
-                                className="mt-5"
-                            >
-                                <X className="h-5 w-5" />
-                            </Button>
+                            <div className="col-span-1 flex items-start justify-end">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => softRemove(realIndex)}
+                                    className="mt-5"
+                                >
+                                    <X className="h-5 w-5" />
+                                </Button>
+                            </div>
                         </div>
                     );
                 })}

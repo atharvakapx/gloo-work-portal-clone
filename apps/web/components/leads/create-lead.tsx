@@ -1,8 +1,9 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useCreateLead } from "@/hooks/leads/useCreateLead";
 import {
-    LEAD_PRIORITY,
+    LEAD_CLASSIFICATION,
     LEAD_STATUS,
     LEAD_TYPE,
 } from "@gloo-work-portal/constants/db";
@@ -18,24 +19,30 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Target } from "lucide-react";
 import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
 import { LeadForm } from "./lead-form";
 
 export function CreateLead({
     className,
+    defaultOpen = false,
+    onOpenChange: onOpenChangeProp,
     ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & {
+    defaultOpen?: boolean;
+    onOpenChange?: (open: boolean) => void;
+}) {
     const { mutateAsync } = useCreateLead();
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState(defaultOpen);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const methods = useForm({
         resolver: zodResolver(createLeadSchema),
         defaultValues: {
             status: LEAD_STATUS.NEW,
-            priority: LEAD_PRIORITY.LOW,
+            classification: LEAD_CLASSIFICATION.PROJECT,
             type: LEAD_TYPE.PITCH,
             confidence: 50,
+            estimatedCost: null,
+            estimatedValue: null,
         },
     });
 
@@ -66,7 +73,13 @@ export function CreateLead({
 
     return (
         <div className={cn("flex", className)} {...props}>
-            <Dialog open={open} onOpenChange={setOpen}>
+            <Dialog
+                open={open}
+                onOpenChange={(v) => {
+                    setOpen(v);
+                    onOpenChangeProp?.(v);
+                }}
+            >
                 <DialogTrigger asChild>
                     <Button variant="outline" type="button">
                         <Plus className="mr-2 size-4" /> Add Lead

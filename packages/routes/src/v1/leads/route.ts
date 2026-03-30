@@ -1,6 +1,8 @@
 import type {
     CreateLeadApiResponse,
+    DeleteLeadApiResponse,
     GetAllLeadsApiResponse,
+    GetArchivedLeadsApiResponse,
     GetLeadByIdApiResponse,
     UpdateLeadApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -24,7 +26,9 @@ import {
 import { Hono } from "hono";
 import {
     createLead,
+    deleteLead,
     getAllLeads,
+    getArchivedLeads,
     getLeadById,
     updateLead,
 } from "../../functions/lead";
@@ -41,7 +45,6 @@ leadsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.SALES_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const user = c.get("user");
@@ -90,7 +93,6 @@ leadsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.SALES_MANAGER,
-        allowedAccessTypes: [USER_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);
@@ -102,6 +104,27 @@ leadsRoutes.get(
                 leads,
                 "All leads fetched successfully!"
             ) satisfies GetAllLeadsApiResponse
+        );
+    }
+);
+
+leadsRoutes.get(
+    "/archived",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.SALES_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const params = getRequestParams(c.req);
+
+        const leads = await getArchivedLeads(params);
+
+        return c.json(
+            getSuccessApiResponse(
+                leads,
+                "Archived leads fetched successfully!"
+            ) satisfies GetArchivedLeadsApiResponse
         );
     }
 );
@@ -138,10 +161,10 @@ leadsRoutes.patch(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.SALES_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
+        const user = c.get("user");
 
         const { data, error } = await validateReqBody(c.req, updateLeadSchema);
 
@@ -152,7 +175,9 @@ leadsRoutes.patch(
             );
         }
 
-        const [, updateLeadError] = await tryCatch(updateLead({ ...data, id }));
+        const [, updateLeadError] = await tryCatch(
+            updateLead({ ...data, id }, user.id)
+        );
 
         if (updateLeadError) {
             const errorMessage = getErrorMessage(updateLeadError);
@@ -175,6 +200,39 @@ leadsRoutes.patch(
                 { id },
                 "Lead updated successfully!"
             ) satisfies UpdateLeadApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+leadsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.SALES_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteError] = await tryCatch(deleteLead(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Lead deleted successfully!"
+            ) satisfies DeleteLeadApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

@@ -5,6 +5,7 @@ import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Spinner } from "@gloo-work-portal/ui/components/spinner";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { Calendar, CalendarDays, FolderOpen, User } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 
 export function ClientProjects() {
@@ -13,7 +14,13 @@ export function ClientProjects() {
 
     const { data, isLoading, isError } = useClientProjects(clientId);
 
-    if (isLoading) return <Spinner />;
+    if (isLoading) {
+        return (
+            <div className="flex h-full w-full items-center justify-center">
+                <Spinner />
+            </div>
+        );
+    }
 
     if (isError) return <PageError />;
 
@@ -63,9 +70,12 @@ function ProjectCard({ project }: { project: Project }) {
     return (
         <GlassCard className="p-6">
             <div className="mb-4 flex items-start justify-between">
-                <h3 className="text-foreground text-xl font-bold">
+                <Link
+                    href={`/dashboard/projects/${project.id}`}
+                    className="text-foreground text-xl font-bold hover:underline"
+                >
                     {project.title}
-                </h3>
+                </Link>
                 <span
                     className={`rounded-full px-3 py-1 text-sm font-medium uppercase ${getStatusClasses(project.status)}`}
                 >

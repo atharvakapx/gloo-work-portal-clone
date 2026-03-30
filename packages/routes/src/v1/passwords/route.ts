@@ -220,7 +220,11 @@ passwordsRoutes.delete(
     async (c) => {
         const { id } = c.req.param();
 
-        const [, deletePasswordError] = await tryCatch(deletePassword(id));
+        const [, deletePasswordError] = await tryCatch(
+            deletePassword({
+                id,
+            })
+        );
 
         if (deletePasswordError) {
             const errorMessage = getErrorMessage(deletePasswordError);
@@ -236,7 +240,7 @@ passwordsRoutes.delete(
                 { id },
                 "Password deleted successfully!"
             ) satisfies DeletePasswordApiResponse,
-            API_RESPONSE_STATUS_CODES.CREATED
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );

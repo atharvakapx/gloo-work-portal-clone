@@ -1,10 +1,14 @@
-import { type GetAllTimeEntriesApiResponse } from "@gloo-work-portal/api-types";
+import {
+    type GetAllTimeEntriesApiResponse,
+    type GetUserTasksForTimeManagerApiResponse,
+} from "@gloo-work-portal/api-types";
 import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getRequestParams,
     getSuccessApiResponse,
 } from "@gloo-work-portal/utils/api";
 import { Hono } from "hono";
+import { getUserTasksForTimeManager } from "../../../functions/task";
 import { getAllTimeEntriesOfUser } from "../../../functions/time-entry";
 import type { HonoVariables } from "../../../types";
 import {
@@ -20,7 +24,7 @@ usersTimeEntriesRoutes.get(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.TIME_MANAGER,
+        appName: [APPS.TIME_MANAGER, APPS.DASHBOARD],
         allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
     }),
     async (c) => {
@@ -35,6 +39,38 @@ usersTimeEntriesRoutes.get(
                 entries,
                 "Time entries fetched successfully!"
             ) satisfies GetAllTimeEntriesApiResponse
+        );
+    }
+);
+
+usersTimeEntriesRoutes.get(
+    "/tasks",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.TIME_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+    }),
+    async (c) => {
+        const startDate = c.req.query("startDate");
+        const dueDatePeriod = c.req.query("dueDatePeriod") as
+            | "this-week"
+            | "this-month"
+            | "next-month"
+            | "overdue"
+            | "this-year"
+            | undefined;
+
+        const tasks = await getUserTasksForTimeManager({
+            userId: c.req.param("userId"),
+            startDate,
+            dueDatePeriod,
+        });
+
+        return c.json(
+            getSuccessApiResponse(
+                tasks,
+                "User tasks fetched successfully!"
+            ) satisfies GetUserTasksForTimeManagerApiResponse
         );
     }
 );

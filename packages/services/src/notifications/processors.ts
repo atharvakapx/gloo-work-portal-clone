@@ -2,12 +2,12 @@ import { db } from "@gloo-work-portal/db";
 import { notificationRecipientTable } from "@gloo-work-portal/db/schemas";
 import { sendEmail } from "@gloo-work-portal/emails/resend";
 import { NotificationEmail } from "@gloo-work-portal/emails/templates";
-import { API_ENV } from "@gloo-work-portal/env/api";
+// import { API_ENV } from "@gloo-work-portal/env/api"; // DISABLED: Discord notifications not supported
 import { eq } from "drizzle-orm";
 import type { Job } from "../queue";
 import { DELIVERY_STATUS } from "./constants";
 import {
-    DiscordDeliveryError,
+    // DiscordDeliveryError, // DISABLED: Discord notifications not supported
     EmailDeliveryError,
     classifyError,
 } from "./errors";
@@ -119,9 +119,21 @@ export async function processEmailNotification(
 }
 
 // Discord notification processor
+// DISABLED: Discord notifications are not supported for now
 export async function processDiscordNotification(
     job: Job<DiscordNotificationData>
 ) {
+    // DISABLED: Discord notifications are not supported for now
+    console.log(`⚠️ Discord notifications are disabled`);
+    const { deliveryId } = job.data;
+    await updateDeliveryStatus(
+        deliveryId,
+        DELIVERY_STATUS.FAILED,
+        "Discord notifications are disabled"
+    );
+    return;
+
+    /* COMMENTED OUT - Discord notifications disabled
     const { notificationId, deliveryId, title, description, link } = job.data;
 
     try {
@@ -208,6 +220,7 @@ export async function processDiscordNotification(
 
         throw error; // Queue will retry for retryable errors
     }
+    */
 }
 
 // Helper function to update delivery status

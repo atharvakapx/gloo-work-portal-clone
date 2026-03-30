@@ -1,10 +1,46 @@
+"use client";
+
 import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
 import { useProjects } from "@/hooks/projects/useProjects";
+import type { Filter } from "@gloo-work-portal/types/api";
+import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
-import { RenderProject } from "./render-project";
+import { useSearchParams } from "next/navigation";
+import { useMemo } from "react";
+import { RenderProjectGrid } from "./render-project-grid";
+import { RenderProjectList } from "./render-project-list";
 
-export function ProjectsPage({ searchInput }: { searchInput: string }) {
+export function ProjectsPage({
+    searchInput,
+    viewMode = "grid",
+    filter: additionalFilter,
+}: {
+    searchInput: string;
+    viewMode?: "grid" | "list";
+    filter?: Filter;
+}) {
+    const params = useSearchParams();
+    const statusFilter = (params.get("status") ??
+        "active") as ProjectStatusValue;
+
+    // Merge status filter with additional filters
+    const combinedFilter: Filter = useMemo(() => {
+        const conditions: Filter["conditions"] = [
+            { field: "status", operator: "eq", value: statusFilter },
+        ];
+
+        // Add additional filter conditions if provided
+        if (additionalFilter?.conditions) {
+            conditions.push(...additionalFilter.conditions);
+        }
+
+        return {
+            conditions,
+            logic: "and",
+        };
+    }, [statusFilter, additionalFilter]);
+
     const {
         data,
         isLoading,
@@ -17,6 +53,11 @@ export function ProjectsPage({ searchInput }: { searchInput: string }) {
             by: "title",
             value: searchInput,
         },
+        filter: combinedFilter,
+        sort: {
+            by: "updatedAt",
+            value: "desc",
+        },
     });
 
     const { ref } = useInfiniteScrollTrigger({
@@ -27,7 +68,7 @@ export function ProjectsPage({ searchInput }: { searchInput: string }) {
         return <PageError />;
     }
 
-    // flatten the pages and deduplicate by password id
+    // flatten the pages, deduplicate, and filter by status
     const allProjects = data?.pages
         .flatMap((page) => page.projects)
         .reduce(
@@ -40,15 +81,24 @@ export function ProjectsPage({ searchInput }: { searchInput: string }) {
             [] as (typeof data.pages)[0]["projects"]
         );
 
+    const ViewComponent =
+        viewMode === "grid" ? RenderProjectGrid : RenderProjectList;
+
     return (
         <div className="p-8">
             {isLoading ? (
                 <PageLoading />
             ) : (
                 <div className="flex-1 overflow-auto">
-                    <div className="flex w-full flex-col gap-6">
+                    <div
+                        className={
+                            viewMode === "grid"
+                                ? "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                                : "flex w-full flex-col gap-6"
+                        }
+                    >
                         {allProjects?.map((p) => (
-                            <RenderProject canEdit key={p.id} project={p} />
+                            <ViewComponent key={p.id} project={p} canEdit />
                         ))}
                     </div>
                 </div>

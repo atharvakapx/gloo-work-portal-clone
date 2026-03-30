@@ -1,11 +1,12 @@
 import type {
     CreateCampaignApiResponse,
+    DeleteCampaignApiResponse,
     GetAllCampaignsApiResponse,
     GetCampaignByIdApiResponse,
     UpdateCampaignApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -20,9 +21,11 @@ import {
 import { Hono } from "hono";
 import {
     createCampaign,
+    deleteCampaign,
     getAllCampaigns,
     getCampaignById,
     updateCampaign,
+    validateCampaignBilledAmount,
 } from "../../functions/campaign";
 import type { HonoVariables } from "../../types";
 import {
@@ -39,7 +42,6 @@ campaignsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { data, error } = await validateReqBody(
@@ -54,8 +56,25 @@ campaignsRoutes.post(
             );
         }
 
+        // Validate billedAmount doesn't exceed project's total invoices
+        const validation = await validateCampaignBilledAmount(
+            data.projectId,
+            data.billedAmount
+        );
+
+        if (!validation.valid) {
+            return c.json(
+                getErrorApiResponse(
+                    `Campaign billed amount ($${data.billedAmount.toFixed(2)}) exceeds project total invoices ($${validation.totalInvoices.toFixed(2)})`
+                ),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const user = c.get("user");
+
         const [campaign, createCampaignError] = await tryCatch(
-            createCampaign(data)
+            createCampaign({ ...data, createdBy: user.id })
         );
 
         if (createCampaignError) {
@@ -89,7 +108,6 @@ campaignsRoutes.get(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const params = getRequestParams(c.req);
@@ -99,7 +117,7 @@ campaignsRoutes.get(
         return c.json(
             getSuccessApiResponse(
                 campaigns,
-                "All leads fetched successfully!"
+                "All campaigns fetched successfully!"
             ) satisfies GetAllCampaignsApiResponse
         );
     }
@@ -137,10 +155,10 @@ campaignsRoutes.patch(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.POOF_TRACKER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
+        const user = c.get("user");
 
         const { data, error } = await validateReqBody(
             c.req,
@@ -154,8 +172,33 @@ campaignsRoutes.patch(
             );
         }
 
+        // Validate billedAmount if it's being updated
+        if (data.billedAmount !== undefined) {
+            const campaign = await getCampaignById(id);
+            if (!campaign) {
+                return c.json(
+                    getErrorApiResponse("Campaign not found!"),
+                    API_RESPONSE_STATUS_CODES.NOT_FOUND
+                );
+            }
+
+            const validation = await validateCampaignBilledAmount(
+                campaign.project.id,
+                data.billedAmount
+            );
+
+            if (!validation.valid) {
+                return c.json(
+                    getErrorApiResponse(
+                        `Campaign billed amount ($${data.billedAmount.toFixed(2)}) exceeds project total invoices ($${validation.totalInvoices.toFixed(2)})`
+                    ),
+                    API_RESPONSE_STATUS_CODES.BAD_REQUEST
+                );
+            }
+        }
+
         const [, updateCampaignError] = await tryCatch(
-            updateCampaign({ ...data, id })
+            updateCampaign({ ...data, id }, user.id)
         );
 
         if (updateCampaignError) {
@@ -179,6 +222,35 @@ campaignsRoutes.patch(
                 { id },
                 "Campaign updated successfully!"
             ) satisfies UpdateCampaignApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+campaignsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized({
+        allowedRoles: [USER_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteError] = await tryCatch(deleteCampaign(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Campaign deleted successfully!"
+            ) satisfies DeleteCampaignApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }

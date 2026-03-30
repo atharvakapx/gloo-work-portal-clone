@@ -1,6 +1,10 @@
 import type { UpdateProjectAccessApiResponse } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
+import {
+    APP_ACCESS_TYPES,
+    APPS,
+    PROJECT_ACCESS_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getSuccessApiResponse,
@@ -14,18 +18,25 @@ import type { HonoVariables } from "../../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
     checkAuthOrRejectUnauthorized,
+    checkProjectAccessOrRejectUnauthorized,
 } from "../../../utils/auth";
 
 const projectsAccessRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
     "/projects/:projectId/access"
 );
 
+/**
+ * Update project access - Only Admin or Project Manager can manage access
+ */
 projectsAccessRoutes.patch(
     "/",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.PROJECT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN, APP_ACCESS_TYPES.USER],
+    }),
+    checkProjectAccessOrRejectUnauthorized({
+        allowedRoles: [PROJECT_ACCESS_TYPES.MANAGER],
     }),
     async (c) => {
         const projectId = c.req.param("projectId");
@@ -58,7 +69,7 @@ projectsAccessRoutes.patch(
         return c.json(
             getSuccessApiResponse(
                 { id: access },
-                "Project access created successfully!"
+                "Project access updated successfully!"
             ) satisfies UpdateProjectAccessApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
         );

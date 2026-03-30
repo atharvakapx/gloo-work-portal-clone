@@ -14,7 +14,11 @@ const apiEnvSchema = z.object({
     S3_REGION: z.string(),
     S3_PUBLIC_URL: z.string(),
     ENCRYPTION_SECRET: z.string(),
+    WEBAPP_URL: z.string(),
     DISCORD_WEBHOOK_URL: z.string().optional(),
+    GOOGLE_CLIENT_ID: z.string(),
+    GOOGLE_CLIENT_SECRET: z.string(),
+    SENTRY_DSN: z.string().optional(),
 });
 
 const parsed = apiEnvSchema.safeParse(process.env);

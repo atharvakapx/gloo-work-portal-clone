@@ -6,6 +6,7 @@ import {
     text,
     varchar,
 } from "drizzle-orm/pg-core";
+import { passwordCategoryTable } from ".";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 
@@ -29,10 +30,13 @@ export const passwordTable = pgTable("passwords", {
     username: text("username").notNull(),
     password: text("password"),
     isPasswordRequired: boolean("is_password_required").default(true).notNull(),
+    isDeleted: boolean("is_deleted").default(false).notNull(),
     twoFactor: text("two_factor"),
     twoFactorDetails: text("two_factor_details"),
     additionalNote: text("additional_note"),
-    category: text("category").notNull(),
+    category: text("category").references(() => passwordCategoryTable.name, {
+        onDelete: "set null",
+    }),
 });
 
 export const passwordAccessTable = pgTable(

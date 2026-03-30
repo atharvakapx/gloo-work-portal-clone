@@ -4,9 +4,9 @@ import type {
 } from "@gloo-work-portal/types/api";
 import type {
     TimeEntryCategoryValue,
-    TimeEntryStatusValue,
     TimeEntryTypeValue,
 } from "@gloo-work-portal/types/db";
+import type { CalendarBusyTime } from "./calendar.ts";
 
 export type TimeEntry = {
     id: string;
@@ -14,13 +14,14 @@ export type TimeEntry = {
     allDay: boolean;
     category: TimeEntryCategoryValue;
     date: string;
-    startTime: string;
-    endTime: string;
+    startTime: string | null; // Nullable for unscheduled entries
+    endTime: string | null; // Nullable for unscheduled entries
     durationInHours: string;
     description: string | null;
     notes: string[];
+    additionalLinks: { description: string; link: string }[] | null;
     isHighPriority: boolean;
-    status: TimeEntryStatusValue;
+    isUnscheduled: boolean; // True for tasks without specific time slots
     timezone: string;
     type: TimeEntryTypeValue;
     createdBy: {
@@ -37,7 +38,17 @@ export type TimeEntry = {
     } | null;
     client: {
         id: string;
-        name: string;
+        name: string | null;
+    } | null;
+    task: {
+        id: string;
+        title: string;
+        dueDate: string | null;
+    } | null;
+    lead: {
+        id: string;
+        projectName: string | null;
+        companyName: string;
     } | null;
 };
 
@@ -56,5 +67,6 @@ export type DeleteTimeEntryApiResponse = ApiResponseSuccess<{
 export type GetAllTimeEntriesApiResponse = ApiResponseSuccess<
     ApiPaginationMetadata & {
         entries: TimeEntry[];
+        calendarBusySlots: CalendarBusyTime[];
     }
 >;

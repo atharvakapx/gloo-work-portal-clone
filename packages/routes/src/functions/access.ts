@@ -34,20 +34,29 @@ export async function updateUserAccess(
     const toRevoke: AppValue[] = [];
 
     for (const { app, access, role } of items) {
-        const currentRole = existingMap.get(app);
+        if (!app) continue; // Skip phantom items with empty app
+
+        const currentRole = existingMap.get(app as AppValue);
 
         if (access === false) {
             // Needs to be revoked
-            if (currentRole) toRevoke.push(app);
+            if (currentRole) toRevoke.push(app as AppValue);
         } else {
             if (!role) throw new Error(`Role required for app ${app}`);
 
             if (!currentRole) {
                 // Doesn't exist -> INSERT
-                toInsert.push({ userId, app, accessType: role });
+                toInsert.push({
+                    userId,
+                    app: app as AppValue,
+                    accessType: role as AppAccessTypeValue,
+                });
             } else if (currentRole !== role) {
                 // Role changed -> UPDATE
-                toUpdate.push({ newRole: role, app });
+                toUpdate.push({
+                    newRole: role as AppAccessTypeValue,
+                    app: app as AppValue,
+                });
             }
             // If same role → do nothing
         }

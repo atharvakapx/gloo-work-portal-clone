@@ -9,7 +9,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@gloo-work-portal/ui/components/dialog";
-import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     createProjectAccessSchema,
@@ -36,15 +36,19 @@ export function ProjectAccess({
     const closeRef = useRef<HTMLButtonElement | null>(null);
     const { mutateAsync } = useUpdateProjectAccess();
 
+    const mapTeamToItems = (project: Project) =>
+        project?.team?.map((t) => ({
+            accessType: t.accessType,
+            bHours: parseFloat(t.bHours ?? "0"),
+            nbHours: parseFloat(t.nbHours ?? "0"),
+            userId: t.user.id,
+            access: true,
+        })) ?? [];
+
     const methods = useForm<CreateProjectAccessSchema>({
         resolver: zodResolver(createProjectAccessSchema),
         defaultValues: {
-            items: defaultData?.team?.map((t) => ({
-                accessType: t.accessType,
-                noOfHours: parseFloat(t.noOfHours),
-                userId: t.user.id,
-                access: true,
-            })),
+            items: mapTeamToItems(defaultData),
         },
     });
 
@@ -52,12 +56,7 @@ export function ProjectAccess({
     useEffect(() => {
         if (defaultData?.team) {
             methods.reset({
-                items: defaultData.team.map((t) => ({
-                    accessType: t.accessType,
-                    noOfHours: parseFloat(t.noOfHours),
-                    userId: t.user.id,
-                    access: true,
-                })),
+                items: mapTeamToItems(defaultData),
             });
         }
     }, [defaultData, open]); // eslint-disable-line
@@ -66,7 +65,7 @@ export function ProjectAccess({
         const toast = new ToastNotification("update-project-access");
 
         try {
-            toast.loading("Updaing project access");
+            toast.loading("Updating project access");
 
             const response = await mutateAsync({
                 ...data,
@@ -99,6 +98,13 @@ export function ProjectAccess({
                             </DialogHeader>
 
                             <ProjectAccessForm defaultData={defaultData} />
+
+                            {Object.keys(methods.formState.errors).length >
+                                0 && (
+                                <p className="mt-2 text-sm text-red-500">
+                                    Please fix the errors above before saving.
+                                </p>
+                            )}
 
                             <DialogFooter className="mt-4">
                                 <DialogClose asChild>

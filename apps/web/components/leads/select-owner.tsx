@@ -53,7 +53,7 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
     }));
 
     return (
-        <div className="col-span-2 flex w-full flex-col gap-2">
+        <div className="flex w-full flex-col gap-2">
             <Label htmlFor="ownerId">Select Owner *</Label>
             <Combobox
                 options={options}

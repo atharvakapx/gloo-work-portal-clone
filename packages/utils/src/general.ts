@@ -16,7 +16,34 @@ export function getErrorMessage(
     error: unknown,
     fallbackMessage: string = "An unknown error occurred!"
 ) {
-    return error instanceof Error ? error.message : fallbackMessage;
+    // Check if it's an AxiosError with response data message
+    // Priority: error.response.data.message > error.message > fallbackMessage
+    if (error && typeof error === "object" && "response" in error) {
+        const axiosError = error as {
+            response?: {
+                data?: {
+                    message?: string;
+                };
+            };
+            message?: string;
+        };
+
+        // Try to get message from response.data.message first
+        if (
+            axiosError.response?.data?.message &&
+            typeof axiosError.response.data.message === "string"
+        ) {
+            return axiosError.response.data.message;
+        }
+    }
+
+    // Check if it's a standard Error
+    if (error instanceof Error) {
+        return error.message;
+    }
+
+    // Fallback to default message
+    return fallbackMessage;
 }
 
 export function generateUniqueId() {
@@ -27,10 +54,14 @@ export function getFileExtension(fileType: string) {
     return mime.getExtension(fileType);
 }
 
-export function formatNumber(value: number | string, decimal = true): string {
+export function formatNumber(
+    value: number | string,
+    decimal = true,
+    decimalPlaces = 2
+): string {
     return new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: decimal ? 2 : 0,
-        maximumFractionDigits: decimal ? 2 : 0,
+        minimumFractionDigits: decimal ? decimalPlaces : 0,
+        maximumFractionDigits: decimal ? decimalPlaces : 0,
     }).format(Number(value));
 }
 

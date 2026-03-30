@@ -5,7 +5,7 @@ import type { NotificationRecipient } from "./service";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Discord user ID validation (snowflake pattern)
-const DISCORD_USER_ID_REGEX = /^\d{17,19}$/;
+// const DISCORD_USER_ID_REGEX = /^\d{17,19}$/;
 
 /**
  * Validates a notification recipient
@@ -14,9 +14,10 @@ const DISCORD_USER_ID_REGEX = /^\d{17,19}$/;
  */
 export function validateRecipient(recipient: NotificationRecipient): void {
     // Check that at least one identifier is provided
-    if (!recipient.userId && !recipient.email && !recipient.discordUserId) {
+    // DISABLED: Discord notifications are not supported for now, so discordUserId is not required
+    if (!recipient.userId && !recipient.email) {
         throw new ValidationError(
-            "Recipient must have at least one identifier (userId, email, or discordUserId)",
+            "Recipient must have at least one identifier (userId or email)",
             "recipient",
             recipient
         );
@@ -32,16 +33,17 @@ export function validateRecipient(recipient: NotificationRecipient): void {
     }
 
     // Validate Discord user ID format if provided
-    if (
-        recipient.discordUserId &&
-        !DISCORD_USER_ID_REGEX.test(recipient.discordUserId)
-    ) {
-        throw new ValidationError(
-            "Invalid Discord user ID format (must be a valid snowflake)",
-            "discordUserId",
-            recipient.discordUserId
-        );
-    }
+    // DISABLED: Discord notifications are not supported for now
+    // if (
+    //     recipient.discordUserId &&
+    //     !DISCORD_USER_ID_REGEX.test(recipient.discordUserId)
+    // ) {
+    //     throw new ValidationError(
+    //         "Invalid Discord user ID format (must be a valid snowflake)",
+    //         "discordUserId",
+    //         recipient.discordUserId
+    //     );
+    // }
 
     // Validate user ID format if provided (assuming your ID format)
     if (recipient.userId && !recipient.userId.startsWith("usr_")) {

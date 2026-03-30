@@ -1,4 +1,4 @@
-import { useSearchProjects } from "@/hooks/projects/useSearchProjects";
+import { useProjects } from "@/hooks/projects/useProjects";
 import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
@@ -23,29 +23,38 @@ export function SelectProject({ defaultData }: { defaultData?: ProjectType }) {
 
     const debouncedQuery = useDebounce(query, 500);
 
-    const { data: searchResults, isLoading } = useSearchProjects({
-        q: debouncedQuery,
+    const { data, isLoading } = useProjects({
+        search: {
+            by: "title",
+            value: debouncedQuery,
+        },
     });
 
     useEffect(() => {
         if (defaultData) {
             setSelected(defaultData);
             setValue("projectId", defaultData.id);
+            setValue("project", defaultData);
         }
     }, [defaultData, setValue]);
 
     const handleChange = (selectedId: string) => {
-        const selectedProject = searchResults?.find(
-            (project) => project.id === selectedId
-        );
+        const selectedProject = data?.pages
+            .flatMap((page) => page.projects)
+            .find((p) => p.id === selectedId);
+
         setSelected(selectedProject || null);
         setValue("projectId", selectedId);
+        setValue("project", selectedProject);
     };
 
-    const options = (searchResults || []).map((project) => ({
-        label: project.title,
-        value: project.id,
-    }));
+    const options =
+        data?.pages
+            .flatMap((page) => page.projects)
+            .map((p) => ({
+                label: p.title,
+                value: p.id,
+            })) ?? [];
 
     return (
         <div className="flex w-full flex-col gap-2">

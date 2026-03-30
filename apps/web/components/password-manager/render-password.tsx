@@ -38,9 +38,11 @@ const AUTO_HIDE_TIMEOUT = 5000; // 5 seconds
 export function RenderPassword({
     data,
     canEdit,
+    canDelete,
 }: {
     data: Password;
     canEdit: boolean;
+    canDelete: boolean;
 }) {
     const [showPass, setShowPass] = useState(false);
     const [openUpdate, setOpenUpdate] = useState(false);
@@ -192,9 +194,11 @@ export function RenderPassword({
                                 </h3>
                             </div>
                             {/* Category Badge */}
-                            <span className="bg-primary/10 text-primary border-primary/20 shrink-0 rounded-full border px-3 py-1 text-xs font-semibold">
-                                {Capitalize(data.category)}
-                            </span>
+                            {data.category && (
+                                <span className="bg-primary/10 text-primary border-primary/20 shrink-0 rounded-full border px-3 py-1 text-xs font-semibold">
+                                    {Capitalize(data.category)}
+                                </span>
+                            )}
                         </div>
                         {/* Card Body - Fixed height */}
                         <div className="flex w-full min-w-0 flex-1 flex-col items-start space-y-3 px-5 pb-5 sm:px-6 sm:pb-6">
@@ -251,9 +255,12 @@ export function RenderPassword({
                                             {data.name}
                                         </DialogTitle>
                                         <div className="flex flex-wrap gap-2">
-                                            <span className="bg-primary/10 text-primary border-primary/20 rounded-full border px-4 py-1.5 text-sm font-semibold">
-                                                {Capitalize(data.category)}
-                                            </span>
+                                            {data.category && (
+                                                <span className="bg-primary/10 text-primary border-primary/20 rounded-full border px-4 py-1.5 text-sm font-semibold">
+                                                    {Capitalize(data.category)}
+                                                </span>
+                                            )}
+
                                             <span className="bg-muted/50 text-muted-foreground border-muted rounded-full border px-4 py-1.5 text-sm font-medium capitalize">
                                                 {Capitalize(data.accessType)}
                                             </span>
@@ -519,6 +526,7 @@ export function RenderPassword({
             </Dialog>
 
             <UpdatePassword
+                canDelete={canDelete}
                 setOpen={setOpenUpdate}
                 open={openUpdate}
                 defaultData={{
@@ -526,6 +534,10 @@ export function RenderPassword({
                     decryptedPassword: decryptedPass,
                 }}
                 onUpdate={() => {
+                    setDialogOpen(false);
+                    refetch();
+                }}
+                onDelete={() => {
                     setDialogOpen(false);
                     refetch();
                 }}

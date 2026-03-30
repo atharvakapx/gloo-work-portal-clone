@@ -12,7 +12,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@gloo-work-portal/ui/components/dialog";
-import { cn, ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import {
     createProjectSubmissionSchema,
@@ -34,13 +34,16 @@ export function AddSubmission({ project, className, ...props }: Props) {
 
     const methods = useForm({
         resolver: zodResolver(createProjectSubmissionSchema),
+        defaultValues: {
+            additionalLinks: [],
+        },
     });
 
     async function onSubmit(data: CreateProjectSubmissionSchema) {
         const toast = new ToastNotification("create-project-submission");
 
         try {
-            toast.loading("Submitting submission");
+            toast.loading("Creating response request");
 
             const response = await mutateAsync({
                 ...data,
@@ -51,31 +54,31 @@ export function AddSubmission({ project, className, ...props }: Props) {
                 throw new Error(response.message);
             }
 
-            toast.success("User created successfully!");
+            toast.success("Response request created successfully!");
 
             methods.reset();
             closeRef.current?.click();
         } catch (error) {
-            toast.error("Failed to create user", {
+            toast.error("Failed to create response request", {
                 description: getErrorMessage(error),
             });
         }
     }
 
     return (
-        <div className={cn("flex w-full justify-end", className)} {...props}>
+        <div className={cn("flex justify-end", className)} {...props}>
             <FormProvider {...methods}>
                 <Dialog>
                     <DialogTrigger asChild>
                         <Button variant="outline" type="button">
-                            <Plus /> Add Submission
+                            <Plus /> Request Response
                         </Button>
                     </DialogTrigger>
 
                     <DialogContent className="p-8 sm:max-w-3xl">
                         <form onSubmit={methods.handleSubmit(onSubmit)}>
                             <DialogHeader className="mb-8">
-                                <DialogTitle>Add Submission</DialogTitle>
+                                <DialogTitle>Request Response</DialogTitle>
                             </DialogHeader>
 
                             <SubmissionForm project={project} />

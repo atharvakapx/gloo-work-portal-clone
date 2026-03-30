@@ -1,0 +1,489 @@
+import { AdditionalLinks } from "@/components/leads/additional-links";
+import { SelectUsers } from "@/components/shared/select-users";
+import { useSession } from "@/lib/auth";
+import type { Task } from "@gloo-work-portal/api-types";
+import {
+    PROJECT_ACCESS_TYPES,
+    TASK_STATUS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
+import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
+import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
+import { Label } from "@gloo-work-portal/ui/components/label";
+import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
+import { Capitalize } from "@gloo-work-portal/utils/string";
+import { Clock, X } from "lucide-react";
+import { useEffect, useMemo } from "react";
+import { Controller, useFormContext } from "react-hook-form";
+import { TextEditor } from "../text-editor/text-editor";
+import {
+    GlassDateField,
+    GlassFormSection,
+    GlassInputField,
+    GlassSelectField,
+} from "../ui/glass";
+
+/**
+ * Generate time slot options in 15-minute intervals
+ * Starts from 10:00 AM (office hours) for convenience, with earlier times at the end
+ */
+function generateTimeSlots(): { value: string; label: string }[] {
+    const slots: { value: string; label: string }[] = [];
+
+    // Start from 10:00 AM (hour 10) and go to 23:45, then 00:00 to 09:45
+    const startHour = 10;
+
+    for (let i = 0; i < 24 * 4; i++) {
+        // 96 slots (24 hours * 4 slots per hour)
+        const totalSlots = i;
+        const adjustedSlot = (startHour * 4 + totalSlots) % (24 * 4);
+        const hour = Math.floor(adjustedSlot / 4);
+        const minute = (adjustedSlot % 4) * 15;
+
+        const hourStr = hour.toString().padStart(2, "0");
+        const minuteStr = minute.toString().padStart(2, "0");
+        const value = `${hourStr}:${minuteStr}`;
+
+        // Format label as 12-hour time for better readability
+        const hour12 = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
+        const ampm = hour < 12 ? "AM" : "PM";
+        const label = `${hour12}:${minuteStr} ${ampm}`;
+
+        slots.push({ value, label });
+    }
+
+    return slots;
+}
+
+/**
+ * Calculate estimated hours from start and end time
+ */
+function calculateEstimatedHours(
+    startTime: string | null | undefined,
+    endTime: string | null | undefined
+): number | null {
+    if (!startTime || !endTime) return null;
+
+    const [startH, startM] = startTime.split(":").map(Number);
+    const [endH, endM] = endTime.split(":").map(Number);
+
+    const startMinutes = startH * 60 + startM;
+    const endMinutes = endH * 60 + endM;
+
+    // Handle cases where end time is before start time (invalid)
+    if (endMinutes <= startMinutes) return null;
+
+    const diffMinutes = endMinutes - startMinutes;
+    return diffMinutes / 60;
+}
+
+/**
+ * Format hours as a readable string
+ */
+function formatHours(hours: number | null): string {
+    if (hours === null) return "-";
+    if (hours < 1) {
+        const minutes = Math.round(hours * 60);
+        return `${minutes} min`;
+    }
+    const h = Math.floor(hours);
+    const m = Math.round((hours - h) * 60);
+    if (m === 0) return `${h}h`;
+    return `${h}h ${m}min`;
+}
+
+/**
+ * Generate duration options in 15-minute intervals (up to 8 hours)
+ */
+function generateDurationOptions(): { value: string; label: string }[] {
+    const options: { value: string; label: string }[] = [];
+
+    // 15 min to 8 hours in 15-min increments
+    for (let minutes = 15; minutes <= 480; minutes += 15) {
+        const hours = minutes / 60;
+        const value = hours.toString();
+
+        let label: string;
+        if (minutes < 60) {
+            label = `${minutes} min`;
+        } else {
+            const h = Math.floor(hours);
+            const m = minutes % 60;
+            label = m > 0 ? `${h}h ${m}min` : `${h}h`;
+        }
+
+        options.push({ value, label });
+    }
+
+    return options;
+}
+
+// Sentinel value for clearing time selection
+const CLEAR_TIME_VALUE = "__clear__";
+
+// Generate time slots once
+const TIME_SLOTS = [
+    { value: CLEAR_TIME_VALUE, label: "No Time" },
+    ...generateTimeSlots(),
+];
+const DURATION_OPTIONS = generateDurationOptions();
+
+type TaskFormProps = {
+    defaultData?: Task;
+    projectId: string;
+    userAccessType?: ProjectAccessTypeValue;
+    currentUserId?: string;
+};
+
+export function TaskForm({
+    defaultData,
+    userAccessType,
+    currentUserId,
+}: TaskFormProps) {
+    const { data: session } = useSession();
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
+    // Team users can only assign to themselves
+    const isTeamUser = userAccessType === PROJECT_ACCESS_TYPES.TEAM;
+    const canSelectAssignees = !isTeamUser;
+    const {
+        register,
+        formState: { errors },
+        control,
+        setValue,
+        watch,
+    } = useFormContext();
+
+    const description = watch("description", defaultData?.description ?? "");
+    const startTime = watch("startTime");
+    const endTime = watch("endTime");
+
+    // Calculate estimated hours automatically
+    const estimatedHours = useMemo(() => {
+        return calculateEstimatedHours(startTime, endTime);
+    }, [startTime, endTime]);
+
+    // Update the form value when estimated hours changes
+    useEffect(() => {
+        setValue("estimatedHours", estimatedHours);
+    }, [estimatedHours, setValue]);
+
+    // Auto-set current user as assignee for team users
+    useEffect(() => {
+        if (isTeamUser && currentUserId && !defaultData) {
+            setValue("assignees", [currentUserId]);
+        }
+    }, [isTeamUser, currentUserId, setValue, defaultData]);
+
+    return (
+        <div className="flex flex-col gap-6">
+            {/* Basic Information */}
+            <GlassFormSection
+                title="Basic Information"
+                description="Set the basic information for this task"
+            >
+                <div className="grid grid-cols-2 gap-6">
+                    {/* Title */}
+                    <GlassInputField
+                        label="Title"
+                        placeholder="Enter title"
+                        defaultValue={defaultData?.title}
+                        register={register}
+                        error={errors.title?.message as string}
+                        name="title"
+                    />
+
+                    {/* Status */}
+                    <GlassSelectField
+                        name="status"
+                        label="Status"
+                        required
+                        placeholder="Select a status"
+                        control={control}
+                        error={errors.status?.message as string}
+                        options={Object.values(TASK_STATUS).map((type) => ({
+                            value: type,
+                            label: Capitalize(type),
+                        }))}
+                    />
+
+                    {/* Is Urgent */}
+                    <div className="flex flex-col gap-2">
+                        <Label className="text-card-foreground text-sm font-semibold">
+                            Urgency
+                        </Label>
+                        <div className="bg-card/20 border-border/30 flex items-center gap-3 rounded-lg border p-3">
+                            <Controller
+                                control={control}
+                                name="isUrgent"
+                                render={({ field }) => (
+                                    <Checkbox
+                                        id="isUrgent"
+                                        checked={field.value}
+                                        onCheckedChange={(checked) =>
+                                            field.onChange(Boolean(checked))
+                                        }
+                                    />
+                                )}
+                            />
+                            <Label
+                                htmlFor="isUrgent"
+                                className="text-sm font-medium"
+                            >
+                                Mark as Urgent
+                            </Label>
+                        </div>
+                    </div>
+
+                    {/* Is Billable */}
+                    <div className="flex flex-col gap-2">
+                        <Label className="text-card-foreground text-sm font-semibold">
+                            Billing
+                        </Label>
+                        <div className="bg-card/20 border-border/30 flex items-center gap-3 rounded-lg border p-3">
+                            <Controller
+                                control={control}
+                                name="isBillable"
+                                render={({ field }) => (
+                                    <Checkbox
+                                        id="isBillable"
+                                        checked={
+                                            field.value === undefined
+                                                ? true
+                                                : field.value
+                                        }
+                                        onCheckedChange={(checked) =>
+                                            field.onChange(!!checked)
+                                        }
+                                    />
+                                )}
+                            />
+                            <Label
+                                htmlFor="isBillable"
+                                className="text-sm font-medium"
+                            >
+                                Billed Task
+                            </Label>
+                        </div>
+                    </div>
+                </div>
+            </GlassFormSection>
+
+            {/* start and due date */}
+            <GlassFormSection
+                title="Start and Due Date"
+                description="Set the start and due date for this task"
+            >
+                <div className="grid grid-cols-2 gap-6">
+                    <GlassDateField
+                        name="startDate"
+                        label="Start Date"
+                        required
+                        control={control}
+                        error={errors.startDate?.message as string}
+                        onDateSelect={(date: Date | undefined) => {
+                            const iso = date
+                                ? formatToLocalDateString(date)
+                                : "";
+                            setValue("startDate", iso);
+                        }}
+                        defaultValue={defaultData?.startDate ?? undefined}
+                        disabledDates={
+                            !isAdmin
+                                ? (date) => {
+                                      const today = new Date();
+                                      today.setHours(0, 0, 0, 0);
+                                      return date < today;
+                                  }
+                                : undefined
+                        }
+                        disablePastDates={!defaultData}
+                    />
+
+                    <GlassDateField
+                        name="dueDate"
+                        label="Due Date"
+                        required
+                        control={control}
+                        error={errors.dueDate?.message as string}
+                        onDateSelect={(date: Date | undefined) => {
+                            const iso = date
+                                ? formatToLocalDateString(date)
+                                : "";
+                            setValue("dueDate", iso);
+                        }}
+                        defaultValue={defaultData?.dueDate ?? undefined}
+                        disablePastDates={!defaultData}
+                    />
+                </div>
+            </GlassFormSection>
+
+            {/* Scheduling - Time Manager Integration */}
+            <GlassFormSection
+                title="Scheduling"
+                description="Set time slots and estimated duration for this task. Tasks without times will appear in 'No Time Slot' area."
+            >
+                <div className="grid grid-cols-2 items-start gap-6">
+                    <div className="flex items-start gap-2">
+                        <div className="flex-1">
+                            <GlassSelectField
+                                name="startTime"
+                                label="Start Time (Optional)"
+                                placeholder="Select start time"
+                                control={control}
+                                error={errors.startTime?.message as string}
+                                options={TIME_SLOTS}
+                                onValueChange={(value) => {
+                                    setValue(
+                                        "startTime",
+                                        value === CLEAR_TIME_VALUE
+                                            ? null
+                                            : value
+                                    );
+                                }}
+                            />
+                        </div>
+
+                        {startTime && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setValue("startTime", null, {
+                                        shouldValidate: true,
+                                    })
+                                }
+                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                title="Clear start time"
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
+                    </div>
+
+                    <div className="flex items-start gap-2">
+                        <div className="flex-1">
+                            <GlassSelectField
+                                name="endTime"
+                                label="End Time (Optional)"
+                                placeholder="Select end time"
+                                control={control}
+                                error={errors.endTime?.message as string}
+                                options={TIME_SLOTS}
+                                onValueChange={(value) => {
+                                    setValue(
+                                        "endTime",
+                                        value === CLEAR_TIME_VALUE
+                                            ? null
+                                            : value
+                                    );
+                                }}
+                            />
+                        </div>
+
+                        {endTime && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setValue("endTime", null, {
+                                        shouldValidate: true,
+                                    })
+                                }
+                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                title="Clear end time"
+                            >
+                                <X size={16} />
+                            </button>
+                        )}
+                    </div>
+                </div>
+
+                {/* Estimated Hours - Show dropdown if no times, show auto-calculated if times are set */}
+                <div className="mt-4">
+                    {startTime && endTime ? (
+                        // Auto-calculated from times (read-only)
+                        <div className="flex flex-col gap-2">
+                            <Label className="text-card-foreground text-sm font-semibold">
+                                Estimated Duration
+                            </Label>
+                            <div className="bg-card/20 border-border/30 flex h-10 items-center gap-2 rounded-lg border px-3">
+                                <Clock
+                                    size={16}
+                                    className="text-muted-foreground"
+                                />
+                                <span className="text-foreground text-sm font-medium">
+                                    {formatHours(estimatedHours)}
+                                </span>
+                            </div>
+                            <p className="text-muted-foreground text-xs">
+                                Auto-calculated from start and end time
+                            </p>
+                        </div>
+                    ) : (
+                        // Manual selection dropdown (15-min increments)
+                        <GlassSelectField
+                            name="estimatedHours"
+                            label="Estimated Duration"
+                            placeholder="Select duration"
+                            control={control}
+                            error={errors.estimatedHours?.message as string}
+                            options={DURATION_OPTIONS}
+                        />
+                    )}
+                </div>
+            </GlassFormSection>
+
+            {/* description */}
+            <GlassFormSection>
+                <Label className="mb-2" htmlFor="description">
+                    Description
+                </Label>
+
+                <TextEditor
+                    value={description}
+                    onChange={(value) => setValue("description", value)}
+                />
+            </GlassFormSection>
+
+            {/* Assignees - Only show for Manager users, Team users are auto-assigned */}
+            {canSelectAssignees ? (
+                <GlassFormSection
+                    title="Assignees"
+                    description="Assign users to this task (at least one required)"
+                >
+                    <div className="flex w-full flex-col gap-2">
+                        <Label htmlFor="assignees">
+                            Assignees
+                            <span className="ml-1 text-red-500">*</span>
+                        </Label>
+
+                        <SelectUsers
+                            onValueChange={(value) =>
+                                setValue("assignees", value)
+                            }
+                            defaultValue={
+                                defaultData?.assignees?.map((a) => a.id) ?? []
+                            }
+                        />
+
+                        {errors.assignees && (
+                            <p className="text-sm text-red-500">
+                                {errors.assignees.message as string}
+                            </p>
+                        )}
+                    </div>
+                </GlassFormSection>
+            ) : (
+                <GlassFormSection
+                    title="Assignees"
+                    description="This task will be assigned to you"
+                >
+                    <div className="bg-muted/50 text-muted-foreground rounded-lg border p-3 text-sm">
+                        You will be automatically assigned to this task.
+                    </div>
+                </GlassFormSection>
+            )}
+
+            {/* Additional Links */}
+            <AdditionalLinks />
+        </div>
+    );
+}

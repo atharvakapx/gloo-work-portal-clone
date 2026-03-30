@@ -1,0 +1,2 @@
+ALTER TABLE "costs" ADD COLUMN IF NOT EXISTS "users_count" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "costs" ADD COLUMN IF NOT EXISTS "total_cost" numeric(10, 2) DEFAULT '0.00' NOT NULL;

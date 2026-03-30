@@ -1,5 +1,6 @@
 "use client";
 
+import { useProject } from "@/hooks/projects/useProject";
 import { useUpdateProject } from "@/hooks/projects/useUpdateProject";
 import type { Project } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
@@ -13,7 +14,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { GlassDialogContent } from "@/components/ui/glass";
-import { FolderOpen } from "lucide-react";
+import { FolderOpen, Loader2 } from "lucide-react";
 import { ProjectForm } from "./project-form";
 
 type Props = {
@@ -32,20 +33,47 @@ export function UpdateProject({
     const { mutateAsync } = useUpdateProject();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    // Fetch full project data (including invoices) when dialog opens
+    const { data: fullProjectData, isLoading: isLoadingProject } = useProject(
+        defaultData.id,
+        { enabled: open }
+    );
+
     const methods = useForm({
         resolver: zodResolver(updateProjectSchema),
     });
 
     useEffect(() => {
-        if (defaultData && open) {
+        if (fullProjectData && open) {
             // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { id, ...rest } = defaultData;
+            const { id, ...rest } = fullProjectData;
 
-            const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
+            const cleaned = JSON.parse(JSON.stringify(rest)); // removes undefined
+
+            // Normalize additionalLinks for form compatibility
+            if (!cleaned.additionalLinks) {
+                cleaned.additionalLinks = [];
+            }
+
+            // Map invoice file objects to fileId for form compatibility
+            if (cleaned.invoices) {
+                cleaned.invoices = cleaned.invoices.map(
+                    (inv: {
+                        file?: { id: string } | null;
+                        fileId?: string;
+                    }) => {
+                        const { file, ...invoiceRest } = inv;
+                        return {
+                            ...invoiceRest,
+                            fileId: invoiceRest.fileId ?? file?.id ?? undefined,
+                        };
+                    }
+                );
+            }
 
             methods.reset(cleaned);
         }
-    }, [defaultData, open, methods]);
+    }, [fullProjectData, open, methods]);
 
     async function onSubmit(data: UpdateProjectSchema) {
         const toast = new ToastNotification("update-project");
@@ -53,6 +81,19 @@ export function UpdateProject({
         // Normalize undefined/null to empty string for consistent comparison
         const normalize = (val: unknown) =>
             val === undefined || val === null ? "" : val;
+
+        // Strip non-form fields from old invoice data for accurate comparison
+        // Use fullProjectData for comparison (has complete data including invoices)
+        const compareData = fullProjectData ?? defaultData;
+
+        const normalizeOldInvoices = (invoices: typeof compareData.invoices) =>
+            invoices?.map((inv) => ({
+                id: inv.id,
+                invoiceDate: inv.invoiceDate,
+                amount: inv.amount,
+                status: inv.status,
+                fileId: inv.file?.id ?? undefined,
+            }));
 
         type UpdateProjectKey = keyof UpdateProjectSchema;
         const updatedFields: Partial<UpdateProjectSchema> = {};
@@ -64,17 +105,21 @@ export function UpdateProject({
                 // Normalize values for comparison
                 const newValue = normalize(data[key]);
 
-                // Access defaultData with the specific key
-                const oldValue = normalize(
-                    defaultData[key as keyof typeof defaultData]
-                );
+                // For invoices, compare against form-compatible shape
+                const rawOldValue =
+                    key === "invoices"
+                        ? normalizeOldInvoices(compareData.invoices)
+                        : compareData[key as keyof typeof compareData];
+                const oldValue = normalize(rawOldValue);
 
-                // If the values are different, add it to the updatedFields object
-                if (newValue !== oldValue) {
-                    // Create a temporary object with the correct key-value pair
+                // Use deep comparison for arrays/objects, strict equality for primitives
+                const isEqual =
+                    typeof newValue === "object" || typeof oldValue === "object"
+                        ? JSON.stringify(newValue) === JSON.stringify(oldValue)
+                        : newValue === oldValue;
+
+                if (!isEqual) {
                     const update = { [key]: data[key] };
-                    // Use Object.assign to merge the new key-value pair.
-                    // This is safer than direct assignment with dynamic keys.
                     Object.assign(updatedFields, update);
                 }
             }
@@ -125,9 +170,17 @@ export function UpdateProject({
                         onCancel={() => setOpen(false)}
                         onSubmit={methods.handleSubmit(onSubmit)}
                         submitText="Save Changes"
-                        isSubmitting={isSubmitting}
+                        isSubmitting={isSubmitting || isLoadingProject}
                     >
-                        <ProjectForm defaultData={defaultData} />
+                        {isLoadingProject ? (
+                            <div className="flex min-h-[200px] items-center justify-center">
+                                <Loader2 className="text-muted-foreground size-8 animate-spin" />
+                            </div>
+                        ) : (
+                            <ProjectForm
+                                defaultData={fullProjectData ?? defaultData}
+                            />
+                        )}
                     </GlassDialogContent>
                 </Dialog>
             </FormProvider>

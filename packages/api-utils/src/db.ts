@@ -1,10 +1,26 @@
 import { db } from "@gloo-work-portal/db";
-import { type Search, type Sort } from "@gloo-work-portal/types/api";
 import {
+    type Filter,
+    type Search,
+    type Sort,
+} from "@gloo-work-portal/types/api";
+import {
+    and,
     asc,
+    between,
     count,
     desc,
+    eq,
+    gt,
+    gte,
     ilike,
+    inArray,
+    like,
+    lt,
+    lte,
+    ne,
+    notInArray,
+    or,
     type AnyColumn,
     type SQL,
     type SQLWrapper,
@@ -43,7 +59,13 @@ export function buildSearchQuery({
         search?.value &&
         searchColumns.includes(search.by as (typeof searchColumns)[number])
     ) {
-        const column = table[search.by as keyof typeof table] as AnyPgColumn;
+        const column = table[search.by as keyof typeof table] as
+            | AnyPgColumn
+            | undefined;
+
+        if (!column) {
+            return undefined;
+        }
 
         return ilike(column, `%${search.value}%`);
     } else {
@@ -67,8 +89,151 @@ export function buildSortQuery({
     ) {
         const sortBy = table[sort.by as keyof typeof table] as AnyColumn;
 
+        if (!sortBy) {
+            return undefined;
+        }
+
         return sort.value === "asc" ? asc(sortBy) : desc(sortBy);
     } else {
         return undefined;
     }
+}
+
+export function buildFilterQuery({
+    filter,
+    table,
+    filterColumns,
+}: {
+    table: PgTable;
+    filter?: Filter;
+    filterColumns: string[];
+}): SQL<unknown> | undefined {
+    if (!filter || !filter.conditions || filter.conditions.length === 0) {
+        return undefined;
+    }
+
+    const conditions: SQL<unknown>[] = [];
+
+    for (const condition of filter.conditions) {
+        // Validate that the field is in the allowed columns
+        if (!filterColumns.includes(condition.field)) {
+            continue;
+        }
+
+        const column = table[
+            condition.field as keyof typeof table
+        ] as AnyPgColumn;
+
+        // Helper function to convert string dates to Date objects for timestamp columns
+        const normalizeValue = (value: unknown): unknown => {
+            if (
+                typeof value === "string" &&
+                ["PgTimestamp", "PgDate"].includes(column.columnType)
+            ) {
+                const date = new Date(value);
+                if (!isNaN(date.getTime())) {
+                    return date;
+                }
+            }
+            return value;
+        };
+
+        let sqlCondition: SQL<unknown> | undefined;
+
+        switch (condition.operator) {
+            case "eq":
+                sqlCondition = eq(
+                    column,
+                    normalizeValue(condition.value) as
+                        | string
+                        | number
+                        | boolean
+                        | Date
+                );
+                break;
+            case "ne":
+                sqlCondition = ne(
+                    column,
+                    normalizeValue(condition.value) as
+                        | string
+                        | number
+                        | boolean
+                        | Date
+                );
+                break;
+            case "gt":
+                sqlCondition = gt(
+                    column,
+                    normalizeValue(condition.value) as string | number | Date
+                );
+                break;
+            case "gte":
+                sqlCondition = gte(
+                    column,
+                    normalizeValue(condition.value) as string | number | Date
+                );
+                break;
+            case "lt":
+                sqlCondition = lt(
+                    column,
+                    normalizeValue(condition.value) as string | number | Date
+                );
+                break;
+            case "lte":
+                sqlCondition = lte(
+                    column,
+                    normalizeValue(condition.value) as string | number | Date
+                );
+                break;
+            case "between": {
+                const values = condition.value as (string | number)[];
+                if (Array.isArray(values) && values.length === 2) {
+                    sqlCondition = between(
+                        column,
+                        normalizeValue(values[0]) as string | number | Date,
+                        normalizeValue(values[1]) as string | number | Date
+                    );
+                }
+                break;
+            }
+            case "in": {
+                const values = condition.value as (string | number)[];
+                if (Array.isArray(values) && values.length > 0) {
+                    const normalizedValues = values.map((v) =>
+                        normalizeValue(v)
+                    ) as (string | number | Date)[];
+                    sqlCondition = inArray(column, normalizedValues);
+                }
+                break;
+            }
+            case "notIn": {
+                const values = condition.value as (string | number)[];
+                if (Array.isArray(values) && values.length > 0) {
+                    const normalizedValues = values.map((v) =>
+                        normalizeValue(v)
+                    ) as (string | number | Date)[];
+                    sqlCondition = notInArray(column, normalizedValues);
+                }
+                break;
+            }
+            case "like":
+                sqlCondition = like(column, condition.value as string);
+                break;
+            case "ilike":
+                sqlCondition = ilike(column, condition.value as string);
+                break;
+        }
+
+        if (sqlCondition) {
+            conditions.push(sqlCondition);
+        }
+    }
+
+    if (conditions.length === 0) {
+        return undefined;
+    }
+
+    // Combine conditions with AND or OR logic
+    const logic = filter.logic || "and";
+    return logic === "and" ? and(...conditions) : or(...conditions);
 }

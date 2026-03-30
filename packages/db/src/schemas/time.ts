@@ -14,13 +14,15 @@ import {
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
+import { leadTable } from "./lead";
 import { projectTable } from "./project";
+import { taskTable } from "./task";
 
 export const timeEntryTypeEnum = pgEnum("time_entry_type", [
     "time_block",
     "meeting",
-    "task",
-    "break",
+    "billed_task",
+    "unbilled_task",
     "leave",
 ]);
 
@@ -29,12 +31,6 @@ export const recurrenceFrequencyEnum = pgEnum("recurrence_frequency", [
     "weekly",
     "monthly",
     "yearly",
-]);
-
-export const timeEntryStatusEnum = pgEnum("time_entry_status", [
-    "draft",
-    "confirmed",
-    "cancelled",
 ]);
 
 export const recurrencePatternTable = pgTable("recurrence_patterns", {
@@ -58,7 +54,7 @@ export const timeEntryTable = pgTable(
         title: text("title").notNull(),
         description: text("description"),
         type: timeEntryTypeEnum("type").notNull().default("time_block"),
-        status: timeEntryStatusEnum("status").notNull().default("confirmed"),
+        isDeleted: boolean("is_deleted").notNull().default(false),
 
         // User associations
         userId: text("user_id")
@@ -68,16 +64,19 @@ export const timeEntryTable = pgTable(
             .notNull()
             .references(() => users.id),
 
-        // Project/Client associations
+        // Project/Client/Lead associations
         clientId: text("client_id").references(() => clientTable.id),
         projectId: text("project_id").references(() => projectTable.id),
+        taskId: text("task_id").references(() => taskTable.id),
+        leadId: text("lead_id").references(() => leadTable.id),
 
         // Time details
         date: date("date").notNull(),
-        startTime: time("start_time").notNull(),
-        endTime: time("end_time").notNull(),
+        startTime: time("start_time"), // Nullable for unscheduled entries
+        endTime: time("end_time"), // Nullable for unscheduled entries
         timezone: text("timezone").notNull().default("UTC"),
         allDay: boolean("all_day").notNull().default(false),
+        isUnscheduled: boolean("is_unscheduled").notNull().default(false), // True for tasks without specific time slots
 
         // Duration (computed field - consider making this generated)
         durationInHours: numeric("duration_in_hours", {
@@ -87,7 +86,6 @@ export const timeEntryTable = pgTable(
 
         // Classification
         category: text("category").notNull().$type<TimeEntryCategoryValue>(),
-        isBillable: boolean("is_billable").notNull().default(true),
         hourlyRate: numeric("hourly_rate", { precision: 10, scale: 2 }),
 
         // Visual/UX
@@ -109,24 +107,18 @@ export const timeEntryTable = pgTable(
 
         // Additional data
         notes: jsonb("notes").$type<string[]>().notNull().default([]),
+        additionalLinks: jsonb("additional_links")
+            .default([])
+            .$type<{ description: string; link: string }[]>(),
     },
     (table) => [
-        // Time validation
+        // Time validation - allow unscheduled entries (no times) or valid time ranges
         check(
             "time_range_check",
-            sql`${table.endTime} > ${table.startTime} OR ${table.allDay} = true`
+            sql`${table.isUnscheduled} = true OR ${table.allDay} = true OR (${table.startTime} IS NOT NULL AND ${table.endTime} IS NOT NULL AND ${table.endTime} > ${table.startTime})`
         ),
         check("duration_positive", sql`${table.durationInHours} > 0`),
         check("duration_reasonable", sql`${table.durationInHours} <= 24`),
-
-        // Billing validation
-        check(
-            "billable_rate_check",
-            sql`
-            (${table.isBillable} = false) OR 
-            (${table.isBillable} = true AND ${table.hourlyRate} IS NOT NULL AND ${table.hourlyRate} > 0)
-        `
-        ),
 
         // Recurrence validation
         check(

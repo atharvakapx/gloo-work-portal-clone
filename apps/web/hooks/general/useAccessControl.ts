@@ -1,6 +1,9 @@
 "use client";
 
-import { SIDEBAR_ITEMS } from "@/components/dashboard/layout/sidebar-items";
+import {
+    SIDEBAR_FOOTER_ITEMS,
+    SIDEBAR_ITEMS,
+} from "@/components/dashboard/layout/sidebar-items";
 import { APP_ACCESS_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import type {
     AppAccessTypeValue,
@@ -84,7 +87,7 @@ export function useAccessControl(
     const flattenedRoutes: FlattenedRoute[] = useMemo(() => {
         const routes: FlattenedRoute[] = [];
 
-        SIDEBAR_ITEMS.forEach((item) => {
+        [...SIDEBAR_ITEMS, ...SIDEBAR_FOOTER_ITEMS].forEach((item) => {
             // Push parent
             routes.push({
                 fullPath: item.url,

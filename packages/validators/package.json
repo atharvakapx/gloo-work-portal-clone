@@ -18,7 +18,17 @@
         "./campaign": "./src/campaign.ts",
         "./department": "./src/department.ts",
         "./time-entry": "./src/time-entry.ts",
-        "./password-category": "./src/password-category.ts"
+        "./password-category": "./src/password-category.ts",
+        "./cost": "./src/cost.ts",
+        "./service": "./src/service.ts",
+        "./service-category": "./src/service-category.ts",
+        "./quotation": "./src/quotation.ts",
+        "./task": "./src/task.ts",
+        "./task-note": "./src/task-note.ts",
+        "./task-submission": "./src/task-submission.ts",
+        "./calendar": "./src/calendar.ts",
+        "./leave": "./src/leave.ts",
+        "./team-rule": "./src/team-rule.ts"
     },
     "files": [
         "dist"

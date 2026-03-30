@@ -14,9 +14,10 @@ export async function getClient(clientId?: string) {
     return responseData.result;
 }
 
-export function useClient(clientId: string) {
+export function useClient(clientId: string, enabled = true) {
     return useQuery({
         queryKey: ["clients", { clientId }],
         queryFn: () => getClient(clientId),
+        enabled,
     });
 }

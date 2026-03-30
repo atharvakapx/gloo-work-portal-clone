@@ -1,8 +1,36 @@
 // INFO: If no allowed roles, all users get access.
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
-import type { departmentTable } from "./schemas";
+import type { teamRuleSectionTable } from "./schemas/team-rule";
+import type {
+    blockOutDateTable,
+    clientContactsTable,
+    departmentTable,
+    leaveApplicationTable,
+    leaveBalanceAdjustmentTable,
+    leaveBalanceTable,
+    leaveDocumentTable,
+    leaveSettingsTable,
+    publicHolidayTable,
+    quotationServiceTable,
+    quotationTable,
+    serviceCategoryTable,
+    serviceTable,
+    serviceUsersTable,
+    taskAssigneeTable,
+    taskLogsTable,
+    taskNotesTable,
+    taskSubmissionFilesTable,
+    taskSubmissionTable,
+    taskTable,
+} from "./schemas";
 import { appAccessTable } from "./schemas/access";
-import { accounts, sessions, users, verifications } from "./schemas/auth";
+import {
+    accounts,
+    sessions,
+    userManagerTable,
+    users,
+    verifications,
+} from "./schemas/auth";
 import { clientTable } from "./schemas/client";
 import { costTable } from "./schemas/cost";
 import { expenseItemsTable, expenseTable } from "./schemas/expense";
@@ -35,6 +63,9 @@ export type NewAccount = InferInsertModel<typeof accounts>;
 export type Verification = InferSelectModel<typeof verifications>;
 export type NewVerification = InferInsertModel<typeof verifications>;
 
+export type UserManager = InferSelectModel<typeof userManagerTable>;
+export type NewUserManager = InferInsertModel<typeof userManagerTable>;
+
 export type Expense = InferSelectModel<typeof expenseTable>;
 export type NewExpense = InferInsertModel<typeof expenseTable>;
 
@@ -46,6 +77,9 @@ export type NewAppAccess = InferInsertModel<typeof appAccessTable>;
 
 export type Client = InferSelectModel<typeof clientTable>;
 export type NewClient = InferInsertModel<typeof clientTable>;
+
+export type ClientContact = InferSelectModel<typeof clientContactsTable>;
+export type NewClientContact = InferInsertModel<typeof clientContactsTable>;
 
 export type Cost = InferSelectModel<typeof costTable>;
 export type NewCost = InferInsertModel<typeof costTable>;
@@ -103,7 +137,76 @@ export type NewUpload = InferInsertModel<typeof uploadTable>;
 export type Department = InferSelectModel<typeof departmentTable>;
 export type NewDepartment = InferInsertModel<typeof departmentTable>;
 
+export type Quotation = InferSelectModel<typeof quotationTable>;
+export type NewQuotation = InferInsertModel<typeof quotationTable>;
+
+export type QuotationService = InferSelectModel<typeof quotationServiceTable>;
+export type NewQuotationService = InferInsertModel<
+    typeof quotationServiceTable
+>;
+
 export type PasswordCategory = InferSelectModel<typeof passwordCategoryTable>;
 export type NewPasswordCategory = InferInsertModel<
     typeof passwordCategoryTable
 >;
+
+export type ServiceCategory = InferSelectModel<typeof serviceCategoryTable>;
+export type NewServiceCategory = InferInsertModel<typeof serviceCategoryTable>;
+
+export type Service = InferSelectModel<typeof serviceTable>;
+export type NewService = InferInsertModel<typeof serviceTable>;
+
+export type ServiceUser = InferSelectModel<typeof serviceUsersTable>;
+export type NewServiceUser = InferInsertModel<typeof serviceUsersTable>;
+
+export type Task = InferSelectModel<typeof taskTable>;
+export type NewTask = InferInsertModel<typeof taskTable>;
+
+export type TaskAssignee = InferSelectModel<typeof taskAssigneeTable>;
+export type NewTaskAssignee = InferInsertModel<typeof taskAssigneeTable>;
+
+export type TaskLog = InferSelectModel<typeof taskLogsTable>;
+export type NewTaskLog = InferInsertModel<typeof taskLogsTable>;
+
+export type TaskNote = InferSelectModel<typeof taskNotesTable>;
+export type NewTaskNote = InferInsertModel<typeof taskNotesTable>;
+
+export type TaskSubmission = InferSelectModel<typeof taskSubmissionTable>;
+export type NewTaskSubmission = InferInsertModel<typeof taskSubmissionTable>;
+
+export type TaskSubmissionFile = InferSelectModel<
+    typeof taskSubmissionFilesTable
+>;
+export type NewTaskSubmissionFile = InferInsertModel<
+    typeof taskSubmissionFilesTable
+>;
+
+export type LeaveApplication = InferSelectModel<typeof leaveApplicationTable>;
+export type NewLeaveApplication = InferInsertModel<
+    typeof leaveApplicationTable
+>;
+
+export type LeaveDocument = InferSelectModel<typeof leaveDocumentTable>;
+export type NewLeaveDocument = InferInsertModel<typeof leaveDocumentTable>;
+
+export type LeaveBalance = InferSelectModel<typeof leaveBalanceTable>;
+export type NewLeaveBalance = InferInsertModel<typeof leaveBalanceTable>;
+
+export type LeaveBalanceAdjustment = InferSelectModel<
+    typeof leaveBalanceAdjustmentTable
+>;
+export type NewLeaveBalanceAdjustment = InferInsertModel<
+    typeof leaveBalanceAdjustmentTable
+>;
+
+export type PublicHoliday = InferSelectModel<typeof publicHolidayTable>;
+export type NewPublicHoliday = InferInsertModel<typeof publicHolidayTable>;
+
+export type BlockOutDate = InferSelectModel<typeof blockOutDateTable>;
+export type NewBlockOutDate = InferInsertModel<typeof blockOutDateTable>;
+
+export type LeaveSettings = InferSelectModel<typeof leaveSettingsTable>;
+export type NewLeaveSettings = InferInsertModel<typeof leaveSettingsTable>;
+
+export type TeamRuleSection = InferSelectModel<typeof teamRuleSectionTable>;
+export type NewTeamRuleSection = InferInsertModel<typeof teamRuleSectionTable>;

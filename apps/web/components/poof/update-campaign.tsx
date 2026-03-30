@@ -34,6 +34,9 @@ export function UpdateCampaign({
 
     const methods = useForm({
         resolver: zodResolver(updateCampaignSchema),
+        defaultValues: {
+            additionalLinks: defaultData.additionalLinks ?? [],
+        },
     });
 
     useEffect(() => {

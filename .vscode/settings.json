@@ -4,11 +4,19 @@
             "mode": "auto"
         }
     ],
-    "cSpell.words": ["gloo", "Retryable", "Tabler", "UNBILLED"],
+    "cSpell.words": [
+        "gloo",
+        "KAPX",
+        "Retryable",
+        "Tabler",
+        "UNBILLED",
+        "utilise"
+    ],
     "typescript.tsdk": "node_modules/typescript/lib",
     "editor.formatOnSave": true,
     "editor.defaultFormatter": "esbenp.prettier-vscode",
     "editor.codeActionsOnSave": {
         "source.organizeImports": "explicit"
-    }
+    },
+    "postman.settings.dotenv-detection-notification-visibility": false
 }

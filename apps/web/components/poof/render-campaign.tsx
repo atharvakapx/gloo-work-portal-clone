@@ -1,4 +1,11 @@
+import { useSession } from "@/lib/auth";
 import type { Campaign } from "@gloo-work-portal/api-types";
+import { POOF_PROFIT_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
+import type {
+    BillingStatusValue,
+    CampaignStatusValue,
+    PoofProfitTypeValue,
+} from "@gloo-work-portal/types/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
@@ -10,13 +17,18 @@ import {
     Folder,
     Pencil,
 } from "lucide-react";
+import Link from "next/link";
 import React, { useState } from "react";
+import { DeleteCampaign } from "./delete-campaign";
 import { UpdateCampaign } from "./update-campaign";
 
 export function RenderCampaign({ campaign }: { campaign: Campaign }) {
     const [openUpdate, setOpenUpdate] = useState(false);
+    const { data: session } = useSession();
 
-    const getStatusIndicatorColor = (status: Campaign["status"]) => {
+    const canDelete = session?.user.type === USER_TYPES.ADMIN;
+
+    const getStatusIndicatorColor = (status: CampaignStatusValue) => {
         switch (status) {
             case "active":
                 return "bg-primary";
@@ -33,9 +45,38 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
 
     const formatPoofProfit = (
         amount: string,
-        type: Campaign["poofProfitType"]
+        type: PoofProfitTypeValue,
+        billedAmount: string | null
     ) => {
-        return type === "percentage" ? `${amount}%` : `$${amount}`;
+        const amountNum = Number(amount) || 0;
+        const billedNum = Number(billedAmount) || 0;
+
+        let dollarAmount: number;
+        if (type === POOF_PROFIT_TYPES.PERCENTAGE) {
+            // Calculate percentage of billed amount
+            dollarAmount = (billedNum * amountNum) / 100;
+        } else {
+            // Fixed amount, use directly
+            dollarAmount = amountNum;
+        }
+
+        return `$${dollarAmount.toLocaleString(undefined, {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        })}`;
+    };
+
+    const getBillingStatusClasses = (status: BillingStatusValue) => {
+        switch (status) {
+            case "unbilled":
+                return "bg-red-500/20 text-red-600 dark:text-red-400 border border-red-500/30 dark:border-red-500/20";
+            case "invoiced":
+                return "bg-orange-500/20 text-orange-600 dark:text-orange-400 border border-orange-500/30 dark:border-orange-500/20";
+            case "paid":
+                return "bg-green-500/20 text-green-600 dark:text-green-400 border border-green-500/30 dark:border-green-500/20";
+            default:
+                return "bg-muted/20 text-muted-foreground border border-border";
+        }
     };
 
     return (
@@ -52,9 +93,12 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                     {/* Header */}
                     <div className="mb-4 flex items-start justify-between">
                         <div className="flex items-center gap-4">
-                            <h3 className="text-foreground truncate text-xl font-bold">
+                            <Link
+                                href={`/dashboard/poof/${campaign.id}`}
+                                className="text-foreground truncate text-xl font-bold hover:underline"
+                            >
                                 {campaign.project.title}
-                            </h3>
+                            </Link>
                             <span
                                 className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold uppercase ${
                                     campaign.status === "active"
@@ -66,6 +110,13 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                             >
                                 {Capitalize(campaign.status)}
                             </span>
+                            <span
+                                className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold uppercase ${getBillingStatusClasses(
+                                    campaign.billingStatus
+                                )}`}
+                            >
+                                {Capitalize(campaign.billingStatus)}
+                            </span>
                         </div>
                         {/* <button
                             type="button"
@@ -75,14 +126,20 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                             <Pencil size={16} />
                         </button> */}
 
-                        {/* Edit Button */}
-                        <Button
-                            onClick={() => setOpenUpdate(true)}
-                            variant="ghost"
-                            type="button"
-                        >
-                            <Pencil size={16} />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                            {/* Edit Button */}
+                            <Button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenUpdate(true);
+                                }}
+                                variant="ghost"
+                                type="button"
+                            >
+                                <Pencil size={16} />
+                            </Button>
+                            {canDelete && <DeleteCampaign id={campaign.id} />}
+                        </div>
                     </div>
 
                     {/* Content Grid */}
@@ -92,7 +149,7 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                             items={[
                                 {
                                     label: "Client",
-                                    value: campaign.client.name,
+                                    value: campaign.client.name ?? "Unknown",
                                     icon: <Building2 size={16} />,
                                 },
                                 {
@@ -103,7 +160,7 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                             ]}
                         />
                         <InfoCard
-                            title="Dates"
+                            title="Campaign Period"
                             items={[
                                 {
                                     label: "Start Date",
@@ -136,12 +193,13 @@ export function RenderCampaign({ campaign }: { campaign: Campaign }) {
                         />
                         <div className="bg-muted flex flex-col items-center justify-center rounded-xl p-4 text-center md:col-span-2 lg:col-span-3">
                             <p className="text-muted-foreground text-sm uppercase">
-                                Poof Profit
+                                POOF Target
                             </p>
                             <div className="text-foreground mt-1 text-3xl font-bold">
                                 {formatPoofProfit(
                                     campaign.poofProfitAmount,
-                                    campaign.poofProfitType
+                                    campaign.poofProfitType,
+                                    campaign.billedAmount
                                 )}
                             </div>
                         </div>

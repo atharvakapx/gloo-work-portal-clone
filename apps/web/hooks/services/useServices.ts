@@ -1,0 +1,57 @@
+import { apiInstance } from "@/lib/api";
+import type { GetAllServicesApiResponse } from "@gloo-work-portal/api-types";
+import type { Search, Sort } from "@gloo-work-portal/types/api";
+import { useQuery } from "@tanstack/react-query";
+
+type Params = {
+    limit?: string;
+    page?: string;
+    search?: Search;
+    sort?: Sort;
+    noPagination?: boolean;
+};
+
+export async function getAllServices(params?: Params) {
+    const searchParams = new URLSearchParams();
+
+    if (params?.noPagination) {
+        // Set limit to 0 to get all services
+        searchParams.append("limit", "0");
+    } else if (params?.limit) {
+        searchParams.append("limit", params.limit);
+    }
+
+    if (params?.page) {
+        searchParams.append("page", params.page);
+    }
+
+    if (params?.search?.by && params.search?.value) {
+        searchParams.append("search.by", params.search.by);
+        searchParams.append("search.value", params.search.value);
+    }
+
+    if (params?.sort?.by && params.sort?.value) {
+        searchParams.append("sort.by", params.sort.by);
+        searchParams.append("sort.value", params.sort.value);
+    }
+
+    const url = `/services?${searchParams.toString()}`;
+
+    const response = await apiInstance.get(url);
+
+    const responseData = response.data as GetAllServicesApiResponse;
+
+    if (!responseData.success) {
+        throw new Error(responseData.message);
+    }
+
+    return responseData.result;
+}
+
+export function useServices(params?: Params, enabled = true) {
+    return useQuery({
+        queryKey: ["services", { params }],
+        queryFn: () => getAllServices(params),
+        enabled,
+    });
+}

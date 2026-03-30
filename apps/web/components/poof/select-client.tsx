@@ -25,7 +25,7 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
 
     const { data: searchResults, isLoading } = useClients({
         search: {
-            by: "name",
+            by: "organizationName",
             value: debouncedQuery,
         },
     });
@@ -34,6 +34,7 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         if (defaultData) {
             setSelected(defaultData);
             setValue("clientId", defaultData.id);
+            setValue("client", defaultData);
         }
     }, [defaultData, setValue]);
 
@@ -41,16 +42,22 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         const selectedClient = searchResults?.clients.find(
             (client) => client.id === selectedId
         );
+
         setSelected(
             selectedClient
-                ? { id: selectedClient.id, name: selectedClient.name }
+                ? {
+                      id: selectedClient.id,
+                      name: selectedClient.organizationName ?? "Unknown",
+                  }
                 : null
         );
+
         setValue("clientId", selectedId);
+        setValue("client", selectedClient);
     };
 
     const options = (searchResults?.clients || []).map((client) => ({
-        label: client.name,
+        label: client.organizationName ?? "Unknown",
         value: client.id,
     }));
 

@@ -5,7 +5,10 @@ import type {
 import type {
     ProjectAccessTypeValue,
     ProjectStatusValue,
+    ProjectTypeValue,
 } from "@gloo-work-portal/types/db";
+import type { ProjectInvoice } from "./project-invoice.ts";
+import type { Task } from "./task.ts";
 
 export type SearchProjectResult = {
     id: string;
@@ -15,7 +18,8 @@ export type SearchProjectResult = {
 export type ProjectAccess = {
     projectId: string;
     accessType: ProjectAccessTypeValue;
-    noOfHours: string;
+    bHours: string | null;
+    nbHours: string | null;
     user: {
         id: string;
         name: string;
@@ -28,6 +32,7 @@ export type Project = {
     startDate: string;
     endDate: string | null;
     status: ProjectStatusValue;
+    type: ProjectTypeValue;
     title: string;
     createdBy: {
         id: string;
@@ -35,9 +40,11 @@ export type Project = {
     };
     client: {
         id: string;
-        name: string;
+        name: string | null;
     };
+    additionalLinks?: { description: string; link: string }[] | null;
     team?: ProjectAccess[];
+    invoices?: ProjectInvoice[];
 };
 
 export type CreateProjectApiResponse = ApiResponseSuccess<{
@@ -45,6 +52,10 @@ export type CreateProjectApiResponse = ApiResponseSuccess<{
 }>;
 
 export type UpdateProjectApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type DeleteProjectApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 
@@ -62,3 +73,38 @@ export type UpdateProjectAccessApiResponse = ApiResponseSuccess<{
 export type GetSearchProjectsApiResponse = ApiResponseSuccess<
     SearchProjectResult[]
 >;
+
+export type GetProjectTasksApiResponse = ApiResponseSuccess<
+    ApiPaginationMetadata & {
+        tasks: Task[];
+    }
+>;
+
+// Project Time Statistics
+export type MemberTimeStats = {
+    userId: string;
+    userName: string;
+    estimated: {
+        billable: number;
+        nonBillable: number;
+        total: number;
+    };
+    actual: {
+        billable: number;
+        nonBillable: number;
+        total: number;
+    };
+    delta: number; // Positive = over budget, Negative = under budget
+};
+
+export type ProjectTimeStats = {
+    projectTotal: {
+        estimatedHours: number;
+        actualHours: number;
+        delta: number;
+    };
+    byMember: MemberTimeStats[];
+};
+
+export type GetProjectTimeStatsApiResponse =
+    ApiResponseSuccess<ProjectTimeStats>;

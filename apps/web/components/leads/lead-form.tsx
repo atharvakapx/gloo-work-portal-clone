@@ -1,6 +1,6 @@
 import type { Lead } from "@gloo-work-portal/api-types";
 import {
-    LEAD_PRIORITY,
+    LEAD_CLASSIFICATION,
     LEAD_STATUS,
     LEAD_TYPE,
     UPLOAD_TYPES,
@@ -20,6 +20,8 @@ import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Controller, useFormContext } from "react-hook-form";
 import { FileUploader } from "../upload/file-uploader";
+import { AdditionalLinks } from "./additional-links";
+import { SelectCompany } from "./select-company";
 import { SelectOwner } from "./select-owner";
 
 export function LeadForm({ defaultData }: { defaultData?: Lead }) {
@@ -27,6 +29,7 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
         register,
         formState: { errors },
         control,
+        setValue,
     } = useFormContext();
 
     return (
@@ -34,22 +37,25 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
             {/* client */}
             <SelectOwner defaultData={defaultData} />
 
-            {/* companyName */}
+            {/* projectName */}
             <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="companyName">Company Name *</Label>
+                <Label htmlFor="projectName">Project Name *</Label>
                 <Input
-                    id="companyName"
-                    {...register("companyName")}
-                    placeholder="Enter company name"
-                    defaultValue={defaultData?.companyName}
+                    id="projectName"
+                    {...register("projectName")}
+                    placeholder="Enter project name"
+                    defaultValue={defaultData?.projectName ?? ""}
                 />
 
-                {errors.companyName && (
+                {errors.projectName && (
                     <p className="text-sm text-red-500">
-                        {errors.companyName.message as string}
+                        {errors.projectName.message as string}
                     </p>
                 )}
             </div>
+
+            {/* companyName */}
+            <SelectCompany defaultData={defaultData} />
 
             {/* companyUrl */}
             <div className="flex w-full flex-col gap-2">
@@ -102,24 +108,27 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                 )}
             </div>
 
-            {/* priority */}
+            {/* classification */}
             <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="priority">Priority *</Label>
+                <Label htmlFor="classification">Classification *</Label>
                 <Controller
-                    name="priority"
+                    name="classification"
                     control={control}
                     render={({ field }) => (
                         <Select
                             onValueChange={field.onChange}
                             value={field.value}
                         >
-                            <SelectTrigger id="priority" className="w-full">
-                                <SelectValue placeholder="Select priority" />
+                            <SelectTrigger
+                                id="classification"
+                                className="w-full"
+                            >
+                                <SelectValue placeholder="Select classification" />
                             </SelectTrigger>
 
                             <SelectContent>
                                 <SelectGroup>
-                                    {Object.values(LEAD_PRIORITY).map(
+                                    {Object.values(LEAD_CLASSIFICATION).map(
                                         (val, idx) => (
                                             <SelectItem key={idx} value={val}>
                                                 {Capitalize(val)}
@@ -132,9 +141,9 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                     )}
                 />
 
-                {errors.priority && (
+                {errors.classification && (
                     <p className="text-sm text-red-500">
-                        {errors.priority.message as string}
+                        {errors.classification.message as string}
                     </p>
                 )}
             </div>
@@ -184,7 +193,15 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                     control={control}
                     render={({ field }) => (
                         <Select
-                            onValueChange={field.onChange}
+                            onValueChange={(newStatus) => {
+                                const prevStatus = field.value;
+
+                                // only set statusFrom if it actually changed
+                                if (newStatus !== prevStatus) {
+                                    setValue("statusFrom", prevStatus); // record previous status
+                                    field.onChange(newStatus); // update status (statusTo)
+                                }
+                            }}
                             value={field.value}
                         >
                             <SelectTrigger id="status" className="w-full">
@@ -252,12 +269,12 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
 
             {/* estimatedValue */}
             <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="estimatedValue">Estimated Value *</Label>
+                <Label htmlFor="estimatedValue">Estimated Revenue</Label>
                 <Input
                     id="estimatedValue"
                     {...register("estimatedValue", { valueAsNumber: true })}
                     placeholder="Enter estimated value"
-                    defaultValue={defaultData?.estimatedValue}
+                    defaultValue={defaultData?.estimatedValue ?? ""}
                 />
 
                 {errors.estimatedValue && (
@@ -269,12 +286,12 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
 
             {/* estimatedCost */}
             <div className="flex w-full flex-col gap-2">
-                <Label htmlFor="estimatedCost">Estimated Cost *</Label>
+                <Label htmlFor="estimatedCost">Estimated Cost</Label>
                 <Input
                     id="estimatedCost"
                     {...register("estimatedCost", { valueAsNumber: true })}
                     placeholder="Enter estimated cost"
-                    defaultValue={defaultData?.estimatedCost}
+                    defaultValue={defaultData?.estimatedCost ?? ""}
                 />
 
                 {errors.estimatedCost && (
@@ -336,6 +353,10 @@ export function LeadForm({ defaultData }: { defaultData?: Lead }) {
                         {errors.fileId.message as string}
                     </p>
                 )}
+            </div>
+
+            <div className="col-span-2 w-full">
+                <AdditionalLinks />
             </div>
         </div>
     );

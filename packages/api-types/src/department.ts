@@ -23,6 +23,10 @@ export type UpdateDepartmentApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 
+export type DeleteDepartmentApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
 export type GetAllDepartmentsApiResponse = ApiResponseSuccess<
     ApiPaginationMetadata & {
         departments: Department[];

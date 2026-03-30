@@ -6,12 +6,14 @@ import {
     GlassTextareaField,
 } from "@/components/ui/glass";
 import type { Project } from "@gloo-work-portal/api-types";
-import { PROJECT_STATUS } from "@gloo-work-portal/constants/db";
+import { PROJECT_STATUS, PROJECT_TYPE } from "@gloo-work-portal/constants/db";
 import { toUTCDateOnlyISOString } from "@gloo-work-portal/utils/date";
 import { Capitalize } from "@gloo-work-portal/utils/string";
 import { Calendar, FileText, Settings } from "lucide-react";
 import { useFormContext } from "react-hook-form";
+import { AdditionalLinks } from "../leads/additional-links";
 import { SelectClient } from "../shared/select-client";
+import { ProjectInvoices } from "./project-invoices";
 
 export function ProjectForm({ defaultData }: { defaultData?: Project }) {
     const {
@@ -40,10 +42,25 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
 
             <GlassFormSection
                 title="Project Details"
-                description="Set the status and assign a client"
+                description="Set the status, type, and assign a client"
                 icon={<Settings className="size-5" />}
             >
                 <div className="grid grid-cols-2 gap-6">
+                    <GlassSelectField
+                        name="type"
+                        label="Type"
+                        required
+                        placeholder="Select a type"
+                        control={control}
+                        error={errors.type?.message as string}
+                        options={Object.values(PROJECT_TYPE).map((type) => ({
+                            value: type,
+                            label: Capitalize(type),
+                        }))}
+                    />
+
+                    <SelectClient defaultData={defaultData?.client} />
+
                     <GlassSelectField
                         name="status"
                         label="Status"
@@ -58,8 +75,6 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                             })
                         )}
                     />
-
-                    <SelectClient defaultData={defaultData?.client} />
                 </div>
             </GlassFormSection>
 
@@ -86,6 +101,7 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                                 ? new Date(defaultData.startDate)
                                 : undefined
                         }
+                        disablePastDates={!defaultData}
                     />
 
                     <GlassDateField
@@ -104,6 +120,7 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                                 ? new Date(defaultData.endDate)
                                 : undefined
                         }
+                        disablePastDates={!defaultData}
                     />
                 </div>
             </GlassFormSection>
@@ -119,6 +136,10 @@ export function ProjectForm({ defaultData }: { defaultData?: Project }) {
                     error={errors.description?.message as string}
                 />
             </GlassFormSection>
+
+            <AdditionalLinks />
+
+            <ProjectInvoices defaultData={defaultData?.invoices} />
         </div>
     );
 }

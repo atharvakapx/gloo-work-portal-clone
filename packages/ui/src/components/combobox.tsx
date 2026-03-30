@@ -23,6 +23,7 @@ type Props = {
     onSearchChange?: (search: string) => void;
     searchValue?: string;
     loading?: boolean;
+    disabled?: boolean;
 };
 
 export function Combobox({
@@ -33,6 +34,7 @@ export function Combobox({
     onSearchChange,
     searchValue = "",
     loading = false,
+    disabled = false,
 }: Props) {
     const [open, setOpen] = React.useState(false);
 
@@ -57,6 +59,7 @@ export function Combobox({
                     variant="outline"
                     role="combobox"
                     aria-expanded={open}
+                    disabled={disabled}
                     className="w-full justify-between"
                 >
                     {selectedLabel}

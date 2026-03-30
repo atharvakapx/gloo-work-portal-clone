@@ -22,6 +22,7 @@ export type ProjectSubmission = {
     description: string | null;
     projectId: string;
     responseDeadline: string | null;
+    additionalLinks: { description: string; link: string }[] | null;
     responseBy: {
         id: string;
         name: string;
@@ -31,6 +32,8 @@ export type ProjectSubmission = {
         name: string;
     };
     attachment: submissionAttachment;
+    isRead: boolean;
+    isAnswered: boolean;
 };
 
 export type CreateProjectSubmissionApiResponse = ApiResponseSuccess<{
@@ -42,3 +45,8 @@ export type GetAllProjectSubmissionsApiResponse = ApiResponseSuccess<
         submissions: ProjectSubmission[];
     }
 >;
+
+export type MarkProjectSubmissionAsAnsweredApiResponse = ApiResponseSuccess<{
+    id: string;
+    isAnswered: boolean;
+}>;

@@ -1,21 +1,37 @@
+import type { Client } from "@gloo-work-portal/api-types";
 import {
     buildSearchQuery,
     buildSortQuery,
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
+import { NOTIFICATION_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { clientTable, users } from "@gloo-work-portal/db/schemas";
+import {
+    clientContactsTable,
+    clientTable,
+    users,
+} from "@gloo-work-portal/db/schemas";
 import type { NewClient } from "@gloo-work-portal/db/types";
+import { notificationService } from "@gloo-work-portal/services/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateClientSchema,
     UpdateClientSchema,
 } from "@gloo-work-portal/validators/client";
-import { eq, sql } from "drizzle-orm";
+import { SQL, and, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "email", "createdAt"];
-const ALLOWED_SEARCH_COLUMNS = ["name", "email"];
+const ALLOWED_SEARCH_COLUMNS = ["organizationName"];
+
+function getClientContactSelect() {
+    return {
+        name: clientContactsTable.name,
+        email: clientContactsTable.email,
+        isPrimary: clientContactsTable.isPrimary,
+        clientId: clientContactsTable.clientId,
+    };
+}
 
 function getClientSelect() {
     return {
@@ -23,12 +39,12 @@ function getClientSelect() {
         type: clientTable.type,
         phone: clientTable.phone,
         description: clientTable.description,
-        email: clientTable.email,
-        name: clientTable.name,
         address: clientTable.address,
         isActive: clientTable.isActive,
         notes: clientTable.notes,
         website: clientTable.website,
+        organizationName: clientTable.organizationName,
+        additionalLinks: clientTable.additionalLinks,
         createdBy: {
             id: users.id,
             name: users.name,
@@ -39,23 +55,45 @@ function getClientSelect() {
 export async function createClient(
     data: CreateClientSchema & { submittedBy: string }
 ) {
-    const [client] = await db
-        .insert(clientTable)
-        .values({
-            createdBy: data.submittedBy,
-            name: data.name,
-            type: data.type,
-            address: data.address,
-            isActive: data.isActive,
-            email: data.email,
-            notes: data.notes,
-            description: data.description,
-            phone: data.phone,
-            website: data.website,
-        })
-        .returning({
-            id: clientTable.id,
-        });
+    const client = await db.transaction(async (tx) => {
+        const [client] = await tx
+            .insert(clientTable)
+            .values({
+                createdBy: data.submittedBy,
+                type: data.type,
+                address: data.address,
+                isActive: data.isActive,
+                notes: data.notes,
+                description: data.description,
+                phone: data.phone,
+                website: data.website,
+                additionalLinks: data.additionalLinks,
+                organizationName: data.organizationName,
+            })
+            .returning({
+                id: clientTable.id,
+            });
+
+        const clientContacts = data.clientContacts.map((contact) => ({
+            ...contact,
+            clientId: client.id,
+        }));
+
+        await tx.insert(clientContactsTable).values(clientContacts);
+
+        return client;
+    });
+
+    const clientEmails = data.clientContacts
+        .map((c) => c.email)
+        .filter((email): email is string => Boolean(email));
+
+    await notificationService.sendToEmails(clientEmails, {
+        title: "Your Organization Has Been Registered with Gloo",
+        type: NOTIFICATION_TYPES.CLIENTS.CLIENT_CREATED,
+        description: `You’ve been listed as a contact for ${data.organizationName}. Gloo has set up your organization in our system as part of our onboarding process.`,
+        priority: "high",
+    });
 
     return client;
 }
@@ -70,12 +108,18 @@ export async function getAllClients(params: ApiParams) {
         .limit(params.limit)
         .offset(params.offset);
 
-    const where = buildSearchQuery({
+    let defaultWhere = eq(clientTable.isDeleted, false);
+
+    const searchWhere = buildSearchQuery({
         table: clientTable,
         search,
         searchColumns: ALLOWED_SEARCH_COLUMNS,
     });
 
+    // If there's a search filter, combine with AND
+    if (searchWhere) {
+        defaultWhere = and(defaultWhere, searchWhere) as SQL<unknown>;
+    }
     const sortingQuery = buildSortQuery({
         table: clientTable,
         sort,
@@ -86,15 +130,26 @@ export async function getAllClients(params: ApiParams) {
         query.orderBy(sortingQuery);
     }
 
-    const clients = await query.where(where);
+    const clients = await query.where(defaultWhere);
+
+    const result: Client[] = [];
+
+    for (const client of clients) {
+        const contacts = await db
+            .select(getClientContactSelect())
+            .from(clientContactsTable)
+            .where(eq(clientContactsTable.clientId, client.id));
+
+        result.push({ ...client, clientContacts: contacts });
+    }
 
     const totalClientsCount = await getTotalCount({
         table: clientTable,
-        where,
+        where: defaultWhere,
     });
 
     return {
-        clients,
+        clients: result,
         ...getPaginationMetadata({
             paginationParams: params,
             totalItemsCount: totalClientsCount,
@@ -107,57 +162,109 @@ export async function getClientById(id: string) {
         .select(getClientSelect())
         .from(clientTable)
         .innerJoin(users, eq(clientTable.createdBy, users.id))
-        .where(eq(clientTable.id, id));
+        .where(and(eq(clientTable.id, id), eq(clientTable.isDeleted, false)));
 
-    return client;
+    if (!client) {
+        throw new Error("Client not found!");
+    }
+
+    const contacts = await db
+        .select(getClientContactSelect())
+        .from(clientContactsTable)
+        .where(eq(clientContactsTable.clientId, id));
+
+    return { ...client, clientContacts: contacts } satisfies Client;
 }
 
 export async function updateClient(data: UpdateClientSchema & { id: string }) {
     const [existingClient] = await db
         .select({ id: clientTable.id })
         .from(clientTable)
-        .where(eq(clientTable.id, data.id));
+        .where(
+            and(eq(clientTable.id, data.id), eq(clientTable.isDeleted, false))
+        );
 
     if (!existingClient) {
         throw new Error("Client not found!");
     }
 
     const {
-        name,
         description,
         phone,
         type,
         address,
-        email,
         isActive,
         notes,
         website,
+        additionalLinks,
+        organizationName,
+        clientContacts,
     } = data;
 
-    const clientData: Partial<NewClient> = {
-        name,
-        address,
-        description,
-        email,
-        isActive,
-        notes,
-        website,
-        phone,
-    };
+    const clientData: Partial<NewClient> = {};
 
-    if (type) {
-        clientData.type = type;
-    }
+    if (organizationName !== undefined)
+        clientData.organizationName = organizationName;
 
-    await db
-        .update(clientTable)
-        .set(clientData)
-        .where(eq(clientTable.id, data.id));
+    if (type !== undefined) clientData.type = type;
+
+    if (phone !== undefined) clientData.phone = phone;
+
+    if (description !== undefined) clientData.description = description;
+
+    if (address !== undefined) clientData.address = address;
+
+    if (isActive !== undefined) clientData.isActive = isActive;
+
+    if (notes !== undefined) clientData.notes = notes;
+
+    if (website !== undefined) clientData.website = website;
+
+    if (additionalLinks !== undefined)
+        clientData.additionalLinks = additionalLinks;
+
+    await db.transaction(async (tx) => {
+        if (clientContacts) {
+            await tx
+                .delete(clientContactsTable)
+                .where(eq(clientContactsTable.clientId, data.id));
+
+            await tx.insert(clientContactsTable).values(
+                clientContacts.map((contact) => ({
+                    ...contact,
+                    clientId: data.id,
+                }))
+            );
+        }
+
+        await tx
+            .update(clientTable)
+            .set(clientData)
+            .where(eq(clientTable.id, data.id));
+    });
 
     return data.id;
 }
 
-export async function searchClientsByName(query: string) {
+export async function deleteClient(id: string) {
+    const [existingClient] = await db
+        .select({ id: clientTable.id })
+        .from(clientTable)
+        .where(and(eq(clientTable.id, id), eq(clientTable.isDeleted, false)));
+
+    if (!existingClient) {
+        throw new Error("Client not found!");
+    }
+
+    await db
+        .update(clientTable)
+        .set({ isDeleted: true })
+        .where(eq(clientTable.id, id));
+
+    return id;
+}
+
+export async function searchClientsByOrganizationName(query: string) {
     const trimmedQuery = query.trim();
 
     // If query is empty, return any 20 clients
@@ -165,27 +272,25 @@ export async function searchClientsByName(query: string) {
         return await db
             .select({
                 id: clientTable.id,
-                name: clientTable.name,
+                name: clientTable.organizationName,
             })
             .from(clientTable)
             .orderBy(clientTable.createdAt)
             .limit(20);
     }
 
-    const tsQuery = trimmedQuery.toLowerCase() + ":*";
-
     const clients = await db
         .select({
             id: clientTable.id,
-            name: clientTable.name,
+            name: clientTable.organizationName,
         })
         .from(clientTable)
         .where(
-            sql`
-              to_tsvector('english', ${clientTable.name}) 
-              @@ to_tsquery('english', ${tsQuery})
-              OR ${clientTable.name} ILIKE ${"%" + trimmedQuery + "%"}
-            `
+            sql`(
+              to_tsvector('english', ${clientTable.organizationName})
+              @@ plainto_tsquery('english', ${trimmedQuery})
+              OR ${clientTable.organizationName} ILIKE ${"%" + trimmedQuery + "%"}
+            )`
         )
         .limit(6);
 

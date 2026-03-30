@@ -69,7 +69,7 @@ export function SubmitExpense({
                 <form
                     key={resetKey}
                     onSubmit={methods.handleSubmit(onSubmit)}
-                    className="mx-auto flex h-full w-full max-w-2xl flex-col gap-6 rounded-2xl p-8 shadow-2xl"
+                    className="mx-auto flex h-full w-full max-w-3xl flex-col gap-6 rounded-2xl p-8 shadow-2xl"
                 >
                     <SubmitExpenseForm />
 

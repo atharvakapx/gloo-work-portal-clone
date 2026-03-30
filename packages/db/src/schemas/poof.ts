@@ -4,7 +4,15 @@ import type {
     CampaignStatusValue,
     PoofProfitTypeValue,
 } from "@gloo-work-portal/types/db";
-import { date, numeric, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
+import {
+    boolean,
+    date,
+    jsonb,
+    numeric,
+    pgTable,
+    primaryKey,
+    text,
+} from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
@@ -14,6 +22,7 @@ import { uploadTable } from "./upload";
 export const campaignTable = pgTable("campaigns", {
     id: getTableIdColumnType("CAMPAIGN"),
     ...getTableTrackingColumns(),
+    createdBy: text("created_by").references(() => users.id),
     clientId: text("client_id")
         .notNull()
         .references(() => clientTable.id),
@@ -44,6 +53,10 @@ export const campaignTable = pgTable("campaigns", {
     spentAmount: numeric("spent_amount", { precision: 10, scale: 2 })
         .notNull()
         .default("0"),
+    additionalLinks: jsonb("additional_links")
+        .default([])
+        .$type<{ description: string; link: string }[]>(),
+    isDeleted: boolean("is_deleted").notNull().default(false),
 });
 
 export const campaignFileTable = pgTable(
@@ -74,6 +87,14 @@ export const campaignLogsTable = pgTable("campaign_logs", {
     type: text("type").notNull().$type<CampaignLogTypeValue>(),
     statusFrom: text("status_from").$type<CampaignStatusValue>(),
     statusTo: text("status_to").$type<CampaignStatusValue>(),
+    spentAmountFrom: numeric("spent_amount_from", {
+        precision: 10,
+        scale: 2,
+    }),
+    spentAmountTo: numeric("spent_amount_to", {
+        precision: 10,
+        scale: 2,
+    }),
     changedBy: text("changed_by")
         .notNull()
         .references(() => users.id),

@@ -33,7 +33,7 @@ export function AccessForm({ defaultData }: { defaultData?: User }) {
         watch,
     } = useFormContext();
 
-    const { fields, append, update } = useFieldArray({
+    const { fields, append, update, remove } = useFieldArray({
         control,
         name: "items",
     });
@@ -46,7 +46,11 @@ export function AccessForm({ defaultData }: { defaultData?: User }) {
 
     function softRemove(index: number) {
         const current = items[index];
-        update(index, { ...current, access: false });
+        if (!current.app) {
+            remove(index);
+        } else {
+            update(index, { ...current, access: false });
+        }
     }
 
     // Only show items that are currently granted (access=true)

@@ -69,6 +69,20 @@ body,
     --spacing: 0.25rem;
 
     --fc-border-color: #e5e5e5;
+
+    /* Time Manager Category Colors */
+    --tm-projects: #3b82f6;
+    --tm-projects-bg: rgba(59, 130, 246, 0.15);
+    --tm-retainers: #10b981;
+    --tm-retainers-bg: rgba(16, 185, 129, 0.15);
+    --tm-pitch: #f59e0b;
+    --tm-pitch-bg: rgba(245, 158, 11, 0.15);
+    --tm-administrative: #8b5cf6;
+    --tm-administrative-bg: rgba(139, 92, 246, 0.15);
+    --tm-leave: #ec4899;
+    --tm-leave-bg: rgba(236, 72, 153, 0.15);
+    --tm-busy: #6b7280;
+    --tm-busy-bg: rgba(107, 114, 128, 0.15);
 }
 
 .dark {
@@ -124,6 +138,20 @@ body,
     --shadow-2xl: 0 1px 3px 0px hsl(0 0% 0% / 0.25);
 
     --fc-border-color: #282828;
+
+    /* Time Manager Category Colors - Dark Mode */
+    --tm-projects: #60a5fa;
+    --tm-projects-bg: rgba(59, 130, 246, 0.25);
+    --tm-retainers: #34d399;
+    --tm-retainers-bg: rgba(16, 185, 129, 0.25);
+    --tm-pitch: #fbbf24;
+    --tm-pitch-bg: rgba(245, 158, 11, 0.25);
+    --tm-administrative: #a78bfa;
+    --tm-administrative-bg: rgba(139, 92, 246, 0.25);
+    --tm-leave: #f472b6;
+    --tm-leave-bg: rgba(236, 72, 153, 0.25);
+    --tm-busy: #9ca3af;
+    --tm-busy-bg: rgba(107, 114, 128, 0.25);
 }
 
 @theme inline {
@@ -178,6 +206,84 @@ body,
     --shadow-lg: var(--shadow-lg);
     --shadow-xl: var(--shadow-xl);
     --shadow-2xl: var(--shadow-2xl);
+}
+
+/* Team Rules Content - semantic heading colors via CSS variables */
+.team-rules-content h1 {
+    color: var(--primary);
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 0.75rem;
+}
+
+.team-rules-content h2 {
+    color: var(--chart-3);
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.75rem;
+}
+
+.team-rules-content h3 {
+    color: var(--chart-2);
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.team-rules-content h4 {
+    color: var(--chart-2);
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.team-rules-content h5 {
+    color: var(--destructive);
+    font-weight: 600;
+    font-size: 1rem;
+    margin-bottom: 0.5rem;
+}
+
+.team-rules-content h6 {
+    font-weight: 600;
+    font-size: 0.875rem;
+    margin-bottom: 0.5rem;
+}
+
+.team-rules-content blockquote {
+    border-left: 4px solid var(--primary);
+    background: hsl(var(--card-background) / 0.1);
+    border-radius: 0 1rem 1rem 0;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.team-rules-content ul {
+    list-style: disc;
+    padding-left: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.team-rules-content ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.team-rules-content li {
+    margin-bottom: 0.25rem;
+    padding-bottom: 0.25rem;
+}
+
+.team-rules-content p {
+    margin-bottom: 0.5rem;
+}
+
+.team-rules-content mark {
+    background-color: hsl(var(--secondary) / 0.4);
+    border-radius: 0.125rem;
+    padding: 0.125rem 0.25rem;
 }
 
 @layer base {

@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "dotenvx run -- tsx watch src/index.ts",
         "dev:worker": "dotenvx run -- tsx watch src/workers/queue-worker.ts",
+        "dev:cron": "dotenvx run -- tsx watch src/workers/cron-worker.ts",
         "build": "dotenvx run -- node build.mjs",
         "start": "dotenvx run --ignore=MISSING_ENV_FILE -- node dist/index.js",
         "start:worker": "dotenvx run --ignore=MISSING_ENV_FILE -- node dist/workers/queue-worker.js",
@@ -13,6 +14,7 @@
         "worker": "dotenvx run -- tsx src/workers/queue-worker.ts",
         "test:notifications": "dotenvx run -- tsx scripts/test-notifications.ts",
         "import:data": "dotenvx run -- tsx scripts/import-data.ts",
+        "reset:data": "dotenvx run -- tsx scripts/reset-data.ts",
         "lint": "eslint src --max-warnings 0",
         "check-types": "tsc --noEmit"
     },
@@ -26,8 +28,10 @@
         "@gloo-work-portal/utils": "workspace:*",
         "@hono/node-server": "^1.18.2",
         "@react-email/render": "^1.2.0",
+        "@sentry/node": "^10.29.0",
         "drizzle-orm": "^0.44.4",
         "hono": "^4.9.1",
+        "node-cron": "^4.2.1",
         "pg": "^8.16.3",
         "pg-boss": "^10.1.0",
         "resend": "^6.0.1",
@@ -36,12 +40,13 @@
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
+        "@inquirer/prompts": "^6.0.1",
         "@types/node": "^24.2.1",
-        "@types/react": "^19.1.10",
+        "@types/node-cron": "^3.0.11",
+        "@types/react": "^19.1.2",
         "esbuild": "^0.25.9",
         "esbuild-node-externals": "^1.18.0",
         "eslint": "^9.33.0",
-        "tsx": "^4.20.4",
-        "@inquirer/prompts": "^6.0.1"
+        "tsx": "^4.20.4"
     }
 }

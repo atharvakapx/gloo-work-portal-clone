@@ -22,17 +22,17 @@
         "@react-email/components": "0.5.0",
         "@react-email/render": "^1.2.0",
         "hono": "^4.9.1",
-        "react": "^19.1.1",
-        "react-dom": "^19.1.1",
+        "react": "^19.1.2",
+        "react-dom": "^19.1.2",
         "resend": "^6.0.1"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
-        "@react-email/preview-server": "4.2.8",
+        "@react-email/preview-server": "4.3.2",
         "@types/node": "^24.2.1",
-        "@types/react": "^19.1.10",
-        "@types/react-dom": "^19.1.7",
+        "@types/react": "^19.1.2",
+        "@types/react-dom": "^19.1.2",
         "eslint": "^9.33.0",
         "react-email": "^4.2.8"
     }

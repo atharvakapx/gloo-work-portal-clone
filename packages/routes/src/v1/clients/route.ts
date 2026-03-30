@@ -1,16 +1,13 @@
 import type {
     CreateClientApiResponse,
+    DeleteClientApiResponse,
     GetAllClientsApiResponse,
     GetClientByIdApiResponse,
     GetSearchClientsApiResponse,
     UpdateClientApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import {
-    APPS,
-    APP_ACCESS_TYPES,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -25,9 +22,10 @@ import {
 import { Hono } from "hono";
 import {
     createClient,
+    deleteClient,
     getAllClients,
     getClientById,
-    searchClientsByName,
+    searchClientsByOrganizationName,
     updateClient,
 } from "../../functions/client";
 import type { HonoVariables } from "../../types";
@@ -42,12 +40,9 @@ const clientsRoutes = new Hono<{ Variables: HonoVariables }>().basePath(
 
 clientsRoutes.post(
     "/",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.CLIENT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const user = c.get("user");
@@ -110,7 +105,7 @@ clientsRoutes.get(
 clientsRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
     const q = c.req.query("q") ?? "";
 
-    const clients = await searchClientsByName(q);
+    const clients = await searchClientsByOrganizationName(q);
 
     return c.json(
         getSuccessApiResponse(
@@ -149,12 +144,9 @@ clientsRoutes.get(
 
 clientsRoutes.patch(
     "/:id",
-    checkAuthOrRejectUnauthorized({
-        allowedRoles: [USER_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.CLIENT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -190,6 +182,37 @@ clientsRoutes.patch(
                 "Client updated successfully!"
             ) satisfies UpdateClientApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+clientsRoutes.delete(
+    "/:id",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.CLIENT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+
+        const [, deleteError] = await tryCatch(deleteClient(id));
+
+        if (deleteError) {
+            const errorMessage = getErrorMessage(deleteError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { id },
+                "Client deleted successfully!"
+            ) satisfies DeleteClientApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
 );

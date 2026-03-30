@@ -1,5 +1,6 @@
 "use client";
 
+import { GlassDialogContent } from "@/components/ui/glass";
 import { useUpdateClient } from "@/hooks/clients/useUpdateClient";
 import type { Client } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
@@ -10,10 +11,9 @@ import {
     type UpdateClientSchema,
 } from "@gloo-work-portal/validators/client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
-import { GlassDialogContent } from "@/components/ui/glass";
-import { User } from "lucide-react";
 import { ClientForm } from "./client-form";
 
 type Props = {
@@ -32,29 +32,38 @@ export function UpdateClient({
     const { mutateAsync } = useUpdateClient();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const methods = useForm<UpdateClientSchema>({
+    const methods = useForm({
         resolver: zodResolver(updateClientSchema),
         defaultValues: {
-            name: defaultData?.name ?? "",
-            email: defaultData?.email ?? "",
-            phone: defaultData?.phone ?? "",
-            website: defaultData?.website ?? "",
-            address: defaultData?.address ?? "",
-            description: defaultData?.description ?? "",
-            notes: defaultData?.notes ?? "",
-            type: defaultData?.type,
-            isActive: defaultData?.isActive ?? true,
+            additionalLinks: defaultData?.additionalLinks ?? [],
+            clientContacts:
+                defaultData?.clientContacts?.map((contact) => ({
+                    name: contact.name,
+                    email: contact.email ?? "",
+                    isPrimary: contact.isPrimary,
+                })) ?? [],
         },
     });
 
     useEffect(() => {
         if (defaultData && open) {
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            const { id, ...rest } = defaultData;
-
-            const cleaned = JSON.parse(JSON.stringify(rest)); // removes nulls
-
-            methods.reset(cleaned);
+            methods.reset({
+                organizationName: defaultData.organizationName ?? "",
+                type: defaultData.type,
+                description: defaultData.description ?? "",
+                isActive: defaultData.isActive,
+                address: defaultData.address ?? "",
+                phone: defaultData.phone ?? "",
+                website: defaultData.website ?? "",
+                notes: defaultData.notes ?? "",
+                additionalLinks: defaultData.additionalLinks ?? [],
+                clientContacts:
+                    defaultData.clientContacts?.map((contact) => ({
+                        name: contact.name,
+                        email: contact.email ?? "",
+                        isPrimary: contact.isPrimary,
+                    })) ?? [],
+            });
         }
     }, [defaultData, open, methods]);
 

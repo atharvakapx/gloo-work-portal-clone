@@ -15,7 +15,7 @@ export default function UserDetailsPage() {
 
     const { data, isLoading, isError } = useUser(userId);
 
-    const isAdmin = session?.user.type === USER_TYPES.ADMIN;
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
 
     if (isLoading) {
         return <PageLoading />;
@@ -29,7 +29,12 @@ export default function UserDetailsPage() {
 
     return (
         <div className="flex max-h-full w-full justify-center overflow-auto">
-            <UserDetails canViewRates={isAdmin} user={data} />
+            <UserDetails
+                canViewRates={isAdmin}
+                canManageLeave={isAdmin}
+                canManageAccess={isAdmin}
+                user={data}
+            />
         </div>
     );
 }

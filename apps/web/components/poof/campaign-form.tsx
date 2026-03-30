@@ -27,6 +27,7 @@ import { Controller, useFormContext, useWatch } from "react-hook-form";
 import { SelectClient } from "../shared/select-client";
 import { SelectProject } from "../shared/select-project";
 import { FileUploader } from "../upload/file-uploader";
+import { AdditionalLinks } from "./additional-links";
 
 export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
     const {
@@ -35,6 +36,7 @@ export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
         control,
     } = useFormContext();
 
+    const clientId = useWatch({ control, name: "clientId" });
     const startDate = useWatch({ control, name: "startDate" });
     const endDate = useWatch({ control, name: "endDate" });
 
@@ -82,7 +84,10 @@ export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
             <SelectClient defaultData={defaultData?.client} />
 
             {/* select project */}
-            <SelectProject defaultData={defaultData?.project} />
+            <SelectProject
+                defaultData={defaultData?.project}
+                clientId={clientId ?? ""}
+            />
 
             {/* start date */}
             <div className="flex w-full flex-col gap-2">
@@ -270,10 +275,10 @@ export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
             {/* Show computed poof profit and cost */}
             {poofProfitType && !isNaN(actualPoofProfit) && (
                 <div className="col-span-2 mt-4 grid w-full grid-cols-2 gap-4">
-                    {/* Poof Profit */}
+                    {/* POOF Target */}
                     <div className="bg-muted/50 col-span-1 flex flex-col justify-between rounded-lg p-6 shadow-md">
                         <div className="text-muted-foreground mb-1 text-sm">
-                            Poof Profit
+                            POOF Target
                         </div>
                         <div className="text-primary text-2xl font-semibold">
                             ${actualPoofProfit.toFixed(2)}
@@ -379,6 +384,10 @@ export function CampaignForm({ defaultData }: { defaultData?: Campaign }) {
                         {errors.fileId.message as string}
                     </p>
                 )}
+            </div>
+
+            <div className="col-span-2 w-full">
+                <AdditionalLinks />
             </div>
         </div>
     );

@@ -1,6 +1,6 @@
 import { apiInstance } from "@/lib/api";
 import type { GetAllLeadsApiResponse } from "@gloo-work-portal/api-types";
-import type { Search, Sort } from "@gloo-work-portal/types/api";
+import type { Filter, Search, Sort } from "@gloo-work-portal/types/api";
 import { useQuery } from "@tanstack/react-query";
 
 type Params = {
@@ -8,16 +8,21 @@ type Params = {
     page?: string;
     search?: Search;
     sort?: Sort;
+    filter?: Filter;
+    noPagination?: boolean; // Set to true for kanban view to get all leads
 };
 
 export async function getAllLeads(params?: Params) {
     const searchParams = new URLSearchParams();
 
-    if (params?.limit) {
+    if (params?.noPagination) {
+        // Set limit to 0 to disable pagination for kanban view
+        searchParams.append("limit", "0");
+    } else if (params?.limit) {
         searchParams.append("limit", params.limit);
     }
 
-    if (params?.page) {
+    if (params?.page && !params?.noPagination) {
         searchParams.append("page", params.page);
     }
 
@@ -29,6 +34,10 @@ export async function getAllLeads(params?: Params) {
     if (params?.sort?.by && params.sort?.value) {
         searchParams.append("sort.by", params.sort.by);
         searchParams.append("sort.value", params.sort.value);
+    }
+
+    if (params?.filter) {
+        searchParams.append("filter", JSON.stringify(params.filter));
     }
 
     const url = `/leads?${searchParams.toString()}`;

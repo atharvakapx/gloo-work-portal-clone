@@ -1,11 +1,15 @@
+import { PROJECT_TYPE } from "@gloo-work-portal/constants/db";
 import type {
     ProjectAccessTypeValue,
     ProjectStatusValue,
+    ProjectTypeValue,
 } from "@gloo-work-portal/types/db";
 import { sql } from "drizzle-orm";
 import {
+    boolean,
     date,
     index,
+    jsonb,
     numeric,
     pgTable,
     primaryKey,
@@ -35,6 +39,14 @@ export const projectTable = pgTable(
             .notNull()
             .$type<ProjectStatusValue>()
             .default("active"),
+        type: text("type")
+            .notNull()
+            .$type<ProjectTypeValue>()
+            .default(PROJECT_TYPE.PROJECT),
+        additionalLinks: jsonb("additional_links")
+            .default([])
+            .$type<{ description: string; link: string }[]>(),
+        isDeleted: boolean("is_deleted").notNull().default(false),
     },
     (table) => [
         index("project_title_idx").using(
@@ -57,9 +69,8 @@ export const projectAccessTable = pgTable(
         accessType: text("access_type")
             .notNull()
             .$type<ProjectAccessTypeValue>(),
-        noOfHours: numeric("no_of_hours", { precision: 5, scale: 2 })
-            .notNull()
-            .default("0"),
+        bHours: numeric("b_hours", { precision: 5, scale: 2 }).default("0"),
+        nbHours: numeric("nb_hours", { precision: 5, scale: 2 }).default("0"),
     },
     (table) => [
         primaryKey({
@@ -81,6 +92,11 @@ export const projectSubmissionTable = pgTable("project_submissions", {
     responseBy: text("response_by").references(() => users.id),
     description: text("description"),
     responseDeadline: date("response_deadline"),
+    isRead: boolean("is_read").notNull().default(false),
+    isAnswered: boolean("is_answered").notNull().default(false),
+    additionalLinks: jsonb("additional_links")
+        .default([])
+        .$type<{ description: string; link: string }[]>(),
 });
 
 export const projectSubmissionFilesTable = pgTable(

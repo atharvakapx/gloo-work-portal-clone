@@ -1,10 +1,20 @@
 import {
     addDays,
+    addMonths,
     differenceInCalendarDays,
+    differenceInCalendarMonths,
     differenceInMilliseconds,
+    format,
     isValid,
     parseISO,
+    startOfMonth,
 } from "date-fns";
+
+export function getStartOfToday() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+}
 
 export function constructDateFromISOString(date: string) {
     return parseISO(date);
@@ -20,12 +30,26 @@ export function getNextMonday(date: Date) {
     return addDays(date, daysUntilNextMonday);
 }
 
-export function formatDate(rawDate: Date | number | string) {
+export function formatDate(rawDate: Date | number | string, withTime = false) {
     const date = new Date(rawDate);
 
     return new Intl.DateTimeFormat("en-US", {
         year: "numeric",
         month: "long",
+        day: "numeric",
+        ...(withTime && {
+            hour: "numeric",
+            minute: "numeric",
+        }),
+    }).format(date);
+}
+
+export function formatDateShort(rawDate: Date | number | string) {
+    const date = new Date(rawDate);
+
+    return new Intl.DateTimeFormat("en-US", {
+        year: "numeric",
+        month: "short",
         day: "numeric",
     }).format(date);
 }
@@ -89,4 +113,97 @@ export function formatToLocalDateString(date: Date): string {
 
 export function normalizeToLocalDateInputString(dateStr: string): string {
     return dateStr.split("T")[0]; // Avoids constructing a Date object
+}
+
+export function formatTimeAgo(date: Date | string): string {
+    const now = new Date();
+    const dateObj = new Date(date);
+
+    const diffInMilliseconds = now.getTime() - dateObj.getTime();
+    const diffInSeconds = Math.floor(diffInMilliseconds / 1000);
+
+    // Handle future dates
+    if (diffInSeconds < 0) {
+        return "just now";
+    }
+
+    if (diffInSeconds < 60) {
+        return "just now";
+    }
+
+    const diffInMinutes = Math.floor(diffInSeconds / 60);
+    if (diffInMinutes < 60) {
+        return `${diffInMinutes}m ago`;
+    }
+
+    const diffInHours = Math.floor(diffInMinutes / 60);
+    if (diffInHours < 24) {
+        return `${diffInHours}h ago`;
+    }
+
+    const diffInDays = Math.floor(diffInHours / 24);
+    if (diffInDays < 7) {
+        return `${diffInDays}d ago`;
+    }
+
+    const diffInWeeks = Math.floor(diffInDays / 7);
+    if (diffInWeeks < 4) {
+        return `${diffInWeeks}w ago`;
+    }
+
+    const diffInMonths = Math.floor(diffInDays / 30);
+    if (diffInMonths < 12) {
+        return `${diffInMonths}mo ago`;
+    }
+
+    const diffInYears = Math.floor(diffInDays / 365);
+    return `${diffInYears}y ago`;
+}
+
+/**
+ * Get the number of calendar months between two dates (inclusive).
+ * Example: Jan 30 - Feb 28 = 2 months (Jan and Feb)
+ */
+export function getInclusiveMonthCount(
+    startDate: Date | string,
+    endDate: Date | string
+): number {
+    const start = startOfMonth(new Date(startDate));
+    const end = startOfMonth(new Date(endDate));
+    return differenceInCalendarMonths(end, start) + 1;
+}
+
+/**
+ * Get all month labels (MMM-yyyy) between two dates (inclusive).
+ * Example: Jan 30, 2024 - Feb 28, 2024 returns ["Jan-2024", "Feb-2024"]
+ */
+export function getMonthsBetween(
+    startDate: Date | string,
+    endDate: Date | string
+): string[] {
+    const months: string[] = [];
+    let current = startOfMonth(new Date(startDate));
+    const end = startOfMonth(new Date(endDate));
+
+    while (current <= end) {
+        months.push(format(current, "MMM-yyyy"));
+        current = addMonths(current, 1);
+    }
+
+    return months;
+}
+
+/**
+ * Check if a given date falls within a specific month (year-month comparison).
+ */
+export function isDateInMonth(
+    date: Date | string,
+    targetMonth: Date | string
+): boolean {
+    const d = new Date(date);
+    const target = new Date(targetMonth);
+    return (
+        d.getMonth() === target.getMonth() &&
+        d.getFullYear() === target.getFullYear()
+    );
 }

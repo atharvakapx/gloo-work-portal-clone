@@ -13,10 +13,11 @@ interface BaseFormFieldProps {
     description?: string;
     className?: string;
     children?: ReactNode;
+    disabled?: boolean;
 }
 
 interface GlassInputFieldProps extends BaseFormFieldProps {
-    type?: "text" | "email" | "password" | "number" | "tel" | "url";
+    type?: "text" | "email" | "password" | "number" | "tel" | "url" | "time";
     placeholder?: string;
     value?: string | number;
     defaultValue?: string | number;
@@ -59,12 +60,16 @@ export function GlassInputField({
     min,
     max,
     register,
+    disabled = false,
     registerOptions,
     ...props
 }: GlassInputFieldProps) {
     return (
         <div className={cn("flex flex-col gap-3", className)}>
-            <Label className="text-card-foreground font-semibold">
+            <Label
+                htmlFor={name}
+                className="text-card-foreground font-semibold"
+            >
                 {label}
                 {required && <span className="ml-1 text-red-500">*</span>}
             </Label>
@@ -87,6 +92,8 @@ export function GlassInputField({
                     step={step}
                     min={min}
                     max={max}
+                    id={name}
+                    disabled={disabled}
                     className={cn(glassMorphInputClasses, prefix && "pl-8")}
                     {...(register && name
                         ? register(name, registerOptions)
@@ -112,6 +119,7 @@ export function GlassTextareaField({
     rows = 4,
     maxHeight = "max-h-40",
     register,
+    disabled = false,
     ...props
 }: GlassTextareaFieldProps) {
     return (
@@ -131,6 +139,7 @@ export function GlassTextareaField({
                 defaultValue={defaultValue}
                 rows={rows}
                 className={cn(glassMorphInputClasses, maxHeight)}
+                disabled={disabled}
                 {...(register && name ? register(name) : {})}
                 {...props}
             />

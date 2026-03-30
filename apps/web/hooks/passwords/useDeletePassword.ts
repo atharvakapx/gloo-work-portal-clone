@@ -16,6 +16,9 @@ export const useDeletePassword = () => {
         mutationKey: ["passwords", { type: "delete" }],
         onSuccess: async () => {
             await queryClient.invalidateQueries({ queryKey: ["passwords"] });
+            await queryClient.invalidateQueries({
+                queryKey: ["user-passwords"],
+            });
         },
     });
 };

@@ -26,7 +26,7 @@ export default function ClientsPage() {
         limit,
         page,
         search: {
-            by: "name",
+            by: "organizationName",
             value: debouncedInput,
         },
     });

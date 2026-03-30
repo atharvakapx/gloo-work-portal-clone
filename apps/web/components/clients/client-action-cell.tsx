@@ -1,6 +1,17 @@
 "use client";
 
+import { useDeleteClient } from "@/hooks/clients/useDeleteClient";
 import type { Client } from "@gloo-work-portal/api-types";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@gloo-work-portal/ui/components/alert-dialog";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
     DropdownMenu,
@@ -9,13 +20,39 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@gloo-work-portal/ui/components/dropdown-menu";
-import { Eye, MoreHorizontal, Pencil } from "lucide-react";
+import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { UpdateClient } from "./update-client";
 
 export function ClientActionCell({ client }: { client: Client }) {
     const [openUpdate, setOpenUpdate] = useState(false);
+    const [openDelete, setOpenDelete] = useState(false);
+
+    const { mutateAsync } = useDeleteClient();
+
+    async function deleteClientHandler() {
+        const toast = new ToastNotification("delete-client");
+
+        try {
+            toast.loading("Deleting client");
+
+            const response = await mutateAsync(client.id);
+
+            if (!response.success) {
+                throw new Error(response.message);
+            }
+
+            toast.success("Client deleted successfully!");
+            setOpenDelete(false);
+        } catch (error) {
+            toast.error("Failed to delete client", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
 
     return (
         <>
@@ -51,8 +88,42 @@ export function ClientActionCell({ client }: { client: Client }) {
                             <Pencil className="h-4 w-4" />
                             Edit
                         </DropdownMenuItem>
+
+                        <DropdownMenuItem
+                            onSelect={(e) => {
+                                e.preventDefault();
+                                setOpenDelete(true);
+                            }}
+                            variant="destructive"
+                        >
+                            <Trash2 className="h-4 w-4" />
+                            Delete
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
+            </div>
+
+            <div onClick={(e) => e.stopPropagation()}>
+                <AlertDialog open={openDelete} onOpenChange={setOpenDelete}>
+                    <AlertDialogContent>
+                        <AlertDialogHeader>
+                            <AlertDialogTitle>
+                                Are you absolutely sure?
+                            </AlertDialogTitle>
+                            <AlertDialogDescription>
+                                This action cannot be undone. This will
+                                permanently delete client from our servers.
+                            </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+
+                            <AlertDialogAction onClick={deleteClientHandler}>
+                                Continue
+                            </AlertDialogAction>
+                        </AlertDialogFooter>
+                    </AlertDialogContent>
+                </AlertDialog>
             </div>
 
             {/* Wrap modals to prevent overlay clicks from bubbling */}

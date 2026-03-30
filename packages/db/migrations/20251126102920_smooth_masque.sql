@@ -1,0 +1,1 @@
+ALTER TABLE "quotations" ADD COLUMN "status" text DEFAULT 'pending' NOT NULL;

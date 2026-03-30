@@ -1,15 +1,23 @@
 import type { AuthUser } from "@gloo-work-portal/auth";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APP_ACCESS_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APP_ACCESS_TYPES,
+    PROJECT_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { appAccessTable } from "@gloo-work-portal/db/schemas";
+import {
+    appAccessTable,
+    projectAccessTable,
+} from "@gloo-work-portal/db/schemas";
 import type {
     AppAccessTypeValue,
     AppValue,
+    ProjectAccessTypeValue,
     UserTypeValue,
 } from "@gloo-work-portal/types/db";
 import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { HonoVariables } from "../types";
@@ -61,7 +69,7 @@ export const checkAppAccessOrRejectUnauthorized = ({
     appName,
     allowedAccessTypes,
 }: {
-    appName: AppValue;
+    appName: AppValue | AppValue[];
     allowedAccessTypes?: AppAccessTypeValue[];
 }) =>
     createMiddleware(async (c: Context<{ Variables: HonoVariables }>, next) => {
@@ -75,28 +83,38 @@ export const checkAppAccessOrRejectUnauthorized = ({
         }
 
         if (user.type === USER_TYPES.ADMIN) {
+            c.set("userAppAccess", APP_ACCESS_TYPES.ADMIN);
             return next();
         }
 
-        const [appAccess] = await db
+        const appNames = Array.isArray(appName) ? appName : [appName];
+
+        const appAccesses = await db
             .select()
             .from(appAccessTable)
             .where(
                 and(
                     eq(appAccessTable.userId, user.id),
-                    eq(appAccessTable.app, appName)
+                    inArray(appAccessTable.app, appNames)
                 )
             );
 
-        if (appAccess && appAccess.accessType === APP_ACCESS_TYPES.ADMIN) {
+        // Check if any of the matched accesses is admin
+        const adminAccess = appAccesses.find(
+            (a) => a.accessType === APP_ACCESS_TYPES.ADMIN
+        );
+        if (adminAccess) {
+            c.set("userAppAccess", APP_ACCESS_TYPES.ADMIN);
             return next();
         }
 
-        if (
-            !appAccess ||
-            (allowedAccessTypes &&
-                !allowedAccessTypes.includes(appAccess.accessType))
-        ) {
+        // Check if any matched access has an allowed access type
+        const validAccess = appAccesses.find(
+            (a) =>
+                !allowedAccessTypes || allowedAccessTypes.includes(a.accessType)
+        );
+
+        if (!validAccess) {
             return c.json(
                 getErrorApiResponse(
                     "Unauthorized! You are not allowed to access this resource."
@@ -116,7 +134,7 @@ export const checkAppAccessOrRejectUnauthorized = ({
             );
         }
 
-        c.set("userAppAccess", appAccess.accessType);
+        c.set("userAppAccess", validAccess.accessType);
 
         return next();
     });
@@ -140,3 +158,100 @@ export function checkIfUserHasAccessToResource({
 
     return user.id === resourceOwnerId;
 }
+
+/**
+ * @description
+ * Check if a user has access to a specific project.
+ *
+ * @param userId - The user ID to check access for
+ * @param projectId - The project ID to check access against
+ * @param allowedRoles - Optional array of allowed access types (MANAGER, TEAM, EXTERNAL)
+ *
+ * @returns Object with hasAccess boolean and the user's accessType if they have access
+ */
+export async function checkProjectAccess(
+    userId: string,
+    projectId: string,
+    allowedRoles?: ProjectAccessTypeValue[]
+): Promise<{ hasAccess: boolean; accessType?: ProjectAccessTypeValue }> {
+    const [access] = await db
+        .select({ accessType: projectAccessTable.accessType })
+        .from(projectAccessTable)
+        .where(
+            and(
+                eq(projectAccessTable.userId, userId),
+                eq(projectAccessTable.projectId, projectId)
+            )
+        );
+
+    if (!access) {
+        return { hasAccess: false };
+    }
+
+    if (allowedRoles && !allowedRoles.includes(access.accessType)) {
+        return { hasAccess: false, accessType: access.accessType };
+    }
+
+    return { hasAccess: true, accessType: access.accessType };
+}
+
+/**
+ * @description
+ * Middleware to check project-level access.
+ * Expects projectId to be available as a route parameter.
+ *
+ * Permission matrix:
+ * - MANAGER: Full access (view, edit, manage team, budget)
+ * - TEAM: Can view all tasks, edit own tasks, no invoice/budget access
+ * - EXTERNAL: Can only view/edit own tasks and submissions
+ */
+export const checkProjectAccessOrRejectUnauthorized = ({
+    allowedRoles,
+    projectIdParam = "projectId",
+}: {
+    allowedRoles?: ProjectAccessTypeValue[];
+    projectIdParam?: string;
+} = {}) =>
+    createMiddleware(async (c: Context<{ Variables: HonoVariables }>, next) => {
+        const user = c.get("user");
+
+        if (!user) {
+            return c.json(
+                getErrorApiResponse("Unauthorized! Please login."),
+                API_RESPONSE_STATUS_CODES.UNAUTHORIZED
+            );
+        }
+
+        // Admin users bypass project-level access checks
+        if (user.type === USER_TYPES.ADMIN) {
+            c.set("userProjectAccess", PROJECT_ACCESS_TYPES.MANAGER);
+            return next();
+        }
+
+        const projectId = c.req.param(projectIdParam);
+
+        if (!projectId) {
+            return c.json(
+                getErrorApiResponse("Project ID is required."),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const { hasAccess, accessType } = await checkProjectAccess(
+            user.id,
+            projectId,
+            allowedRoles
+        );
+
+        if (!hasAccess) {
+            return c.json(
+                getErrorApiResponse(
+                    "Unauthorized! You do not have access to this project."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
+        c.set("userProjectAccess", accessType);
+        return next();
+    });
