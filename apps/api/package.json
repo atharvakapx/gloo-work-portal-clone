@@ -15,10 +15,12 @@
         "test:notifications": "dotenvx run -- tsx scripts/test-notifications.ts",
         "import:data": "dotenvx run -- tsx scripts/import-data.ts",
         "reset:data": "dotenvx run -- tsx scripts/reset-data.ts",
+        "migrate:dev-to-prod": "dotenvx run -- tsx scripts/migrate-dev-to-prod.ts",
         "lint": "eslint src --max-warnings 0",
         "check-types": "tsc --noEmit"
     },
     "dependencies": {
+        "@aws-sdk/client-s3": "^3.958.0",
         "@gloo-work-portal/constants": "workspace:*",
         "@gloo-work-portal/db": "workspace:*",
         "@gloo-work-portal/env": "workspace:*",
@@ -29,13 +31,15 @@
         "@hono/node-server": "^1.18.2",
         "@react-email/render": "^1.2.0",
         "@sentry/node": "^10.29.0",
+        "date-fns": "^4.1.0",
         "drizzle-orm": "^0.44.4",
         "hono": "^4.9.1",
         "node-cron": "^4.2.1",
         "pg": "^8.16.3",
         "pg-boss": "^10.1.0",
         "resend": "^6.0.1",
-        "xlsx": "^0.18.5"
+        "xlsx": "^0.18.5",
+        "zod": "^4.0.17"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",

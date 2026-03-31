@@ -40,3 +40,5 @@ yarn-error.log*
 # Script data
 **/scripts/data/
 **/scripts/logs/
+
+docs/

@@ -17,20 +17,25 @@
         "check-types": "tsc --noEmit"
     },
     "devDependencies": {
+        "@aws-sdk/client-s3": "^3.958.0",
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
         "@types/node": "^24.2.1",
-        "eslint": "^9.33.0"
+        "drizzle-orm": "^0.44.4",
+        "eslint": "^9.33.0",
+        "pg-boss": "^10.1.0"
+    },
+    "peerDependencies": {
+        "@aws-sdk/client-s3": "^3.958.0",
+        "drizzle-orm": "^0.44.0",
+        "pg-boss": "^10.0.0"
     },
     "dependencies": {
-        "@aws-sdk/client-s3": "^3.864.0",
-        "@aws-sdk/s3-request-presigner": "^3.864.0",
+        "@aws-sdk/s3-request-presigner": "^3.958.0",
         "@gloo-work-portal/env": "workspace:*",
         "@gloo-work-portal/db": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/emails": "workspace:*",
-        "@gloo-work-portal/utils": "workspace:*",
-        "drizzle-orm": "^0.44.4",
-        "pg-boss": "^10.1.0"
+        "@gloo-work-portal/utils": "workspace:*"
     }
 }

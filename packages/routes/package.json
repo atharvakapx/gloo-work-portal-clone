@@ -19,8 +19,18 @@
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
+        "@sentry/node": "^10.29.0",
         "@types/node": "^24.2.1",
-        "eslint": "^9.33.0"
+        "date-fns": "^4.1.0",
+        "drizzle-orm": "^0.44.4",
+        "eslint": "^9.33.0",
+        "hono": "^4.9.1"
+    },
+    "peerDependencies": {
+        "@sentry/node": "^10.0.0",
+        "date-fns": "^4.0.0",
+        "drizzle-orm": "^0.44.0",
+        "hono": "^4.0.0"
     },
     "dependencies": {
         "@gloo-work-portal/api-types": "workspace:*",
@@ -33,10 +43,6 @@
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",
         "@gloo-work-portal/validators": "workspace:*",
-        "@sentry/node": "^10.29.0",
-        "axios": "^1.11.0",
-        "date-fns": "^4.1.0",
-        "drizzle-orm": "^0.44.4",
-        "hono": "^4.9.1"
+        "axios": "^1.11.0"
     }
 }
