@@ -34,7 +34,7 @@
             "dependsOn": ["^lint"]
         },
         "check-types": {
-            "dependsOn": ["^build"]
+            "dependsOn": ["^check-types"]
         },
         "dev": {
             "cache": false,
