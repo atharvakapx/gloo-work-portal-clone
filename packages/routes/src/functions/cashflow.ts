@@ -26,7 +26,7 @@ import {
     formatToLocalDateString,
     getInclusiveMonthCount,
 } from "@gloo-work-portal/utils/date";
-import { storage } from "@gloo-work-portal/services/storage";
+import { storage } from "@gloo-work-portal/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import {
     addMonths,

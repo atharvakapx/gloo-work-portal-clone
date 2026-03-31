@@ -10,7 +10,7 @@ import {
     uploadTable,
     users,
 } from "@gloo-work-portal/db/schemas";
-import { storage } from "@gloo-work-portal/services/storage";
+import { storage } from "@gloo-work-portal/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import { SQL, and, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";

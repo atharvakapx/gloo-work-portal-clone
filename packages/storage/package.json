@@ -1,0 +1,31 @@
+{
+    "name": "@gloo-work-portal/storage",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "clean": "rm -rf dist",
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@aws-sdk/client-s3": "^3.958.0",
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/node": "^24.2.1",
+        "eslint": "^9.33.0"
+    },
+    "peerDependencies": {
+        "@aws-sdk/client-s3": "^3.958.0"
+    },
+    "dependencies": {
+        "@aws-sdk/s3-request-presigner": "^3.958.0",
+        "@gloo-work-portal/env": "workspace:*"
+    }
+}

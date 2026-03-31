@@ -1,0 +1,30 @@
+{
+    "name": "@gloo-work-portal/queue",
+    "version": "0.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        ".": "./src/index.ts"
+    },
+    "files": [
+        "dist"
+    ],
+    "scripts": {
+        "clean": "rm -rf dist",
+        "lint": "eslint . --max-warnings 0",
+        "check-types": "tsc --noEmit"
+    },
+    "devDependencies": {
+        "@gloo-work-portal/eslint-config": "workspace:*",
+        "@gloo-work-portal/typescript-config": "workspace:*",
+        "@types/node": "^24.2.1",
+        "eslint": "^9.33.0",
+        "pg-boss": "^10.1.0"
+    },
+    "peerDependencies": {
+        "pg-boss": "^10.0.0"
+    },
+    "dependencies": {
+        "@gloo-work-portal/env": "workspace:*"
+    }
+}

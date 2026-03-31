@@ -6,7 +6,7 @@ import {
 import { db } from "@gloo-work-portal/db";
 import { appAccessTable, users } from "@gloo-work-portal/db/schemas";
 import { API_ENV } from "@gloo-work-portal/env/api";
-import { notificationService } from "@gloo-work-portal/services/notifications";
+import { notificationService } from "@gloo-work-portal/notifications";
 import {
     differenceInCalendarDays,
     isBefore,

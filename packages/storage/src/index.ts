@@ -54,7 +54,7 @@ export class Storage {
         });
 
         return getSignedUrl(this.client, command, {
-            expiresIn: args.expiresInSeconds ?? 60 * 60, // 1 hour in seconds
+            expiresIn: args.expiresInSeconds ?? 60 * 60,
         });
     }
 

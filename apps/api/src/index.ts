@@ -3,10 +3,7 @@ import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import type { HonoVariables } from "@gloo-work-portal/routes/types";
 import { v1Routes } from "@gloo-work-portal/routes/v1";
-import {
-    getQueueService,
-    initializeQueue,
-} from "@gloo-work-portal/services/queue";
+import { getQueueService, initializeQueue } from "@gloo-work-portal/queue";
 import { getErrorApiResponse } from "@gloo-work-portal/utils/api";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";

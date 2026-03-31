@@ -9,8 +9,8 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewTaskSubmission } from "@gloo-work-portal/db/types";
-import { notificationService } from "@gloo-work-portal/services/notifications";
-import { storage } from "@gloo-work-portal/services/storage";
+import { notificationService } from "@gloo-work-portal/notifications";
+import { storage } from "@gloo-work-portal/storage";
 import type { CreateTaskSubmissionSchema } from "@gloo-work-portal/validators/task-submission";
 import { and, desc, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";

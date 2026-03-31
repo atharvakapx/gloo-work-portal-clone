@@ -48,12 +48,15 @@ importers:
       '@gloo-work-portal/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@gloo-work-portal/notifications':
+        specifier: workspace:*
+        version: link:../../packages/notifications
+      '@gloo-work-portal/queue':
+        specifier: workspace:*
+        version: link:../../packages/queue
       '@gloo-work-portal/routes':
         specifier: workspace:*
         version: link:../../packages/routes
-      '@gloo-work-portal/services':
-        specifier: workspace:*
-        version: link:../../packages/services
       '@gloo-work-portal/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -602,6 +605,65 @@ importers:
         specifier: ^8.39.1
         version: 8.50.1(eslint@9.39.2(jiti@2.6.1))(typescript@5.9.2)
 
+  packages/notifications:
+    dependencies:
+      '@gloo-work-portal/db':
+        specifier: workspace:*
+        version: link:../db
+      '@gloo-work-portal/emails':
+        specifier: workspace:*
+        version: link:../emails
+      '@gloo-work-portal/env':
+        specifier: workspace:*
+        version: link:../env
+      '@gloo-work-portal/queue':
+        specifier: workspace:*
+        version: link:../queue
+      '@gloo-work-portal/types':
+        specifier: workspace:*
+        version: link:../types
+      '@gloo-work-portal/utils':
+        specifier: workspace:*
+        version: link:../utils
+    devDependencies:
+      '@gloo-work-portal/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@gloo-work-portal/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^24.2.1
+        version: 24.10.4
+      drizzle-orm:
+        specifier: ^0.44.4
+        version: 0.44.7(@opentelemetry/api@1.9.0)(@prisma/client@5.22.0)(@types/pg@8.16.0)(better-sqlite3@12.5.0)(kysely@0.28.9)(pg@8.16.3)
+      eslint:
+        specifier: ^9.33.0
+        version: 9.39.2(jiti@2.6.1)
+
+  packages/queue:
+    dependencies:
+      '@gloo-work-portal/env':
+        specifier: workspace:*
+        version: link:../env
+    devDependencies:
+      '@gloo-work-portal/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@gloo-work-portal/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      '@types/node':
+        specifier: ^24.2.1
+        version: 24.10.4
+      eslint:
+        specifier: ^9.33.0
+        version: 9.39.2(jiti@2.6.1)
+      pg-boss:
+        specifier: ^10.1.0
+        version: 10.4.0
+
   packages/routes:
     dependencies:
       '@gloo-work-portal/api-types':
@@ -622,9 +684,12 @@ importers:
       '@gloo-work-portal/env':
         specifier: workspace:*
         version: link:../env
-      '@gloo-work-portal/services':
+      '@gloo-work-portal/notifications':
         specifier: workspace:*
-        version: link:../services
+        version: link:../notifications
+      '@gloo-work-portal/storage':
+        specifier: workspace:*
+        version: link:../storage
       '@gloo-work-portal/types':
         specifier: workspace:*
         version: link:../types
@@ -663,26 +728,14 @@ importers:
         specifier: ^4.9.1
         version: 4.11.3
 
-  packages/services:
+  packages/storage:
     dependencies:
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.958.0
         version: 3.958.0
-      '@gloo-work-portal/db':
-        specifier: workspace:*
-        version: link:../db
-      '@gloo-work-portal/emails':
-        specifier: workspace:*
-        version: link:../emails
       '@gloo-work-portal/env':
         specifier: workspace:*
         version: link:../env
-      '@gloo-work-portal/types':
-        specifier: workspace:*
-        version: link:../types
-      '@gloo-work-portal/utils':
-        specifier: workspace:*
-        version: link:../utils
     devDependencies:
       '@aws-sdk/client-s3':
         specifier: ^3.958.0
@@ -696,15 +749,9 @@ importers:
       '@types/node':
         specifier: ^24.2.1
         version: 24.10.4
-      drizzle-orm:
-        specifier: ^0.44.4
-        version: 0.44.7(@opentelemetry/api@1.9.0)(@prisma/client@5.22.0)(@types/pg@8.16.0)(better-sqlite3@12.5.0)(kysely@0.28.9)(pg@8.16.3)
       eslint:
         specifier: ^9.33.0
         version: 9.39.2(jiti@2.6.1)
-      pg-boss:
-        specifier: ^10.1.0
-        version: 10.4.0
 
   packages/types:
     dependencies:
