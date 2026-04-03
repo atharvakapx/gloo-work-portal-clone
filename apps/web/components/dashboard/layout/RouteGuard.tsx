@@ -11,9 +11,11 @@ import { useEffect } from "react";
 
 export function RouteGuard({
     currentUserRole,
+    currentUserId,
     appAccessMap,
 }: {
     currentUserRole: UserTypeValue;
+    currentUserId: string;
     appAccessMap: Record<AppValue, AppAccessTypeValue>;
 }) {
     const pathname = usePathname();
@@ -25,6 +27,9 @@ export function RouteGuard({
     );
 
     useEffect(() => {
+        // Allow users to view their own profile
+        if (pathname === `/dashboard/users/${currentUserId}`) return;
+
         const allRoutes = getFlattenedRoutes();
 
         const matches = allRoutes.filter((r) =>
@@ -38,7 +43,14 @@ export function RouteGuard({
         if (!canAccessRoute(matched)) {
             router.replace("/dashboard/not-accessible");
         }
-    }, [pathname, currentUserRole, appAccessMap, router, getFlattenedRoutes]); // eslint-disable-line
+    }, [
+        pathname,
+        currentUserRole,
+        currentUserId,
+        appAccessMap,
+        router,
+        getFlattenedRoutes,
+    ]); // eslint-disable-line
 
     return null;
 }

@@ -19,6 +19,7 @@ import {
     clientTable,
     departmentTable,
     departmentUserTable,
+    expenseItemsTable,
     expenseTable,
     leadTable,
     leaveApplicationTable,
@@ -38,7 +39,7 @@ import {
     startOfWeek,
     startOfYear,
 } from "date-fns";
-import { and, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { getUnreadNotificationCount } from "./notification";
 
 const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
@@ -160,19 +161,42 @@ async function getTaskCounts(userId: string) {
 }
 
 async function getExpenseSummary(userId: string) {
-    const [result] = await db
-        .select({
-            unpaidCount: sql<number>`COUNT(*)`,
-            unpaidAmount: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
-        })
-        .from(expenseTable)
-        .where(
-            and(
-                eq(expenseTable.submittedBy, userId),
-                eq(expenseTable.isDeleted, false),
-                eq(expenseTable.isPaid, false)
-            )
-        );
+    const unpaidFilter = and(
+        eq(expenseTable.submittedBy, userId),
+        eq(expenseTable.isDeleted, false),
+        eq(expenseTable.isPaid, false)
+    );
+
+    const [[result], recentExpenses] = await Promise.all([
+        db
+            .select({
+                unpaidCount: sql<number>`COUNT(*)`,
+                unpaidAmount: sql<number>`COALESCE(SUM(${expenseTable.totalAmount}), 0)`,
+            })
+            .from(expenseTable)
+            .where(unpaidFilter),
+        db
+            .select({
+                id: expenseTable.id,
+                description: expenseTable.description,
+                totalAmount: expenseTable.totalAmount,
+                type: expenseTable.type,
+                projectId: expenseTable.projectId,
+                projectTitle: projectTable.title,
+                firstItemDescription: sql<string | null>`(
+                    SELECT ${expenseItemsTable.description}
+                    FROM ${expenseItemsTable}
+                    WHERE ${expenseItemsTable.expenseId} = ${expenseTable.id}
+                      AND ${expenseItemsTable.isDeleted} = false
+                    LIMIT 1
+                )`,
+            })
+            .from(expenseTable)
+            .leftJoin(projectTable, eq(expenseTable.projectId, projectTable.id))
+            .where(unpaidFilter)
+            .orderBy(desc(expenseTable.createdAt))
+            .limit(5),
+    ]);
 
     const count = Number(result.unpaidCount);
     const amount = Number(result.unpaidAmount);
@@ -182,6 +206,16 @@ async function getExpenseSummary(userId: string) {
         pendingAmount: amount,
         unpaidCount: count,
         unpaidAmount: amount,
+        recentExpenses: recentExpenses.map((e) => ({
+            id: e.id,
+            description:
+                e.description ??
+                e.projectTitle ??
+                e.firstItemDescription ??
+                null,
+            totalAmount: String(e.totalAmount),
+            type: e.type,
+        })),
     };
 }
 

@@ -1,6 +1,7 @@
 import type {
     CreateProjectApiResponse,
     DeleteProjectApiResponse,
+    DuplicateProjectApiResponse,
     GetAllProjectsApiResponse,
     GetProjectByIdApiResponse,
     GetProjectTimeStatsApiResponse,
@@ -30,6 +31,7 @@ import { Hono } from "hono";
 import {
     createProject,
     deleteProject,
+    duplicateProject,
     getAllProjects,
     getProjectById,
     getProjectTimeStats,
@@ -318,6 +320,46 @@ projectsRoutes.delete(
                 "Project deleted successfully!"
             ) satisfies DeleteProjectApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+projectsRoutes.post(
+    "/:id/duplicate",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
+    }),
+    async (c) => {
+        const { id } = c.req.param();
+        const user = c.get("user");
+        const body = await c.req.json().catch(() => ({}));
+        const includeTasks = body.includeTasks === true;
+
+        const [project, duplicateError] = await tryCatch(
+            duplicateProject({
+                projectId: id,
+                submittedBy: user.id,
+                includeTasks,
+            })
+        );
+
+        if (duplicateError) {
+            const errorMessage = getErrorMessage(duplicateError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                project,
+                "Project duplicated successfully!"
+            ) satisfies DuplicateProjectApiResponse,
+            API_RESPONSE_STATUS_CODES.CREATED
         );
     }
 );

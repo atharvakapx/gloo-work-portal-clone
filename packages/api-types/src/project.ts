@@ -108,3 +108,7 @@ export type ProjectTimeStats = {
 
 export type GetProjectTimeStatsApiResponse =
     ApiResponseSuccess<ProjectTimeStats>;
+
+export type DuplicateProjectApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;

@@ -22,12 +22,16 @@ import {
 } from "@gloo-work-portal/ui/components/dropdown-menu";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import { useSession } from "@/lib/auth";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Eye, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { UpdateClient } from "./update-client";
 
 export function ClientActionCell({ client }: { client: Client }) {
+    const { data: session } = useSession();
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openDelete, setOpenDelete] = useState(false);
 
@@ -77,28 +81,32 @@ export function ClientActionCell({ client }: { client: Client }) {
                             </Link>
                         </DropdownMenuItem>
 
-                        <DropdownMenuSeparator />
+                        {isAdmin && (
+                            <>
+                                <DropdownMenuSeparator />
 
-                        <DropdownMenuItem
-                            onSelect={(e) => {
-                                e.preventDefault();
-                                setOpenUpdate(true);
-                            }}
-                        >
-                            <Pencil className="h-4 w-4" />
-                            Edit
-                        </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onSelect={(e) => {
+                                        e.preventDefault();
+                                        setOpenUpdate(true);
+                                    }}
+                                >
+                                    <Pencil className="h-4 w-4" />
+                                    Edit
+                                </DropdownMenuItem>
 
-                        <DropdownMenuItem
-                            onSelect={(e) => {
-                                e.preventDefault();
-                                setOpenDelete(true);
-                            }}
-                            variant="destructive"
-                        >
-                            <Trash2 className="h-4 w-4" />
-                            Delete
-                        </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onSelect={(e) => {
+                                        e.preventDefault();
+                                        setOpenDelete(true);
+                                    }}
+                                    variant="destructive"
+                                >
+                                    <Trash2 className="h-4 w-4" />
+                                    Delete
+                                </DropdownMenuItem>
+                            </>
+                        )}
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
