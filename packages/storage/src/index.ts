@@ -71,6 +71,15 @@ export class Storage {
         return getSignedUrl(this.client, command, { expiresIn: 3600 });
     }
 
+    async getSignedReadUrl(key: string, isPublic: boolean) {
+        const fullKey = this.getKey(key, isPublic);
+        const command = new GetObjectCommand({
+            Bucket: this.bucket,
+            Key: fullKey,
+        });
+        return getSignedUrl(this.client, command, { expiresIn: 3600 });
+    }
+
     async deleteFile(args: { key: string; isPublic: boolean }) {
         const command = new DeleteObjectCommand({
             Bucket: this.bucket,

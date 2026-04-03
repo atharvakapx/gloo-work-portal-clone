@@ -50,7 +50,8 @@ export function RouteGuard({
         appAccessMap,
         router,
         getFlattenedRoutes,
-    ]); // eslint-disable-line
+        canAccessRoute,
+    ]);
 
     return null;
 }
