@@ -54,3 +54,13 @@ export type GetAllTaskTemplatesApiResponse = ApiResponseSuccess<
         taskTemplates: TaskTemplate[];
     }
 >;
+
+export type SearchTaskTemplateResult = {
+    id: string;
+    name: string;
+    categoryName: string;
+};
+
+export type GetSearchTaskTemplatesApiResponse = ApiResponseSuccess<
+    SearchTaskTemplateResult[]
+>;

@@ -521,3 +521,52 @@ export async function deleteTaskTemplate(id: string) {
 
     return { id };
 }
+
+export async function searchTaskTemplatesByName(query: string) {
+    const trimmedQuery = query.trim();
+
+    const select = {
+        id: taskTemplateTable.id,
+        name: taskTemplateTable.name,
+        categoryName: taskTemplateCategoryTable.name,
+    };
+
+    // If query is empty, return first 20 templates
+    if (!trimmedQuery) {
+        return await db
+            .select(select)
+            .from(taskTemplateTable)
+            .innerJoin(
+                taskTemplateCategoryTable,
+                eq(taskTemplateTable.categoryId, taskTemplateCategoryTable.id)
+            )
+            .where(
+                and(
+                    eq(taskTemplateTable.isDeleted, false),
+                    isNull(taskTemplateTable.parentTemplateId)
+                )
+            )
+            .orderBy(taskTemplateTable.createdAt)
+            .limit(20);
+    }
+
+    return await db
+        .select(select)
+        .from(taskTemplateTable)
+        .innerJoin(
+            taskTemplateCategoryTable,
+            eq(taskTemplateTable.categoryId, taskTemplateCategoryTable.id)
+        )
+        .where(
+            and(
+                eq(taskTemplateTable.isDeleted, false),
+                isNull(taskTemplateTable.parentTemplateId),
+                sql`(
+                    to_tsvector('english', ${taskTemplateTable.name})
+                    @@ plainto_tsquery('english', ${trimmedQuery})
+                    OR ${taskTemplateTable.name} ILIKE ${"%" + trimmedQuery + "%"}
+                )`
+            )
+        )
+        .limit(20);
+}

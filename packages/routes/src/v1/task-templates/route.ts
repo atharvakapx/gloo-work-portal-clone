@@ -2,6 +2,7 @@ import type {
     CreateTaskTemplateApiResponse,
     DeleteTaskTemplateApiResponse,
     GetAllTaskTemplatesApiResponse,
+    GetSearchTaskTemplatesApiResponse,
     GetTaskTemplateByIdApiResponse,
     UpdateTaskTemplateApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -24,6 +25,7 @@ import {
     deleteTaskTemplate,
     getAllTaskTemplates,
     getTaskTemplateById,
+    searchTaskTemplatesByName,
     updateTaskTemplate,
 } from "../../functions/task-template";
 import type { HonoVariables } from "../../types";
@@ -104,6 +106,27 @@ taskTemplatesRoutes.get(
                 templates,
                 "All task templates fetched successfully!"
             ) satisfies GetAllTaskTemplatesApiResponse
+        );
+    }
+);
+
+// Search templates - Any PM user
+taskTemplatesRoutes.get(
+    "/search",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
+    async (c) => {
+        const q = c.req.query("q") ?? "";
+
+        const templates = await searchTaskTemplatesByName(q);
+
+        return c.json(
+            getSuccessApiResponse(
+                templates,
+                "Templates fetched successfully!"
+            ) satisfies GetSearchTaskTemplatesApiResponse
         );
     }
 );
