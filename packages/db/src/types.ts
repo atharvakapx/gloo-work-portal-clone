@@ -22,6 +22,9 @@ import type {
     taskSubmissionFilesTable,
     taskSubmissionTable,
     taskTable,
+    taskTemplateAssigneeTable,
+    taskTemplateCategoryTable,
+    taskTemplateTable,
 } from "./schemas";
 import { appAccessTable } from "./schemas/access";
 import {
@@ -210,3 +213,20 @@ export type NewLeaveSettings = InferInsertModel<typeof leaveSettingsTable>;
 
 export type TeamRuleSection = InferSelectModel<typeof teamRuleSectionTable>;
 export type NewTeamRuleSection = InferInsertModel<typeof teamRuleSectionTable>;
+
+export type TaskTemplateCategory = InferSelectModel<
+    typeof taskTemplateCategoryTable
+>;
+export type NewTaskTemplateCategory = InferInsertModel<
+    typeof taskTemplateCategoryTable
+>;
+
+export type TaskTemplate = InferSelectModel<typeof taskTemplateTable>;
+export type NewTaskTemplate = InferInsertModel<typeof taskTemplateTable>;
+
+export type TaskTemplateAssignee = InferSelectModel<
+    typeof taskTemplateAssigneeTable
+>;
+export type NewTaskTemplateAssignee = InferInsertModel<
+    typeof taskTemplateAssigneeTable
+>;
