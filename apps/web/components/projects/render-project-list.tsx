@@ -7,10 +7,16 @@ import type {
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@gloo-work-portal/ui/components/tooltip";
+import {
     Building2,
     CalendarDays,
     CheckCircle,
     Clock,
+    Copy,
     Key,
     ListTodo,
     Pencil,
@@ -23,6 +29,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React, { useState } from "react";
 import { DeleteProject } from "./delete-project";
+import { DuplicateProject } from "./duplicate-project";
 import { ProjectAccess } from "./project-access";
 import { UpdateProject } from "./update-project";
 
@@ -38,6 +45,7 @@ export function RenderProjectList({
 
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openAccess, setOpenAccess] = useState(false);
+    const [openDuplicate, setOpenDuplicate] = useState(false);
 
     const getStatusClasses = (status: ProjectStatusValue) => {
         switch (status) {
@@ -83,47 +91,97 @@ export function RenderProjectList({
                             {getStatusIcon(project.status)}
                             <span>{project.status}</span>
                         </div>
-                        <Link
-                            href={`/dashboard/projects/${project.id}/tasks`}
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <button
-                                type="button"
-                                className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
-                                aria-label="View tasks"
-                            >
-                                <ListTodo className="h-4 w-4" />
-                            </button>
-                        </Link>
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href={`/dashboard/projects/${project.id}/tasks`}
+                                    onClick={(e) => e.stopPropagation()}
+                                >
+                                    <button
+                                        type="button"
+                                        className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
+                                        aria-label="View tasks"
+                                    >
+                                        <ListTodo className="h-4 w-4" />
+                                    </button>
+                                </Link>
+                            </TooltipTrigger>
+                            <TooltipContent>View Tasks</TooltipContent>
+                        </Tooltip>
                         {canEdit && (
                             <>
-                                <button
-                                    type="button"
-                                    className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        setOpenUpdate(true);
-                                    }}
-                                    aria-label="Edit project"
-                                >
-                                    <Pencil className="h-4 w-4" />
-                                </button>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <button
+                                            type="button"
+                                            className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setOpenUpdate(true);
+                                            }}
+                                            aria-label="Edit project"
+                                        >
+                                            <Pencil className="h-4 w-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Edit Project
+                                    </TooltipContent>
+                                </Tooltip>
 
-                                <button
-                                    type="button"
-                                    className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        setOpenAccess(true);
-                                    }}
-                                    aria-label="Manage project access"
-                                >
-                                    <Key className="h-4 w-4" />
-                                </button>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <button
+                                            type="button"
+                                            className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setOpenDuplicate(true);
+                                            }}
+                                            aria-label="Duplicate project"
+                                        >
+                                            <Copy className="h-4 w-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Duplicate Project
+                                    </TooltipContent>
+                                </Tooltip>
 
-                                <DeleteProject id={project.id} />
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <button
+                                            type="button"
+                                            className="hover:bg-card text-muted-foreground hover:text-foreground rounded-full p-1.5 transition-colors duration-200"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setOpenAccess(true);
+                                            }}
+                                            aria-label="Manage project access"
+                                        >
+                                            <Key className="h-4 w-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Manage Access
+                                    </TooltipContent>
+                                </Tooltip>
+
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <div
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            <DeleteProject id={project.id} />
+                                        </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Delete Project
+                                    </TooltipContent>
+                                </Tooltip>
                             </>
                         )}
                     </div>
@@ -229,6 +287,13 @@ export function RenderProjectList({
                     open={openAccess}
                     defaultData={project}
                     setOpen={(v) => setOpenAccess(v)}
+                />
+
+                <DuplicateProject
+                    projectId={project.id}
+                    projectTitle={project.title}
+                    open={openDuplicate}
+                    onOpenChange={setOpenDuplicate}
                 />
             </div>
         </>

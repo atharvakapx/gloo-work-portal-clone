@@ -58,22 +58,48 @@ export function MyExpenses({ userId }: MyExpensesProps) {
                     <DashboardEmptyState message="All expenses settled" />
                 ) : (
                     <div className="flex flex-col gap-3">
-                        <div className="bg-muted/50 flex items-center justify-between rounded-lg p-3">
-                            <span className="text-muted-foreground text-sm">
-                                Unpaid
-                            </span>
-                            <div className="flex flex-col items-end">
-                                <span className="text-foreground font-semibold">
-                                    ${(summary?.unpaidAmount ?? 0).toFixed(2)}
+                        {(summary?.recentExpenses ?? []).length > 0 ? (
+                            summary?.recentExpenses.map((expense) => (
+                                <div
+                                    key={expense.id}
+                                    className="bg-muted/50 flex items-center justify-between rounded-lg p-3"
+                                >
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-foreground text-sm font-medium">
+                                            {expense.description ||
+                                                expense.type}
+                                        </span>
+                                        <span className="text-muted-foreground text-xs">
+                                            Unpaid
+                                        </span>
+                                    </div>
+                                    <span className="text-foreground font-semibold">
+                                        $
+                                        {Number(expense.totalAmount).toFixed(2)}
+                                    </span>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="bg-muted/50 flex items-center justify-between rounded-lg p-3">
+                                <span className="text-muted-foreground text-sm">
+                                    Unpaid
                                 </span>
-                                <span className="text-muted-foreground text-xs">
-                                    {summary?.unpaidCount ?? 0} expense
-                                    {(summary?.unpaidCount ?? 0) !== 1
-                                        ? "s"
-                                        : ""}
-                                </span>
+                                <div className="flex flex-col items-end">
+                                    <span className="text-foreground font-semibold">
+                                        $
+                                        {(summary?.unpaidAmount ?? 0).toFixed(
+                                            2
+                                        )}
+                                    </span>
+                                    <span className="text-muted-foreground text-xs">
+                                        {summary?.unpaidCount ?? 0} expense
+                                        {(summary?.unpaidCount ?? 0) !== 1
+                                            ? "s"
+                                            : ""}
+                                    </span>
+                                </div>
                             </div>
-                        </div>
+                        )}
                         <Link
                             href="/dashboard/expenses"
                             className="text-primary text-center text-sm hover:underline"

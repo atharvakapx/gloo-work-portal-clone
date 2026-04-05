@@ -4,6 +4,8 @@ import { TextEditor } from "@/components/text-editor/text-editor";
 import { GlassDialogContent, GlassFormSection } from "@/components/ui/glass";
 import { useCreateTaskNote } from "@/hooks/task-notes/useCreateTaskNote";
 import { useUpdateTaskNote } from "@/hooks/task-notes/useUpdateTaskNote";
+import { uploadFile } from "@/hooks/uploads/useUploadFile";
+import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import type { TaskNote } from "@gloo-work-portal/api-types";
 import { Dialog } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
@@ -29,6 +31,14 @@ export function NoteDialog({ open, note, taskId, onClose }: NoteDialogProps) {
     const isEditing = Boolean(note);
     const isSubmitting = creating || updating;
 
+    async function handleImageUpload(file: File): Promise<string> {
+        const result = await uploadFile({
+            file,
+            type: UPLOAD_TYPES.EDITOR_IMAGE,
+        });
+        return result.readUrl!;
+    }
+
     useEffect(() => {
         if (open) {
             setValue(note?.content ?? "");
@@ -37,8 +47,9 @@ export function NoteDialog({ open, note, taskId, onClose }: NoteDialogProps) {
 
     const handleSubmit = async () => {
         const stripped = DOMPurify.sanitize(value, { ALLOWED_TAGS: [] }).trim();
+        const hasMedia = /<img\s|<table[\s>]/i.test(value);
 
-        if (!stripped) {
+        if (!stripped && !hasMedia) {
             const toast = new ToastNotification("task-note-validation");
             toast.error("Add some content before saving the note.");
             return;
@@ -101,7 +112,11 @@ export function NoteDialog({ open, note, taskId, onClose }: NoteDialogProps) {
                         title="Compose a rich note"
                         description="Use formatting, highlights, and spacing to keep context crystal clear."
                     >
-                        <TextEditor value={value} onChange={setValue} />
+                        <TextEditor
+                            value={value}
+                            onChange={setValue}
+                            onImageUpload={handleImageUpload}
+                        />
                     </GlassFormSection>
                 </GlassDialogContent>
             )}

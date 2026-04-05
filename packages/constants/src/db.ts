@@ -57,6 +57,7 @@ export const UPLOAD_TYPES = {
     CAMPAIGN_FILE: "campaign-file",
     LEAVE_DOCUMENT: "leave-document",
     PROJECT_INVOICE_FILE: "project-invoice-file",
+    EDITOR_IMAGE: "editor-image",
 } as const;
 
 export type UploadType = (typeof UPLOAD_TYPES)[keyof typeof UPLOAD_TYPES];

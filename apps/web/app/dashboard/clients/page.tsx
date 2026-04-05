@@ -9,11 +9,15 @@ import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { Search } from "lucide-react";
+import { useSession } from "@/lib/auth";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { columns } from "./columns";
 
 export default function ClientsPage() {
+    const { data: session } = useSession();
+    const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
     const router = useRouter();
     const searchParams = useSearchParams();
     const page = searchParams.get("page") as string;
@@ -40,7 +44,7 @@ export default function ClientsPage() {
             <div className="bg-background border-border sticky top-0 z-50 w-full shrink-0 justify-between border-b">
                 <div className="flex w-full justify-between p-8 pb-4">
                     <h1 className="text-4xl font-semibold">Clients</h1>
-                    <CreateClient />
+                    {isAdmin && <CreateClient />}
                 </div>
 
                 <div className="flex justify-end px-8 pb-6">

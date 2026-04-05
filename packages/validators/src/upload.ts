@@ -61,6 +61,24 @@ export const createUploadSchema = z
                     });
                 }
                 break;
+            case UPLOAD_TYPES.EDITOR_IMAGE:
+                if (!fileType.startsWith("image/")) {
+                    ctx.issues.push({
+                        code: "custom",
+                        message: "Only image files are allowed",
+                        input: fileType,
+                    });
+                }
+
+                if (fileSize > 10 * 1024 * 1024) {
+                    ctx.issues.push({
+                        code: "custom",
+                        message:
+                            "Image size must be less than or equal to 10MB",
+                        input: fileSize,
+                    });
+                }
+                break;
         }
     });
 

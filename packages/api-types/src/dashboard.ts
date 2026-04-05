@@ -24,6 +24,12 @@ export type DashboardSummary = {
         pendingAmount: number;
         unpaidCount: number;
         unpaidAmount: number;
+        recentExpenses: Array<{
+            id: string;
+            description: string | null;
+            totalAmount: string;
+            type: string;
+        }>;
     };
     notificationUnreadCount: number;
     teamAvailability?: {

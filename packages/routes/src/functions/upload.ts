@@ -38,9 +38,12 @@ export async function createUpload(
             isPublic,
         });
 
+        const readUrl = await storage.getFileUrl({ key, isPublic });
+
         return {
             id: uploadId,
             url,
+            readUrl,
         };
     });
 
