@@ -90,7 +90,18 @@ taskTemplateCategoriesRoutes.get(
     async (c) => {
         const params = getRequestParams(c.req);
 
-        const categories = await getAllTaskTemplateCategories(params);
+        const [categories, getCategoriesError] = await tryCatch(
+            getAllTaskTemplateCategories(params)
+        );
+
+        if (getCategoriesError) {
+            const errorMessage = getErrorMessage(getCategoriesError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
 
         return c.json(
             getSuccessApiResponse(

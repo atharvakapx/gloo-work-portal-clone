@@ -220,7 +220,7 @@ export function TaskForm({
                 });
             }
         },
-        [setValue]
+        [setValue, isTeamUser]
     );
 
     // Watch assignees so we can pass current value as defaultValue to SelectUsers on remount
