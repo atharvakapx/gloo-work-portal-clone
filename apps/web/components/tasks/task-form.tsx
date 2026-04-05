@@ -203,7 +203,7 @@ export function TaskForm({
                 if (template.additionalLinks?.length) {
                     setValue("additionalLinks", template.additionalLinks);
                 }
-                if (template.assignees?.length) {
+                if (template.assignees?.length && !isTeamUser) {
                     setValue(
                         "assignees",
                         template.assignees.map((a) => a.id)
@@ -319,6 +319,16 @@ export function TaskForm({
                     </div>
                 </div>
             </GlassFormSection>
+
+            {/* Template Selector - Create mode only */}
+            {isCreateMode && (
+                <GlassFormSection
+                    title="Use Template"
+                    description="Optionally select a template to auto-fill description, assignees, estimated hours, and links"
+                >
+                    <SelectTemplate onSelect={handleTemplateSelect} />
+                </GlassFormSection>
+            )}
 
             {/* start and due date */}
             <GlassFormSection
@@ -485,16 +495,6 @@ export function TaskForm({
                     )}
                 </div>
             </GlassFormSection>
-
-            {/* Template Selector - Create mode only */}
-            {isCreateMode && (
-                <GlassFormSection
-                    title="Use Template"
-                    description="Optionally select a template to auto-fill description, assignees, estimated hours, and links"
-                >
-                    <SelectTemplate onSelect={handleTemplateSelect} />
-                </GlassFormSection>
-            )}
 
             {/* description */}
             <GlassFormSection>

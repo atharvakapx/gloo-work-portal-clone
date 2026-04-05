@@ -1,9 +1,12 @@
 "use client";
 
 import { CreateTaskTemplate } from "@/components/task-template/create-task-template";
+import { UpdateTaskTemplate } from "@/components/task-template/update-task-template";
+import { ViewTaskTemplate } from "@/components/task-template/view-task-template";
 import { useTaskTemplateCategories } from "@/hooks/task-template-categories/useTaskTemplateCategories";
 import { useTaskTemplates } from "@/hooks/task-templates/useTaskTemplates";
 import { useSession } from "@/lib/auth";
+import type { TaskTemplate } from "@gloo-work-portal/api-types";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { Input } from "@gloo-work-portal/ui/components/input";
@@ -17,7 +20,7 @@ import {
     SelectValue,
 } from "@gloo-work-portal/ui/components/select";
 import { Search } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { getColumns } from "./columns";
 
 export default function TemplatesPage() {
@@ -37,7 +40,17 @@ export default function TemplatesPage() {
         categoryId: categoryFilter || undefined,
     });
 
-    const columns = useMemo(() => getColumns(isAdmin ?? false), [isAdmin]);
+    const [viewTemplateId, setViewTemplateId] = useState<string | null>(null);
+    const [editTemplateId, setEditTemplateId] = useState<string | null>(null);
+
+    const handleEdit = useCallback((templateId: string) => {
+        setEditTemplateId(templateId);
+    }, []);
+
+    const columns = useMemo(
+        () => getColumns(isAdmin ?? false, handleEdit),
+        [isAdmin, handleEdit]
+    );
 
     return (
         <>
@@ -93,9 +106,35 @@ export default function TemplatesPage() {
                 ) : isError ? (
                     <PageError />
                 ) : data ? (
-                    <DataTable columns={columns} data={data.taskTemplates} />
+                    <DataTable
+                        columns={columns}
+                        data={data.taskTemplates}
+                        onRowClick={(row: TaskTemplate) =>
+                            setViewTemplateId(row.id)
+                        }
+                    />
                 ) : null}
             </div>
+
+            {viewTemplateId && (
+                <ViewTaskTemplate
+                    open={!!viewTemplateId}
+                    setOpen={(open) => {
+                        if (!open) setViewTemplateId(null);
+                    }}
+                    templateId={viewTemplateId}
+                />
+            )}
+
+            {editTemplateId && (
+                <UpdateTaskTemplate
+                    open={!!editTemplateId}
+                    setOpen={(open: boolean) => {
+                        if (!open) setEditTemplateId(null);
+                    }}
+                    templateId={editTemplateId}
+                />
+            )}
         </>
     );
 }

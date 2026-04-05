@@ -14,7 +14,7 @@ import {
 } from "@gloo-work-portal/validators/task-template";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FormProvider, useForm } from "react-hook-form";
 import { TaskTemplateForm } from "./task-template-form";
 
@@ -26,26 +26,53 @@ type Props = {
 
 export function UpdateTaskTemplate({ templateId, setOpen, open }: Props) {
     const { data: templateData, isLoading } = useTaskTemplate(templateId, open);
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            {open &&
+                (isLoading || !templateData ? (
+                    <GlassDialogContent
+                        title="Edit Task Template"
+                        icon={<Pencil className="size-5" />}
+                        maxWidth="4xl"
+                        onCancel={() => setOpen(false)}
+                    >
+                        <PageLoading />
+                    </GlassDialogContent>
+                ) : (
+                    <UpdateTaskTemplateForm
+                        templateData={templateData}
+                        templateId={templateId}
+                        setOpen={setOpen}
+                    />
+                ))}
+        </Dialog>
+    );
+}
+
+function UpdateTaskTemplateForm({
+    templateData,
+    templateId,
+    setOpen,
+}: {
+    templateData: TaskTemplate;
+    templateId: string;
+    setOpen: (open: boolean) => void;
+}) {
     const { mutateAsync } = useUpdateTaskTemplate();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     const methods = useForm({
         resolver: zodResolver(updateTaskTemplateSchema),
+        defaultValues: {
+            name: templateData.name,
+            categoryId: templateData.categoryId,
+            clientId: templateData.clientId ?? undefined,
+            description: templateData.description ?? "",
+            estimatedHours: templateData.estimatedHours ?? undefined,
+            additionalLinks: templateData.additionalLinks ?? [],
+            assignees: templateData.assignees?.map((a) => a.id) ?? [],
+        },
     });
-
-    useEffect(() => {
-        if (templateData && open) {
-            methods.reset({
-                name: templateData.name,
-                categoryId: templateData.categoryId,
-                clientId: templateData.clientId ?? undefined,
-                description: templateData.description ?? "",
-                estimatedHours: templateData.estimatedHours ?? undefined,
-                additionalLinks: templateData.additionalLinks ?? [],
-                assignees: templateData.assignees?.map((a) => a.id) ?? [],
-            });
-        }
-    }, [templateData, open, methods]);
 
     async function onSubmit(data: UpdateTaskTemplateSchema) {
         const toast = new ToastNotification("update-task-template");
@@ -75,30 +102,18 @@ export function UpdateTaskTemplate({ templateId, setOpen, open }: Props) {
     }
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            {open && (
-                <FormProvider {...methods}>
-                    <GlassDialogContent
-                        title="Edit Task Template"
-                        icon={<Pencil className="size-5" />}
-                        maxWidth="4xl"
-                        onCancel={() => setOpen(false)}
-                        onSubmit={methods.handleSubmit(onSubmit)}
-                        submitText="Update Template"
-                        isSubmitting={isSubmitting}
-                    >
-                        {isLoading ? (
-                            <PageLoading />
-                        ) : (
-                            <TaskTemplateForm
-                                defaultData={
-                                    templateData as TaskTemplate | undefined
-                                }
-                            />
-                        )}
-                    </GlassDialogContent>
-                </FormProvider>
-            )}
-        </Dialog>
+        <FormProvider {...methods}>
+            <GlassDialogContent
+                title="Edit Task Template"
+                icon={<Pencil className="size-5" />}
+                maxWidth="4xl"
+                onCancel={() => setOpen(false)}
+                onSubmit={methods.handleSubmit(onSubmit)}
+                submitText="Update Template"
+                isSubmitting={isSubmitting}
+            >
+                <TaskTemplateForm defaultData={templateData} />
+            </GlassDialogContent>
+        </FormProvider>
     );
 }

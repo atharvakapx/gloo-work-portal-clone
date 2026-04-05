@@ -22,10 +22,7 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
         formState: { errors },
         control,
         setValue,
-        watch,
     } = useFormContext();
-
-    const description = watch("description", defaultData?.description ?? "");
 
     const { data: categoriesData } = useTaskTemplateCategories(
         { limit: "100" },
@@ -92,7 +89,7 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
                 </Label>
 
                 <TextEditor
-                    value={description}
+                    defaultValue={defaultData?.description ?? ""}
                     onChange={(value) => setValue("description", value)}
                 />
             </GlassFormSection>

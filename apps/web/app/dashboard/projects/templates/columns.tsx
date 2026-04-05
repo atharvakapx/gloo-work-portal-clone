@@ -2,7 +2,10 @@ import { TaskTemplateActionCell } from "@/components/task-template/task-template
 import type { TaskTemplate } from "@gloo-work-portal/api-types";
 import { type ColumnDef } from "@tanstack/react-table";
 
-export function getColumns(canDelete: boolean): ColumnDef<TaskTemplate>[] {
+export function getColumns(
+    canDelete: boolean,
+    onEdit: (templateId: string) => void
+): ColumnDef<TaskTemplate>[] {
     return [
         {
             accessorKey: "name",
@@ -46,6 +49,7 @@ export function getColumns(canDelete: boolean): ColumnDef<TaskTemplate>[] {
                 <TaskTemplateActionCell
                     template={row.original}
                     canDelete={canDelete}
+                    onEdit={onEdit}
                 />
             ),
         },

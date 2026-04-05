@@ -1,6 +1,5 @@
 "use client";
 
-import { UpdateTaskTemplate } from "@/components/task-template/update-task-template";
 import { useDeleteTaskTemplate } from "@/hooks/task-templates/useDeleteTaskTemplate";
 import type { TaskTemplate } from "@gloo-work-portal/api-types";
 import {
@@ -28,11 +27,12 @@ import { useState } from "react";
 export function TaskTemplateActionCell({
     template,
     canDelete = false,
+    onEdit,
 }: {
     template: TaskTemplate;
     canDelete?: boolean;
+    onEdit?: (templateId: string) => void;
 }) {
-    const [openEdit, setOpenEdit] = useState(false);
     const [openDelete, setOpenDelete] = useState(false);
     const { mutateAsync } = useDeleteTaskTemplate();
 
@@ -76,7 +76,7 @@ export function TaskTemplateActionCell({
                         <DropdownMenuItem
                             onSelect={(e) => {
                                 e.preventDefault();
-                                setOpenEdit(true);
+                                onEdit?.(template.id);
                             }}
                         >
                             <Pencil className="h-4 w-4" />
@@ -98,12 +98,6 @@ export function TaskTemplateActionCell({
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
-
-            <UpdateTaskTemplate
-                open={openEdit}
-                setOpen={setOpenEdit}
-                templateId={template.id}
-            />
 
             {canDelete && (
                 <div onClick={(e) => e.stopPropagation()}>
