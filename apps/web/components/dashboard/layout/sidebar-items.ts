@@ -237,6 +237,16 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
                 url: "/all",
                 requiredLevel: APP_ACCESS_TYPES.ADMIN,
             },
+            {
+                title: "Templates",
+                url: "/templates",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "Template Categories",
+                url: "/template-categories",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
         ],
     },
     {

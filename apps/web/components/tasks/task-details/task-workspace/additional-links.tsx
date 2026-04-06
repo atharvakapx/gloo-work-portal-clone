@@ -28,7 +28,7 @@ export function AdditionalLinks({ task }: { task: Task }) {
                                 className="text-primary flex items-start gap-2 hover:underline"
                             >
                                 <ExternalLink size={16} className="shrink-0" />
-                                <span className="wrap-break-word">
+                                <span className="wrap-break-words">
                                     {link.description}
                                 </span>
                             </a>

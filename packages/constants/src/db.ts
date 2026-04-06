@@ -29,6 +29,8 @@ export const DB_ID_PREFIXES = {
     TASK_LOG: "tlg",
     TASK_NOTE: "tnt",
     TASK_SUBMISSION: "tsb",
+    TASK_TEMPLATE: "ttl",
+    TASK_TEMPLATE_CATEGORY: "ttc",
     LEAVE_APPLICATION: "lva",
     LEAVE_BALANCE: "lvb",
     LEAVE_BALANCE_ADJUSTMENT: "lba",

@@ -28,6 +28,8 @@
         "./task-submission": "./src/task-submission.ts",
         "./calendar": "./src/calendar.ts",
         "./leave": "./src/leave.ts",
+        "./task-template": "./src/task-template.ts",
+        "./task-template-category": "./src/task-template-category.ts",
         "./team-rule": "./src/team-rule.ts"
     },
     "files": [

@@ -98,13 +98,13 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                         <div title="Urgent Task">
                             <Zap
                                 size={16}
-                                className="text-destructive flex-shrink-0 animate-pulse"
+                                className="text-destructive shrink-0 animate-pulse"
                             />
                         </div>
                     )}
                     <span
                         className={cn(
-                            "wrap-break-word line-clamp-2",
+                            "wrap-break-words line-clamp-2",
                             isClosed
                                 ? "text-muted-foreground line-through"
                                 : "text-foreground font-medium"

@@ -22,6 +22,8 @@ export * from "./task-log.ts";
 export * from "./task-note.ts";
 export * from "./task-submission.ts";
 export * from "./task.ts";
+export * from "./task-template.ts";
+export * from "./task-template-category.ts";
 export * from "./team-rule.ts";
 export * from "./time-entry.ts";
 export * from "./upload.ts";
