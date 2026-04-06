@@ -31,7 +31,7 @@ export default function TemplatesPage() {
     const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
 
     const { data: categoriesData } = useTaskTemplateCategories(
-        { limit: "100" },
+        { limit: "500" },
         true
     );
 

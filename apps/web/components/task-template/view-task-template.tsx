@@ -2,14 +2,15 @@
 
 import { GlassCard } from "@/components/ui/glass/glass-card";
 import { useTaskTemplate } from "@/hooks/task-templates/useTaskTemplate";
+import { Badge } from "@gloo-work-portal/ui/components/badge";
 import {
     Dialog,
     DialogContent,
     DialogHeader,
     DialogTitle,
 } from "@gloo-work-portal/ui/components/dialog";
-import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
+import DOMPurify from "dompurify";
 import { Clock, ExternalLink, Tag, Users } from "lucide-react";
 
 type Props = {
@@ -138,7 +139,9 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                 <div
                                     className="tiptap prose prose-sm dark:prose-invert border-border max-h-60 overflow-auto rounded-md border p-3"
                                     dangerouslySetInnerHTML={{
-                                        __html: template.description,
+                                        __html: DOMPurify.sanitize(
+                                            template.description
+                                        ),
                                     }}
                                 />
                             </div>
@@ -174,7 +177,7 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                                             size={16}
                                                             className="shrink-0"
                                                         />
-                                                        <span className="wrap-break-word">
+                                                        <span className="wrap-break-words">
                                                             {link.description ||
                                                                 link.link}
                                                         </span>

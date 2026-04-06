@@ -137,7 +137,7 @@ export async function createTaskTemplate(
             clientId: clientId ?? undefined,
             parentTemplateId: parentTemplateId ?? undefined,
             description: description ?? undefined,
-            estimatedHours: estimatedHours?.toString() ?? undefined,
+            estimatedHours: estimatedHours ?? undefined,
             additionalLinks,
             createdBy,
         };
@@ -311,27 +311,44 @@ export async function getTaskTemplateById(id: string) {
             )
         );
 
-    // Fetch assignees for each sub-template
-    const subtemplatesWithAssignees = await Promise.all(
-        subtemplates.map(async (subtemplate) => {
-            const subtemplateAssignees = await db
-                .select(getTaskTemplateAssigneeSelect())
-                .from(taskTemplateAssigneeTable)
-                .innerJoin(
-                    users,
-                    eq(users.id, taskTemplateAssigneeTable.userId)
-                )
-                .where(
-                    eq(taskTemplateAssigneeTable.templateId, subtemplate.id)
-                );
+    // Fetch assignees for all sub-templates in a single query
+    const allSubtemplateIds = subtemplates.map((s) => s.id);
+    const allSubtemplateAssignees =
+        allSubtemplateIds.length > 0
+            ? await db
+                  .select({
+                      ...getTaskTemplateAssigneeSelect(),
+                      templateId: taskTemplateAssigneeTable.templateId,
+                  })
+                  .from(taskTemplateAssigneeTable)
+                  .innerJoin(
+                      users,
+                      eq(users.id, taskTemplateAssigneeTable.userId)
+                  )
+                  .where(
+                      inArray(
+                          taskTemplateAssigneeTable.templateId,
+                          allSubtemplateIds
+                      )
+                  )
+            : [];
 
-            return {
-                ...subtemplate,
-                client: subtemplate.client?.id ? subtemplate.client : null,
-                assignees: subtemplateAssignees,
-            };
-        })
-    );
+    // Group assignees by templateId
+    const assigneesByTemplateId = new Map<
+        string,
+        { id: string; name: string }[]
+    >();
+    for (const assignee of allSubtemplateAssignees) {
+        const list = assigneesByTemplateId.get(assignee.templateId) ?? [];
+        list.push({ id: assignee.id, name: assignee.name ?? "" });
+        assigneesByTemplateId.set(assignee.templateId, list);
+    }
+
+    const subtemplatesWithAssignees = subtemplates.map((subtemplate) => ({
+        ...subtemplate,
+        client: subtemplate.client?.id ? subtemplate.client : null,
+        assignees: assigneesByTemplateId.get(subtemplate.id) ?? [],
+    }));
 
     return {
         ...template,
@@ -444,7 +461,7 @@ export async function updateTaskTemplate(
         }
 
         if (estimatedHours !== undefined) {
-            templateData.estimatedHours = estimatedHours?.toString() ?? null;
+            templateData.estimatedHours = estimatedHours ?? null;
         }
 
         if (additionalLinks !== undefined) {
@@ -507,17 +524,24 @@ export async function deleteTaskTemplate(id: string) {
         throw new Error("Task template not found!");
     }
 
+    // Collect all template IDs to delete (parent + children)
+    const childTemplates = await db
+        .select({ id: taskTemplateTable.id })
+        .from(taskTemplateTable)
+        .where(eq(taskTemplateTable.parentTemplateId, id));
+
+    const allTemplateIds = [id, ...childTemplates.map((c) => c.id)];
+
     // Soft delete the template and all its children
     await db
         .update(taskTemplateTable)
         .set({ isDeleted: true })
-        .where(eq(taskTemplateTable.id, id));
+        .where(inArray(taskTemplateTable.id, allTemplateIds));
 
-    // Also soft delete all child templates
+    // Clean up orphaned assignee rows
     await db
-        .update(taskTemplateTable)
-        .set({ isDeleted: true })
-        .where(eq(taskTemplateTable.parentTemplateId, id));
+        .delete(taskTemplateAssigneeTable)
+        .where(inArray(taskTemplateAssigneeTable.templateId, allTemplateIds));
 
     return { id };
 }

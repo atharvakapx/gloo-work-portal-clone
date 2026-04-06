@@ -25,7 +25,7 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
     } = useFormContext();
 
     const { data: categoriesData } = useTaskTemplateCategories(
-        { limit: "100" },
+        { limit: "500" },
         true
     );
 

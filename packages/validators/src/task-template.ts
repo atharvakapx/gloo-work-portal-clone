@@ -13,7 +13,7 @@ export const createTaskTemplateSchema = z.object({
         .transform((val) => {
             if (val === null || val === undefined || val === "") return null;
             const num = typeof val === "string" ? parseFloat(val) : val;
-            return isNaN(num) ? null : num;
+            return isNaN(num) ? null : num.toString();
         }),
     additionalLinks: z
         .array(
