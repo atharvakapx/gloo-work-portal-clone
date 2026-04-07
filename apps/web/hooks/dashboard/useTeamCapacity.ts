@@ -2,9 +2,13 @@ import { apiInstance } from "@/lib/api";
 import type { GetTeamCapacityApiResponse } from "@gloo-work-portal/api-types";
 import { useQuery } from "@tanstack/react-query";
 
-async function getTeamCapacity(startDate: string, endDate: string) {
+async function getTeamCapacity(
+    startDate: string,
+    endDate: string,
+    period: string
+) {
     const response = await apiInstance.get("/dashboard/team-capacity", {
-        params: { startDate, endDate },
+        params: { startDate, endDate, period },
     });
 
     const responseData = response.data as GetTeamCapacityApiResponse;
@@ -16,10 +20,14 @@ async function getTeamCapacity(startDate: string, endDate: string) {
     return responseData.result;
 }
 
-export function useTeamCapacity(startDate: string, endDate: string) {
+export function useTeamCapacity(
+    startDate: string,
+    endDate: string,
+    period: string
+) {
     return useQuery({
-        queryKey: ["team-capacity", startDate, endDate],
-        queryFn: () => getTeamCapacity(startDate, endDate),
+        queryKey: ["team-capacity", startDate, endDate, period],
+        queryFn: () => getTeamCapacity(startDate, endDate, period),
         enabled: !!startDate && !!endDate,
     });
 }

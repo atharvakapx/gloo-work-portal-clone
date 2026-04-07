@@ -15,7 +15,7 @@ import type {
     CreateTaskTemplateCategorySchema,
     UpdateTaskTemplateCategorySchema,
 } from "@gloo-work-portal/validators/task-template-category";
-import { SQL, and, eq } from "drizzle-orm";
+import { SQL, and, eq, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 function getTaskTemplateCategorySelect() {
@@ -175,4 +175,38 @@ export async function deleteTaskTemplateCategory(id: string) {
         .where(eq(taskTemplateCategoryTable.id, id));
 
     return { id };
+}
+
+export async function searchTaskTemplateCategoriesByName(query: string) {
+    const trimmedQuery = query.trim();
+
+    if (!trimmedQuery) {
+        return await db
+            .select({
+                id: taskTemplateCategoryTable.id,
+                name: taskTemplateCategoryTable.name,
+            })
+            .from(taskTemplateCategoryTable)
+            .where(eq(taskTemplateCategoryTable.isDeleted, false))
+            .orderBy(taskTemplateCategoryTable.name)
+            .limit(20);
+    }
+
+    return await db
+        .select({
+            id: taskTemplateCategoryTable.id,
+            name: taskTemplateCategoryTable.name,
+        })
+        .from(taskTemplateCategoryTable)
+        .where(
+            and(
+                eq(taskTemplateCategoryTable.isDeleted, false),
+                sql`(
+                    to_tsvector('english', ${taskTemplateCategoryTable.name})
+                    @@ plainto_tsquery('english', ${trimmedQuery})
+                    OR ${taskTemplateCategoryTable.name} ILIKE ${"%" + trimmedQuery + "%"}
+                )`
+            )
+        )
+        .limit(20);
 }

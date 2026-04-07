@@ -11,7 +11,7 @@ import {
 } from "@gloo-work-portal/ui/components/dialog";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import DOMPurify from "dompurify";
-import { Clock, ExternalLink, Tag, Users } from "lucide-react";
+import { Clock, ExternalLink, ListTodo, Tag, Users } from "lucide-react";
 
 type Props = {
     open: boolean;
@@ -188,6 +188,69 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                     </div>
                                 </div>
                             )}
+
+                        {/* Subtasks */}
+                        {template.subtasks && template.subtasks.length > 0 && (
+                            <div className="flex flex-col gap-3">
+                                <div className="flex items-center gap-2">
+                                    <ListTodo
+                                        size={14}
+                                        className="text-muted-foreground shrink-0"
+                                    />
+                                    <span className="text-muted-foreground text-sm font-medium">
+                                        Subtasks ({template.subtasks.length})
+                                    </span>
+                                </div>
+                                <div className="space-y-2">
+                                    {template.subtasks.map((subtask) => (
+                                        <div
+                                            key={subtask.id}
+                                            className="border-border rounded-md border p-3"
+                                        >
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="text-sm font-medium">
+                                                        {subtask.title}
+                                                    </p>
+                                                    <p className="text-muted-foreground text-xs">
+                                                        Parent:{" "}
+                                                        {subtask.parentTaskName}
+                                                    </p>
+                                                </div>
+                                                {subtask.estimatedHours && (
+                                                    <span className="text-muted-foreground shrink-0 text-xs">
+                                                        {formatHours(
+                                                            subtask.estimatedHours
+                                                        )}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            {subtask.assignees &&
+                                                subtask.assignees.length >
+                                                    0 && (
+                                                    <div className="mt-2 flex flex-wrap gap-1">
+                                                        {subtask.assignees.map(
+                                                            (assignee) => (
+                                                                <Badge
+                                                                    key={
+                                                                        assignee.id
+                                                                    }
+                                                                    variant="outline"
+                                                                    className="text-xs"
+                                                                >
+                                                                    {
+                                                                        assignee.name
+                                                                    }
+                                                                </Badge>
+                                                            )
+                                                        )}
+                                                    </div>
+                                                )}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
 
                         {/* Created By */}
                         <div className="border-border text-muted-foreground border-t pt-3 text-xs">

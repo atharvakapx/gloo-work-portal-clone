@@ -32,7 +32,6 @@ import {
 import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
 import {
     addDays,
-    differenceInDays,
     endOfMonth,
     endOfWeek,
     startOfMonth,
@@ -94,7 +93,7 @@ async function getHoursSummary(userId: string) {
 
     const monthlyHours =
         userResult?.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
-    const weeklyHours = Number((monthlyHours / 4).toFixed(1));
+    const weeklyHours = Number(((monthlyHours / 21) * 5).toFixed(1));
 
     const [weekly, monthly] = await Promise.all([
         getHoursForPeriod(userId, weekStart, weekEnd, weeklyHours),
@@ -505,9 +504,25 @@ export async function getAdminDashboardSummary(): Promise<AdminDashboardSummary>
     };
 }
 
+function countWorkingDays(startDate: string, endDate: string): number {
+    const [sy, sm, sd] = startDate.split("-").map(Number);
+    const [ey, em, ed] = endDate.split("-").map(Number);
+    const start = new Date(Date.UTC(sy, sm - 1, sd));
+    const end = new Date(Date.UTC(ey, em - 1, ed));
+    let count = 0;
+    const current = new Date(start);
+    while (current <= end) {
+        const day = current.getUTCDay();
+        if (day !== 0 && day !== 6) count++;
+        current.setUTCDate(current.getUTCDate() + 1);
+    }
+    return count;
+}
+
 export async function getTeamCapacity(
     startDate: string,
-    endDate: string
+    endDate: string,
+    period?: string
 ): Promise<TeamCapacityResponse> {
     const [activeUsers, timeEntries] = await Promise.all([
         db
@@ -552,16 +567,41 @@ export async function getTeamCapacity(
 
     const timeMap = new Map(timeEntries.map((t) => [t.userId, t]));
 
-    const daysInRange =
-        differenceInDays(new Date(endDate), new Date(startDate)) + 1;
+    // Fixed multipliers: Monthly=1, Weekly=(5/21), Daily=(1/21), Yearly=12
+    // For custom ranges, fall back to working-day-based calculation
+    const WORKING_DAYS_PER_MONTH = 21;
+
+    function getAvailableHours(monthlyHours: number): number {
+        switch (period) {
+            case "today":
+                return Number(
+                    (monthlyHours / WORKING_DAYS_PER_MONTH).toFixed(1)
+                );
+            case "week":
+                return Number(
+                    ((monthlyHours / WORKING_DAYS_PER_MONTH) * 5).toFixed(1)
+                );
+            case "month":
+                return monthlyHours;
+            case "year":
+                return Number((monthlyHours * 12).toFixed(1));
+            default: {
+                const workingDaysInRange = countWorkingDays(startDate, endDate);
+                return Number(
+                    (
+                        (monthlyHours * workingDaysInRange) /
+                        WORKING_DAYS_PER_MONTH
+                    ).toFixed(1)
+                );
+            }
+        }
+    }
 
     const entries: CapacityEntry[] = activeUsers.map((user) => {
         const time = timeMap.get(user.userId);
         const monthlyHours =
             user.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
-        const availableHours = Number(
-            ((monthlyHours * daysInRange) / 30).toFixed(1)
-        );
+        const availableHours = getAvailableHours(monthlyHours);
 
         return {
             userId: user.userId,

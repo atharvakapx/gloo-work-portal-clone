@@ -2,6 +2,7 @@ import type {
     CreateTaskTemplateCategoryApiResponse,
     DeleteTaskTemplateCategoryApiResponse,
     GetAllTaskTemplateCategoriesApiResponse,
+    GetSearchTaskTemplateCategoriesApiResponse,
     UpdateTaskTemplateCategoryApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -22,6 +23,7 @@ import {
     createTaskTemplateCategory,
     deleteTaskTemplateCategory,
     getAllTaskTemplateCategories,
+    searchTaskTemplateCategoriesByName,
     updateTaskTemplateCategory,
 } from "../../functions/task-template-category";
 import type { HonoVariables } from "../../types";
@@ -76,6 +78,38 @@ taskTemplateCategoriesRoutes.post(
                 "Task template category created successfully!"
             ) satisfies CreateTaskTemplateCategoryApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+// Search categories - Any PM user
+taskTemplateCategoriesRoutes.get(
+    "/search",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
+    async (c) => {
+        const q = c.req.query("q") ?? "";
+
+        const [categories, searchError] = await tryCatch(
+            searchTaskTemplateCategoriesByName(q)
+        );
+
+        if (searchError) {
+            const errorMessage = getErrorMessage(searchError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                categories,
+                "Task template categories fetched successfully!"
+            ) satisfies GetSearchTaskTemplateCategoriesApiResponse
         );
     }
 );

@@ -238,7 +238,12 @@ export function TeamCapacity({
         }
         return getPeriodDates(period ?? "month");
     }, [period, customRange]);
-    const { data, isLoading } = useTeamCapacity(startDate, endDate);
+    const periodParam = period ?? "custom";
+    const { data, isLoading } = useTeamCapacity(
+        startDate,
+        endDate,
+        periodParam
+    );
 
     const allEntries = useMemo(
         () => [

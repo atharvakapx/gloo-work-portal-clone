@@ -30,3 +30,12 @@ export type GetAllTaskTemplateCategoriesApiResponse = ApiResponseSuccess<
         taskTemplateCategories: TaskTemplateCategory[];
     }
 >;
+
+export type SearchTaskTemplateCategoryResult = {
+    id: string;
+    name: string;
+};
+
+export type GetSearchTaskTemplateCategoriesApiResponse = ApiResponseSuccess<
+    SearchTaskTemplateCategoryResult[]
+>;

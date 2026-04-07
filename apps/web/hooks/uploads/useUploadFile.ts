@@ -22,6 +22,10 @@ export const uploadFile = async ({ file, type, onProgress }: Data) => {
 
     const responseData = response.data as UploadFileApiResponseType;
 
+    if (!responseData.success) {
+        throw new Error(responseData.message ?? "Upload request failed");
+    }
+
     try {
         const fileBinary = await file.arrayBuffer();
 

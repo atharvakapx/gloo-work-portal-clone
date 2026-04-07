@@ -109,6 +109,7 @@ adminDashboardRoutes.get(
     async (c) => {
         const startDate = c.req.query("startDate");
         const endDate = c.req.query("endDate");
+        const period = c.req.query("period");
 
         if (!startDate || !endDate) {
             return c.json(
@@ -136,7 +137,7 @@ adminDashboardRoutes.get(
         }
 
         const [capacity, error] = await tryCatch(
-            getTeamCapacity(startDate, endDate)
+            getTeamCapacity(startDate, endDate, period)
         );
 
         if (error) {

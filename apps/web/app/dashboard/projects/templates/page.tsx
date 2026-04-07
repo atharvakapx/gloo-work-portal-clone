@@ -3,41 +3,93 @@
 import { CreateTaskTemplate } from "@/components/task-template/create-task-template";
 import { UpdateTaskTemplate } from "@/components/task-template/update-task-template";
 import { ViewTaskTemplate } from "@/components/task-template/view-task-template";
-import { useTaskTemplateCategories } from "@/hooks/task-template-categories/useTaskTemplateCategories";
+import { useSearchClients } from "@/hooks/clients/useSearchClients";
+import { useSearchTaskTemplateCategories } from "@/hooks/task-template-categories/useSearchTaskTemplateCategories";
 import { useTaskTemplates } from "@/hooks/task-templates/useTaskTemplates";
 import { useSession } from "@/lib/auth";
-import type { TaskTemplate } from "@gloo-work-portal/api-types";
+import type {
+    SearchClientResult,
+    SearchTaskTemplateCategoryResult,
+    TaskTemplate,
+} from "@gloo-work-portal/api-types";
 import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import { Combobox } from "@gloo-work-portal/ui/components/combobox";
 import { DataTable } from "@gloo-work-portal/ui/components/data-table";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@gloo-work-portal/ui/components/select";
+import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { Search } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { getColumns } from "./columns";
 
 export default function TemplatesPage() {
     const [searchValue, setSearchValue] = useState("");
-    const [categoryFilter, setCategoryFilter] = useState<string>("");
     const { data: session } = useSession();
 
     const isAdmin = session?.user?.type === USER_TYPES.ADMIN;
 
-    const { data: categoriesData } = useTaskTemplateCategories(
-        { limit: "500" },
-        true
+    // Category filter state
+    const [categoryQuery, setCategoryQuery] = useState("");
+    const [selectedCategory, setSelectedCategory] =
+        useState<SearchTaskTemplateCategoryResult | null>(null);
+    const debouncedCategoryQuery = useDebounce(categoryQuery, 500);
+
+    const { data: categoryResults, isLoading: categoriesLoading } =
+        useSearchTaskTemplateCategories({ q: debouncedCategoryQuery });
+
+    const categoryOptions = useMemo(() => {
+        const results = (categoryResults ?? []).map((cat) => ({
+            label: cat.name,
+            value: cat.id,
+        }));
+
+        if (
+            selectedCategory &&
+            !results.some((o) => o.value === selectedCategory.id)
+        ) {
+            results.unshift({
+                label: selectedCategory.name,
+                value: selectedCategory.id,
+            });
+        }
+
+        return results;
+    }, [categoryResults, selectedCategory]);
+
+    // Client filter state
+    const [clientQuery, setClientQuery] = useState("");
+    const [selectedClient, setSelectedClient] =
+        useState<SearchClientResult | null>(null);
+    const debouncedClientQuery = useDebounce(clientQuery, 500);
+
+    const { data: clientResults, isLoading: clientsLoading } = useSearchClients(
+        { q: debouncedClientQuery }
     );
+
+    const clientOptions = useMemo(() => {
+        const results = (clientResults ?? []).map((client) => ({
+            label: client.name ?? "Unknown",
+            value: client.id,
+        }));
+
+        if (
+            selectedClient &&
+            !results.some((o) => o.value === selectedClient.id)
+        ) {
+            results.unshift({
+                label: selectedClient.name ?? "Unknown",
+                value: selectedClient.id,
+            });
+        }
+
+        return results;
+    }, [clientResults, selectedClient]);
 
     const { data, isLoading, isError } = useTaskTemplates({
         search: searchValue ? { by: "name", value: searchValue } : undefined,
-        categoryId: categoryFilter || undefined,
+        categoryId: selectedCategory?.id || undefined,
+        clientId: selectedClient?.id || undefined,
     });
 
     const [viewTemplateId, setViewTemplateId] = useState<string | null>(null);
@@ -50,6 +102,30 @@ export default function TemplatesPage() {
     const columns = useMemo(
         () => getColumns(isAdmin ?? false, handleEdit),
         [isAdmin, handleEdit]
+    );
+
+    const handleCategoryChange = useCallback(
+        (selectedId: string) => {
+            if (!selectedId) {
+                setSelectedCategory(null);
+                return;
+            }
+            const cat = categoryResults?.find((c) => c.id === selectedId);
+            setSelectedCategory(cat || null);
+        },
+        [categoryResults]
+    );
+
+    const handleClientChange = useCallback(
+        (selectedId: string) => {
+            if (!selectedId) {
+                setSelectedClient(null);
+                return;
+            }
+            const client = clientResults?.find((c) => c.id === selectedId);
+            setSelectedClient(client || null);
+        },
+        [clientResults]
     );
 
     return (
@@ -77,26 +153,29 @@ export default function TemplatesPage() {
 
                 {/* Filters */}
                 <div className="flex w-full items-center gap-3 px-8 pb-6">
-                    <Select
-                        value={categoryFilter}
-                        onValueChange={(val) =>
-                            setCategoryFilter(val === "all" ? "" : val)
-                        }
-                    >
-                        <SelectTrigger className="w-48">
-                            <SelectValue placeholder="All Categories" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="all">All Categories</SelectItem>
-                            {(categoriesData?.taskTemplateCategories ?? []).map(
-                                (cat) => (
-                                    <SelectItem key={cat.id} value={cat.id}>
-                                        {cat.name}
-                                    </SelectItem>
-                                )
-                            )}
-                        </SelectContent>
-                    </Select>
+                    <div className="w-48">
+                        <Combobox
+                            options={categoryOptions}
+                            value={selectedCategory?.id || ""}
+                            onChange={handleCategoryChange}
+                            onSearchChange={setCategoryQuery}
+                            searchValue={categoryQuery}
+                            loading={categoriesLoading}
+                            placeholder="All Categories"
+                        />
+                    </div>
+
+                    <div className="w-48">
+                        <Combobox
+                            options={clientOptions}
+                            value={selectedClient?.id || ""}
+                            onChange={handleClientChange}
+                            onSearchChange={setClientQuery}
+                            searchValue={clientQuery}
+                            loading={clientsLoading}
+                            placeholder="All Clients"
+                        />
+                    </div>
                 </div>
             </div>
 

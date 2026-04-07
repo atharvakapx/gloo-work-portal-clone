@@ -90,6 +90,11 @@ export const createTaskSchema = z
         assignees: z
             .array(z.string().trim().min(1, "Assignee ID is required"))
             .min(1, "At least one assignee is required"),
+
+        // Subtask IDs from template - when provided, new subtasks are created by copying data from referenced tasks
+        templateSubtaskIds: z
+            .array(z.string().trim().min(1, "Subtask ID is required"))
+            .optional(),
     })
     .check((ctx) => {
         // 1. If startTime is provided, endTime must be provided

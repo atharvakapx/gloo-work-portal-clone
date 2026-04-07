@@ -3,14 +3,17 @@ import { SelectClient } from "@/components/shared/select-client";
 import { SelectUsers } from "@/components/shared/select-users";
 import { useTaskTemplateCategories } from "@/hooks/task-template-categories/useTaskTemplateCategories";
 import type { TaskTemplate } from "@gloo-work-portal/api-types";
+import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useFormContext } from "react-hook-form";
+import { uploadFile } from "@/hooks/uploads/useUploadFile";
 import { TextEditor } from "../text-editor/text-editor";
 import {
     GlassFormSection,
     GlassInputField,
     GlassSelectField,
 } from "../ui/glass";
+import { TemplateSubtaskSelect } from "./template-subtask-select";
 
 type TaskTemplateFormProps = {
     defaultData?: TaskTemplate;
@@ -35,6 +38,17 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
             label: cat.name,
         })
     );
+
+    async function handleImageUpload(file: File): Promise<string> {
+        const result = await uploadFile({
+            file,
+            type: UPLOAD_TYPES.EDITOR_IMAGE,
+        });
+        if (!result.readUrl) {
+            throw new Error("Upload failed: no URL returned");
+        }
+        return result.readUrl;
+    }
 
     return (
         <div className="flex flex-col gap-6">
@@ -91,6 +105,7 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
                 <TextEditor
                     defaultValue={defaultData?.description ?? ""}
                     onChange={(value) => setValue("description", value)}
+                    onImageUpload={handleImageUpload}
                 />
             </GlassFormSection>
 
@@ -134,6 +149,33 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
 
             {/* Additional Links */}
             <AdditionalLinks />
+
+            {/* Subtasks */}
+            <GlassFormSection
+                title="Subtasks"
+                description="Select existing subtasks to include in this template (optional)"
+            >
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="subtaskIds">Subtasks</Label>
+
+                    <TemplateSubtaskSelect
+                        onValueChange={(value) => setValue("subtaskIds", value)}
+                        defaultValue={
+                            defaultData?.subtasks?.map((s) => s.id) ?? []
+                        }
+                        defaultLabels={
+                            defaultData?.subtasks
+                                ? new Map(
+                                      defaultData.subtasks.map((s) => [
+                                          s.id,
+                                          `${s.title} (Parent: ${s.parentTaskName})`,
+                                      ])
+                                  )
+                                : undefined
+                        }
+                    />
+                </div>
+            </GlassFormSection>
         </div>
     );
 }

@@ -8,6 +8,17 @@ type TaskTemplateAssignee = {
     name: string;
 };
 
+export type TaskTemplateSubtask = {
+    id: string;
+    title: string;
+    description: string | null;
+    estimatedHours: string | null;
+    additionalLinks: { description: string; link: string }[] | null;
+    parentTaskId: string;
+    parentTaskName: string;
+    assignees: { id: string; name: string }[];
+};
+
 export type TaskTemplate = {
     id: string;
     name: string;
@@ -29,6 +40,7 @@ export type TaskTemplate = {
     subtemplateCount?: number;
     assignees?: TaskTemplateAssignee[];
     subtemplates?: TaskTemplate[];
+    subtasks?: TaskTemplateSubtask[];
     createdBy: {
         id: string;
         name: string;
