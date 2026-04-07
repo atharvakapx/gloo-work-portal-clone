@@ -3,8 +3,10 @@ import { SelectClient } from "@/components/shared/select-client";
 import { SelectUsers } from "@/components/shared/select-users";
 import { useTaskTemplateCategories } from "@/hooks/task-template-categories/useTaskTemplateCategories";
 import type { TaskTemplate } from "@gloo-work-portal/api-types";
+import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useFormContext } from "react-hook-form";
+import { uploadFile } from "@/hooks/uploads/useUploadFile";
 import { TextEditor } from "../text-editor/text-editor";
 import {
     GlassFormSection,
@@ -35,6 +37,14 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
             label: cat.name,
         })
     );
+
+    async function handleImageUpload(file: File): Promise<string> {
+        const result = await uploadFile({
+            file,
+            type: UPLOAD_TYPES.EDITOR_IMAGE,
+        });
+        return result.readUrl!;
+    }
 
     return (
         <div className="flex flex-col gap-6">
@@ -91,6 +101,7 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
                 <TextEditor
                     defaultValue={defaultData?.description ?? ""}
                     onChange={(value) => setValue("description", value)}
+                    onImageUpload={handleImageUpload}
                 />
             </GlassFormSection>
 

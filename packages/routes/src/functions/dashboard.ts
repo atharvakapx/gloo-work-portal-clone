@@ -32,7 +32,6 @@ import {
 import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
 import {
     addDays,
-    differenceInDays,
     endOfMonth,
     endOfWeek,
     startOfMonth,
@@ -505,6 +504,19 @@ export async function getAdminDashboardSummary(): Promise<AdminDashboardSummary>
     };
 }
 
+function countWorkingDays(startDate: string, endDate: string): number {
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    let count = 0;
+    const current = new Date(start);
+    while (current <= end) {
+        const day = current.getDay();
+        if (day !== 0 && day !== 6) count++;
+        current.setDate(current.getDate() + 1);
+    }
+    return count;
+}
+
 export async function getTeamCapacity(
     startDate: string,
     endDate: string
@@ -552,15 +564,19 @@ export async function getTeamCapacity(
 
     const timeMap = new Map(timeEntries.map((t) => [t.userId, t]));
 
-    const daysInRange =
-        differenceInDays(new Date(endDate), new Date(startDate)) + 1;
+    // Count working days (Mon-Fri) in the date range for capacity calculation
+    const workingDaysInRange = countWorkingDays(startDate, endDate);
+    const WORKING_DAYS_PER_MONTH = 20; // 4 weeks * 5 days
 
     const entries: CapacityEntry[] = activeUsers.map((user) => {
         const time = timeMap.get(user.userId);
         const monthlyHours =
             user.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
         const availableHours = Number(
-            ((monthlyHours * daysInRange) / 30).toFixed(1)
+            (
+                (monthlyHours * workingDaysInRange) /
+                WORKING_DAYS_PER_MONTH
+            ).toFixed(1)
         );
 
         return {
