@@ -12,6 +12,7 @@ import {
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
+import { taskTable } from "./task";
 
 export const taskTemplateCategoryTable = pgTable(
     "task_template_categories",
@@ -83,6 +84,25 @@ export const taskTemplateAssigneeTable = pgTable(
         primaryKey({
             columns: [table.templateId, table.userId],
             name: "task_template_assignee_pk",
+        }),
+    ]
+);
+
+export const taskTemplateSubtaskTable = pgTable(
+    "task_template_subtasks",
+    {
+        ...getTableTrackingColumns(),
+        templateId: text("template_id")
+            .notNull()
+            .references(() => taskTemplateTable.id),
+        taskId: text("task_id")
+            .notNull()
+            .references(() => taskTable.id),
+    },
+    (table) => [
+        primaryKey({
+            columns: [table.templateId, table.taskId],
+            name: "task_template_subtask_pk",
         }),
     ]
 );

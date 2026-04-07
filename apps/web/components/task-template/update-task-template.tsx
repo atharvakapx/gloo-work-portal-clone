@@ -71,6 +71,7 @@ function UpdateTaskTemplateForm({
             estimatedHours: templateData.estimatedHours ?? undefined,
             additionalLinks: templateData.additionalLinks ?? [],
             assignees: templateData.assignees?.map((a) => a.id) ?? [],
+            subtaskIds: templateData.subtasks?.map((s) => s.id) ?? [],
         },
     });
 

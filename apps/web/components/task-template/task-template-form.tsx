@@ -13,6 +13,7 @@ import {
     GlassInputField,
     GlassSelectField,
 } from "../ui/glass";
+import { TemplateSubtaskSelect } from "./template-subtask-select";
 
 type TaskTemplateFormProps = {
     defaultData?: TaskTemplate;
@@ -145,6 +146,33 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
 
             {/* Additional Links */}
             <AdditionalLinks />
+
+            {/* Subtasks */}
+            <GlassFormSection
+                title="Subtasks"
+                description="Select existing subtasks to include in this template (optional)"
+            >
+                <div className="flex w-full flex-col gap-2">
+                    <Label htmlFor="subtaskIds">Subtasks</Label>
+
+                    <TemplateSubtaskSelect
+                        onValueChange={(value) => setValue("subtaskIds", value)}
+                        defaultValue={
+                            defaultData?.subtasks?.map((s) => s.id) ?? []
+                        }
+                        defaultLabels={
+                            defaultData?.subtasks
+                                ? new Map(
+                                      defaultData.subtasks.map((s) => [
+                                          s.id,
+                                          `${s.title} (Parent: ${s.parentTaskName})`,
+                                      ])
+                                  )
+                                : undefined
+                        }
+                    />
+                </div>
+            </GlassFormSection>
         </div>
     );
 }

@@ -8,7 +8,9 @@ import {
 import {
     NOTIFICATION_TYPES,
     PROJECT_ACCESS_TYPES,
+    PROJECT_TYPE,
     TASK_STATUS,
+    TIME_ENTRY_CATEGORIES,
     TIME_ENTRY_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
@@ -43,11 +45,13 @@ import {
     desc,
     eq,
     inArray,
+    isNotNull,
     isNull,
     ne,
     or,
     sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "startDate", "dueDate"];
@@ -146,6 +150,7 @@ export async function createTask(
         startTime,
         endTime,
         estimatedHours,
+        templateSubtaskIds,
     } = data;
 
     const [project] = await db
@@ -170,6 +175,11 @@ export async function createTask(
         if (!parentTask) {
             throw new Error("Parent task doesn't exist!");
         }
+    }
+
+    // Validate template subtask references before the transaction
+    if (templateSubtaskIds && templateSubtaskIds.length > 0) {
+        await validateSubtaskHierarchy(templateSubtaskIds);
     }
 
     const task = await db.transaction(async (trx) => {
@@ -300,6 +310,170 @@ export async function createTask(
             }));
 
             await trx.insert(timeEntryTable).values(timeEntriesData);
+        }
+
+        // Create subtasks from template subtask references
+        // (hierarchy/project validation already done before the transaction)
+        if (templateSubtaskIds && templateSubtaskIds.length > 0) {
+            const referencedSubtasks = await trx
+                .select({
+                    id: taskTable.id,
+                    title: taskTable.title,
+                    description: taskTable.description,
+                    estimatedHours: taskTable.estimatedHours,
+                    additionalLinks: taskTable.additionalLinks,
+                })
+                .from(taskTable)
+                .where(
+                    and(
+                        inArray(taskTable.id, templateSubtaskIds),
+                        eq(taskTable.isDeleted, false),
+                        isNotNull(taskTable.parentTaskId)
+                    )
+                );
+
+            // Fetch assignees for all referenced subtasks
+            const refSubtaskIds = referencedSubtasks.map((s) => s.id);
+            const refSubtaskAssignees =
+                refSubtaskIds.length > 0
+                    ? await trx
+                          .select({
+                              taskId: taskAssigneeTable.taskId,
+                              userId: taskAssigneeTable.userId,
+                          })
+                          .from(taskAssigneeTable)
+                          .where(
+                              inArray(taskAssigneeTable.taskId, refSubtaskIds)
+                          )
+                    : [];
+
+            const assigneesByTaskId = new Map<string, string[]>();
+            for (const a of refSubtaskAssignees) {
+                const list = assigneesByTaskId.get(a.taskId) ?? [];
+                list.push(a.userId);
+                assigneesByTaskId.set(a.taskId, list);
+            }
+
+            // Determine category based on project type
+            const timeEntryCategory =
+                project.type === PROJECT_TYPE.RETAINER
+                    ? TIME_ENTRY_CATEGORIES.RETAINERS
+                    : TIME_ENTRY_CATEGORIES.PROJECTS;
+            const subtaskIsBillable = isBillable ?? true;
+
+            for (const refSubtask of referencedSubtasks) {
+                const subtaskAssignees =
+                    assigneesByTaskId.get(refSubtask.id) ?? [];
+
+                const [newSubtask] = await trx
+                    .insert(taskTable)
+                    .values({
+                        projectId,
+                        parentTaskId: task.id,
+                        startDate,
+                        dueDate,
+                        title: refSubtask.title,
+                        createdBy: submittedBy.id,
+                        description: refSubtask.description,
+                        status: TASK_STATUS.NEW,
+                        isUrgent: false,
+                        isBillable: subtaskIsBillable,
+                        additionalLinks: refSubtask.additionalLinks,
+                        estimatedHours: refSubtask.estimatedHours ?? undefined,
+                    })
+                    .returning({ id: taskTable.id });
+
+                if (subtaskAssignees.length > 0) {
+                    // Validate assignees exist
+                    const assigneeUsers = await trx
+                        .select({ id: users.id })
+                        .from(users)
+                        .where(inArray(users.id, subtaskAssignees));
+
+                    const validAssigneeIds = assigneeUsers.map((u) => u.id);
+
+                    if (validAssigneeIds.length > 0) {
+                        const subtaskAssigneeData: NewTaskAssignee[] =
+                            validAssigneeIds.map((userId) => ({
+                                taskId: newSubtask.id,
+                                userId,
+                            }));
+
+                        await trx
+                            .insert(taskAssigneeTable)
+                            .values(subtaskAssigneeData);
+
+                        // Grant project access to new assignees
+                        const existingAccess = await trx
+                            .select({ userId: projectAccessTable.userId })
+                            .from(projectAccessTable)
+                            .where(
+                                and(
+                                    eq(projectAccessTable.projectId, projectId),
+                                    inArray(
+                                        projectAccessTable.userId,
+                                        validAssigneeIds
+                                    )
+                                )
+                            );
+
+                        const existingUserIds = new Set(
+                            existingAccess.map((a) => a.userId)
+                        );
+                        const newProjectMembers = validAssigneeIds.filter(
+                            (uid) => !existingUserIds.has(uid)
+                        );
+
+                        if (newProjectMembers.length > 0) {
+                            const projectAccessData: NewProjectAccess[] =
+                                newProjectMembers.map((userId) => ({
+                                    projectId,
+                                    userId,
+                                    accessType: PROJECT_ACCESS_TYPES.EXTERNAL,
+                                    bHours: "0",
+                                    nbHours: "0",
+                                }));
+
+                            await trx
+                                .insert(projectAccessTable)
+                                .values(projectAccessData);
+                        }
+
+                        // Create time entries for subtask assignees
+                        const subtaskDuration = (
+                            refSubtask.estimatedHours
+                                ? parseFloat(refSubtask.estimatedHours)
+                                : 0.5
+                        ).toFixed(2);
+
+                        const subtaskTimeEntries: NewTimeEntry[] =
+                            validAssigneeIds.map((userId) => ({
+                                title: refSubtask.title,
+                                type: subtaskIsBillable
+                                    ? TIME_ENTRY_TYPES.BILLED_TASK
+                                    : TIME_ENTRY_TYPES.UNBILLED_TASK,
+                                userId,
+                                createdBy: submittedBy.id,
+                                projectId,
+                                taskId: newSubtask.id,
+                                date: startDate,
+                                startTime: null,
+                                endTime: null,
+                                durationInHours: subtaskDuration,
+                                category: timeEntryCategory as
+                                    | "projects"
+                                    | "retainers",
+                                hourlyRate: "0",
+                                isHighPriority: false,
+                                isUnscheduled: true,
+                            }));
+
+                        await trx
+                            .insert(timeEntryTable)
+                            .values(subtaskTimeEntries);
+                    }
+                }
+            }
         }
 
         return task;
@@ -1376,4 +1550,201 @@ export async function isUserTaskCreator(
         .where(eq(taskTable.id, taskId));
 
     return task?.createdBy === userId;
+}
+
+/**
+ * Given a list of subtask IDs, returns only those that are valid:
+ * - Exists and is not deleted
+ * - Has a parentTaskId (is actually a subtask)
+ * - All ancestor tasks in the chain are not deleted
+ * - The associated project is not deleted
+ */
+export async function getValidSubtaskIds(
+    subtaskIds: string[]
+): Promise<Set<string>> {
+    if (subtaskIds.length === 0) return new Set();
+
+    // 1. Fetch subtasks with basic conditions
+    const subtasks = await db
+        .select({
+            id: taskTable.id,
+            parentTaskId: taskTable.parentTaskId,
+            projectId: taskTable.projectId,
+        })
+        .from(taskTable)
+        .where(
+            and(
+                inArray(taskTable.id, subtaskIds),
+                eq(taskTable.isDeleted, false),
+                isNotNull(taskTable.parentTaskId)
+            )
+        );
+
+    if (subtasks.length === 0) return new Set();
+
+    // 2. Check projects are not deleted
+    const projectIds = [...new Set(subtasks.map((s) => s.projectId))];
+    const validProjects = await db
+        .select({ id: projectTable.id })
+        .from(projectTable)
+        .where(
+            and(
+                inArray(projectTable.id, projectIds),
+                eq(projectTable.isDeleted, false)
+            )
+        );
+    const validProjectIds = new Set(validProjects.map((p) => p.id));
+
+    // 3. Batch-fetch all ancestors level by level
+    const ancestorCache = new Map<
+        string,
+        { isDeleted: boolean; parentTaskId: string | null }
+    >();
+    let idsToFetch = subtasks
+        .map((s) => s.parentTaskId)
+        .filter((id): id is string => id !== null);
+
+    while (idsToFetch.length > 0) {
+        const unfetched = idsToFetch.filter((id) => !ancestorCache.has(id));
+        if (unfetched.length === 0) break;
+
+        const ancestors = await db
+            .select({
+                id: taskTable.id,
+                parentTaskId: taskTable.parentTaskId,
+                isDeleted: taskTable.isDeleted,
+            })
+            .from(taskTable)
+            .where(inArray(taskTable.id, unfetched));
+
+        const nextIds: string[] = [];
+        for (const a of ancestors) {
+            ancestorCache.set(a.id, {
+                isDeleted: a.isDeleted,
+                parentTaskId: a.parentTaskId,
+            });
+            if (a.parentTaskId && !ancestorCache.has(a.parentTaskId)) {
+                nextIds.push(a.parentTaskId);
+            }
+        }
+
+        idsToFetch = nextIds;
+    }
+
+    // 4. For each subtask, walk up the cached ancestor chain
+    const validIds = new Set<string>();
+
+    for (const subtask of subtasks) {
+        // Check project
+        if (!validProjectIds.has(subtask.projectId)) continue;
+
+        // Walk up ancestors
+        let isValid = true;
+        let currentId = subtask.parentTaskId;
+
+        while (currentId) {
+            const ancestor = ancestorCache.get(currentId);
+            if (!ancestor || ancestor.isDeleted) {
+                isValid = false;
+                break;
+            }
+            currentId = ancestor.parentTaskId;
+        }
+
+        if (isValid) validIds.add(subtask.id);
+    }
+
+    return validIds;
+}
+
+/**
+ * Validates that all given subtask IDs are valid (exist, not deleted,
+ * project not deleted, all ancestors not deleted). Throws on invalid.
+ */
+export async function validateSubtaskHierarchy(
+    subtaskIds: string[]
+): Promise<void> {
+    if (subtaskIds.length === 0) return;
+
+    const validIds = await getValidSubtaskIds(subtaskIds);
+
+    if (validIds.size !== subtaskIds.length) {
+        throw new Error(
+            "One or more subtasks are invalid — they may be deleted, belong to a deleted project, or have deleted ancestor tasks!"
+        );
+    }
+}
+
+/**
+ * Search subtasks (tasks where parentTaskId IS NOT NULL) across all projects.
+ * Filters out deleted subtasks, subtasks with deleted ancestors, and subtasks
+ * belonging to deleted projects.
+ */
+export async function searchSubtasks(query: string) {
+    const parentTask = alias(taskTable, "parent_task");
+    const trimmedQuery = query.trim();
+
+    const select = {
+        id: taskTable.id,
+        name: taskTable.title,
+        parentTaskId: taskTable.parentTaskId,
+        parentTaskName: parentTask.title,
+    };
+
+    const baseWhere = and(
+        eq(taskTable.isDeleted, false),
+        isNotNull(taskTable.parentTaskId),
+        eq(parentTask.isDeleted, false),
+        eq(projectTable.isDeleted, false)
+    );
+
+    // parentTaskId is guaranteed non-null by the isNotNull filter
+    const castResult = (
+        rows: {
+            id: string;
+            name: string;
+            parentTaskId: string | null;
+            parentTaskName: string;
+        }[]
+    ) =>
+        rows.map((r) => ({
+            ...r,
+            parentTaskId: r.parentTaskId as string,
+        }));
+
+    let rows;
+
+    if (!trimmedQuery) {
+        rows = await db
+            .select(select)
+            .from(taskTable)
+            .innerJoin(parentTask, eq(taskTable.parentTaskId, parentTask.id))
+            .innerJoin(projectTable, eq(taskTable.projectId, projectTable.id))
+            .where(baseWhere)
+            .orderBy(desc(taskTable.createdAt))
+            .limit(20);
+    } else {
+        rows = await db
+            .select(select)
+            .from(taskTable)
+            .innerJoin(parentTask, eq(taskTable.parentTaskId, parentTask.id))
+            .innerJoin(projectTable, eq(taskTable.projectId, projectTable.id))
+            .where(
+                and(
+                    baseWhere,
+                    sql`(
+                        to_tsvector('english', ${taskTable.title})
+                        @@ plainto_tsquery('english', ${trimmedQuery})
+                        OR ${taskTable.title} ILIKE ${"%" + trimmedQuery + "%"}
+                    )`
+                )
+            )
+            .limit(20);
+    }
+
+    if (rows.length === 0) return [];
+
+    // Post-filter: check full ancestor hierarchy (beyond immediate parent)
+    const validIds = await getValidSubtaskIds(rows.map((r) => r.id));
+    return castResult(rows.filter((r) => validIds.has(r.id)));
 }

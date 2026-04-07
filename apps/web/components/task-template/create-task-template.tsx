@@ -29,6 +29,7 @@ export function CreateTaskTemplate({
         defaultValues: {
             additionalLinks: [],
             assignees: [],
+            subtaskIds: [],
         },
     });
 

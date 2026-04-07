@@ -24,6 +24,7 @@ import type {
     taskTable,
     taskTemplateAssigneeTable,
     taskTemplateCategoryTable,
+    taskTemplateSubtaskTable,
     taskTemplateTable,
 } from "./schemas";
 import { appAccessTable } from "./schemas/access";
@@ -229,4 +230,11 @@ export type TaskTemplateAssignee = InferSelectModel<
 >;
 export type NewTaskTemplateAssignee = InferInsertModel<
     typeof taskTemplateAssigneeTable
+>;
+
+export type TaskTemplateSubtask = InferSelectModel<
+    typeof taskTemplateSubtaskTable
+>;
+export type NewTaskTemplateSubtask = InferInsertModel<
+    typeof taskTemplateSubtaskTable
 >;

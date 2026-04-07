@@ -53,3 +53,14 @@ export type GetTaskByIdApiResponse = ApiResponseSuccess<Task>;
 export type DuplicateTaskApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
+
+export type SearchSubtaskResult = {
+    id: string;
+    name: string;
+    parentTaskId: string;
+    parentTaskName: string;
+};
+
+export type GetSearchSubtasksApiResponse = ApiResponseSuccess<
+    SearchSubtaskResult[]
+>;

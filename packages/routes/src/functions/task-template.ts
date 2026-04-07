@@ -6,14 +6,18 @@ import {
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
+    taskAssigneeTable,
+    taskTable,
     taskTemplateAssigneeTable,
     taskTemplateCategoryTable,
+    taskTemplateSubtaskTable,
     taskTemplateTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type {
     NewTaskTemplate,
     NewTaskTemplateAssignee,
+    NewTaskTemplateSubtask,
 } from "@gloo-work-portal/db/types";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
@@ -23,6 +27,7 @@ import type {
 import { SQL, and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
+import { getValidSubtaskIds, validateSubtaskHierarchy } from "./task";
 
 const ALLOWED_SORT_COLUMNS = ["name", "createdAt"];
 const ALLOWED_SEARCH_COLUMNS = ["name"];
@@ -83,6 +88,7 @@ export async function createTaskTemplate(
         estimatedHours,
         additionalLinks,
         assignees,
+        subtaskIds,
         createdBy,
     } = data;
 
@@ -130,6 +136,11 @@ export async function createTaskTemplate(
         }
     }
 
+    // Validate subtask references (project + full ancestor hierarchy)
+    if (subtaskIds && subtaskIds.length > 0) {
+        await validateSubtaskHierarchy(subtaskIds);
+    }
+
     const template = await db.transaction(async (trx) => {
         const templateData: NewTaskTemplate = {
             name,
@@ -167,6 +178,18 @@ export async function createTaskTemplate(
             );
 
             await trx.insert(taskTemplateAssigneeTable).values(assigneeData);
+        }
+
+        // Insert subtask references (validation already done before the transaction)
+        if (subtaskIds && subtaskIds.length > 0) {
+            const subtaskData: NewTaskTemplateSubtask[] = subtaskIds.map(
+                (taskId) => ({
+                    templateId: template.id,
+                    taskId,
+                })
+            );
+
+            await trx.insert(taskTemplateSubtaskTable).values(subtaskData);
         }
 
         return template;
@@ -350,11 +373,75 @@ export async function getTaskTemplateById(id: string) {
         assignees: assigneesByTemplateId.get(subtemplate.id) ?? [],
     }));
 
+    // Fetch subtask references from the junction table
+    const parentTask = alias(taskTable, "parent_task");
+    const subtaskRefs = await db
+        .select({
+            id: taskTable.id,
+            title: taskTable.title,
+            description: taskTable.description,
+            estimatedHours: taskTable.estimatedHours,
+            additionalLinks: taskTable.additionalLinks,
+            parentTaskId: taskTable.parentTaskId,
+            parentTaskName: parentTask.title,
+        })
+        .from(taskTemplateSubtaskTable)
+        .innerJoin(taskTable, eq(taskTemplateSubtaskTable.taskId, taskTable.id))
+        .innerJoin(parentTask, eq(taskTable.parentTaskId, parentTask.id))
+        .where(
+            and(
+                eq(taskTemplateSubtaskTable.templateId, template.id),
+                eq(taskTable.isDeleted, false),
+                eq(parentTask.isDeleted, false)
+            )
+        );
+
+    // Post-filter: check full ancestor hierarchy + project not deleted
+    const validSubtaskIds =
+        subtaskRefs.length > 0
+            ? await getValidSubtaskIds(subtaskRefs.map((s) => s.id))
+            : new Set<string>();
+    const filteredSubtaskRefs = subtaskRefs.filter((s) =>
+        validSubtaskIds.has(s.id)
+    );
+
+    // Fetch assignees for all valid referenced subtasks
+    const subtaskRefIds = filteredSubtaskRefs.map((s) => s.id);
+    const subtaskRefAssignees =
+        subtaskRefIds.length > 0
+            ? await db
+                  .select({
+                      taskId: taskAssigneeTable.taskId,
+                      id: users.id,
+                      name: users.name,
+                  })
+                  .from(taskAssigneeTable)
+                  .innerJoin(users, eq(users.id, taskAssigneeTable.userId))
+                  .where(inArray(taskAssigneeTable.taskId, subtaskRefIds))
+            : [];
+
+    const subtaskAssigneesByTaskId = new Map<
+        string,
+        { id: string; name: string }[]
+    >();
+    for (const a of subtaskRefAssignees) {
+        const list = subtaskAssigneesByTaskId.get(a.taskId) ?? [];
+        list.push({ id: a.id, name: a.name ?? "" });
+        subtaskAssigneesByTaskId.set(a.taskId, list);
+    }
+
+    const subtasks = filteredSubtaskRefs.map((ref) => ({
+        ...ref,
+        parentTaskId: ref.parentTaskId as string,
+        assignees: subtaskAssigneesByTaskId.get(ref.id) ?? [],
+    }));
+
     return {
         ...template,
         client: template.client?.id ? template.client : null,
         assignees,
         subtemplates: subtemplatesWithAssignees,
+        subtasks,
     };
 }
 
@@ -384,6 +471,7 @@ export async function updateTaskTemplate(
         estimatedHours,
         additionalLinks,
         assignees,
+        subtaskIds,
     } = data;
 
     // Validate category if being changed
@@ -434,6 +522,11 @@ export async function updateTaskTemplate(
         if (!parentTemplate) {
             throw new Error("Parent template not found!");
         }
+    }
+
+    // Validate subtask references (project + full ancestor hierarchy)
+    if (subtaskIds !== undefined && subtaskIds.length > 0) {
+        await validateSubtaskHierarchy(subtaskIds);
     }
 
     await db.transaction(async (trx) => {
@@ -504,6 +597,27 @@ export async function updateTaskTemplate(
                     .values(assigneeData);
             }
         }
+
+        // Handle subtask reference updates (full replacement)
+        // (validation already done before the transaction)
+        if (subtaskIds !== undefined) {
+            // Remove all existing subtask references
+            await trx
+                .delete(taskTemplateSubtaskTable)
+                .where(eq(taskTemplateSubtaskTable.templateId, data.id));
+
+            // Add new subtask references
+            if (subtaskIds.length > 0) {
+                const subtaskData: NewTaskTemplateSubtask[] = subtaskIds.map(
+                    (taskId) => ({
+                        templateId: data.id,
+                        taskId,
+                    })
+                );
+
+                await trx.insert(taskTemplateSubtaskTable).values(subtaskData);
+            }
+        }
     });
 
     return { id: data.id };
@@ -542,6 +656,11 @@ export async function deleteTaskTemplate(id: string) {
     await db
         .delete(taskTemplateAssigneeTable)
         .where(inArray(taskTemplateAssigneeTable.templateId, allTemplateIds));
+
+    // Clean up subtask reference rows
+    await db
+        .delete(taskTemplateSubtaskTable)
+        .where(inArray(taskTemplateSubtaskTable.templateId, allTemplateIds));
 
     return { id };
 }

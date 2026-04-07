@@ -3,7 +3,7 @@ import { SelectTemplate } from "@/components/shared/select-template";
 import { SelectUsers } from "@/components/shared/select-users";
 import { getTaskTemplateById } from "@/hooks/task-templates/useTaskTemplate";
 import { useSession } from "@/lib/auth";
-import type { Task } from "@gloo-work-portal/api-types";
+import type { Task, TaskTemplateSubtask } from "@gloo-work-portal/api-types";
 import {
     PROJECT_ACCESS_TYPES,
     TASK_STATUS,
@@ -16,7 +16,7 @@ import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Clock, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, ListTodo, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { TextEditor } from "../text-editor/text-editor";
@@ -183,6 +183,10 @@ export function TaskForm({
     // setValue alone. Bumping templateKey forces them to remount with fresh values.
     const isCreateMode = !defaultData;
     const [templateKey, setTemplateKey] = useState(0);
+    const [templateSubtasks, setTemplateSubtasks] = useState<
+        TaskTemplateSubtask[]
+    >([]);
+    const [subtasksExpanded, setSubtasksExpanded] = useState(false);
     const handleTemplateSelect = useCallback(
         async (templateId: string) => {
             const toast = new ToastNotification("apply-template");
@@ -208,6 +212,18 @@ export function TaskForm({
                         "assignees",
                         template.assignees.map((a) => a.id)
                     );
+                }
+
+                // Handle template subtasks
+                if (template.subtasks?.length) {
+                    setTemplateSubtasks(template.subtasks);
+                    setValue(
+                        "templateSubtaskIds",
+                        template.subtasks.map((s) => s.id)
+                    );
+                } else {
+                    setTemplateSubtasks([]);
+                    setValue("templateSubtaskIds", undefined);
                 }
 
                 // Force remount of components with internal state
@@ -327,6 +343,56 @@ export function TaskForm({
                     description="Optionally select a template to auto-fill description, assignees, estimated hours, and links"
                 >
                     <SelectTemplate onSelect={handleTemplateSelect} />
+                </GlassFormSection>
+            )}
+
+            {/* Template Subtasks - shown when a template with subtasks is applied */}
+            {isCreateMode && templateSubtasks.length > 0 && (
+                <GlassFormSection
+                    title="Template Subtasks"
+                    description="These subtasks will be created along with the task"
+                    icon={<ListTodo className="size-5" />}
+                >
+                    <button
+                        type="button"
+                        className="flex w-full items-center gap-2 text-sm font-medium"
+                        onClick={() => setSubtasksExpanded(!subtasksExpanded)}
+                    >
+                        {subtasksExpanded ? (
+                            <ChevronDown className="size-4" />
+                        ) : (
+                            <ChevronRight className="size-4" />
+                        )}
+                        {templateSubtasks.length} subtask
+                        {templateSubtasks.length !== 1 ? "s" : ""} from template
+                    </button>
+
+                    {subtasksExpanded && (
+                        <div className="mt-3 space-y-2">
+                            {templateSubtasks.map((subtask) => (
+                                <div
+                                    key={subtask.id}
+                                    className="border-border rounded-md border p-3"
+                                >
+                                    <p className="text-sm font-medium">
+                                        {subtask.title}
+                                    </p>
+                                    <p className="text-muted-foreground text-xs">
+                                        Parent: {subtask.parentTaskName}
+                                    </p>
+                                    {subtask.assignees &&
+                                        subtask.assignees.length > 0 && (
+                                            <p className="text-muted-foreground mt-1 text-xs">
+                                                Assignees:{" "}
+                                                {subtask.assignees
+                                                    .map((a) => a.name)
+                                                    .join(", ")}
+                                            </p>
+                                        )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </GlassFormSection>
             )}
 

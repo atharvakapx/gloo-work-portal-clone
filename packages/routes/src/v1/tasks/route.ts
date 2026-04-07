@@ -1,6 +1,7 @@
 import type {
     DeleteTaskApiResponse,
     DuplicateTaskApiResponse,
+    GetSearchSubtasksApiResponse,
     GetTaskByIdApiResponse,
     UpdateTaskApiResponse,
 } from "@gloo-work-portal/api-types";
@@ -24,6 +25,7 @@ import {
     getTaskById,
     isUserTaskAssignee,
     isUserTaskCreator,
+    searchSubtasks,
     updateTask,
 } from "../../functions/task";
 import type { HonoVariables } from "../../types";
@@ -34,6 +36,27 @@ import {
 } from "../../utils/auth";
 
 const tasksRoutes = new Hono<{ Variables: HonoVariables }>().basePath("/tasks");
+
+// Search subtasks (tasks with parentTaskId) across all projects - for template subtask selection
+tasksRoutes.get(
+    "/subtasks/search",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
+    async (c) => {
+        const q = c.req.query("q") ?? "";
+
+        const subtasks = await searchSubtasks(q);
+
+        return c.json(
+            getSuccessApiResponse(
+                subtasks,
+                "Subtasks fetched successfully!"
+            ) satisfies GetSearchSubtasksApiResponse
+        );
+    }
+);
 
 /**
  * Update task - Access control:
