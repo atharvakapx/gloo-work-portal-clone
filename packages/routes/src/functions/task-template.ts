@@ -646,21 +646,27 @@ export async function deleteTaskTemplate(id: string) {
 
     const allTemplateIds = [id, ...childTemplates.map((c) => c.id)];
 
-    // Soft delete the template and all its children
-    await db
-        .update(taskTemplateTable)
-        .set({ isDeleted: true })
-        .where(inArray(taskTemplateTable.id, allTemplateIds));
+    await db.transaction(async (trx) => {
+        // Soft delete the template and all its children
+        await trx
+            .update(taskTemplateTable)
+            .set({ isDeleted: true })
+            .where(inArray(taskTemplateTable.id, allTemplateIds));
 
-    // Clean up orphaned assignee rows
-    await db
-        .delete(taskTemplateAssigneeTable)
-        .where(inArray(taskTemplateAssigneeTable.templateId, allTemplateIds));
+        // Clean up orphaned assignee rows
+        await trx
+            .delete(taskTemplateAssigneeTable)
+            .where(
+                inArray(taskTemplateAssigneeTable.templateId, allTemplateIds)
+            );
 
-    // Clean up subtask reference rows
-    await db
-        .delete(taskTemplateSubtaskTable)
-        .where(inArray(taskTemplateSubtaskTable.templateId, allTemplateIds));
+        // Clean up subtask reference rows
+        await trx
+            .delete(taskTemplateSubtaskTable)
+            .where(
+                inArray(taskTemplateSubtaskTable.templateId, allTemplateIds)
+            );
+    });
 
     return { id };
 }

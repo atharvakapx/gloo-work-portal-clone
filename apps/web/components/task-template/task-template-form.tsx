@@ -44,7 +44,10 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
             file,
             type: UPLOAD_TYPES.EDITOR_IMAGE,
         });
-        return result.readUrl!;
+        if (!result.readUrl) {
+            throw new Error("Upload failed: no URL returned");
+        }
+        return result.readUrl;
     }
 
     return (

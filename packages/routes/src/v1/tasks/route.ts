@@ -47,7 +47,16 @@ tasksRoutes.get(
     async (c) => {
         const q = c.req.query("q") ?? "";
 
-        const subtasks = await searchSubtasks(q);
+        const [subtasks, searchError] = await tryCatch(searchSubtasks(q));
+
+        if (searchError) {
+            const errorMessage = getErrorMessage(searchError);
+
+            return c.json(
+                getErrorApiResponse(errorMessage),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
 
         return c.json(
             getSuccessApiResponse(

@@ -57,6 +57,7 @@ import { getPaginationMetadata } from "../utils/pagination";
 const ALLOWED_SORT_COLUMNS = ["title", "createdAt", "startDate", "dueDate"];
 const ALLOWED_SEARCH_COLUMNS = ["title"];
 const ALLOWED_FILTER_COLUMNS = ["status", "projectId", "startDate", "dueDate"];
+const DEFAULT_ESTIMATED_HOURS = 0.5;
 
 function getTaskSelect() {
     return {
@@ -282,7 +283,9 @@ export async function createTask(
                 durationInHours = ((endMinutes - startMinutes) / 60).toFixed(2);
             } else {
                 // Use estimatedHours or default to 0.5 (30 mins)
-                durationInHours = (estimatedHours ?? 0.5).toFixed(2);
+                durationInHours = (
+                    estimatedHours ?? DEFAULT_ESTIMATED_HOURS
+                ).toFixed(2);
             }
 
             // Determine category based on project type
@@ -443,7 +446,7 @@ export async function createTask(
                         const subtaskDuration = (
                             refSubtask.estimatedHours
                                 ? parseFloat(refSubtask.estimatedHours)
-                                : 0.5
+                                : DEFAULT_ESTIMATED_HOURS
                         ).toFixed(2);
 
                         const subtaskTimeEntries: NewTimeEntry[] =
@@ -959,7 +962,9 @@ export async function updateTask(
                 } else if (startTime === null && endTime === null) {
                     (
                         timeEntryUpdateData as Record<string, unknown>
-                    ).durationInHours = (estimatedHours ?? 0.5).toFixed(2);
+                    ).durationInHours = (
+                        estimatedHours ?? DEFAULT_ESTIMATED_HOURS
+                    ).toFixed(2);
                 }
             }
 
@@ -1102,7 +1107,9 @@ export async function updateTask(
                         60
                     ).toFixed(2);
                 } else {
-                    durationInHours = (taskEstimatedHours ?? 0.5).toFixed(2);
+                    durationInHours = (
+                        taskEstimatedHours ?? DEFAULT_ESTIMATED_HOURS
+                    ).toFixed(2);
                 }
 
                 const timeEntryCategory =
