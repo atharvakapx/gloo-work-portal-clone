@@ -93,7 +93,7 @@ async function getHoursSummary(userId: string) {
 
     const monthlyHours =
         userResult?.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
-    const weeklyHours = Number((monthlyHours / 4).toFixed(1));
+    const weeklyHours = Number(((monthlyHours / 21) * 5).toFixed(1));
 
     const [weekly, monthly] = await Promise.all([
         getHoursForPeriod(userId, weekStart, weekEnd, weeklyHours),
@@ -505,14 +505,16 @@ export async function getAdminDashboardSummary(): Promise<AdminDashboardSummary>
 }
 
 function countWorkingDays(startDate: string, endDate: string): number {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
+    const [sy, sm, sd] = startDate.split("-").map(Number);
+    const [ey, em, ed] = endDate.split("-").map(Number);
+    const start = new Date(Date.UTC(sy, sm - 1, sd));
+    const end = new Date(Date.UTC(ey, em - 1, ed));
     let count = 0;
     const current = new Date(start);
     while (current <= end) {
-        const day = current.getDay();
+        const day = current.getUTCDay();
         if (day !== 0 && day !== 6) count++;
-        current.setDate(current.getDate() + 1);
+        current.setUTCDate(current.getUTCDate() + 1);
     }
     return count;
 }
@@ -566,7 +568,7 @@ export async function getTeamCapacity(
 
     // Count working days (Mon-Fri) in the date range for capacity calculation
     const workingDaysInRange = countWorkingDays(startDate, endDate);
-    const WORKING_DAYS_PER_MONTH = 20; // 4 weeks * 5 days
+    const WORKING_DAYS_PER_MONTH = 21;
 
     const entries: CapacityEntry[] = activeUsers.map((user) => {
         const time = timeMap.get(user.userId);
