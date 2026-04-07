@@ -521,7 +521,8 @@ function countWorkingDays(startDate: string, endDate: string): number {
 
 export async function getTeamCapacity(
     startDate: string,
-    endDate: string
+    endDate: string,
+    period?: string
 ): Promise<TeamCapacityResponse> {
     const [activeUsers, timeEntries] = await Promise.all([
         db
@@ -566,20 +567,41 @@ export async function getTeamCapacity(
 
     const timeMap = new Map(timeEntries.map((t) => [t.userId, t]));
 
-    // Count working days (Mon-Fri) in the date range for capacity calculation
-    const workingDaysInRange = countWorkingDays(startDate, endDate);
+    // Fixed multipliers: Monthly=1, Weekly=(5/21), Daily=(1/21), Yearly=12
+    // For custom ranges, fall back to working-day-based calculation
     const WORKING_DAYS_PER_MONTH = 21;
+
+    function getAvailableHours(monthlyHours: number): number {
+        switch (period) {
+            case "today":
+                return Number(
+                    (monthlyHours / WORKING_DAYS_PER_MONTH).toFixed(1)
+                );
+            case "week":
+                return Number(
+                    ((monthlyHours / WORKING_DAYS_PER_MONTH) * 5).toFixed(1)
+                );
+            case "month":
+                return monthlyHours;
+            case "year":
+                return Number((monthlyHours * 12).toFixed(1));
+            default: {
+                const workingDaysInRange = countWorkingDays(startDate, endDate);
+                return Number(
+                    (
+                        (monthlyHours * workingDaysInRange) /
+                        WORKING_DAYS_PER_MONTH
+                    ).toFixed(1)
+                );
+            }
+        }
+    }
 
     const entries: CapacityEntry[] = activeUsers.map((user) => {
         const time = timeMap.get(user.userId);
         const monthlyHours =
             user.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
-        const availableHours = Number(
-            (
-                (monthlyHours * workingDaysInRange) /
-                WORKING_DAYS_PER_MONTH
-            ).toFixed(1)
-        );
+        const availableHours = getAvailableHours(monthlyHours);
 
         return {
             userId: user.userId,
