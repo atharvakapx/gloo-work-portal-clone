@@ -199,11 +199,14 @@ export async function searchTaskTemplateCategoriesByName(query: string) {
         })
         .from(taskTemplateCategoryTable)
         .where(
-            sql`${eq(taskTemplateCategoryTable.isDeleted, false)} AND (
-              to_tsvector('english', ${taskTemplateCategoryTable.name})
-              @@ plainto_tsquery('english', ${trimmedQuery})
-              OR ${taskTemplateCategoryTable.name} ILIKE ${"%" + trimmedQuery + "%"}
-            )`
+            and(
+                eq(taskTemplateCategoryTable.isDeleted, false),
+                sql`(
+                    to_tsvector('english', ${taskTemplateCategoryTable.name})
+                    @@ plainto_tsquery('english', ${trimmedQuery})
+                    OR ${taskTemplateCategoryTable.name} ILIKE ${"%" + trimmedQuery + "%"}
+                )`
+            )
         )
         .limit(20);
 }

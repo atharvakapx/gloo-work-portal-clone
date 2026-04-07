@@ -183,6 +183,8 @@ export async function createTask(
         await validateSubtaskHierarchy(templateSubtaskIds);
     }
 
+    let newProjectMembersForNotification: string[] = [];
+
     const task = await db.transaction(async (trx) => {
         const [task] = await trx
             .insert(taskTable)
@@ -242,14 +244,14 @@ export async function createTask(
                 existingAccess.map((a) => a.userId)
             );
 
-            const newProjectMembers = assignees.filter(
+            newProjectMembersForNotification = assignees.filter(
                 (userId) => !existingUserIds.has(userId)
             );
 
             // Add new project members with TEAM access
-            if (newProjectMembers.length > 0) {
+            if (newProjectMembersForNotification.length > 0) {
                 const projectAccessData: NewProjectAccess[] =
-                    newProjectMembers.map((userId) => ({
+                    newProjectMembersForNotification.map((userId) => ({
                         projectId,
                         userId,
                         accessType: PROJECT_ACCESS_TYPES.EXTERNAL,
@@ -258,14 +260,6 @@ export async function createTask(
                     }));
 
                 await trx.insert(projectAccessTable).values(projectAccessData);
-
-                await notificationService.sendToUsers(newProjectMembers, {
-                    type: NOTIFICATION_TYPES.PROJECTS.TEAM_MEMBER_ADDED,
-                    title: "Added to Project",
-                    description: `You have been added to project "${project.title}" as a team member`,
-                    link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
-                    priority: isUrgent ? "urgent" : "high",
-                });
             }
 
             // Auto-create time entries for ALL assignees
@@ -364,6 +358,45 @@ export async function createTask(
                     : TIME_ENTRY_CATEGORIES.PROJECTS;
             const subtaskIsBillable = isBillable ?? true;
 
+            // Batch-validate all unique assignee IDs and project access upfront
+            const allSubtaskAssigneeIds = [
+                ...new Set(
+                    referencedSubtasks.flatMap(
+                        (s) => assigneesByTaskId.get(s.id) ?? []
+                    )
+                ),
+            ];
+
+            const validUserIds = new Set<string>();
+            const usersWithProjectAccess = new Set<string>();
+
+            if (allSubtaskAssigneeIds.length > 0) {
+                const [existingUsers, existingAccess] = await Promise.all([
+                    trx
+                        .select({ id: users.id })
+                        .from(users)
+                        .where(inArray(users.id, allSubtaskAssigneeIds)),
+                    trx
+                        .select({ userId: projectAccessTable.userId })
+                        .from(projectAccessTable)
+                        .where(
+                            and(
+                                eq(projectAccessTable.projectId, projectId),
+                                inArray(
+                                    projectAccessTable.userId,
+                                    allSubtaskAssigneeIds
+                                )
+                            )
+                        ),
+                ]);
+
+                for (const u of existingUsers) validUserIds.add(u.id);
+                for (const a of existingAccess)
+                    usersWithProjectAccess.add(a.userId);
+            }
+
+            const allNewProjectMembers: string[] = [];
+
             for (const refSubtask of referencedSubtasks) {
                 const subtaskAssignees =
                     assigneesByTaskId.get(refSubtask.id) ?? [];
@@ -387,13 +420,9 @@ export async function createTask(
                     .returning({ id: taskTable.id });
 
                 if (subtaskAssignees.length > 0) {
-                    // Validate assignees exist
-                    const assigneeUsers = await trx
-                        .select({ id: users.id })
-                        .from(users)
-                        .where(inArray(users.id, subtaskAssignees));
-
-                    const validAssigneeIds = assigneeUsers.map((u) => u.id);
+                    const validAssigneeIds = subtaskAssignees.filter((id) =>
+                        validUserIds.has(id)
+                    );
 
                     if (validAssigneeIds.length > 0) {
                         const subtaskAssigneeData: NewTaskAssignee[] =
@@ -407,24 +436,8 @@ export async function createTask(
                             .values(subtaskAssigneeData);
 
                         // Grant project access to new assignees
-                        const existingAccess = await trx
-                            .select({ userId: projectAccessTable.userId })
-                            .from(projectAccessTable)
-                            .where(
-                                and(
-                                    eq(projectAccessTable.projectId, projectId),
-                                    inArray(
-                                        projectAccessTable.userId,
-                                        validAssigneeIds
-                                    )
-                                )
-                            );
-
-                        const existingUserIds = new Set(
-                            existingAccess.map((a) => a.userId)
-                        );
                         const newProjectMembers = validAssigneeIds.filter(
-                            (uid) => !existingUserIds.has(uid)
+                            (uid) => !usersWithProjectAccess.has(uid)
                         );
 
                         if (newProjectMembers.length > 0) {
@@ -440,6 +453,12 @@ export async function createTask(
                             await trx
                                 .insert(projectAccessTable)
                                 .values(projectAccessData);
+
+                            // Track for post-loop access set update
+                            for (const uid of newProjectMembers) {
+                                usersWithProjectAccess.add(uid);
+                                allNewProjectMembers.push(uid);
+                            }
                         }
 
                         // Create time entries for subtask assignees
@@ -482,7 +501,20 @@ export async function createTask(
         return task;
     });
 
-    // Notify all assignees about the task assignment
+    // Notifications moved outside transaction to avoid rollback on notification failure
+    if (newProjectMembersForNotification.length > 0) {
+        await notificationService.sendToUsers(
+            newProjectMembersForNotification,
+            {
+                type: NOTIFICATION_TYPES.PROJECTS.TEAM_MEMBER_ADDED,
+                title: "Added to Project",
+                description: `You have been added to project "${project.title}" as a team member`,
+                link: `${API_ENV.WEBAPP_URL}/dashboard/projects/${projectId}`,
+                priority: isUrgent ? "urgent" : "high",
+            }
+        );
+    }
+
     if (assignees && assignees.length > 0) {
         await notificationService.sendToUsers(assignees, {
             type: NOTIFICATION_TYPES.TASKS.TASK_ASSIGNED,
@@ -1611,7 +1643,13 @@ export async function getValidSubtaskIds(
         .map((s) => s.parentTaskId)
         .filter((id): id is string => id !== null);
 
+    const MAX_ANCESTOR_DEPTH = 20;
+    let depth = 0;
+
     while (idsToFetch.length > 0) {
+        if (depth++ >= MAX_ANCESTOR_DEPTH) {
+            throw new Error("Subtask hierarchy exceeds maximum allowed depth");
+        }
         const unfetched = idsToFetch.filter((id) => !ancestorCache.has(id));
         if (unfetched.length === 0) break;
 
@@ -1673,9 +1711,10 @@ export async function validateSubtaskHierarchy(
 ): Promise<void> {
     if (subtaskIds.length === 0) return;
 
-    const validIds = await getValidSubtaskIds(subtaskIds);
+    const uniqueIds = [...new Set(subtaskIds)];
+    const validIds = await getValidSubtaskIds(uniqueIds);
 
-    if (validIds.size !== subtaskIds.length) {
+    if (validIds.size !== uniqueIds.length) {
         throw new Error(
             "One or more subtasks are invalid — they may be deleted, belong to a deleted project, or have deleted ancestor tasks!"
         );

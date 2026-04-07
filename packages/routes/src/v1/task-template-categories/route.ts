@@ -82,10 +82,13 @@ taskTemplateCategoriesRoutes.post(
     }
 );
 
-// Search categories - Any authenticated user
+// Search categories - Any PM user
 taskTemplateCategoriesRoutes.get(
     "/search",
     checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
     async (c) => {
         const q = c.req.query("q") ?? "";
 
