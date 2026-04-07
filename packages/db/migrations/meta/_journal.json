@@ -316,6 +316,13 @@
             "when": 1775470024972,
             "tag": "20260406100704_little_kitty_pryde",
             "breakpoints": true
+        },
+        {
+            "idx": 45,
+            "version": "7",
+            "when": 1775588032692,
+            "tag": "20260407185352_bumpy_stone_men",
+            "breakpoints": true
         }
     ]
 }
