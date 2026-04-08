@@ -26,9 +26,6 @@ export const createTaskTemplateSchema = z.object({
     assignees: z
         .array(z.string().trim().min(1, "Assignee ID is required"))
         .optional(),
-    subtaskIds: z
-        .array(z.string().trim().min(1, "Subtask ID is required"))
-        .optional(),
 });
 
 export const updateTaskTemplateSchema = createTaskTemplateSchema.partial();

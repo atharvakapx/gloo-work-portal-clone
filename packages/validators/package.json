@@ -30,6 +30,7 @@
         "./leave": "./src/leave.ts",
         "./task-template": "./src/task-template.ts",
         "./task-template-category": "./src/task-template-category.ts",
+        "./template-subtask": "./src/template-subtask.ts",
         "./team-rule": "./src/team-rule.ts"
     },
     "files": [

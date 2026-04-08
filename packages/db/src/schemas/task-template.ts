@@ -12,7 +12,6 @@ import {
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
-import { taskTable } from "./task";
 
 export const taskTemplateCategoryTable = pgTable(
     "task_template_categories",
@@ -69,6 +68,42 @@ export const taskTemplateTable = pgTable(
     ]
 );
 
+export const taskTemplateSubtaskTable = pgTable("task_template_subtasks", {
+    id: getTableIdColumnType("TASK_TEMPLATE_SUBTASK"),
+    ...getTableTrackingColumns(),
+    templateId: text("template_id")
+        .notNull()
+        .references(() => taskTemplateTable.id),
+    title: text("title").notNull(),
+    description: text("description"),
+    isUrgent: boolean("is_urgent").notNull().default(false),
+    isBillable: boolean("is_billable").notNull().default(true),
+    estimatedHours: numeric("estimated_hours", { precision: 5, scale: 2 }),
+    additionalLinks: jsonb("additional_links")
+        .default([])
+        .$type<{ description: string; link: string }[]>(),
+    isDeleted: boolean("is_deleted").notNull().default(false),
+});
+
+export const taskTemplateSubtaskAssigneeTable = pgTable(
+    "task_template_subtask_assignees",
+    {
+        ...getTableTrackingColumns(),
+        subtaskId: text("subtask_id")
+            .notNull()
+            .references(() => taskTemplateSubtaskTable.id),
+        userId: text("user_id")
+            .notNull()
+            .references(() => users.id),
+    },
+    (table) => [
+        primaryKey({
+            columns: [table.subtaskId, table.userId],
+            name: "task_template_subtask_assignee_pk",
+        }),
+    ]
+);
+
 export const taskTemplateAssigneeTable = pgTable(
     "task_template_assignees",
     {
@@ -84,25 +119,6 @@ export const taskTemplateAssigneeTable = pgTable(
         primaryKey({
             columns: [table.templateId, table.userId],
             name: "task_template_assignee_pk",
-        }),
-    ]
-);
-
-export const taskTemplateSubtaskTable = pgTable(
-    "task_template_subtasks",
-    {
-        ...getTableTrackingColumns(),
-        templateId: text("template_id")
-            .notNull()
-            .references(() => taskTemplateTable.id),
-        taskId: text("task_id")
-            .notNull()
-            .references(() => taskTable.id),
-    },
-    (table) => [
-        primaryKey({
-            columns: [table.templateId, table.taskId],
-            name: "task_template_subtask_pk",
         }),
     ]
 );

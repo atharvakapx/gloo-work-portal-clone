@@ -20,6 +20,8 @@ import {
     taskAssigneeTable,
     taskLogsTable,
     taskTable,
+    taskTemplateSubtaskAssigneeTable,
+    taskTemplateSubtaskTable,
     timeEntryTable,
     users,
 } from "@gloo-work-portal/db/schemas";
@@ -151,7 +153,7 @@ export async function createTask(
         startTime,
         endTime,
         estimatedHours,
-        templateSubtaskIds,
+        templateId,
     } = data;
 
     const [project] = await db
@@ -176,11 +178,6 @@ export async function createTask(
         if (!parentTask) {
             throw new Error("Parent task doesn't exist!");
         }
-    }
-
-    // Validate template subtask references before the transaction
-    if (templateSubtaskIds && templateSubtaskIds.length > 0) {
-        await validateSubtaskHierarchy(templateSubtaskIds);
     }
 
     let newProjectMembersForNotification: string[] = [];
@@ -309,190 +306,190 @@ export async function createTask(
             await trx.insert(timeEntryTable).values(timeEntriesData);
         }
 
-        // Create subtasks from template subtask references
-        // (hierarchy/project validation already done before the transaction)
-        if (templateSubtaskIds && templateSubtaskIds.length > 0) {
-            const referencedSubtasks = await trx
+        // Create subtasks from template subtask definitions
+        if (templateId) {
+            const templateSubtasks = await trx
                 .select({
-                    id: taskTable.id,
-                    title: taskTable.title,
-                    description: taskTable.description,
-                    estimatedHours: taskTable.estimatedHours,
-                    additionalLinks: taskTable.additionalLinks,
+                    id: taskTemplateSubtaskTable.id,
+                    title: taskTemplateSubtaskTable.title,
+                    description: taskTemplateSubtaskTable.description,
+                    isUrgent: taskTemplateSubtaskTable.isUrgent,
+                    isBillable: taskTemplateSubtaskTable.isBillable,
+                    estimatedHours: taskTemplateSubtaskTable.estimatedHours,
+                    additionalLinks: taskTemplateSubtaskTable.additionalLinks,
                 })
-                .from(taskTable)
+                .from(taskTemplateSubtaskTable)
                 .where(
                     and(
-                        inArray(taskTable.id, templateSubtaskIds),
-                        eq(taskTable.isDeleted, false),
-                        isNotNull(taskTable.parentTaskId)
+                        eq(taskTemplateSubtaskTable.templateId, templateId),
+                        eq(taskTemplateSubtaskTable.isDeleted, false)
                     )
                 );
 
-            // Fetch assignees for all referenced subtasks
-            const refSubtaskIds = referencedSubtasks.map((s) => s.id);
-            const refSubtaskAssignees =
-                refSubtaskIds.length > 0
-                    ? await trx
-                          .select({
-                              taskId: taskAssigneeTable.taskId,
-                              userId: taskAssigneeTable.userId,
-                          })
-                          .from(taskAssigneeTable)
-                          .where(
-                              inArray(taskAssigneeTable.taskId, refSubtaskIds)
-                          )
-                    : [];
-
-            const assigneesByTaskId = new Map<string, string[]>();
-            for (const a of refSubtaskAssignees) {
-                const list = assigneesByTaskId.get(a.taskId) ?? [];
-                list.push(a.userId);
-                assigneesByTaskId.set(a.taskId, list);
-            }
-
-            // Determine category based on project type
-            const timeEntryCategory =
-                project.type === PROJECT_TYPE.RETAINER
-                    ? TIME_ENTRY_CATEGORIES.RETAINERS
-                    : TIME_ENTRY_CATEGORIES.PROJECTS;
-            const subtaskIsBillable = isBillable ?? true;
-
-            // Batch-validate all unique assignee IDs and project access upfront
-            const allSubtaskAssigneeIds = [
-                ...new Set(
-                    referencedSubtasks.flatMap(
-                        (s) => assigneesByTaskId.get(s.id) ?? []
-                    )
-                ),
-            ];
-
-            const validUserIds = new Set<string>();
-            const usersWithProjectAccess = new Set<string>();
-
-            if (allSubtaskAssigneeIds.length > 0) {
-                const [existingUsers, existingAccess] = await Promise.all([
-                    trx
-                        .select({ id: users.id })
-                        .from(users)
-                        .where(inArray(users.id, allSubtaskAssigneeIds)),
-                    trx
-                        .select({ userId: projectAccessTable.userId })
-                        .from(projectAccessTable)
-                        .where(
-                            and(
-                                eq(projectAccessTable.projectId, projectId),
-                                inArray(
-                                    projectAccessTable.userId,
-                                    allSubtaskAssigneeIds
-                                )
-                            )
-                        ),
-                ]);
-
-                for (const u of existingUsers) validUserIds.add(u.id);
-                for (const a of existingAccess)
-                    usersWithProjectAccess.add(a.userId);
-            }
-
-            const allNewProjectMembers: string[] = [];
-
-            for (const refSubtask of referencedSubtasks) {
-                const subtaskAssignees =
-                    assigneesByTaskId.get(refSubtask.id) ?? [];
-
-                const [newSubtask] = await trx
-                    .insert(taskTable)
-                    .values({
-                        projectId,
-                        parentTaskId: task.id,
-                        startDate,
-                        dueDate,
-                        title: refSubtask.title,
-                        createdBy: submittedBy.id,
-                        description: refSubtask.description,
-                        status: TASK_STATUS.NEW,
-                        isUrgent: false,
-                        isBillable: subtaskIsBillable,
-                        additionalLinks: refSubtask.additionalLinks,
-                        estimatedHours: refSubtask.estimatedHours ?? undefined,
+            if (templateSubtasks.length > 0) {
+                // Fetch assignees for all template subtasks
+                const subtaskIds = templateSubtasks.map((s) => s.id);
+                const subtaskAssigneesData = await trx
+                    .select({
+                        subtaskId: taskTemplateSubtaskAssigneeTable.subtaskId,
+                        userId: taskTemplateSubtaskAssigneeTable.userId,
                     })
-                    .returning({ id: taskTable.id });
-
-                if (subtaskAssignees.length > 0) {
-                    const validAssigneeIds = subtaskAssignees.filter((id) =>
-                        validUserIds.has(id)
+                    .from(taskTemplateSubtaskAssigneeTable)
+                    .where(
+                        inArray(
+                            taskTemplateSubtaskAssigneeTable.subtaskId,
+                            subtaskIds
+                        )
                     );
 
-                    if (validAssigneeIds.length > 0) {
-                        const subtaskAssigneeData: NewTaskAssignee[] =
-                            validAssigneeIds.map((userId) => ({
-                                taskId: newSubtask.id,
-                                userId,
-                            }));
+                const assigneesBySubtaskId = new Map<string, string[]>();
+                for (const a of subtaskAssigneesData) {
+                    const list = assigneesBySubtaskId.get(a.subtaskId) ?? [];
+                    list.push(a.userId);
+                    assigneesBySubtaskId.set(a.subtaskId, list);
+                }
 
-                        await trx
-                            .insert(taskAssigneeTable)
-                            .values(subtaskAssigneeData);
+                // Determine category based on project type
+                const timeEntryCategory =
+                    project.type === PROJECT_TYPE.RETAINER
+                        ? TIME_ENTRY_CATEGORIES.RETAINERS
+                        : TIME_ENTRY_CATEGORIES.PROJECTS;
+                const subtaskIsBillable = isBillable ?? true;
 
-                        // Grant project access to new assignees
-                        const newProjectMembers = validAssigneeIds.filter(
-                            (uid) => !usersWithProjectAccess.has(uid)
+                // Batch-validate all unique assignee IDs and project access upfront
+                const allSubtaskAssigneeIds = [
+                    ...new Set(
+                        templateSubtasks.flatMap(
+                            (s) => assigneesBySubtaskId.get(s.id) ?? []
+                        )
+                    ),
+                ];
+
+                const validUserIds = new Set<string>();
+                const usersWithProjectAccess = new Set<string>();
+
+                if (allSubtaskAssigneeIds.length > 0) {
+                    const [existingUsers, existingAccess] = await Promise.all([
+                        trx
+                            .select({ id: users.id })
+                            .from(users)
+                            .where(inArray(users.id, allSubtaskAssigneeIds)),
+                        trx
+                            .select({
+                                userId: projectAccessTable.userId,
+                            })
+                            .from(projectAccessTable)
+                            .where(
+                                and(
+                                    eq(projectAccessTable.projectId, projectId),
+                                    inArray(
+                                        projectAccessTable.userId,
+                                        allSubtaskAssigneeIds
+                                    )
+                                )
+                            ),
+                    ]);
+
+                    for (const u of existingUsers) validUserIds.add(u.id);
+                    for (const a of existingAccess)
+                        usersWithProjectAccess.add(a.userId);
+                }
+
+                for (const tmplSubtask of templateSubtasks) {
+                    const subtaskAssignees =
+                        assigneesBySubtaskId.get(tmplSubtask.id) ?? [];
+
+                    const [newSubtask] = await trx
+                        .insert(taskTable)
+                        .values({
+                            projectId,
+                            parentTaskId: task.id,
+                            startDate,
+                            dueDate,
+                            title: tmplSubtask.title,
+                            createdBy: submittedBy.id,
+                            description: tmplSubtask.description,
+                            status: TASK_STATUS.NEW,
+                            isUrgent: tmplSubtask.isUrgent,
+                            isBillable: tmplSubtask.isBillable,
+                            additionalLinks: tmplSubtask.additionalLinks,
+                            estimatedHours:
+                                tmplSubtask.estimatedHours ?? undefined,
+                        })
+                        .returning({ id: taskTable.id });
+
+                    if (subtaskAssignees.length > 0) {
+                        const validAssigneeIds = subtaskAssignees.filter((id) =>
+                            validUserIds.has(id)
                         );
 
-                        if (newProjectMembers.length > 0) {
-                            const projectAccessData: NewProjectAccess[] =
-                                newProjectMembers.map((userId) => ({
-                                    projectId,
+                        if (validAssigneeIds.length > 0) {
+                            const subtaskAssigneeData: NewTaskAssignee[] =
+                                validAssigneeIds.map((userId) => ({
+                                    taskId: newSubtask.id,
                                     userId,
-                                    accessType: PROJECT_ACCESS_TYPES.EXTERNAL,
-                                    bHours: "0",
-                                    nbHours: "0",
                                 }));
 
                             await trx
-                                .insert(projectAccessTable)
-                                .values(projectAccessData);
+                                .insert(taskAssigneeTable)
+                                .values(subtaskAssigneeData);
 
-                            // Track for post-loop access set update
-                            for (const uid of newProjectMembers) {
-                                usersWithProjectAccess.add(uid);
-                                allNewProjectMembers.push(uid);
+                            // Grant project access to new assignees
+                            const newProjectMembers = validAssigneeIds.filter(
+                                (uid) => !usersWithProjectAccess.has(uid)
+                            );
+
+                            if (newProjectMembers.length > 0) {
+                                const projectAccessData: NewProjectAccess[] =
+                                    newProjectMembers.map((userId) => ({
+                                        projectId,
+                                        userId,
+                                        accessType:
+                                            PROJECT_ACCESS_TYPES.EXTERNAL,
+                                        bHours: "0",
+                                        nbHours: "0",
+                                    }));
+
+                                await trx
+                                    .insert(projectAccessTable)
+                                    .values(projectAccessData);
+
+                                for (const uid of newProjectMembers) {
+                                    usersWithProjectAccess.add(uid);
+                                }
                             }
+
+                            // Create time entries for subtask assignees
+                            const subtaskDuration = (
+                                tmplSubtask.estimatedHours
+                                    ? parseFloat(tmplSubtask.estimatedHours)
+                                    : DEFAULT_ESTIMATED_HOURS
+                            ).toFixed(2);
+
+                            const subtaskTimeEntries: NewTimeEntry[] =
+                                validAssigneeIds.map((userId) => ({
+                                    title: tmplSubtask.title,
+                                    type: subtaskIsBillable
+                                        ? TIME_ENTRY_TYPES.BILLED_TASK
+                                        : TIME_ENTRY_TYPES.UNBILLED_TASK,
+                                    userId,
+                                    createdBy: submittedBy.id,
+                                    projectId,
+                                    taskId: newSubtask.id,
+                                    date: startDate,
+                                    startTime: null,
+                                    endTime: null,
+                                    durationInHours: subtaskDuration,
+                                    category: timeEntryCategory,
+                                    hourlyRate: "0",
+                                    isHighPriority: false,
+                                    isUnscheduled: true,
+                                }));
+
+                            await trx
+                                .insert(timeEntryTable)
+                                .values(subtaskTimeEntries);
                         }
-
-                        // Create time entries for subtask assignees
-                        const subtaskDuration = (
-                            refSubtask.estimatedHours
-                                ? parseFloat(refSubtask.estimatedHours)
-                                : DEFAULT_ESTIMATED_HOURS
-                        ).toFixed(2);
-
-                        const subtaskTimeEntries: NewTimeEntry[] =
-                            validAssigneeIds.map((userId) => ({
-                                title: refSubtask.title,
-                                type: subtaskIsBillable
-                                    ? TIME_ENTRY_TYPES.BILLED_TASK
-                                    : TIME_ENTRY_TYPES.UNBILLED_TASK,
-                                userId,
-                                createdBy: submittedBy.id,
-                                projectId,
-                                taskId: newSubtask.id,
-                                date: startDate,
-                                startTime: null,
-                                endTime: null,
-                                durationInHours: subtaskDuration,
-                                category: timeEntryCategory as
-                                    | "projects"
-                                    | "retainers",
-                                hourlyRate: "0",
-                                isHighPriority: false,
-                                isUnscheduled: true,
-                            }));
-
-                        await trx
-                            .insert(timeEntryTable)
-                            .values(subtaskTimeEntries);
                     }
                 }
             }
