@@ -39,7 +39,7 @@ import {
     Users,
 } from "lucide-react";
 import { useState } from "react";
-import { SubtemplateForm } from "./subtemplate-form";
+import { SubtemplateForm } from "./template-subtask-form";
 
 type Props = {
     open: boolean;

@@ -1,7 +1,7 @@
 "use client";
 
 import { CreateTaskTemplate } from "@/components/task-template/create-task-template";
-import { SubtemplateForm } from "@/components/task-template/subtemplate-form";
+import { SubtemplateForm } from "@/components/task-template/template-subtask-form";
 import { UpdateTaskTemplate } from "@/components/task-template/update-task-template";
 import { ViewTaskTemplate } from "@/components/task-template/view-task-template";
 import { useSearchClients } from "@/hooks/clients/useSearchClients";
