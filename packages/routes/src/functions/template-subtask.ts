@@ -96,7 +96,7 @@ export async function createTemplateSubtask(
 }
 
 export async function updateTemplateSubtask(
-    data: UpdateTemplateSubtaskSchema & { id: string }
+    data: UpdateTemplateSubtaskSchema & { id: string; templateId: string }
 ) {
     const [existing] = await db
         .select({ id: taskTemplateSubtaskTable.id })
@@ -104,6 +104,7 @@ export async function updateTemplateSubtask(
         .where(
             and(
                 eq(taskTemplateSubtaskTable.id, data.id),
+                eq(taskTemplateSubtaskTable.templateId, data.templateId),
                 eq(taskTemplateSubtaskTable.isDeleted, false)
             )
         );
@@ -180,13 +181,14 @@ export async function updateTemplateSubtask(
     return { id: data.id };
 }
 
-export async function deleteTemplateSubtask(id: string) {
+export async function deleteTemplateSubtask(id: string, templateId: string) {
     const [existing] = await db
         .select({ id: taskTemplateSubtaskTable.id })
         .from(taskTemplateSubtaskTable)
         .where(
             and(
                 eq(taskTemplateSubtaskTable.id, id),
+                eq(taskTemplateSubtaskTable.templateId, templateId),
                 eq(taskTemplateSubtaskTable.isDeleted, false)
             )
         );

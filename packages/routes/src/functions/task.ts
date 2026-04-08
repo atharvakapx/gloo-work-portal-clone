@@ -358,8 +358,6 @@ export async function createTask(
                     project.type === PROJECT_TYPE.RETAINER
                         ? TIME_ENTRY_CATEGORIES.RETAINERS
                         : TIME_ENTRY_CATEGORIES.PROJECTS;
-                const subtaskIsBillable = isBillable ?? true;
-
                 // Batch-validate all unique assignee IDs and project access upfront
                 const allSubtaskAssigneeIds = [
                     ...new Set(
@@ -429,6 +427,14 @@ export async function createTask(
                             validUserIds.has(id)
                         );
 
+                        const droppedCount =
+                            subtaskAssignees.length - validAssigneeIds.length;
+                        if (droppedCount > 0) {
+                            console.warn(
+                                `Subtask "${tmplSubtask.title}": ${droppedCount} assignee(s) dropped (user not found)`
+                            );
+                        }
+
                         if (validAssigneeIds.length > 0) {
                             const subtaskAssigneeData: NewTaskAssignee[] =
                                 validAssigneeIds.map((userId) => ({
@@ -475,7 +481,7 @@ export async function createTask(
                             const subtaskTimeEntries: NewTimeEntry[] =
                                 validAssigneeIds.map((userId) => ({
                                     title: tmplSubtask.title,
-                                    type: subtaskIsBillable
+                                    type: tmplSubtask.isBillable
                                         ? TIME_ENTRY_TYPES.BILLED_TASK
                                         : TIME_ENTRY_TYPES.UNBILLED_TASK,
                                     userId,

@@ -524,7 +524,12 @@ export async function deleteTaskTemplate(id: string) {
     const childTemplates = await db
         .select({ id: taskTemplateTable.id })
         .from(taskTemplateTable)
-        .where(eq(taskTemplateTable.parentTemplateId, id));
+        .where(
+            and(
+                eq(taskTemplateTable.parentTemplateId, id),
+                eq(taskTemplateTable.isDeleted, false)
+            )
+        );
 
     const allTemplateIds = [id, ...childTemplates.map((c) => c.id)];
 

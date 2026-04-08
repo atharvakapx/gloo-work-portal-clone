@@ -82,7 +82,7 @@ templateSubtasksRoutes.patch(
         appName: APPS.PROJECT_MANAGER,
     }),
     async (c) => {
-        const { subtaskId } = c.req.param();
+        const { templateId, subtaskId } = c.req.param();
 
         const { data, error } = await validateReqBody(
             c.req,
@@ -97,7 +97,7 @@ templateSubtasksRoutes.patch(
         }
 
         const [subtask, updateError] = await tryCatch(
-            updateTemplateSubtask({ ...data, id: subtaskId })
+            updateTemplateSubtask({ ...data, id: subtaskId, templateId })
         );
 
         if (updateError) {
@@ -124,10 +124,10 @@ templateSubtasksRoutes.delete(
         appName: APPS.PROJECT_MANAGER,
     }),
     async (c) => {
-        const { subtaskId } = c.req.param();
+        const { templateId, subtaskId } = c.req.param();
 
         const [, deleteError] = await tryCatch(
-            deleteTemplateSubtask(subtaskId)
+            deleteTemplateSubtask(subtaskId, templateId)
         );
 
         if (deleteError) {
