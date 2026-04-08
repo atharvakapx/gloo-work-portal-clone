@@ -1,6 +1,7 @@
 "use client";
 
 import { CreateTaskTemplate } from "@/components/task-template/create-task-template";
+import { SubtemplateForm } from "@/components/task-template/subtemplate-form";
 import { UpdateTaskTemplate } from "@/components/task-template/update-task-template";
 import { ViewTaskTemplate } from "@/components/task-template/view-task-template";
 import { useSearchClients } from "@/hooks/clients/useSearchClients";
@@ -94,14 +95,21 @@ export default function TemplatesPage() {
 
     const [viewTemplateId, setViewTemplateId] = useState<string | null>(null);
     const [editTemplateId, setEditTemplateId] = useState<string | null>(null);
+    const [addSubtaskTemplateId, setAddSubtaskTemplateId] = useState<
+        string | null
+    >(null);
 
     const handleEdit = useCallback((templateId: string) => {
         setEditTemplateId(templateId);
     }, []);
 
+    const handleAddSubtask = useCallback((templateId: string) => {
+        setAddSubtaskTemplateId(templateId);
+    }, []);
+
     const columns = useMemo(
-        () => getColumns(isAdmin ?? false, handleEdit),
-        [isAdmin, handleEdit]
+        () => getColumns(isAdmin ?? false, handleEdit, handleAddSubtask),
+        [isAdmin, handleEdit, handleAddSubtask]
     );
 
     const handleCategoryChange = useCallback(
@@ -212,6 +220,15 @@ export default function TemplatesPage() {
                         if (!open) setEditTemplateId(null);
                     }}
                     templateId={editTemplateId}
+                />
+            )}
+
+            {addSubtaskTemplateId && (
+                <SubtemplateForm
+                    open={!!addSubtaskTemplateId}
+                    templateId={addSubtaskTemplateId}
+                    onClose={() => setAddSubtaskTemplateId(null)}
+                    onSaved={() => setAddSubtaskTemplateId(null)}
                 />
             )}
         </>

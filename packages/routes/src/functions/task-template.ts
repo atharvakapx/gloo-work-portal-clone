@@ -292,6 +292,10 @@ export async function getTaskTemplateById(id: string) {
             description: taskTemplateSubtaskTable.description,
             isUrgent: taskTemplateSubtaskTable.isUrgent,
             isBillable: taskTemplateSubtaskTable.isBillable,
+            startDate: taskTemplateSubtaskTable.startDate,
+            dueDate: taskTemplateSubtaskTable.dueDate,
+            startTime: taskTemplateSubtaskTable.startTime,
+            endTime: taskTemplateSubtaskTable.endTime,
             estimatedHours: taskTemplateSubtaskTable.estimatedHours,
             additionalLinks: taskTemplateSubtaskTable.additionalLinks,
         })

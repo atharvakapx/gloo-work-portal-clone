@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
     boolean,
+    date,
     foreignKey,
     index,
     jsonb,
@@ -8,6 +9,7 @@ import {
     pgTable,
     primaryKey,
     text,
+    time,
 } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -78,6 +80,10 @@ export const taskTemplateSubtaskTable = pgTable("task_template_subtasks", {
     description: text("description"),
     isUrgent: boolean("is_urgent").notNull().default(false),
     isBillable: boolean("is_billable").notNull().default(true),
+    startDate: date("start_date"),
+    dueDate: date("due_date"),
+    startTime: time("start_time"),
+    endTime: time("end_time"),
     estimatedHours: numeric("estimated_hours", { precision: 5, scale: 2 }),
     additionalLinks: jsonb("additional_links")
         .default([])

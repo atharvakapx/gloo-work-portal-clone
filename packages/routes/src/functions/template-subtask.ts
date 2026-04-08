@@ -24,6 +24,10 @@ export async function createTemplateSubtask(
         description,
         isUrgent,
         isBillable,
+        startDate,
+        dueDate,
+        startTime,
+        endTime,
         estimatedHours,
         additionalLinks,
         assignees,
@@ -51,6 +55,10 @@ export async function createTemplateSubtask(
             description: description ?? undefined,
             isUrgent: isUrgent ?? false,
             isBillable: isBillable ?? true,
+            startDate: startDate ?? undefined,
+            dueDate: dueDate ?? undefined,
+            startTime: startTime ?? undefined,
+            endTime: endTime ?? undefined,
             estimatedHours: estimatedHours ?? undefined,
             additionalLinks,
         };
@@ -109,6 +117,10 @@ export async function updateTemplateSubtask(
         description,
         isUrgent,
         isBillable,
+        startDate,
+        dueDate,
+        startTime,
+        endTime,
         estimatedHours,
         additionalLinks,
         assignees,
@@ -121,6 +133,10 @@ export async function updateTemplateSubtask(
         if (description !== undefined) updateData.description = description;
         if (isUrgent !== undefined) updateData.isUrgent = isUrgent;
         if (isBillable !== undefined) updateData.isBillable = isBillable;
+        if (startDate !== undefined) updateData.startDate = startDate ?? null;
+        if (dueDate !== undefined) updateData.dueDate = dueDate ?? null;
+        if (startTime !== undefined) updateData.startTime = startTime ?? null;
+        if (endTime !== undefined) updateData.endTime = endTime ?? null;
         if (estimatedHours !== undefined)
             updateData.estimatedHours = estimatedHours ?? null;
         if (additionalLinks !== undefined)

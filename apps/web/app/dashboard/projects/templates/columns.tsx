@@ -4,7 +4,8 @@ import { type ColumnDef } from "@tanstack/react-table";
 
 export function getColumns(
     canDelete: boolean,
-    onEdit: (templateId: string) => void
+    onEdit: (templateId: string) => void,
+    onAddSubtask: (templateId: string) => void
 ): ColumnDef<TaskTemplate>[] {
     return [
         {
@@ -50,6 +51,7 @@ export function getColumns(
                     template={row.original}
                     canDelete={canDelete}
                     onEdit={onEdit}
+                    onAddSubtask={onAddSubtask}
                 />
             ),
         },

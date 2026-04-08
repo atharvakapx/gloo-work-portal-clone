@@ -315,6 +315,10 @@ export async function createTask(
                     description: taskTemplateSubtaskTable.description,
                     isUrgent: taskTemplateSubtaskTable.isUrgent,
                     isBillable: taskTemplateSubtaskTable.isBillable,
+                    startDate: taskTemplateSubtaskTable.startDate,
+                    dueDate: taskTemplateSubtaskTable.dueDate,
+                    startTime: taskTemplateSubtaskTable.startTime,
+                    endTime: taskTemplateSubtaskTable.endTime,
                     estimatedHours: taskTemplateSubtaskTable.estimatedHours,
                     additionalLinks: taskTemplateSubtaskTable.additionalLinks,
                 })
@@ -404,8 +408,10 @@ export async function createTask(
                         .values({
                             projectId,
                             parentTaskId: task.id,
-                            startDate,
-                            dueDate,
+                            startDate: tmplSubtask.startDate ?? startDate,
+                            dueDate: tmplSubtask.dueDate ?? dueDate,
+                            startTime: tmplSubtask.startTime ?? undefined,
+                            endTime: tmplSubtask.endTime ?? undefined,
                             title: tmplSubtask.title,
                             createdBy: submittedBy.id,
                             description: tmplSubtask.description,

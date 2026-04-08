@@ -14,6 +14,10 @@ export type TemplateSubtask = {
     description: string | null;
     isUrgent: boolean;
     isBillable: boolean;
+    startDate: string | null;
+    dueDate: string | null;
+    startTime: string | null;
+    endTime: string | null;
     estimatedHours: string | null;
     additionalLinks: { description: string; link: string }[] | null;
     assignees: TaskTemplateAssignee[];

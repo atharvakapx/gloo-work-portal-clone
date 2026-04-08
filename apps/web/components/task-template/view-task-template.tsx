@@ -27,8 +27,10 @@ import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import DOMPurify from "dompurify";
 import {
+    Calendar,
     Clock,
     ExternalLink,
+    Link2,
     ListTodo,
     Pencil,
     Plus,
@@ -93,7 +95,6 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
         setEditingSubtask(null);
     }
 
-    // Content is admin-authored from TipTap editor and sanitized with DOMPurify
     const sanitizedDescription = template?.description
         ? DOMPurify.sanitize(template.description)
         : "";
@@ -101,11 +102,11 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent
-                className="sm:max-w-2xl"
+                className="flex max-h-[85vh] flex-col sm:max-w-3xl"
                 onPointerDownOutside={(e) => e.stopPropagation()}
                 onInteractOutside={(e) => e.stopPropagation()}
             >
-                <DialogHeader>
+                <DialogHeader className="shrink-0">
                     <DialogTitle className="text-xl font-semibold">
                         Template Details
                     </DialogTitle>
@@ -114,83 +115,108 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                 {isLoading || !template ? (
                     <PageLoading />
                 ) : (
-                    <div className="flex flex-col gap-5 pt-2">
-                        {/* Name */}
+                    <div className="flex-1 space-y-6 overflow-y-auto pr-1 pt-2">
+                        {/* Header */}
                         <div>
-                            <h3 className="text-lg font-semibold">
+                            <h3 className="text-xl font-semibold">
                                 {template.name}
                             </h3>
+                            <div className="text-muted-foreground mt-1 text-xs">
+                                Created by {template.createdBy.name}
+                            </div>
                         </div>
 
-                        {/* Category */}
-                        <div className="flex items-center gap-2">
-                            <Tag
-                                size={14}
-                                className="text-muted-foreground shrink-0"
-                            />
-                            <span className="text-muted-foreground text-sm">
-                                Category:
-                            </span>
-                            <Badge variant="secondary">
-                                {template.category.name}
-                            </Badge>
-                        </div>
-
-                        {/* Client */}
-                        {template.client?.name && (
-                            <div className="flex items-center gap-2">
-                                <span className="text-muted-foreground text-sm">
-                                    Client:
-                                </span>
-                                <span className="text-sm font-medium">
-                                    {template.client.name}
-                                </span>
-                            </div>
-                        )}
-
-                        {/* Estimated Duration */}
-                        {template.estimatedHours && (
-                            <div className="flex items-center gap-2">
-                                <Clock
-                                    size={14}
-                                    className="text-muted-foreground shrink-0"
-                                />
-                                <span className="text-muted-foreground text-sm">
-                                    Estimated Duration:
-                                </span>
-                                <span className="text-sm font-medium">
-                                    {formatHours(template.estimatedHours)}
-                                </span>
-                            </div>
-                        )}
-
-                        {/* Assignees */}
-                        {template.assignees &&
-                            template.assignees.length > 0 && (
-                                <div className="flex items-start gap-2">
-                                    <Users
-                                        size={14}
-                                        className="text-muted-foreground mt-0.5 shrink-0"
+                        {/* Overview Card */}
+                        <GlassCard className="p-5">
+                            <div className="grid grid-cols-2 gap-4">
+                                {/* Category */}
+                                <div className="flex items-center gap-2.5">
+                                    <Tag
+                                        size={15}
+                                        className="text-muted-foreground shrink-0"
                                     />
                                     <div>
-                                        <span className="text-muted-foreground text-sm">
-                                            Assignees:
-                                        </span>
-                                        <div className="mt-1 flex flex-wrap gap-1.5">
-                                            {template.assignees.map(
-                                                (assignee) => (
-                                                    <Badge
-                                                        key={assignee.id}
-                                                        variant="outline"
-                                                    >
-                                                        {assignee.name}
-                                                    </Badge>
-                                                )
-                                            )}
-                                        </div>
+                                        <p className="text-muted-foreground text-xs">
+                                            Category
+                                        </p>
+                                        <Badge
+                                            variant="secondary"
+                                            className="mt-0.5"
+                                        >
+                                            {template.category.name}
+                                        </Badge>
                                     </div>
                                 </div>
-                            )}
+
+                                {/* Client */}
+                                {template.client?.name && (
+                                    <div className="flex items-center gap-2.5">
+                                        <Users
+                                            size={15}
+                                            className="text-muted-foreground shrink-0"
+                                        />
+                                        <div>
+                                            <p className="text-muted-foreground text-xs">
+                                                Client
+                                            </p>
+                                            <p className="mt-0.5 text-sm font-medium">
+                                                {template.client.name}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Estimated Duration */}
+                                {template.estimatedHours && (
+                                    <div className="flex items-center gap-2.5">
+                                        <Clock
+                                            size={15}
+                                            className="text-muted-foreground shrink-0"
+                                        />
+                                        <div>
+                                            <p className="text-muted-foreground text-xs">
+                                                Est. Duration
+                                            </p>
+                                            <p className="mt-0.5 text-sm font-medium">
+                                                {formatHours(
+                                                    template.estimatedHours
+                                                )}
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
+
+                                {/* Assignees */}
+                                {template.assignees &&
+                                    template.assignees.length > 0 && (
+                                        <div className="col-span-2 flex items-start gap-2.5">
+                                            <Users
+                                                size={15}
+                                                className="text-muted-foreground mt-0.5 shrink-0"
+                                            />
+                                            <div>
+                                                <p className="text-muted-foreground text-xs">
+                                                    Assignees
+                                                </p>
+                                                <div className="mt-1 flex flex-wrap gap-1.5">
+                                                    {template.assignees.map(
+                                                        (assignee) => (
+                                                            <Badge
+                                                                key={
+                                                                    assignee.id
+                                                                }
+                                                                variant="outline"
+                                                            >
+                                                                {assignee.name}
+                                                            </Badge>
+                                                        )
+                                                    )}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                            </div>
+                        </GlassCard>
 
                         {/* Description */}
                         {sanitizedDescription && (
@@ -199,7 +225,7 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                     Description
                                 </span>
                                 <div
-                                    className="tiptap prose prose-sm dark:prose-invert border-border max-h-60 overflow-auto rounded-md border p-3"
+                                    className="tiptap prose prose-sm dark:prose-invert border-border max-h-60 overflow-auto rounded-lg border p-4"
                                     dangerouslySetInnerHTML={{
                                         __html: sanitizedDescription,
                                     }}
@@ -211,15 +237,21 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                         {template.additionalLinks &&
                             template.additionalLinks.length > 0 && (
                                 <div className="flex flex-col gap-3">
-                                    <span className="text-muted-foreground text-sm font-medium">
-                                        Additional Links
-                                    </span>
-                                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                                    <div className="flex items-center gap-2">
+                                        <Link2
+                                            size={14}
+                                            className="text-muted-foreground"
+                                        />
+                                        <span className="text-muted-foreground text-sm font-medium">
+                                            Additional Links
+                                        </span>
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                                         {template.additionalLinks.map(
                                             (link, index) => (
                                                 <GlassCard
                                                     key={index}
-                                                    className="p-4"
+                                                    className="p-3"
                                                 >
                                                     <a
                                                         href={
@@ -231,13 +263,13 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                                         }
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="text-primary flex items-start gap-2 hover:underline"
+                                                        className="text-primary flex items-start gap-2 text-sm hover:underline"
                                                     >
                                                         <ExternalLink
-                                                            size={16}
-                                                            className="shrink-0"
+                                                            size={14}
+                                                            className="mt-0.5 shrink-0"
                                                         />
-                                                        <span className="wrap-break-words">
+                                                        <span className="break-all">
                                                             {link.description ||
                                                                 link.link}
                                                         </span>
@@ -254,10 +286,10 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <ListTodo
-                                        size={14}
+                                        size={15}
                                         className="text-muted-foreground shrink-0"
                                     />
-                                    <span className="text-muted-foreground text-sm font-medium">
+                                    <span className="text-sm font-semibold">
                                         Subtasks
                                         {template.subtasks &&
                                             template.subtasks.length > 0 &&
@@ -279,17 +311,27 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                 template.subtasks.length > 0 && (
                                     <div className="space-y-2">
                                         {template.subtasks.map((subtask) => (
-                                            <div
+                                            <GlassCard
                                                 key={subtask.id}
-                                                className="border-border group rounded-md border p-3"
+                                                className="group p-4"
                                             >
-                                                <div className="flex items-start justify-between gap-2">
+                                                <div className="flex items-start justify-between gap-3">
                                                     <div className="min-w-0 flex-1">
-                                                        <p className="text-sm font-medium">
-                                                            {subtask.title}
-                                                        </p>
+                                                        <div className="flex items-center gap-2">
+                                                            <p className="text-sm font-semibold">
+                                                                {subtask.title}
+                                                            </p>
+                                                            {subtask.isUrgent && (
+                                                                <Badge
+                                                                    variant="destructive"
+                                                                    className="px-1.5 py-0 text-[10px]"
+                                                                >
+                                                                    Urgent
+                                                                </Badge>
+                                                            )}
+                                                        </div>
                                                         {subtask.description && (
-                                                            <p className="text-muted-foreground mt-0.5 line-clamp-1 text-xs">
+                                                            <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
                                                                 {subtask.description.replace(
                                                                     /<[^>]*>/g,
                                                                     ""
@@ -298,13 +340,6 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                                         )}
                                                     </div>
                                                     <div className="flex shrink-0 items-center gap-1">
-                                                        {subtask.estimatedHours && (
-                                                            <span className="text-muted-foreground mr-2 text-xs">
-                                                                {formatHours(
-                                                                    subtask.estimatedHours
-                                                                )}
-                                                            </span>
-                                                        )}
                                                         <Button
                                                             variant="ghost"
                                                             size="icon"
@@ -331,6 +366,38 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                                         </Button>
                                                     </div>
                                                 </div>
+
+                                                {/* Meta row */}
+                                                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs">
+                                                    {subtask.estimatedHours && (
+                                                        <div className="text-muted-foreground flex items-center gap-1">
+                                                            <Clock size={12} />
+                                                            {formatHours(
+                                                                subtask.estimatedHours
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                    {subtask.startDate && (
+                                                        <div className="text-muted-foreground flex items-center gap-1">
+                                                            <Calendar
+                                                                size={12}
+                                                            />
+                                                            {subtask.startDate}
+                                                            {subtask.dueDate &&
+                                                                ` - ${subtask.dueDate}`}
+                                                        </div>
+                                                    )}
+                                                    {!subtask.isBillable && (
+                                                        <Badge
+                                                            variant="outline"
+                                                            className="text-muted-foreground px-1.5 py-0 text-[10px]"
+                                                        >
+                                                            Non-billable
+                                                        </Badge>
+                                                    )}
+                                                </div>
+
+                                                {/* Assignees */}
                                                 {subtask.assignees &&
                                                     subtask.assignees.length >
                                                         0 && (
@@ -352,7 +419,7 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                                             )}
                                                         </div>
                                                     )}
-                                            </div>
+                                            </GlassCard>
                                         ))}
                                     </div>
                                 )}
@@ -360,16 +427,20 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                             {/* Empty state */}
                             {(!template.subtasks ||
                                 template.subtasks.length === 0) && (
-                                <p className="text-muted-foreground text-sm">
-                                    No subtasks defined. Click &quot;Add
-                                    Subtask&quot; to create one.
-                                </p>
+                                <div className="border-border/50 flex flex-col items-center justify-center rounded-lg border border-dashed py-8">
+                                    <ListTodo
+                                        size={24}
+                                        className="text-muted-foreground/50 mb-2"
+                                    />
+                                    <p className="text-muted-foreground text-sm">
+                                        No subtasks defined yet.
+                                    </p>
+                                    <p className="text-muted-foreground/70 text-xs">
+                                        Click &quot;Add Subtask&quot; to create
+                                        one.
+                                    </p>
+                                </div>
                             )}
-                        </div>
-
-                        {/* Created By */}
-                        <div className="border-border text-muted-foreground border-t pt-3 text-xs">
-                            Created by {template.createdBy.name}
                         </div>
                     </div>
                 )}
