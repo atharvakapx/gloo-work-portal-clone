@@ -3,7 +3,7 @@ import { SelectTemplate } from "@/components/shared/select-template";
 import { SelectUsers } from "@/components/shared/select-users";
 import { getTaskTemplateById } from "@/hooks/task-templates/useTaskTemplate";
 import { useSession } from "@/lib/auth";
-import type { Task, TaskTemplateSubtask } from "@gloo-work-portal/api-types";
+import type { Task, TemplateSubtask } from "@gloo-work-portal/api-types";
 import {
     PROJECT_ACCESS_TYPES,
     TASK_STATUS,
@@ -183,9 +183,9 @@ export function TaskForm({
     // setValue alone. Bumping templateKey forces them to remount with fresh values.
     const isCreateMode = !defaultData;
     const [templateKey, setTemplateKey] = useState(0);
-    const [templateSubtasks, setTemplateSubtasks] = useState<
-        TaskTemplateSubtask[]
-    >([]);
+    const [templateSubtasks, setTemplateSubtasks] = useState<TemplateSubtask[]>(
+        []
+    );
     const [subtasksExpanded, setSubtasksExpanded] = useState(false);
     const handleTemplateSelect = useCallback(
         async (templateId: string) => {
@@ -217,13 +217,10 @@ export function TaskForm({
                 // Handle template subtasks
                 if (template.subtasks?.length) {
                     setTemplateSubtasks(template.subtasks);
-                    setValue(
-                        "templateSubtaskIds",
-                        template.subtasks.map((s) => s.id)
-                    );
+                    setValue("templateId", template.id);
                 } else {
                     setTemplateSubtasks([]);
-                    setValue("templateSubtaskIds", undefined);
+                    setValue("templateId", undefined);
                 }
 
                 // Force remount of components with internal state
@@ -377,9 +374,11 @@ export function TaskForm({
                                     <p className="text-sm font-medium">
                                         {subtask.title}
                                     </p>
-                                    <p className="text-muted-foreground text-xs">
-                                        Parent: {subtask.parentTaskName}
-                                    </p>
+                                    {subtask.estimatedHours && (
+                                        <p className="text-muted-foreground text-xs">
+                                            Est: {subtask.estimatedHours}h
+                                        </p>
+                                    )}
                                     {subtask.assignees &&
                                         subtask.assignees.length > 0 && (
                                             <p className="text-muted-foreground mt-1 text-xs">

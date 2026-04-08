@@ -8,16 +8,32 @@ type TaskTemplateAssignee = {
     name: string;
 };
 
-export type TaskTemplateSubtask = {
+export type TemplateSubtask = {
     id: string;
     title: string;
     description: string | null;
+    isUrgent: boolean;
+    isBillable: boolean;
+    startDate: string | null;
+    dueDate: string | null;
+    startTime: string | null;
+    endTime: string | null;
     estimatedHours: string | null;
     additionalLinks: { description: string; link: string }[] | null;
-    parentTaskId: string;
-    parentTaskName: string;
-    assignees: { id: string; name: string }[];
+    assignees: TaskTemplateAssignee[];
 };
+
+export type CreateTemplateSubtaskApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type UpdateTemplateSubtaskApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
+
+export type DeleteTemplateSubtaskApiResponse = ApiResponseSuccess<{
+    id: string;
+}>;
 
 export type TaskTemplate = {
     id: string;
@@ -37,10 +53,8 @@ export type TaskTemplate = {
         name: string | null;
     } | null;
     createdAt: Date;
-    subtemplateCount?: number;
     assignees?: TaskTemplateAssignee[];
-    subtemplates?: TaskTemplate[];
-    subtasks?: TaskTemplateSubtask[];
+    subtasks?: TemplateSubtask[];
     createdBy: {
         id: string;
         name: string;

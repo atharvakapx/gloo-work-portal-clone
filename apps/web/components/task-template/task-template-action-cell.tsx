@@ -21,17 +21,19 @@ import {
 } from "@gloo-work-portal/ui/components/dropdown-menu";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { ListTodo, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 export function TaskTemplateActionCell({
     template,
     canDelete = false,
     onEdit,
+    onAddSubtask,
 }: {
     template: TaskTemplate;
     canDelete?: boolean;
     onEdit?: (templateId: string) => void;
+    onAddSubtask?: (templateId: string) => void;
 }) {
     const [openDelete, setOpenDelete] = useState(false);
     const { mutateAsync } = useDeleteTaskTemplate();
@@ -81,6 +83,16 @@ export function TaskTemplateActionCell({
                         >
                             <Pencil className="h-4 w-4" />
                             Edit
+                        </DropdownMenuItem>
+
+                        <DropdownMenuItem
+                            onSelect={(e) => {
+                                e.preventDefault();
+                                onAddSubtask?.(template.id);
+                            }}
+                        >
+                            <ListTodo className="h-4 w-4" />
+                            Add Subtask
                         </DropdownMenuItem>
 
                         {canDelete && (
