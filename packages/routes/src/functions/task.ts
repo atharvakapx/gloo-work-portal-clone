@@ -472,11 +472,31 @@ export async function createTask(
                             }
 
                             // Create time entries for subtask assignees
-                            const subtaskDuration = (
-                                tmplSubtask.estimatedHours
-                                    ? parseFloat(tmplSubtask.estimatedHours)
-                                    : DEFAULT_ESTIMATED_HOURS
-                            ).toFixed(2);
+                            // Follow same pattern as main task time entry creation (lines 262-306)
+                            const subtaskHasSpecificTimes =
+                                tmplSubtask.startTime && tmplSubtask.endTime;
+
+                            let subtaskDuration: string;
+                            if (subtaskHasSpecificTimes) {
+                                const [sH, sM] = tmplSubtask
+                                    .startTime!.split(":")
+                                    .map(Number);
+                                const [eH, eM] = tmplSubtask
+                                    .endTime!.split(":")
+                                    .map(Number);
+                                const sMinutes = sH * 60 + sM;
+                                const eMinutes = eH * 60 + eM;
+                                subtaskDuration = (
+                                    (eMinutes - sMinutes) /
+                                    60
+                                ).toFixed(2);
+                            } else {
+                                subtaskDuration = (
+                                    tmplSubtask.estimatedHours
+                                        ? parseFloat(tmplSubtask.estimatedHours)
+                                        : DEFAULT_ESTIMATED_HOURS
+                                ).toFixed(2);
+                            }
 
                             const subtaskTimeEntries: NewTimeEntry[] =
                                 validAssigneeIds.map((userId) => ({
@@ -488,14 +508,19 @@ export async function createTask(
                                     createdBy: submittedBy.id,
                                     projectId,
                                     taskId: newSubtask.id,
-                                    date: startDate,
-                                    startTime: null,
-                                    endTime: null,
+                                    date: tmplSubtask.startDate ?? startDate,
+                                    startTime: subtaskHasSpecificTimes
+                                        ? tmplSubtask.startTime!
+                                        : null,
+                                    endTime: subtaskHasSpecificTimes
+                                        ? tmplSubtask.endTime!
+                                        : null,
                                     durationInHours: subtaskDuration,
                                     category: timeEntryCategory,
                                     hourlyRate: "0",
-                                    isHighPriority: false,
-                                    isUnscheduled: true,
+                                    isHighPriority:
+                                        tmplSubtask.isUrgent ?? false,
+                                    isUnscheduled: !subtaskHasSpecificTimes,
                                 }));
 
                             await trx
