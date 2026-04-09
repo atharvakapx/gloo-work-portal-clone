@@ -4,7 +4,7 @@ import { sendEmail } from "@gloo-work-portal/emails/resend";
 import { NotificationEmail } from "@gloo-work-portal/emails/templates";
 // import { API_ENV } from "@gloo-work-portal/env/api"; // DISABLED: Discord notifications not supported
 import { eq } from "drizzle-orm";
-import type { Job } from "../queue";
+import type { Job } from "@gloo-work-portal/queue";
 import { DELIVERY_STATUS } from "./constants";
 import {
     // DiscordDeliveryError, // DISABLED: Discord notifications not supported

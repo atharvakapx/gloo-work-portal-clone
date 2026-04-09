@@ -3,11 +3,8 @@ import { Sentry } from "../instrument.js";
 import {
     // processDiscordNotification, // DISABLED: Discord notifications not supported
     processEmailNotification,
-} from "@gloo-work-portal/services/notifications";
-import {
-    getQueueService,
-    initializeQueue,
-} from "@gloo-work-portal/services/queue";
+} from "@gloo-work-portal/notifications";
+import { getQueueService, initializeQueue } from "@gloo-work-portal/queue";
 
 console.log("🚀 Starting queue worker...");
 

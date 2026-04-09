@@ -8,6 +8,7 @@ import {
 import {
     NOTIFICATION_TYPES,
     PROJECT_STATUS,
+    TASK_STATUS,
     UPLOAD_STATUSES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
@@ -16,6 +17,7 @@ import {
     projectAccessTable,
     projectInvoiceTable,
     projectTable,
+    taskAssigneeTable,
     taskTable,
     timeEntryTable,
     uploadTable,
@@ -23,8 +25,8 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
 import { API_ENV } from "@gloo-work-portal/env/api";
-import { notificationService } from "@gloo-work-portal/services/notifications";
-import { storage } from "@gloo-work-portal/services/storage";
+import { notificationService } from "@gloo-work-portal/notifications";
+import { storage } from "@gloo-work-portal/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     InvoiceStatusValue,
@@ -956,4 +958,166 @@ export async function getProjectTimeStats(projectId: string) {
         projectTotal,
         byMember,
     };
+}
+
+/**
+ * Duplicate a project (and optionally its tasks/subtasks)
+ */
+export async function duplicateProject({
+    projectId,
+    submittedBy,
+    includeTasks,
+}: {
+    projectId: string;
+    submittedBy: string;
+    includeTasks: boolean;
+}) {
+    const source = await getProjectById(projectId);
+
+    if (!source) {
+        throw new Error("Project not found!");
+    }
+
+    const newProject = await db.transaction(async (tx) => {
+        // 1. Create the new project
+        const [created] = await tx
+            .insert(projectTable)
+            .values({
+                clientId: source.client.id,
+                title: `${source.title} (Copy)`,
+                description: source.description,
+                startDate: source.startDate,
+                endDate: source.endDate ?? undefined,
+                status: PROJECT_STATUS.ACTIVE,
+                type: source.type,
+                additionalLinks: source.additionalLinks ?? [],
+                createdBy: submittedBy,
+            })
+            .returning({ id: projectTable.id });
+
+        // 2. Copy project access (team members)
+        if (source.team && source.team.length > 0) {
+            await tx.insert(projectAccessTable).values(
+                source.team.map((member) => ({
+                    projectId: created.id,
+                    userId: member.user.id,
+                    accessType: member.accessType,
+                    bHours: member.bHours ?? "0",
+                    nbHours: member.nbHours ?? "0",
+                }))
+            );
+        }
+
+        // 3. Copy tasks and subtasks if requested
+        if (includeTasks) {
+            // Fetch all parent tasks (no parentTaskId)
+            const parentTasks = await tx
+                .select()
+                .from(taskTable)
+                .where(
+                    and(
+                        eq(taskTable.projectId, projectId),
+                        eq(taskTable.isDeleted, false),
+                        isNull(taskTable.parentTaskId)
+                    )
+                );
+
+            // Map old task ID → new task ID for subtask re-parenting
+            const taskIdMap = new Map<string, string>();
+
+            for (const task of parentTasks) {
+                const [newTask] = await tx
+                    .insert(taskTable)
+                    .values({
+                        projectId: created.id,
+                        createdBy: submittedBy,
+                        title: task.title,
+                        description: task.description,
+                        startDate: task.startDate,
+                        dueDate: task.dueDate,
+                        startTime: task.startTime,
+                        endTime: task.endTime,
+                        estimatedHours: task.estimatedHours,
+                        status: TASK_STATUS.NEW,
+                        isUrgent: task.isUrgent ?? false,
+                        isBillable: task.isBillable,
+                        additionalLinks: task.additionalLinks ?? [],
+                    })
+                    .returning({ id: taskTable.id });
+
+                taskIdMap.set(task.id, newTask.id);
+
+                // Copy assignees for this parent task
+                const assignees = await tx
+                    .select()
+                    .from(taskAssigneeTable)
+                    .where(eq(taskAssigneeTable.taskId, task.id));
+
+                if (assignees.length > 0) {
+                    await tx.insert(taskAssigneeTable).values(
+                        assignees.map((a) => ({
+                            taskId: newTask.id,
+                            userId: a.userId,
+                        }))
+                    );
+                }
+            }
+
+            // Fetch all subtasks
+            const subtasks = await tx
+                .select()
+                .from(taskTable)
+                .where(
+                    and(
+                        eq(taskTable.projectId, projectId),
+                        eq(taskTable.isDeleted, false),
+                        sql`${taskTable.parentTaskId} IS NOT NULL`
+                    )
+                );
+
+            for (const subtask of subtasks) {
+                const newParentId = taskIdMap.get(subtask.parentTaskId!);
+                if (!newParentId) continue;
+
+                const [newSubtask] = await tx
+                    .insert(taskTable)
+                    .values({
+                        projectId: created.id,
+                        createdBy: submittedBy,
+                        parentTaskId: newParentId,
+                        title: subtask.title,
+                        description: subtask.description,
+                        startDate: subtask.startDate,
+                        dueDate: subtask.dueDate,
+                        startTime: subtask.startTime,
+                        endTime: subtask.endTime,
+                        estimatedHours: subtask.estimatedHours,
+                        status: TASK_STATUS.NEW,
+                        isUrgent: subtask.isUrgent ?? false,
+                        isBillable: subtask.isBillable,
+                        additionalLinks: subtask.additionalLinks ?? [],
+                    })
+                    .returning({ id: taskTable.id });
+
+                // Copy assignees for subtask
+                const assignees = await tx
+                    .select()
+                    .from(taskAssigneeTable)
+                    .where(eq(taskAssigneeTable.taskId, subtask.id));
+
+                if (assignees.length > 0) {
+                    await tx.insert(taskAssigneeTable).values(
+                        assignees.map((a) => ({
+                            taskId: newSubtask.id,
+                            userId: a.userId,
+                        }))
+                    );
+                }
+            }
+        }
+
+        return created;
+    });
+
+    return newProject;
 }

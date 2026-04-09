@@ -30,12 +30,15 @@ export function SelectClient({
         q: debouncedQuery,
     });
 
+    const defaultDataId = defaultData?.id;
+
     useEffect(() => {
-        if (defaultData) {
+        if (defaultData && defaultDataId) {
             setSelected(defaultData);
-            setValue("clientId", defaultData.id);
+            setValue("clientId", defaultDataId);
         }
-    }, [defaultData, setValue]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [defaultDataId, setValue]);
 
     // When clientId is reset externally (e.g., form reset), clear local state.
     // When clientId matches defaultData, restore selected from defaultData.
@@ -45,12 +48,13 @@ export function SelectClient({
             setQuery("");
         } else if (
             defaultData &&
-            clientIdValue === defaultData.id &&
+            clientIdValue === defaultDataId &&
             !selected
         ) {
             setSelected(defaultData);
         }
-    }, [clientIdValue, defaultData]); // eslint-disable-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clientIdValue, defaultDataId]);
 
     const handleChange = (selectedId: string) => {
         const selectedClient = searchResults?.find(

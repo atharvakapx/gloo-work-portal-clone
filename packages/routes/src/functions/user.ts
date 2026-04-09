@@ -18,8 +18,8 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import type { NewUser } from "@gloo-work-portal/db/types";
 import type { AppAccessTypeValue, AppValue } from "@gloo-work-portal/types/db";
-import { notificationService } from "@gloo-work-portal/services/notifications";
-import { storage } from "@gloo-work-portal/services/storage";
+import { notificationService } from "@gloo-work-portal/notifications";
+import { storage } from "@gloo-work-portal/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateUserSchema,

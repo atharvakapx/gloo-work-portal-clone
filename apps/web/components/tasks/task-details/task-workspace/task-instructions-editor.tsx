@@ -2,10 +2,12 @@
 
 import { TextEditor } from "@/components/text-editor/text-editor";
 import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
+import { uploadFile } from "@/hooks/uploads/useUploadFile";
 import { useSession } from "@/lib/auth";
 import type { Project, Task } from "@gloo-work-portal/api-types";
 import {
     PROJECT_ACCESS_TYPES,
+    UPLOAD_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -28,6 +30,14 @@ export function TaskInstructionsEditor({
     const [isEditing, setIsEditing] = useState(false);
     const [description, setDescription] = useState(task.description || "");
     const { mutateAsync, isPending } = useUpdateTask();
+
+    async function handleImageUpload(file: File): Promise<string> {
+        const result = await uploadFile({
+            file,
+            type: UPLOAD_TYPES.EDITOR_IMAGE,
+        });
+        return result.readUrl!;
+    }
 
     const canEdit = useMemo(() => {
         // Admin users can always edit
@@ -116,10 +126,11 @@ export function TaskInstructionsEditor({
                         <TextEditor
                             value={description}
                             onChange={setDescription}
+                            onImageUpload={handleImageUpload}
                         />
                     ) : (
                         <div
-                            className="prose prose-sm dark:prose-invert min-h-[100px] max-w-none [&_li]:mb-1 [&_ol]:ml-4 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:ml-4 [&_ul]:list-disc"
+                            className="tiptap prose prose-sm dark:prose-invert min-h-[100px] max-w-none [&_li]:mb-1 [&_ol]:ml-4 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:ml-4 [&_ul]:list-disc"
                             dangerouslySetInnerHTML={{
                                 __html: DOMPurify.sanitize(description),
                             }}

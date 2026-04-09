@@ -54,7 +54,7 @@ export class Storage {
         });
 
         return getSignedUrl(this.client, command, {
-            expiresIn: args.expiresInSeconds ?? 60 * 60, // 1 hour in seconds
+            expiresIn: args.expiresInSeconds ?? 60 * 60,
         });
     }
 
@@ -68,6 +68,15 @@ export class Storage {
             Key: this.getKey(args.key, args.isPublic),
         });
 
+        return getSignedUrl(this.client, command, { expiresIn: 3600 });
+    }
+
+    async getSignedReadUrl(key: string, isPublic: boolean) {
+        const fullKey = this.getKey(key, isPublic);
+        const command = new GetObjectCommand({
+            Bucket: this.bucket,
+            Key: fullKey,
+        });
         return getSignedUrl(this.client, command, { expiresIn: 3600 });
     }
 

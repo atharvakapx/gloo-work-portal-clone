@@ -90,6 +90,9 @@ export const createTaskSchema = z
         assignees: z
             .array(z.string().trim().min(1, "Assignee ID is required"))
             .min(1, "At least one assignee is required"),
+
+        // Template ID - when provided, sub-templates are used to create subtasks automatically
+        templateId: z.string().trim().optional(),
     })
     .check((ctx) => {
         // 1. If startTime is provided, endTime must be provided

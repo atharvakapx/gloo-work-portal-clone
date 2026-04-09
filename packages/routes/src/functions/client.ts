@@ -12,7 +12,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewClient } from "@gloo-work-portal/db/types";
-import { notificationService } from "@gloo-work-portal/services/notifications";
+import { notificationService } from "@gloo-work-portal/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type {
     CreateClientSchema,

@@ -28,6 +28,9 @@
         "./task-submission": "./src/task-submission.ts",
         "./calendar": "./src/calendar.ts",
         "./leave": "./src/leave.ts",
+        "./task-template": "./src/task-template.ts",
+        "./task-template-category": "./src/task-template-category.ts",
+        "./template-subtask": "./src/template-subtask.ts",
         "./team-rule": "./src/team-rule.ts"
     },
     "files": [
@@ -46,13 +49,16 @@
     "dependencies": {
         "@gloo-work-portal/constants": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
-        "@gloo-work-portal/utils": "workspace:*",
-        "zod": "^4.0.17"
+        "@gloo-work-portal/utils": "workspace:*"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
         "@types/node": "^24.2.1",
-        "eslint": "^9.33.0"
+        "eslint": "^9.33.0",
+        "zod": "^4.0.17"
+    },
+    "peerDependencies": {
+        "zod": "^4.0.0"
     }
 }

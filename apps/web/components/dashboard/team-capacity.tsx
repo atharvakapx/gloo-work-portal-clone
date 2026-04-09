@@ -1,5 +1,6 @@
 "use client";
 
+import { DateRangeFilter } from "@/components/shared/date-range-filter";
 import { useTeamCapacity } from "@/hooks/dashboard/useTeamCapacity";
 import type {
     CapacityEntry,
@@ -11,7 +12,15 @@ import {
     CardHeader,
     CardTitle,
 } from "@gloo-work-portal/ui/components/card";
-import { endOfMonth, endOfWeek, endOfYear, format } from "date-fns";
+import {
+    endOfMonth,
+    endOfWeek,
+    endOfYear,
+    format,
+    startOfMonth,
+    startOfWeek,
+    startOfYear,
+} from "date-fns";
 import { Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { getTabClassName } from "./utils";
@@ -39,21 +48,21 @@ function getPeriodDates(preset: PeriodPreset): {
         case "today":
             return { startDate: todayStr, endDate: todayStr };
         case "week":
-            // From today to end of current week (Sunday), week starts Monday
+            // Full current calendar week (Mon–Sun)
             return {
-                startDate: todayStr,
+                startDate: formatDate(startOfWeek(today, { weekStartsOn: 1 })),
                 endDate: formatDate(endOfWeek(today, { weekStartsOn: 1 })),
             };
         case "month":
-            // From today to end of current month
+            // Full current calendar month
             return {
-                startDate: todayStr,
+                startDate: formatDate(startOfMonth(today)),
                 endDate: formatDate(endOfMonth(today)),
             };
         case "year":
-            // From today to end of current year
+            // Full current calendar year
             return {
-                startDate: todayStr,
+                startDate: formatDate(startOfYear(today)),
                 endDate: formatDate(endOfYear(today)),
             };
     }
@@ -198,14 +207,43 @@ export function TeamCapacity({
 }: {
     showIndividual?: boolean;
 }) {
-    const [period, setPeriod] = useState<PeriodPreset>("month");
+    const [period, setPeriod] = useState<PeriodPreset | null>("month");
     const [viewTab, setViewTab] = useState<ViewTab>("department");
+    const [customRange, setCustomRange] = useState<{
+        from: Date | undefined;
+        to: Date | undefined;
+    }>({ from: undefined, to: undefined });
 
-    const { startDate, endDate } = useMemo(
-        () => getPeriodDates(period),
-        [period]
+    function handlePresetClick(preset: PeriodPreset) {
+        setPeriod(preset);
+        setCustomRange({ from: undefined, to: undefined });
+    }
+
+    function handleCustomRangeChange(range: {
+        from: Date | undefined;
+        to: Date | undefined;
+    }) {
+        setCustomRange(range);
+        if (range.from && range.to) {
+            setPeriod(null);
+        }
+    }
+
+    const { startDate, endDate } = useMemo(() => {
+        if (period === null && customRange.from && customRange.to) {
+            return {
+                startDate: format(customRange.from, "yyyy-MM-dd"),
+                endDate: format(customRange.to, "yyyy-MM-dd"),
+            };
+        }
+        return getPeriodDates(period ?? "month");
+    }, [period, customRange]);
+    const periodParam = period ?? "custom";
+    const { data, isLoading } = useTeamCapacity(
+        startDate,
+        endDate,
+        periodParam
     );
-    const { data, isLoading } = useTeamCapacity(startDate, endDate);
 
     const allEntries = useMemo(
         () => [
@@ -239,35 +277,42 @@ export function TeamCapacity({
                 <CardTitle className="flex items-center gap-2 text-lg">
                     <Users className="size-5" />
                     Team Capacity
-                    <div className="bg-muted ml-auto flex gap-0.5 rounded-lg p-0.5">
-                        <button
-                            type="button"
-                            onClick={() => setPeriod("today")}
-                            className={getTabClassName(period === "today")}
-                        >
-                            Today
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setPeriod("week")}
-                            className={getTabClassName(period === "week")}
-                        >
-                            This Week
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setPeriod("month")}
-                            className={getTabClassName(period === "month")}
-                        >
-                            This Month
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setPeriod("year")}
-                            className={getTabClassName(period === "year")}
-                        >
-                            This Year
-                        </button>
+                    <div className="ml-auto flex items-center gap-2">
+                        <div className="bg-muted flex gap-0.5 rounded-lg p-0.5">
+                            <button
+                                type="button"
+                                onClick={() => handlePresetClick("today")}
+                                className={getTabClassName(period === "today")}
+                            >
+                                Today
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handlePresetClick("week")}
+                                className={getTabClassName(period === "week")}
+                            >
+                                This Week
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handlePresetClick("month")}
+                                className={getTabClassName(period === "month")}
+                            >
+                                This Month
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => handlePresetClick("year")}
+                                className={getTabClassName(period === "year")}
+                            >
+                                This Year
+                            </button>
+                        </div>
+                        <DateRangeFilter
+                            value={customRange}
+                            onChange={handleCustomRangeChange}
+                            placeholder="Custom range"
+                        />
                     </div>
                 </CardTitle>
             </CardHeader>

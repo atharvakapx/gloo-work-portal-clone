@@ -8,7 +8,7 @@ const isProduction = process.env.NODE_ENV === "production";
 const commonOptions = {
     bundle: true,
     platform: "node",
-    target: "node20",
+    target: "node24",
     format: "esm",
     sourcemap: !isProduction,
     minify: isProduction,

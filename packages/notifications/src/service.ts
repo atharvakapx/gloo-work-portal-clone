@@ -11,7 +11,7 @@ import type {
 
 import { generateUniqueId } from "@gloo-work-portal/utils/general";
 import { eq, inArray } from "drizzle-orm";
-import { getQueueService } from "../queue";
+import { getQueueService } from "@gloo-work-portal/queue";
 import { NOTIFICATION_CONFIG, NOTIFICATION_PRIORITY } from "./constants";
 import { validateNotificationData } from "./validation";
 

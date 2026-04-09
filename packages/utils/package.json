@@ -6,6 +6,8 @@
     "exports": {
         "./api": "./src/api.ts",
         "./general": "./src/general.ts",
+        "./try-catch": "./src/try-catch.ts",
+        "./normalize": "./src/normalize.ts",
         "./date": "./src/date.ts",
         "./string": "./src/string.ts",
         "./password": "./src/password.ts",
@@ -25,17 +27,20 @@
         "@gloo-work-portal/constants": "workspace:*",
         "@gloo-work-portal/env": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
-        "date-fns": "^4.1.0",
         "hono": "^4.9.1",
         "mime": "^4.0.7",
-        "ulid": "^3.0.1",
-        "zod": "^4.0.17"
+        "ulid": "^3.0.1"
     },
     "devDependencies": {
         "@gloo-work-portal/eslint-config": "workspace:*",
         "@gloo-work-portal/typescript-config": "workspace:*",
-        "@types/crypto-js": "^4.2.2",
         "@types/node": "^24.2.1",
-        "eslint": "^9.33.0"
+        "date-fns": "^4.1.0",
+        "eslint": "^9.33.0",
+        "zod": "^4.0.17"
+    },
+    "peerDependencies": {
+        "date-fns": "^4.0.0",
+        "zod": "^4.0.0"
     }
 }

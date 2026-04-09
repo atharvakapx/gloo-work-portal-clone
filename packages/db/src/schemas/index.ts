@@ -15,6 +15,7 @@ export * from "./project-invoice";
 export * from "./quotation";
 export * from "./service";
 export * from "./task";
+export * from "./task-template";
 export * from "./time";
 export * from "./team-rule";
 export * from "./upload";

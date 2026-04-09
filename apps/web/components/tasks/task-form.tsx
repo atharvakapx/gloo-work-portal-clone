@@ -1,7 +1,9 @@
 import { AdditionalLinks } from "@/components/leads/additional-links";
+import { SelectTemplate } from "@/components/shared/select-template";
 import { SelectUsers } from "@/components/shared/select-users";
+import { getTaskTemplateById } from "@/hooks/task-templates/useTaskTemplate";
 import { useSession } from "@/lib/auth";
-import type { Task } from "@gloo-work-portal/api-types";
+import type { Task, TemplateSubtask } from "@gloo-work-portal/api-types";
 import {
     PROJECT_ACCESS_TYPES,
     TASK_STATUS,
@@ -10,10 +12,12 @@ import {
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Label } from "@gloo-work-portal/ui/components/label";
+import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
+import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Capitalize } from "@gloo-work-portal/utils/string";
-import { Clock, X } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { ChevronDown, ChevronRight, Clock, ListTodo, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { TextEditor } from "../text-editor/text-editor";
 import {
@@ -174,6 +178,67 @@ export function TaskForm({
         }
     }, [isTeamUser, currentUserId, setValue, defaultData]);
 
+    // When a template is selected, fetch full data and populate form fields.
+    // Components with internal state (TextEditor, SelectUsers) don't react to
+    // setValue alone. Bumping templateKey forces them to remount with fresh values.
+    const isCreateMode = !defaultData;
+    const [templateKey, setTemplateKey] = useState(0);
+    const [templateSubtasks, setTemplateSubtasks] = useState<TemplateSubtask[]>(
+        []
+    );
+    const [subtasksExpanded, setSubtasksExpanded] = useState(false);
+    const handleTemplateSelect = useCallback(
+        async (templateId: string) => {
+            const toast = new ToastNotification("apply-template");
+            try {
+                toast.loading("Applying template...");
+                const template = await getTaskTemplateById(templateId);
+
+                if (template.description) {
+                    setValue("description", template.description);
+                }
+                if (template.estimatedHours) {
+                    // Normalize "2.50" → "2.5" to match duration dropdown option values
+                    const normalized = parseFloat(
+                        template.estimatedHours
+                    ).toString();
+                    setValue("estimatedHours", normalized);
+                }
+                if (template.additionalLinks?.length) {
+                    setValue("additionalLinks", template.additionalLinks);
+                }
+                if (template.assignees?.length && !isTeamUser) {
+                    setValue(
+                        "assignees",
+                        template.assignees.map((a) => a.id)
+                    );
+                }
+
+                // Handle template subtasks
+                if (template.subtasks?.length) {
+                    setTemplateSubtasks(template.subtasks);
+                    setValue("templateId", template.id);
+                } else {
+                    setTemplateSubtasks([]);
+                    setValue("templateId", undefined);
+                }
+
+                // Force remount of components with internal state
+                setTemplateKey((prev) => prev + 1);
+
+                toast.success("Template applied!");
+            } catch (error) {
+                toast.error("Failed to apply template", {
+                    description: getErrorMessage(error),
+                });
+            }
+        },
+        [setValue, isTeamUser]
+    );
+
+    // Watch assignees so we can pass current value as defaultValue to SelectUsers on remount
+    const watchedAssignees = watch("assignees", []) as string[];
+
     return (
         <div className="flex flex-col gap-6">
             {/* Basic Information */}
@@ -268,6 +333,68 @@ export function TaskForm({
                 </div>
             </GlassFormSection>
 
+            {/* Template Selector - Create mode only */}
+            {isCreateMode && (
+                <GlassFormSection
+                    title="Use Template"
+                    description="Optionally select a template to auto-fill description, assignees, estimated hours, and links"
+                >
+                    <SelectTemplate onSelect={handleTemplateSelect} />
+                </GlassFormSection>
+            )}
+
+            {/* Template Subtasks - shown when a template with subtasks is applied */}
+            {isCreateMode && templateSubtasks.length > 0 && (
+                <GlassFormSection
+                    title="Template Subtasks"
+                    description="These subtasks will be created along with the task"
+                    icon={<ListTodo className="size-5" />}
+                >
+                    <button
+                        type="button"
+                        className="flex w-full items-center gap-2 text-sm font-medium"
+                        onClick={() => setSubtasksExpanded(!subtasksExpanded)}
+                    >
+                        {subtasksExpanded ? (
+                            <ChevronDown className="size-4" />
+                        ) : (
+                            <ChevronRight className="size-4" />
+                        )}
+                        {templateSubtasks.length} subtask
+                        {templateSubtasks.length !== 1 ? "s" : ""} from template
+                    </button>
+
+                    {subtasksExpanded && (
+                        <div className="mt-3 space-y-2">
+                            {templateSubtasks.map((subtask) => (
+                                <div
+                                    key={subtask.id}
+                                    className="border-border rounded-md border p-3"
+                                >
+                                    <p className="text-sm font-medium">
+                                        {subtask.title}
+                                    </p>
+                                    {subtask.estimatedHours && (
+                                        <p className="text-muted-foreground text-xs">
+                                            Est: {subtask.estimatedHours}h
+                                        </p>
+                                    )}
+                                    {subtask.assignees &&
+                                        subtask.assignees.length > 0 && (
+                                            <p className="text-muted-foreground mt-1 text-xs">
+                                                Assignees:{" "}
+                                                {subtask.assignees
+                                                    .map((a) => a.name)
+                                                    .join(", ")}
+                                            </p>
+                                        )}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </GlassFormSection>
+            )}
+
             {/* start and due date */}
             <GlassFormSection
                 title="Start and Due Date"
@@ -326,6 +453,7 @@ export function TaskForm({
                     <div className="flex items-start gap-2">
                         <div className="flex-1">
                             <GlassSelectField
+                                key={`startTime-${startTime ?? "empty"}`}
                                 name="startTime"
                                 label="Start Time (Optional)"
                                 placeholder="Select start time"
@@ -351,7 +479,7 @@ export function TaskForm({
                                         shouldValidate: true,
                                     })
                                 }
-                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                className="text-muted-foreground hover:text-destructive mb-[2px] mt-6 flex h-10 items-center justify-center rounded-md p-2 transition-colors"
                                 title="Clear start time"
                             >
                                 <X size={16} />
@@ -362,6 +490,7 @@ export function TaskForm({
                     <div className="flex items-start gap-2">
                         <div className="flex-1">
                             <GlassSelectField
+                                key={`endTime-${endTime ?? "empty"}`}
                                 name="endTime"
                                 label="End Time (Optional)"
                                 placeholder="Select end time"
@@ -387,7 +516,7 @@ export function TaskForm({
                                         shouldValidate: true,
                                     })
                                 }
-                                className="text-muted-foreground hover:text-destructive mb-[2px] flex h-10 items-center justify-center rounded-md p-2 transition-colors"
+                                className="text-muted-foreground hover:text-destructive mb-[2px] mt-6 flex h-10 items-center justify-center rounded-md p-2 transition-colors"
                                 title="Clear end time"
                             >
                                 <X size={16} />
@@ -420,6 +549,7 @@ export function TaskForm({
                     ) : (
                         // Manual selection dropdown (15-min increments)
                         <GlassSelectField
+                            key={`duration-${templateKey}`}
                             name="estimatedHours"
                             label="Estimated Duration"
                             placeholder="Select duration"
@@ -438,6 +568,7 @@ export function TaskForm({
                 </Label>
 
                 <TextEditor
+                    key={`description-${templateKey}`}
                     value={description}
                     onChange={(value) => setValue("description", value)}
                 />
@@ -456,11 +587,16 @@ export function TaskForm({
                         </Label>
 
                         <SelectUsers
+                            key={`assignees-${templateKey}`}
                             onValueChange={(value) =>
                                 setValue("assignees", value)
                             }
                             defaultValue={
-                                defaultData?.assignees?.map((a) => a.id) ?? []
+                                watchedAssignees.length > 0
+                                    ? watchedAssignees
+                                    : (defaultData?.assignees?.map(
+                                          (a) => a.id
+                                      ) ?? [])
                             }
                         />
 
@@ -483,7 +619,7 @@ export function TaskForm({
             )}
 
             {/* Additional Links */}
-            <AdditionalLinks />
+            <AdditionalLinks key={`links-${templateKey}`} />
         </div>
     );
 }

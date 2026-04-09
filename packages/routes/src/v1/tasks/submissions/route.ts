@@ -12,7 +12,7 @@ import {
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { API_ENV } from "@gloo-work-portal/env/api";
-import { notificationService } from "@gloo-work-portal/services/notifications";
+import { notificationService } from "@gloo-work-portal/notifications";
 import {
     getErrorApiResponse,
     getSuccessApiResponse,

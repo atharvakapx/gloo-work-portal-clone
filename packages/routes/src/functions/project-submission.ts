@@ -15,7 +15,7 @@ import {
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewProjectSubmission } from "@gloo-work-portal/db/types";
-import { storage } from "@gloo-work-portal/services/storage";
+import { storage } from "@gloo-work-portal/storage";
 import type { ApiParams } from "@gloo-work-portal/types/api";
 import type { CreateProjectSubmissionSchema } from "@gloo-work-portal/validators/project-submission";
 import { SQL, and, desc, eq } from "drizzle-orm";

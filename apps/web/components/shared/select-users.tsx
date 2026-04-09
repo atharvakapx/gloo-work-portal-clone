@@ -35,9 +35,12 @@ export function SelectUsers({
         }
     }, [searchResults]);
 
+    const defaultValueKey = defaultValue.join(",");
+
     useEffect(() => {
         setSelectedUserIds(defaultValue);
-    }, [defaultValue]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [defaultValueKey]);
 
     const handleChange = useCallback(
         (selectedIds: string[]) => {

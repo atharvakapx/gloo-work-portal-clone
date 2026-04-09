@@ -493,7 +493,10 @@ export async function getUserLeaveBreakdown(
     const { year, search } = filters;
 
     // Get all users who have a leave balance for this year
-    const userConditions = [eq(leaveBalanceTable.year, year)];
+    const userConditions = [
+        eq(leaveBalanceTable.year, year),
+        eq(users.isDeleted, false),
+    ];
 
     if (search) {
         userConditions.push(ilike(users.name, `%${search}%`));

@@ -16,8 +16,8 @@ import {
     notificationRecipientTable,
     notificationTable,
 } from "@gloo-work-portal/db/schemas";
-import { notificationService } from "@gloo-work-portal/services/notifications";
-import { initializeQueue } from "@gloo-work-portal/services/queue";
+import { notificationService } from "@gloo-work-portal/notifications";
+import { initializeQueue } from "@gloo-work-portal/queue";
 import { desc, eq } from "drizzle-orm";
 
 console.log("🧪 Starting Notification System Test Suite");

@@ -7,10 +7,16 @@ import type {
 import type { ProjectStatusValue } from "@gloo-work-portal/types/db";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@gloo-work-portal/ui/components/tooltip";
+import {
     Building2,
     CalendarDays,
     CheckCircle,
     Clock,
+    Copy,
     Key,
     ListTodo,
     Pencil,
@@ -23,6 +29,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { DeleteProject } from "./delete-project";
+import { DuplicateProject } from "./duplicate-project";
 import { ProjectAccess } from "./project-access";
 import { UpdateProject } from "./update-project";
 
@@ -38,6 +45,7 @@ export function RenderProjectGrid({
 
     const [openUpdate, setOpenUpdate] = useState(false);
     const [openAccess, setOpenAccess] = useState(false);
+    const [openDuplicate, setOpenDuplicate] = useState(false);
 
     const getStatusClasses = (status: ProjectStatusValue) => {
         switch (status) {
@@ -165,51 +173,96 @@ export function RenderProjectGrid({
 
                     {/* Action Buttons */}
                     <div className="border-border mt-auto flex items-center gap-2 border-t pt-4">
-                        <Link
-                            href={`/dashboard/projects/${project.id}/tasks`}
-                            className="flex-1"
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <button
-                                type="button"
-                                className="hover:bg-muted text-muted-foreground hover:text-foreground w-full rounded-lg p-2 transition-colors duration-200"
-                                aria-label="View tasks"
-                            >
-                                <ListTodo className="mx-auto h-4 w-4" />
-                            </button>
-                        </Link>
-                        {canEdit && (
-                            <>
-                                <button
-                                    type="button"
-                                    className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        setOpenUpdate(true);
-                                    }}
-                                    aria-label="Edit project"
-                                >
-                                    <Pencil className="mx-auto h-4 w-4" />
-                                </button>
-                                <button
-                                    type="button"
-                                    className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        setOpenAccess(true);
-                                    }}
-                                    aria-label="Manage project access"
-                                >
-                                    <Key className="mx-auto h-4 w-4" />
-                                </button>
-                                <div
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Link
+                                    href={`/dashboard/projects/${project.id}/tasks`}
                                     className="flex-1"
                                     onClick={(e) => e.stopPropagation()}
                                 >
-                                    <DeleteProject id={project.id} />
-                                </div>
+                                    <button
+                                        type="button"
+                                        className="hover:bg-muted text-muted-foreground hover:text-foreground w-full rounded-lg p-2 transition-colors duration-200"
+                                        aria-label="View tasks"
+                                    >
+                                        <ListTodo className="mx-auto h-4 w-4" />
+                                    </button>
+                                </Link>
+                            </TooltipTrigger>
+                            <TooltipContent>View Tasks</TooltipContent>
+                        </Tooltip>
+                        {canEdit && (
+                            <>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <button
+                                            type="button"
+                                            className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setOpenUpdate(true);
+                                            }}
+                                            aria-label="Edit project"
+                                        >
+                                            <Pencil className="mx-auto h-4 w-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Edit Project
+                                    </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <button
+                                            type="button"
+                                            className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setOpenDuplicate(true);
+                                            }}
+                                            aria-label="Duplicate project"
+                                        >
+                                            <Copy className="mx-auto h-4 w-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Duplicate Project
+                                    </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <button
+                                            type="button"
+                                            className="hover:bg-muted text-muted-foreground hover:text-foreground flex-1 rounded-lg p-2 transition-colors duration-200"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                setOpenAccess(true);
+                                            }}
+                                            aria-label="Manage project access"
+                                        >
+                                            <Key className="mx-auto h-4 w-4" />
+                                        </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Manage Access
+                                    </TooltipContent>
+                                </Tooltip>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <div
+                                            className="flex-1"
+                                            onClick={(e) => e.stopPropagation()}
+                                        >
+                                            <DeleteProject id={project.id} />
+                                        </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                        Delete Project
+                                    </TooltipContent>
+                                </Tooltip>
                             </>
                         )}
                     </div>
@@ -228,6 +281,13 @@ export function RenderProjectGrid({
                     open={openAccess}
                     defaultData={project}
                     setOpen={(v) => setOpenAccess(v)}
+                />
+
+                <DuplicateProject
+                    projectId={project.id}
+                    projectTitle={project.title}
+                    open={openDuplicate}
+                    onOpenChange={setOpenDuplicate}
                 />
             </div>
         </div>

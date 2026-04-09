@@ -1,5 +1,5 @@
 # Unified Dockerfile for API + Worker
-FROM node:22-alpine AS base
+FROM node:24-alpine AS base
 
 # Install pnpm and turbo globally
 RUN npm install -g pnpm@10.0.0 turbo@^2.5.0
@@ -29,7 +29,7 @@ RUN rm -rf ./apps/api/node_modules
 RUN pnpm install --prod --frozen-lockfile --ignore-scripts
 
 # Runner stage - production image with PM2
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 
 # Install PM2 globally and dotenvx

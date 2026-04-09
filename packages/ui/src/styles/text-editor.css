@@ -51,3 +51,70 @@
 .tiptap h6 {
     font-size: 1rem;
 }
+
+/* Tables */
+.tiptap table,
+.ProseMirror table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 1rem 0;
+    overflow: hidden;
+    table-layout: fixed;
+}
+
+.tiptap th,
+.tiptap td,
+.ProseMirror th,
+.ProseMirror td {
+    border: 1px solid #d1d5db;
+    padding: 0.5rem 0.75rem;
+    min-width: 80px;
+    vertical-align: top;
+    position: relative;
+}
+
+:is(.dark, [data-theme="dark"]) .tiptap th,
+:is(.dark, [data-theme="dark"]) .tiptap td,
+:is(.dark, [data-theme="dark"]) .ProseMirror th,
+:is(.dark, [data-theme="dark"]) .ProseMirror td {
+    border-color: #374151;
+}
+
+.tiptap th,
+.ProseMirror th {
+    font-weight: 600;
+    background: #f3f4f6;
+}
+
+:is(.dark, [data-theme="dark"]) .tiptap th,
+:is(.dark, [data-theme="dark"]) .ProseMirror th {
+    background: #1f2937;
+}
+
+.tiptap td p,
+.tiptap th p,
+.ProseMirror td p,
+.ProseMirror th p {
+    margin: 0;
+}
+
+.tiptap .selectedCell,
+.ProseMirror .selectedCell {
+    background: rgba(200, 200, 255, 0.2);
+}
+
+/* Images */
+.tiptap img,
+.ProseMirror img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.5rem;
+    margin: 1rem 0;
+    display: block;
+}
+
+.tiptap img.ProseMirror-selectednode,
+.ProseMirror img.ProseMirror-selectednode {
+    outline: 2px solid #e11d73;
+    outline-offset: 2px;
+}

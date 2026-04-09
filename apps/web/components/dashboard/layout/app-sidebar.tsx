@@ -49,6 +49,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         >
             <RouteGuard
                 currentUserRole={data.type}
+                currentUserId={data.id}
                 appAccessMap={appAccessMap}
             />
 
