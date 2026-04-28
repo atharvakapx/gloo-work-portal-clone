@@ -207,7 +207,7 @@ export function UpdateTimeEntry({
             // This prevents any accidental date inclusion that could cause timezone shifts
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 ...updatedFields,
-                durationInHours: parseFloat(defaultData.durationInHours),
+                durationInHours: data.durationInHours,
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 id: defaultData.id,
             };

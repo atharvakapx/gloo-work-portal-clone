@@ -1,8 +1,12 @@
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
-import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
+import {
+    formatToLocalDateString,
+    getDateDifferenceInHours,
+} from "@gloo-work-portal/utils/date";
 import { Pencil } from "lucide-react";
+import { useEffect } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { GlassFormSection } from "../ui/glass";
 
@@ -37,6 +41,45 @@ export function TimeDetails() {
 
     const durationInHours = watch("durationInHours");
     const allDay = watch("allDay");
+    const date = watch("date");
+    const startTime = watch("startTime");
+    const endTime = watch("endTime");
+
+    // Keep durationInHours in sync with start/end time changes.
+    // Without this, the displayed duration and the value persisted on submit
+    // remain pinned to the original value when the dialog opened.
+    // allDay entries are skipped: their start/end aren't editable here, so
+    // the originally-stored duration should pass through untouched.
+    useEffect(() => {
+        if (allDay) return;
+        if (!date || !startTime || !endTime) return;
+
+        const dateOnly =
+            typeof date === "string" ? date.split("T")[0] : String(date);
+        const [year, month, day] = dateOnly.split("-").map(Number);
+        const [startHour, startMin] = startTime.split(":").map(Number);
+        const [endHour, endMin] = endTime.split(":").map(Number);
+
+        if (
+            [year, month, day, startHour, startMin, endHour, endMin].some((n) =>
+                Number.isNaN(n)
+            )
+        ) {
+            return;
+        }
+
+        const startDate = new Date(year, month - 1, day, startHour, startMin);
+        const endDate = new Date(year, month - 1, day, endHour, endMin);
+
+        if (endDate <= startDate) {
+            // Don't push an invalid value into the schema (min is 0.01); leave
+            // the previous value so the schema-level error surfaces on submit.
+            return;
+        }
+
+        const duration = getDateDifferenceInHours(endDate, startDate);
+        setValue("durationInHours", duration, { shouldValidate: false });
+    }, [date, startTime, endTime, allDay, setValue]);
 
     return (
         <GlassFormSection

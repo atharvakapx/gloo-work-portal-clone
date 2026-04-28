@@ -52,6 +52,8 @@ type DueDatePeriod =
     | "overdue"
     | "this-year";
 
+const DEFAULT_DUE_DATE_FILTER: DueDatePeriod = "this-week";
+
 /**
  * Get category icon
  */
@@ -94,7 +96,7 @@ export function TaskQueueList() {
     const { data: session } = useSession();
     const userId = session?.user?.id;
     const [dueDateFilter, setDueDateFilter] = useState<DueDatePeriod | null>(
-        "this-week"
+        DEFAULT_DUE_DATE_FILTER
     );
     const [selectedDate, setSelectedDate] = useState<Date>(new Date());
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
@@ -165,9 +167,10 @@ export function TaskQueueList() {
         handleDateChange(newDate);
     };
 
-    // Go to today
+    // Go to today - reset to initial view (today + default period filter)
     const goToToday = () => {
-        handleDateChange(new Date());
+        setSelectedDate(new Date());
+        setDueDateFilter(DEFAULT_DUE_DATE_FILTER);
     };
 
     const isToday = isSameDay(selectedDate, new Date());

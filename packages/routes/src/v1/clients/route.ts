@@ -7,7 +7,11 @@ import type {
     UpdateClientApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APPS, APP_ACCESS_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    APPS,
+    APP_ACCESS_TYPES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -43,6 +47,7 @@ clientsRoutes.post(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.CLIENT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const user = c.get("user");
@@ -147,6 +152,7 @@ clientsRoutes.patch(
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
         appName: APPS.CLIENT_MANAGER,
+        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
     }),
     async (c) => {
         const { id } = c.req.param();
@@ -188,11 +194,7 @@ clientsRoutes.patch(
 
 clientsRoutes.delete(
     "/:id",
-    checkAuthOrRejectUnauthorized(),
-    checkAppAccessOrRejectUnauthorized({
-        appName: APPS.CLIENT_MANAGER,
-        allowedAccessTypes: [APP_ACCESS_TYPES.ADMIN],
-    }),
+    checkAuthOrRejectUnauthorized({ allowedRoles: [USER_TYPES.ADMIN] }),
     async (c) => {
         const { id } = c.req.param();
 
