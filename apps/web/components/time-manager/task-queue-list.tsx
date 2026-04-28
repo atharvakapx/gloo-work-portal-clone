@@ -2,7 +2,6 @@
 
 import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
 import { useUserTasksForTimeManager } from "@/hooks/users/useUserTasksForTimeManager";
-import { useSession } from "@/lib/auth";
 import { TIME_MANAGER_COLORS } from "@/lib/calendar";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
 import { TASK_STATUS } from "@gloo-work-portal/constants/db";
@@ -90,9 +89,11 @@ function getCategoryColorKey(
     }
 }
 
-export function TaskQueueList() {
-    const { data: session } = useSession();
-    const userId = session?.user?.id;
+type TaskQueueListProps = {
+    userId: string;
+};
+
+export function TaskQueueList({ userId }: TaskQueueListProps) {
     const [dueDateFilter, setDueDateFilter] = useState<DueDatePeriod | null>(
         "this-week"
     );
@@ -127,7 +128,7 @@ export function TaskQueueList() {
         : format(selectedDate, "yyyy-MM-dd");
 
     const { data, isLoading, isError } = useUserTasksForTimeManager({
-        userId: userId || "",
+        userId,
         startDate: startDateStr,
         dueDatePeriod: dueDateFilter || undefined,
     });
@@ -373,6 +374,13 @@ export function TaskQueueList() {
                             const colors =
                                 TIME_MANAGER_COLORS[colorKey][themeKey];
 
+                            const isDelegated =
+                                !!task.createdBy?.id &&
+                                !!task.assignees?.length &&
+                                !task.assignees.some(
+                                    (a) => a.id === task.createdBy.id
+                                );
+
                             const taskCard = (
                                 <div
                                     className={cn(
@@ -392,9 +400,17 @@ export function TaskQueueList() {
                                     }}
                                 >
                                     <div className="flex items-start justify-between gap-2">
-                                        <span className="text-foreground text-sm font-medium">
-                                            {task.title}
-                                        </span>
+                                        <div className="flex min-w-0 flex-col gap-0.5">
+                                            <span className="text-foreground text-sm font-medium">
+                                                {task.title}
+                                            </span>
+                                            {isDelegated && (
+                                                <span className="text-muted-foreground text-[11px]">
+                                                    Assigned by{" "}
+                                                    {task.createdBy.name}
+                                                </span>
+                                            )}
+                                        </div>
                                         <div className="flex shrink-0 items-center gap-1.5">
                                             {isHighPriority && (
                                                 <Badge

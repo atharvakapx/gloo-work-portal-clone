@@ -22,7 +22,13 @@ type TaskType = {
     title: string;
 };
 
-export function SelectTask({ defaultData }: { defaultData?: TaskType }) {
+export function SelectTask({
+    defaultData,
+    userId,
+}: {
+    defaultData?: TaskType;
+    userId?: string;
+}) {
     const { data: session } = useSession();
     const {
         watch,
@@ -41,8 +47,10 @@ export function SelectTask({ defaultData }: { defaultData?: TaskType }) {
 
     const debouncedQuery = useDebounce(query, 500); // Debounce search
 
+    const effectiveUserId = userId ?? session?.user.id ?? "";
+
     const { data: tasks, isLoading } = useUserProjectTasks({
-        userId: session?.user.id ?? "",
+        userId: effectiveUserId,
         projectId: projectId,
         search: {
             by: "title",

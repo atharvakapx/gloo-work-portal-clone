@@ -243,7 +243,11 @@ export function UpdateTimeEntry({
             <FormProvider {...methods}>
                 <Dialog open={open} onOpenChange={closeHandler}>
                     <GlassDialogContent
-                        title="Update Entry"
+                        title={
+                            defaultData.createdBy.id !== defaultData.user.id
+                                ? `Update Entry · Assigned by ${defaultData.createdBy.name}`
+                                : "Update Entry"
+                        }
                         icon={<FolderOpen className="size-5" />}
                         maxWidth="4xl"
                         footer={
@@ -284,7 +288,10 @@ export function UpdateTimeEntry({
                             </div>
                         }
                     >
-                        <TimeEntryForm defaultData={defaultData} />
+                        <TimeEntryForm
+                            defaultData={defaultData}
+                            userId={defaultData.user.id}
+                        />
                     </GlassDialogContent>
                 </Dialog>
             </FormProvider>

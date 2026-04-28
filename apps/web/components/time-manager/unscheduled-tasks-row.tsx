@@ -126,6 +126,8 @@ export function UnscheduledTasksRow({
                             ? "highPriority"
                             : getCategoryColorKey(entry.category);
                         const colors = TIME_MANAGER_COLORS[colorKey][themeKey];
+                        const isDelegated =
+                            entry.createdBy.id !== entry.user.id;
 
                         return (
                             <div
@@ -163,6 +165,11 @@ export function UnscheduledTasksRow({
                                             />
                                         )}
                                     </div>
+                                    {isDelegated && (
+                                        <span className="text-muted-foreground truncate text-[10px]">
+                                            Assigned by {entry.createdBy.name}
+                                        </span>
+                                    )}
                                     <div className="flex items-center gap-2">
                                         <div
                                             className="flex items-center gap-1 text-xs"

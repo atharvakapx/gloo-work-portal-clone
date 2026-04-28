@@ -171,9 +171,13 @@ export function transformToFullCalendarEvents(
             classNames.push("fc-event-urgent"); // Urgent: border-l-destructive border-l-4
         }
 
-        const displayTitle = entry.isHighPriority
+        const baseTitle = entry.isHighPriority
             ? `URGENT: ${entry.title}`
             : entry.title;
+        const isDelegated = entry.createdBy.id !== entry.user.id;
+        const displayTitle = isDelegated
+            ? `${baseTitle} · by ${entry.createdBy.name}`
+            : baseTitle;
 
         return {
             id: entry.id,

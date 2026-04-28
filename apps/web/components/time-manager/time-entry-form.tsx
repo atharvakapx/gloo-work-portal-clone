@@ -25,7 +25,13 @@ import { SelectTask } from "./select-task";
 import { TaskStatusSync } from "./task-status-sync";
 import { TimeDetails } from "./time-details";
 
-export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
+export function TimeEntryForm({
+    defaultData,
+    userId,
+}: {
+    defaultData?: TimeEntry;
+    userId?: string;
+}) {
     const {
         register,
         formState: { errors },
@@ -107,7 +113,10 @@ export function TimeEntryForm({ defaultData }: { defaultData?: TimeEntry }) {
                     </div>
 
                     {/* task */}
-                    <SelectTask defaultData={defaultData?.task ?? undefined} />
+                    <SelectTask
+                        defaultData={defaultData?.task ?? undefined}
+                        userId={userId}
+                    />
 
                     {/* task status - syncs with project manager */}
                     {taskId && <TaskStatusSync taskId={taskId} />}
