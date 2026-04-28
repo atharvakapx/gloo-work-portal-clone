@@ -98,7 +98,7 @@ export function TaskQueueList() {
     const [dueDateFilter, setDueDateFilter] = useState<DueDatePeriod | null>(
         DEFAULT_DUE_DATE_FILTER
     );
-    const [selectedDate, setSelectedDate] = useState<Date>(new Date());
+    const [selectedDate, setSelectedDate] = useState<Date | null>(null);
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
     const { mutateAsync: updateTask } = useUpdateTask();
     const { resolvedTheme } = useTheme();
@@ -122,11 +122,11 @@ export function TaskQueueList() {
         }
     };
 
-    // Format selected date as YYYY-MM-DD for API
-    // Only use startDate if no period filter is active
-    const startDateStr = dueDateFilter
-        ? undefined
-        : format(selectedDate, "yyyy-MM-dd");
+    // Mutually exclusive filters — exactly one of (dueDatePeriod, startDate) is sent.
+    const startDateStr =
+        !dueDateFilter && selectedDate
+            ? format(selectedDate, "yyyy-MM-dd")
+            : undefined;
 
     const { data, isLoading, isError } = useUserTasksForTimeManager({
         userId: userId || "",
@@ -149,31 +149,39 @@ export function TaskQueueList() {
     // Handle period filter selection - clear date filter when period is selected
     const handlePeriodFilterChange = (value: DueDatePeriod) => {
         setDueDateFilter(value);
-        // Reset to today when period filter is applied
+        setSelectedDate(null);
+    };
+
+    // Clear period filter and switch to date mode anchored on today.
+    const clearPeriodFilter = () => {
+        setDueDateFilter(null);
         setSelectedDate(new Date());
     };
 
     // Navigate to previous day
     const goToPreviousDay = () => {
-        const newDate = new Date(selectedDate);
+        const base = selectedDate ?? new Date();
+        const newDate = new Date(base);
         newDate.setDate(newDate.getDate() - 1);
         handleDateChange(newDate);
     };
 
     // Navigate to next day
     const goToNextDay = () => {
-        const newDate = new Date(selectedDate);
+        const base = selectedDate ?? new Date();
+        const newDate = new Date(base);
         newDate.setDate(newDate.getDate() + 1);
         handleDateChange(newDate);
     };
 
-    // Go to today - reset to initial view (today + default period filter)
+    // Go to today - reset to initial view (default period filter, no date)
     const goToToday = () => {
-        setSelectedDate(new Date());
         setDueDateFilter(DEFAULT_DUE_DATE_FILTER);
+        setSelectedDate(null);
     };
 
-    const isToday = isSameDay(selectedDate, new Date());
+    const isToday =
+        selectedDate !== null && isSameDay(selectedDate, new Date());
 
     // Early returns after all hooks
     if (!userId) return null;
@@ -200,19 +208,18 @@ export function TaskQueueList() {
                             <h3 className="text-foreground font-semibold">
                                 Task Queue
                             </h3>
-                            {dueDateFilter && (
+                            {dueDateFilter ? (
                                 <p className="text-muted-foreground text-xs">
                                     Filter:{" "}
                                     <span className="font-medium capitalize">
                                         {dueDateFilter.replace("-", " ")}
                                     </span>
                                 </p>
-                            )}
-                            {!dueDateFilter && (
+                            ) : selectedDate ? (
                                 <p className="text-muted-foreground text-xs">
                                     Date: {format(selectedDate, "MMM d, yyyy")}
                                 </p>
-                            )}
+                            ) : null}
                         </div>
                     </div>
                     <Badge variant="secondary">
@@ -224,14 +231,16 @@ export function TaskQueueList() {
                 {/* Date Selector */}
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1">
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8"
-                            onClick={goToPreviousDay}
-                        >
-                            <ChevronLeft size={16} />
-                        </Button>
+                        {!dueDateFilter && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8"
+                                onClick={goToPreviousDay}
+                            >
+                                <ChevronLeft size={16} />
+                            </Button>
+                        )}
 
                         <Popover
                             open={isCalendarOpen}
@@ -246,7 +255,12 @@ export function TaskQueueList() {
                                     )}
                                 >
                                     <Calendar className="mr-2 size-4" />
-                                    {format(selectedDate, "EEE, MMM d, yyyy")}
+                                    {selectedDate
+                                        ? format(
+                                              selectedDate,
+                                              "EEE, MMM d, yyyy"
+                                          )
+                                        : "Select a date"}
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent
@@ -255,7 +269,7 @@ export function TaskQueueList() {
                             >
                                 <CalendarComponent
                                     mode="single"
-                                    selected={selectedDate}
+                                    selected={selectedDate ?? undefined}
                                     onSelect={(date) => {
                                         if (date) {
                                             handleDateChange(date);
@@ -267,16 +281,18 @@ export function TaskQueueList() {
                             </PopoverContent>
                         </Popover>
 
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8"
-                            onClick={goToNextDay}
-                        >
-                            <ChevronRight size={16} />
-                        </Button>
+                        {!dueDateFilter && (
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                className="size-8"
+                                onClick={goToNextDay}
+                            >
+                                <ChevronRight size={16} />
+                            </Button>
+                        )}
 
-                        {!isToday && (
+                        {!dueDateFilter && !isToday && (
                             <Button
                                 variant="ghost"
                                 size="sm"
@@ -323,7 +339,7 @@ export function TaskQueueList() {
                                 <Button
                                     variant="ghost"
                                     size="icon"
-                                    onClick={() => setDueDateFilter(null)}
+                                    onClick={clearPeriodFilter}
                                     className="text-muted-foreground hover:bg-muted hover:text-foreground h-7 w-7 shrink-0 rounded-md"
                                     title="Clear filter"
                                 >

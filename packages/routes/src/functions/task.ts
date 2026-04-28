@@ -1386,17 +1386,11 @@ export async function getUserTasksForTimeManager({
                 weekEnd.setDate(weekStart.getDate() + 6);
                 weekEnd.setHours(23, 59, 59, 999);
 
-                // Include overdue tasks (dueDate < today) alongside this week's tasks
                 conditions.push(
                     and(
                         sql`${taskTable.dueDate} IS NOT NULL`,
-                        or(
-                            sql`DATE(${taskTable.dueDate}) < DATE(${today})`,
-                            and(
-                                sql`DATE(${taskTable.dueDate}) >= DATE(${weekStart.toISOString().split("T")[0]})`,
-                                sql`DATE(${taskTable.dueDate}) <= DATE(${weekEnd.toISOString().split("T")[0]})`
-                            )
-                        )
+                        sql`DATE(${taskTable.dueDate}) >= DATE(${weekStart.toISOString().split("T")[0]})`,
+                        sql`DATE(${taskTable.dueDate}) <= DATE(${weekEnd.toISOString().split("T")[0]})`
                     ) as SQL<unknown>
                 );
                 break;
@@ -1466,11 +1460,22 @@ export async function getUserTasksForTimeManager({
             }
         }
     } else if (startDate) {
-        // Filter by start date only if no period filter is applied
+        // Day view: tasks due on the requested day. Symmetrical with the period
+        // branches above, which all filter by dueDate.
         conditions.push(
             and(
-                sql`${taskTable.startDate} IS NOT NULL`,
-                sql`DATE(${taskTable.startDate}) = DATE(${startDate})`
+                sql`${taskTable.dueDate} IS NOT NULL`,
+                sql`DATE(${taskTable.dueDate}) = DATE(${startDate})`
+            ) as SQL<unknown>
+        );
+    } else {
+        // Caller sent neither filter — scope to today's due tasks instead of
+        // returning every non-closed task assigned to the user.
+        const todayStr = new Date().toISOString().split("T")[0];
+        conditions.push(
+            and(
+                sql`${taskTable.dueDate} IS NOT NULL`,
+                sql`DATE(${taskTable.dueDate}) = DATE(${todayStr})`
             ) as SQL<unknown>
         );
     }
