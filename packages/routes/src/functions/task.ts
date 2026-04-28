@@ -1460,22 +1460,11 @@ export async function getUserTasksForTimeManager({
             }
         }
     } else if (startDate) {
-        // Day view: tasks due on the requested day. Symmetrical with the period
-        // branches above, which all filter by dueDate.
+        // Day view: tasks due on the requested day.
         conditions.push(
             and(
                 sql`${taskTable.dueDate} IS NOT NULL`,
                 sql`DATE(${taskTable.dueDate}) = DATE(${startDate})`
-            ) as SQL<unknown>
-        );
-    } else {
-        // Caller sent neither filter — scope to today's due tasks instead of
-        // returning every non-closed task assigned to the user.
-        const todayStr = new Date().toISOString().split("T")[0];
-        conditions.push(
-            and(
-                sql`${taskTable.dueDate} IS NOT NULL`,
-                sql`DATE(${taskTable.dueDate}) = DATE(${todayStr})`
             ) as SQL<unknown>
         );
     }

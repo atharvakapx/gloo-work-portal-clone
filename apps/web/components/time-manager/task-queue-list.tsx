@@ -43,7 +43,7 @@ import {
 } from "lucide-react";
 import { useTheme } from "next-themes";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 type DueDatePeriod =
     | "this-week"
@@ -100,6 +100,9 @@ export function TaskQueueList() {
     );
     const [selectedDate, setSelectedDate] = useState<Date | null>(null);
     const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+    // Restored on `clearPeriodFilter` so peeking at a period doesn't lose
+    // the user's previously-picked date.
+    const previousSelectedDateRef = useRef<Date | null>(null);
     const { mutateAsync: updateTask } = useUpdateTask();
     const { resolvedTheme } = useTheme();
     const isDarkMode = resolvedTheme === "dark";
@@ -140,25 +143,25 @@ export function TaskQueueList() {
         return sortTasksByUrgencyAndDueDate(data);
     }, [data]);
 
-    // Handle date selection - clear period filter when date is selected
     const handleDateChange = (date: Date) => {
         setSelectedDate(date);
         setDueDateFilter(null);
     };
 
-    // Handle period filter selection - clear date filter when period is selected
     const handlePeriodFilterChange = (value: DueDatePeriod) => {
+        if (selectedDate) {
+            previousSelectedDateRef.current = selectedDate;
+        }
         setDueDateFilter(value);
         setSelectedDate(null);
     };
 
-    // Clear period filter and switch to date mode anchored on today.
     const clearPeriodFilter = () => {
         setDueDateFilter(null);
-        setSelectedDate(new Date());
+        setSelectedDate(previousSelectedDateRef.current ?? new Date());
+        previousSelectedDateRef.current = null;
     };
 
-    // Navigate to previous day
     const goToPreviousDay = () => {
         const base = selectedDate ?? new Date();
         const newDate = new Date(base);
@@ -166,7 +169,6 @@ export function TaskQueueList() {
         handleDateChange(newDate);
     };
 
-    // Navigate to next day
     const goToNextDay = () => {
         const base = selectedDate ?? new Date();
         const newDate = new Date(base);
@@ -174,10 +176,10 @@ export function TaskQueueList() {
         handleDateChange(newDate);
     };
 
-    // Go to today - reset to initial view (default period filter, no date)
-    const goToToday = () => {
+    const resetFilters = () => {
         setDueDateFilter(DEFAULT_DUE_DATE_FILTER);
         setSelectedDate(null);
+        previousSelectedDateRef.current = null;
     };
 
     const isToday =
@@ -297,9 +299,9 @@ export function TaskQueueList() {
                                 variant="ghost"
                                 size="sm"
                                 className="text-primary text-xs"
-                                onClick={goToToday}
+                                onClick={resetFilters}
                             >
-                                Today
+                                Reset filters
                             </Button>
                         )}
                     </div>

@@ -3,14 +3,12 @@
 import { GlassDateField } from "@/components/ui/glass";
 import { Checkbox } from "@gloo-work-portal/ui/components/checkbox";
 import { Label } from "@gloo-work-portal/ui/components/label";
-import {
-    formatDateOnly,
-    getDateDifferenceInHours,
-} from "@gloo-work-portal/utils/date";
+import { formatDateOnly } from "@gloo-work-portal/utils/date";
 import { Clock } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { GlassFormSection } from "../ui/glass";
+import { computeDurationHours } from "./duration";
 import { TimePicker } from "./time-picker";
 
 export function TimeInputFields() {
@@ -28,69 +26,22 @@ export function TimeInputFields() {
 
     const [timeError, setTimeError] = useState<string | undefined>();
 
-    // Calculate duration when date, startTime, or endTime changes
     useEffect(() => {
         if (date && startTime && endTime && !allDay) {
-            try {
-                // Combine date and time to create full datetime
-                // formatDateOnly returns "YYYY-MM-DD" format, handle ISO strings by extracting date part
-                const dateStr =
-                    date instanceof Date
-                        ? formatDateOnly(date)
-                        : date.split("T")[0];
+            const result = computeDurationHours(date, startTime, endTime);
 
-                // Parse date string (YYYY-MM-DD)
-                const [year, month, day] = dateStr.split("-").map(Number);
-
-                // Parse start time (HH:MM:SS format)
-                const [startHour, startMin] = startTime.split(":").map(Number);
-
-                // Parse end time (HH:MM:SS format)
-                const [endHour, endMin] = endTime.split(":").map(Number);
-
-                const startDate = new Date(
-                    year,
-                    month - 1,
-                    day,
-                    startHour,
-                    startMin
-                );
-                const endDate = new Date(year, month - 1, day, endHour, endMin);
-
-                // Validate: end time must be after start time
-                if (endDate <= startDate) {
-                    // If end time is before or equal to start time, show error
-                    setTimeError("End time must be after start time");
-                    setValue("durationInHours", 0, { shouldValidate: false });
-                    return;
-                }
-
-                // Clear error if times are valid
-                setTimeError(undefined);
-
-                const duration = getDateDifferenceInHours(endDate, startDate);
-
-                // Ensure duration is not negative (set to 0 if negative)
-                if (duration < 0) {
-                    setTimeError("End time must be after start time");
-                    setValue("durationInHours", 0, { shouldValidate: false });
-                    return;
-                }
-
-                // Round to nearest 15 minutes (0.25 hours)
-                // This ensures duration aligns with 15-minute time slots
-                const roundedDuration = Math.round(duration * 4) / 4;
-
-                // Ensure minimum duration is 0.25 hours (15 minutes)
-                const finalDuration = Math.max(0.25, roundedDuration);
-                setValue("durationInHours", finalDuration);
-            } catch (error) {
-                // If calculation fails, don't update duration
-                console.error("Error calculating duration:", error);
-                setTimeError("Invalid time format");
+            if (!result.ok) {
+                setTimeError(result.reason);
+                setValue("durationInHours", 0, { shouldValidate: false });
+                return;
             }
+
+            setTimeError(undefined);
+
+            // 0.25h grid matches the 15-minute time slots used elsewhere.
+            const roundedDuration = Math.round(result.durationHours * 4) / 4;
+            setValue("durationInHours", Math.max(0.25, roundedDuration));
         } else if (allDay && date) {
-            // For all-day events, set duration to 24 hours
             setTimeError(undefined);
             setValue("durationInHours", 24);
         } else {

@@ -1,14 +1,12 @@
 import { DatePicker } from "@gloo-work-portal/ui/components/date-picker";
 import { Input } from "@gloo-work-portal/ui/components/input";
 import { Label } from "@gloo-work-portal/ui/components/label";
-import {
-    formatToLocalDateString,
-    getDateDifferenceInHours,
-} from "@gloo-work-portal/utils/date";
+import { formatToLocalDateString } from "@gloo-work-portal/utils/date";
 import { Pencil } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
 import { GlassFormSection } from "../ui/glass";
+import { computeDurationHours } from "./duration";
 
 /**
  * Parse a date string into a local-midnight Date to avoid
@@ -36,7 +34,7 @@ export function TimeDetails() {
         watch,
         setValue,
         control,
-        formState: { errors },
+        formState: { errors, dirtyFields },
     } = useFormContext();
 
     const durationInHours = watch("durationInHours");
@@ -45,41 +43,47 @@ export function TimeDetails() {
     const startTime = watch("startTime");
     const endTime = watch("endTime");
 
-    // Keep durationInHours in sync with start/end time changes.
-    // Without this, the displayed duration and the value persisted on submit
-    // remain pinned to the original value when the dialog opened.
-    // allDay entries are skipped: their start/end aren't editable here, so
-    // the originally-stored duration should pass through untouched.
+    const [timeError, setTimeError] = useState<string | undefined>();
+
+    // Only sync durationInHours after the user has actually edited a time
+    // field — react-hook-form's dirtyFields tracks against the last `reset()`,
+    // so opening the dialog with stored values is not "dirty" and the form's
+    // "no changes detected" guard stays honest.
     useEffect(() => {
-        if (allDay) return;
-        if (!date || !startTime || !endTime) return;
-
-        const dateOnly =
-            typeof date === "string" ? date.split("T")[0] : String(date);
-        const [year, month, day] = dateOnly.split("-").map(Number);
-        const [startHour, startMin] = startTime.split(":").map(Number);
-        const [endHour, endMin] = endTime.split(":").map(Number);
-
-        if (
-            [year, month, day, startHour, startMin, endHour, endMin].some((n) =>
-                Number.isNaN(n)
-            )
-        ) {
+        if (allDay || !date || !startTime || !endTime) {
+            setTimeError(undefined);
             return;
         }
 
-        const startDate = new Date(year, month - 1, day, startHour, startMin);
-        const endDate = new Date(year, month - 1, day, endHour, endMin);
+        const userEditedTime =
+            dirtyFields.date || dirtyFields.startTime || dirtyFields.endTime;
+        if (!userEditedTime) return;
 
-        if (endDate <= startDate) {
-            // Don't push an invalid value into the schema (min is 0.01); leave
-            // the previous value so the schema-level error surfaces on submit.
+        const result = computeDurationHours(date, startTime, endTime);
+
+        if (!result.ok) {
+            setTimeError(result.reason);
+            setValue("durationInHours", 0, { shouldValidate: false });
             return;
         }
 
-        const duration = getDateDifferenceInHours(endDate, startDate);
-        setValue("durationInHours", duration, { shouldValidate: false });
-    }, [date, startTime, endTime, allDay, setValue]);
+        setTimeError(undefined);
+        setValue("durationInHours", result.durationHours, {
+            shouldValidate: false,
+        });
+    }, [
+        date,
+        startTime,
+        endTime,
+        allDay,
+        dirtyFields.date,
+        dirtyFields.startTime,
+        dirtyFields.endTime,
+        setValue,
+    ]);
+
+    const endTimeError =
+        timeError ?? (errors.endTime?.message as string | undefined);
 
     return (
         <GlassFormSection
@@ -172,9 +176,9 @@ export function TimeDetails() {
                                     />
                                 )}
                             />
-                            {errors.endTime && (
+                            {endTimeError && (
                                 <p className="text-sm text-red-500">
-                                    {errors.endTime.message as string}
+                                    {endTimeError}
                                 </p>
                             )}
                         </div>
