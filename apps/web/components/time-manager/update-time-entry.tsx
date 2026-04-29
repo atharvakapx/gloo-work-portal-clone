@@ -4,6 +4,7 @@ import { GlassDialogContent } from "@/components/ui/glass";
 import { useDeleteTimeEntry } from "@/hooks/time-entry/useDeleteTimeEntry";
 import { useUpdateTimeEntry } from "@/hooks/time-entry/useUpdateTimeEntry";
 import { useSession } from "@/lib/auth";
+import { isDelegatedTimeEntry } from "@/lib/calendar";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { TIME_ENTRY_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
@@ -255,7 +256,11 @@ export function UpdateTimeEntry({
             <FormProvider {...methods}>
                 <Dialog open={open} onOpenChange={closeHandler}>
                     <GlassDialogContent
-                        title="Update Entry"
+                        title={
+                            isDelegatedTimeEntry(defaultData)
+                                ? `Update Entry · Assigned by ${defaultData.createdBy.name}`
+                                : "Update Entry"
+                        }
                         icon={<FolderOpen className="size-5" />}
                         maxWidth="4xl"
                         footer={
@@ -296,7 +301,10 @@ export function UpdateTimeEntry({
                             </div>
                         }
                     >
-                        <TimeEntryForm defaultData={defaultData} />
+                        <TimeEntryForm
+                            defaultData={defaultData}
+                            userId={defaultData.user.id}
+                        />
                     </GlassDialogContent>
                 </Dialog>
             </FormProvider>

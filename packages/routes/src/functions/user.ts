@@ -4,8 +4,10 @@ import {
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
 import {
+    APP_ACCESS_TYPES,
     NOTIFICATION_TYPES,
     UPLOAD_STATUSES,
+    USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import {
@@ -25,7 +27,7 @@ import type {
     CreateUserSchema,
     UpdateUserSchema,
 } from "@gloo-work-portal/validators/user";
-import { type SQL, and, eq, inArray, ne, sql } from "drizzle-orm";
+import { type SQL, and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -549,6 +551,32 @@ export async function updateUser(data: UpdateUserSchema & { id: string }) {
     });
 
     return data.id;
+}
+
+export async function getUsersWithAppAccess(app: AppValue) {
+    return db
+        .selectDistinct({
+            id: users.id,
+            name: users.name,
+        })
+        .from(users)
+        .leftJoin(appAccessTable, eq(appAccessTable.userId, users.id))
+        .where(
+            and(
+                eq(users.isDeleted, false),
+                or(
+                    eq(users.type, USER_TYPES.ADMIN),
+                    and(
+                        eq(appAccessTable.app, app),
+                        inArray(appAccessTable.accessType, [
+                            APP_ACCESS_TYPES.ADMIN,
+                            APP_ACCESS_TYPES.USER,
+                        ])
+                    )
+                )
+            )
+        )
+        .orderBy(users.name);
 }
 
 export async function searchUsersByName(query: string, userId: string) {

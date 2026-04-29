@@ -76,7 +76,7 @@ export async function createTimeEntry(
     const [existingUser] = await db
         .select({ id: users.id })
         .from(users)
-        .where(eq(users.id, data.userId));
+        .where(and(eq(users.id, data.userId), eq(users.isDeleted, false)));
 
     if (!existingUser) {
         throw new Error("User not found!");

@@ -109,3 +109,12 @@ export type GetAllTeamDirectoryUsersApiResponse = ApiResponseSuccess<
 
 export type GetTeamDirectoryUserByIdApiResponse =
     ApiResponseSuccess<TeamDirectoryUser>;
+
+export type TimeManagerAdminUser = {
+    id: string;
+    name: string;
+};
+
+export type GetTimeManagerAdminUsersApiResponse = ApiResponseSuccess<{
+    users: TimeManagerAdminUser[];
+}>;
