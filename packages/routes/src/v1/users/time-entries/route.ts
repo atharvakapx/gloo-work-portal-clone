@@ -60,10 +60,14 @@ usersTimeEntriesRoutes.get(
             | "this-year"
             | undefined;
 
+        // Default to the time-manager landing window when no filter is supplied.
+        const effectiveDueDatePeriod =
+            !startDate && !dueDatePeriod ? "this-week" : dueDatePeriod;
+
         const tasks = await getUserTasksForTimeManager({
             userId: c.req.param("userId"),
             startDate,
-            dueDatePeriod,
+            dueDatePeriod: effectiveDueDatePeriod,
         });
 
         return c.json(

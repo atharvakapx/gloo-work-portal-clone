@@ -132,6 +132,19 @@ export function UpdateTimeEntry({
                     continue;
                 }
 
+                // durationInHours is a number on the form but stored as a
+                // numeric string on TimeEntry; compare both as numbers.
+                if (key === "durationInHours") {
+                    const newDuration = Number(data.durationInHours);
+                    const oldDuration = Number(defaultData.durationInHours);
+                    if (newDuration !== oldDuration) {
+                        Object.assign(updatedFields, {
+                            durationInHours: newDuration,
+                        });
+                    }
+                    continue;
+                }
+
                 // Normalize values for comparison
                 const newValue = normalize(data[key]);
 
@@ -207,7 +220,6 @@ export function UpdateTimeEntry({
             // This prevents any accidental date inclusion that could cause timezone shifts
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 ...updatedFields,
-                durationInHours: parseFloat(defaultData.durationInHours),
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 id: defaultData.id,
             };
