@@ -4,6 +4,7 @@ import {
     getTotalCount,
 } from "@gloo-work-portal/api-utils/db";
 import {
+    APP_ACCESS_TYPES,
     NOTIFICATION_TYPES,
     UPLOAD_STATUSES,
     USER_TYPES,
@@ -557,8 +558,6 @@ export async function getUsersWithAppAccess(app: AppValue) {
         .selectDistinct({
             id: users.id,
             name: users.name,
-            email: users.email,
-            type: users.type,
         })
         .from(users)
         .leftJoin(appAccessTable, eq(appAccessTable.userId, users.id))
@@ -567,7 +566,13 @@ export async function getUsersWithAppAccess(app: AppValue) {
                 eq(users.isDeleted, false),
                 or(
                     eq(users.type, USER_TYPES.ADMIN),
-                    eq(appAccessTable.app, app)
+                    and(
+                        eq(appAccessTable.app, app),
+                        inArray(appAccessTable.accessType, [
+                            APP_ACCESS_TYPES.ADMIN,
+                            APP_ACCESS_TYPES.USER,
+                        ])
+                    )
                 )
             )
         )

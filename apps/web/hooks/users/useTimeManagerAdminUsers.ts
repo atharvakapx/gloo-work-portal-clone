@@ -28,11 +28,11 @@ async function fetchTimeManagerAdminUsers(): Promise<TimeManagerAdminUser[]> {
     }
 }
 
-export function useTimeManagerAdminUsers(enabled = true) {
+export function useTimeManagerAdminUsers(sessionUserId: string | undefined) {
     return useQuery({
-        queryKey: ["admin", "time-manager", "users"],
+        queryKey: ["admin", "time-manager", "users", sessionUserId],
         queryFn: fetchTimeManagerAdminUsers,
-        enabled,
+        enabled: !!sessionUserId,
         retry: false,
         staleTime: 5 * 60 * 1000,
     });

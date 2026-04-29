@@ -8,6 +8,7 @@ import { TimeManagerViewToggle } from "@/components/time-manager/time-manager-vi
 import { ViewAsUserSelector } from "@/components/time-manager/view-as-user-selector";
 import { useTimeManagerAdminUsers } from "@/hooks/users/useTimeManagerAdminUsers";
 import { useSession } from "@/lib/auth";
+import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { Clock } from "lucide-react";
 import { parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 import { useEffect, useMemo } from "react";
@@ -28,23 +29,31 @@ export default function TimeManagerPage() {
     );
 
     const { data: adminUsers, isLoading: isLoadingAdminUsers } =
-        useTimeManagerAdminUsers(!!session?.user);
+        useTimeManagerAdminUsers(session?.user?.id);
 
-    const targetUserId = viewAs || session?.user?.id || "";
+    const targetUserId = useMemo(() => {
+        if (!session?.user) return "";
+        if (!viewAs || viewAs === session.user.id) return session.user.id;
+        if (!adminUsers) return "";
+        return adminUsers.some((u) => u.id === viewAs)
+            ? viewAs
+            : session.user.id;
+    }, [adminUsers, viewAs, session?.user]);
+
     const targetUser = useMemo(
         () => adminUsers?.find((u) => u.id === targetUserId),
         [adminUsers, targetUserId]
     );
-    const isImpersonating = !!session?.user && targetUserId !== session.user.id;
+    const isImpersonating =
+        !!session?.user && !!targetUserId && targetUserId !== session.user.id;
 
-    // Reset stale viewAs when the targeted user is no longer selectable
-    // (deleted, lost access, or current user is no longer an admin). Without
-    // this the URL silently scopes the calendar/queue to a foreign user id
-    // and the impersonation banner has no name to show.
     useEffect(() => {
         if (!viewAs || !adminUsers || !session?.user) return;
         if (viewAs === session.user.id) return;
         if (!adminUsers.some((u) => u.id === viewAs)) {
+            new ToastNotification("view-as-reset").info(
+                "The user you were viewing is no longer available — switched back to your own calendar."
+            );
             setViewAs(null);
         }
     }, [adminUsers, viewAs, session?.user, setViewAs]);

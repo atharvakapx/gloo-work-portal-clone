@@ -100,6 +100,10 @@ timeEntriesRoutes.post(
         const user = c.get("user");
         const userAppAccess = c.get("userAppAccess");
 
+        const isAdmin =
+            user.type === USER_TYPES.ADMIN ||
+            userAppAccess === APP_ACCESS_TYPES.ADMIN;
+
         const { data, error } = await validateReqBody(
             c.req,
             createTimeEntrySchema
@@ -114,10 +118,7 @@ timeEntriesRoutes.post(
 
         // Only Time-Manager admins (super admin or app-admin) may create
         // entries on behalf of another user.
-        if (
-            data.userId !== user.id &&
-            userAppAccess !== APP_ACCESS_TYPES.ADMIN
-        ) {
+        if (data.userId !== user.id && !isAdmin) {
             return c.json(
                 getErrorApiResponse(
                     "Only admins can create time entries for other users."
@@ -127,7 +128,7 @@ timeEntriesRoutes.post(
         }
 
         // Check if time entry is in the past (only for non-admins)
-        if (user.type !== USER_TYPES.ADMIN) {
+        if (!isAdmin) {
             const now = getNowInTimezone(data.timezone || "UTC");
             const [year, month, day] = data.date.split("-").map(Number);
 
@@ -188,6 +189,10 @@ timeEntriesRoutes.patch(
         const user = c.get("user");
         const userAppAccess = c.get("userAppAccess");
 
+        const isAdmin =
+            user.type === USER_TYPES.ADMIN ||
+            userAppAccess === APP_ACCESS_TYPES.ADMIN;
+
         const { data, error } = await validateReqBody(
             c.req,
             updateTimeEntrySchema
@@ -202,15 +207,26 @@ timeEntriesRoutes.patch(
 
         // Only Time-Manager admins (super admin or app-admin) may modify
         // another user's time entry.
-        const [existingEntry] = await db
-            .select({ userId: timeEntryTable.userId })
-            .from(timeEntryTable)
-            .where(
-                and(
-                    eq(timeEntryTable.id, id),
-                    eq(timeEntryTable.isDeleted, false)
+        const [existingEntries, lookupError] = await tryCatch(
+            db
+                .select({ userId: timeEntryTable.userId })
+                .from(timeEntryTable)
+                .where(
+                    and(
+                        eq(timeEntryTable.id, id),
+                        eq(timeEntryTable.isDeleted, false)
+                    )
                 )
+        );
+
+        if (lookupError) {
+            return c.json(
+                getErrorApiResponse(getErrorMessage(lookupError)),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
             );
+        }
+
+        const existingEntry = existingEntries[0];
 
         if (!existingEntry) {
             return c.json(
@@ -218,8 +234,6 @@ timeEntriesRoutes.patch(
                 API_RESPONSE_STATUS_CODES.NOT_FOUND
             );
         }
-
-        const isAdmin = userAppAccess === APP_ACCESS_TYPES.ADMIN;
 
         if (existingEntry.userId !== user.id && !isAdmin) {
             return c.json(
@@ -230,23 +244,8 @@ timeEntriesRoutes.patch(
             );
         }
 
-        // Block non-admins from re-assigning an entry to a different user
-        // via the partial update payload.
-        if (
-            data.userId !== undefined &&
-            data.userId !== existingEntry.userId &&
-            !isAdmin
-        ) {
-            return c.json(
-                getErrorApiResponse(
-                    "Only admins can re-assign time entries to another user."
-                ),
-                API_RESPONSE_STATUS_CODES.FORBIDDEN
-            );
-        }
-
         // Check if updated time entry is in the past (only for non-admins)
-        if (user.type !== USER_TYPES.ADMIN && data.date) {
+        if (!isAdmin && data.date) {
             const now = getNowInTimezone(data.timezone || "UTC");
             const [year, month, day] = data.date.split("-").map(Number);
 

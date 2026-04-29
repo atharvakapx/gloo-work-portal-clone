@@ -5,6 +5,7 @@ import {
     GlassSelectField,
     GlassTextareaField,
 } from "@/components/ui/glass";
+import { useSession } from "@/lib/auth";
 import {
     TIME_ENTRY_CATEGORIES,
     TIME_ENTRY_TYPES,
@@ -24,6 +25,7 @@ type ProjectTimeEntryFormProps = {
 };
 
 export function ProjectTimeEntryForm({ projectId }: ProjectTimeEntryFormProps) {
+    const { data: session } = useSession();
     const {
         register,
         control,
@@ -76,7 +78,7 @@ export function ProjectTimeEntryForm({ projectId }: ProjectTimeEntryFormProps) {
                     />
 
                     {/* Task Selection */}
-                    <SelectTask />
+                    <SelectTask userId={session?.user?.id ?? ""} />
 
                     {/* Priority */}
                     <div className="flex flex-col gap-2">

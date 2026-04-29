@@ -1,9 +1,34 @@
 import type { EventInput } from "@fullcalendar/core/index.js";
-import type { CalendarBusyTime, TimeEntry } from "@gloo-work-portal/api-types";
+import type {
+    CalendarBusyTime,
+    TimeEntry,
+    Task,
+} from "@gloo-work-portal/api-types";
 import {
     TIME_ENTRY_CATEGORIES,
     TIME_ENTRY_TYPES,
 } from "@gloo-work-portal/constants/db";
+
+/**
+ * A time entry is "delegated" when its creator is not the user it's assigned
+ * to — i.e. an admin created it on behalf of someone else via impersonation.
+ */
+export function isDelegatedTimeEntry(entry: TimeEntry): boolean {
+    return entry.createdBy.id !== entry.user.id;
+}
+
+/**
+ * A task is "delegated" when its creator is not one of its assignees —
+ * i.e. someone assigned the task to other people without being assigned
+ * to it themselves.
+ */
+export function isDelegatedTask(task: Task): boolean {
+    return (
+        !!task.createdBy?.id &&
+        !!task.assignees?.length &&
+        !task.assignees.some((a) => a.id === task.createdBy.id)
+    );
+}
 
 // Category-based color mapping for time entries
 // Uses CSS custom properties defined in globals.css for theme consistency
@@ -174,8 +199,7 @@ export function transformToFullCalendarEvents(
         const baseTitle = entry.isHighPriority
             ? `URGENT: ${entry.title}`
             : entry.title;
-        const isDelegated = entry.createdBy.id !== entry.user.id;
-        const displayTitle = isDelegated
+        const displayTitle = isDelegatedTimeEntry(entry)
             ? `${baseTitle} · by ${entry.createdBy.name}`
             : baseTitle;
 

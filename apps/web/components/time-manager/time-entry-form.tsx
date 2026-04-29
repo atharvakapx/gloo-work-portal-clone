@@ -30,7 +30,7 @@ export function TimeEntryForm({
     userId,
 }: {
     defaultData?: TimeEntry;
-    userId?: string;
+    userId: string;
 }) {
     const {
         register,

@@ -2,7 +2,7 @@
 
 import { useUpdateTask } from "@/hooks/tasks/useUpdateTask";
 import { useUserTasksForTimeManager } from "@/hooks/users/useUserTasksForTimeManager";
-import { TIME_MANAGER_COLORS } from "@/lib/calendar";
+import { TIME_MANAGER_COLORS, isDelegatedTask } from "@/lib/calendar";
 import { sortTasksByUrgencyAndDueDate } from "@/utils/task-sorting";
 import { TASK_STATUS } from "@gloo-work-portal/constants/db";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
@@ -374,12 +374,7 @@ export function TaskQueueList({ userId }: TaskQueueListProps) {
                             const colors =
                                 TIME_MANAGER_COLORS[colorKey][themeKey];
 
-                            const isDelegated =
-                                !!task.createdBy?.id &&
-                                !!task.assignees?.length &&
-                                !task.assignees.some(
-                                    (a) => a.id === task.createdBy.id
-                                );
+                            const isDelegated = isDelegatedTask(task);
 
                             const taskCard = (
                                 <div

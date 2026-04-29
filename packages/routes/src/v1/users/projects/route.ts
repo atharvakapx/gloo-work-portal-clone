@@ -47,7 +47,7 @@ usersProjectsRoutes.get(
     "/:projectId/tasks",
     checkAuthOrRejectUnauthorized(),
     checkAppAccessOrRejectUnauthorized({
-        appName: APPS.PROJECT_MANAGER,
+        appName: [APPS.PROJECT_MANAGER, APPS.TIME_MANAGER],
     }),
     async (c) => {
         const params = getRequestParams(c.req);

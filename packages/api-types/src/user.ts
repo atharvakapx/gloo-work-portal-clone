@@ -113,8 +113,6 @@ export type GetTeamDirectoryUserByIdApiResponse =
 export type TimeManagerAdminUser = {
     id: string;
     name: string;
-    email: string;
-    type: UserTypeValue;
 };
 
 export type GetTimeManagerAdminUsersApiResponse = ApiResponseSuccess<{

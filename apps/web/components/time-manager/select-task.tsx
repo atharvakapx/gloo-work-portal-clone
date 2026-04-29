@@ -1,5 +1,4 @@
 import { useUserProjectTasks } from "@/hooks/users/useUserProjectTasks";
-import { useSession } from "@/lib/auth";
 import {
     TIME_ENTRY_CATEGORIES,
     TIME_ENTRY_TYPES,
@@ -27,9 +26,8 @@ export function SelectTask({
     userId,
 }: {
     defaultData?: TaskType;
-    userId?: string;
+    userId: string;
 }) {
-    const { data: session } = useSession();
     const {
         watch,
         formState: { errors },
@@ -47,10 +45,8 @@ export function SelectTask({
 
     const debouncedQuery = useDebounce(query, 500); // Debounce search
 
-    const effectiveUserId = userId ?? session?.user.id ?? "";
-
     const { data: tasks, isLoading } = useUserProjectTasks({
-        userId: effectiveUserId,
+        userId,
         projectId: projectId,
         search: {
             by: "title",
