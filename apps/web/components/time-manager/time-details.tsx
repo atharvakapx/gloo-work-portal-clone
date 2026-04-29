@@ -109,7 +109,8 @@ export function TimeDetails() {
                                     if (date) {
                                         setValue(
                                             "date",
-                                            formatToLocalDateString(date)
+                                            formatToLocalDateString(date),
+                                            { shouldDirty: true }
                                         );
                                     }
                                 }}
@@ -141,7 +142,8 @@ export function TimeDetails() {
                                             const val = e.target.value;
                                             setValue(
                                                 "startTime",
-                                                val ? `${val}:00` : null
+                                                val ? `${val}:00` : null,
+                                                { shouldDirty: true }
                                             );
                                         }}
                                     />
@@ -170,7 +172,8 @@ export function TimeDetails() {
                                             const val = e.target.value;
                                             setValue(
                                                 "endTime",
-                                                val ? `${val}:00` : null
+                                                val ? `${val}:00` : null,
+                                                { shouldDirty: true }
                                             );
                                         }}
                                     />
