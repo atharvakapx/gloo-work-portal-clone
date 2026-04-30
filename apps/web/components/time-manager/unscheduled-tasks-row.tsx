@@ -1,6 +1,6 @@
 "use client";
 
-import { TIME_MANAGER_COLORS } from "@/lib/calendar";
+import { TIME_MANAGER_COLORS, isDelegatedTimeEntry } from "@/lib/calendar";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
@@ -126,6 +126,7 @@ export function UnscheduledTasksRow({
                             ? "highPriority"
                             : getCategoryColorKey(entry.category);
                         const colors = TIME_MANAGER_COLORS[colorKey][themeKey];
+                        const isDelegated = isDelegatedTimeEntry(entry);
 
                         return (
                             <div
@@ -163,6 +164,11 @@ export function UnscheduledTasksRow({
                                             />
                                         )}
                                     </div>
+                                    {isDelegated && (
+                                        <span className="text-muted-foreground truncate text-[10px]">
+                                            Assigned by {entry.createdBy.name}
+                                        </span>
+                                    )}
                                     <div className="flex items-center gap-2">
                                         <div
                                             className="flex items-center gap-1 text-xs"

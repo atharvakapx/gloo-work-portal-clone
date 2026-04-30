@@ -9,6 +9,8 @@ import {
     APP_ACCESS_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
+import { db } from "@gloo-work-portal/db";
+import { timeEntryTable } from "@gloo-work-portal/db/schemas";
 import {
     getErrorApiResponse,
     getSuccessApiResponse,
@@ -19,6 +21,7 @@ import {
     createTimeEntrySchema,
     updateTimeEntrySchema,
 } from "@gloo-work-portal/validators/time-entry";
+import { and, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import {
     createTimeEntry,
@@ -95,6 +98,11 @@ timeEntriesRoutes.post(
     }),
     async (c) => {
         const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
+
+        const isAdmin =
+            user.type === USER_TYPES.ADMIN ||
+            userAppAccess === APP_ACCESS_TYPES.ADMIN;
 
         const { data, error } = await validateReqBody(
             c.req,
@@ -108,8 +116,19 @@ timeEntriesRoutes.post(
             );
         }
 
+        // Only Time-Manager admins (super admin or app-admin) may create
+        // entries on behalf of another user.
+        if (data.userId !== user.id && !isAdmin) {
+            return c.json(
+                getErrorApiResponse(
+                    "Only admins can create time entries for other users."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
         // Check if time entry is in the past (only for non-admins)
-        if (user.type !== USER_TYPES.ADMIN) {
+        if (!isAdmin) {
             const now = getNowInTimezone(data.timezone || "UTC");
             const [year, month, day] = data.date.split("-").map(Number);
 
@@ -168,6 +187,11 @@ timeEntriesRoutes.patch(
     async (c) => {
         const { id } = c.req.param();
         const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
+
+        const isAdmin =
+            user.type === USER_TYPES.ADMIN ||
+            userAppAccess === APP_ACCESS_TYPES.ADMIN;
 
         const { data, error } = await validateReqBody(
             c.req,
@@ -181,8 +205,47 @@ timeEntriesRoutes.patch(
             );
         }
 
+        // Only Time-Manager admins (super admin or app-admin) may modify
+        // another user's time entry.
+        const [existingEntries, lookupError] = await tryCatch(
+            db
+                .select({ userId: timeEntryTable.userId })
+                .from(timeEntryTable)
+                .where(
+                    and(
+                        eq(timeEntryTable.id, id),
+                        eq(timeEntryTable.isDeleted, false)
+                    )
+                )
+        );
+
+        if (lookupError) {
+            return c.json(
+                getErrorApiResponse(getErrorMessage(lookupError)),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        const existingEntry = existingEntries[0];
+
+        if (!existingEntry) {
+            return c.json(
+                getErrorApiResponse("Time entry not found."),
+                API_RESPONSE_STATUS_CODES.NOT_FOUND
+            );
+        }
+
+        if (existingEntry.userId !== user.id && !isAdmin) {
+            return c.json(
+                getErrorApiResponse(
+                    "Only admins can modify time entries that belong to other users."
+                ),
+                API_RESPONSE_STATUS_CODES.FORBIDDEN
+            );
+        }
+
         // Check if updated time entry is in the past (only for non-admins)
-        if (user.type !== USER_TYPES.ADMIN && data.date) {
+        if (!isAdmin && data.date) {
             const now = getNowInTimezone(data.timezone || "UTC");
             const [year, month, day] = data.date.split("-").map(Number);
 
@@ -251,9 +314,14 @@ timeEntriesRoutes.delete(
     async (c) => {
         const { id } = c.req.param();
         const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
+
+        // Time-Manager admins (super admin or app-admin) may delete any
+        // entry; everyone else can delete only their own.
+        const isAdmin = userAppAccess === APP_ACCESS_TYPES.ADMIN;
 
         const [entry, deleteError] = await tryCatch(
-            softDeleteTimeEntry(id, user.id, user.type === USER_TYPES.ADMIN)
+            softDeleteTimeEntry(id, user.id, isAdmin)
         );
 
         if (deleteError) {

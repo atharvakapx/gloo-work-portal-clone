@@ -15,6 +15,7 @@
         "test:notifications": "dotenvx run -- tsx scripts/test-notifications.ts",
         "import:data": "dotenvx run -- tsx scripts/import-data.ts",
         "reset:data": "dotenvx run -- tsx scripts/reset-data.ts",
+        "fix:gst-amounts": "dotenvx run -- tsx scripts/fix-gst-expense-amounts.ts",
         "migrate:dev-to-prod": "dotenvx run -- tsx scripts/migrate-dev-to-prod.ts",
         "lint": "eslint src --max-warnings 0",
         "check-types": "tsc --noEmit"

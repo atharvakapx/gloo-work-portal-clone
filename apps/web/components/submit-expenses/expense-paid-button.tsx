@@ -41,6 +41,11 @@ export function ExpensePaidButton({ expense }: { expense: Expense }) {
                 disabled={isPaid || isPending}
                 size={"sm"}
                 isLoading={isPending}
+                className={
+                    isPaid
+                        ? "bg-green-600 text-white hover:bg-green-600 disabled:opacity-100"
+                        : undefined
+                }
             >
                 {isPaid ? "Paid" : "Mark as Paid"}
             </Button>

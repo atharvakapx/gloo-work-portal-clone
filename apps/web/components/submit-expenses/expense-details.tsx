@@ -2,7 +2,6 @@
 
 import { useFileDownloader } from "@/hooks/useFileDownloader";
 import type { Expense, ExpenseItem } from "@gloo-work-portal/api-types";
-import { GST_PERCENT } from "@gloo-work-portal/constants/general";
 import { Separator } from "@gloo-work-portal/ui/components/separator";
 import {
     constructDateFromISOString,
@@ -32,26 +31,8 @@ function parseAmount(value: string) {
     return isNaN(parsed) ? 0 : parsed;
 }
 
-function calculateItemGst(item: ExpenseItem) {
-    const base = parseAmount(item.amount);
-    return item.includeGst ? base * (GST_PERCENT / 100) : 0;
-}
-
-function calculateItemTotal(item: ExpenseItem) {
-    const base = parseAmount(item.amount);
-    return base + calculateItemGst(item);
-}
-
 function getSubtotal(items: ExpenseItem[]) {
     return items.reduce((total, item) => total + parseAmount(item.amount), 0);
-}
-
-function getTotalGst(items: ExpenseItem[]) {
-    return items.reduce((total, item) => total + calculateItemGst(item), 0);
-}
-
-function getGrandTotal(items: ExpenseItem[]) {
-    return items.reduce((total, item) => total + calculateItemTotal(item), 0);
 }
 
 function getGstItemCount(items: ExpenseItem[]) {
@@ -220,8 +201,6 @@ export function ExpenseDetails({ data }: { data: Props }) {
                         <div className="p-6">
                             <div className="space-y-4">
                                 {data.items.map((item, index) => {
-                                    const gstAmount = calculateItemGst(item);
-                                    const total = calculateItemTotal(item);
                                     const fileUrl = item.file.url;
 
                                     return (
@@ -234,17 +213,12 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                                     {item.description}
                                                 </h4>
                                                 <div className="flex items-center gap-2 text-sm">
-                                                    <span className="text-muted-foreground">
-                                                        {formatNumber(
-                                                            item.amount
-                                                        )}
-                                                    </span>
                                                     {item.includeGst ? (
                                                         <span className="flex items-center gap-1 font-medium text-green-600">
                                                             <CheckCircle
                                                                 size={12}
                                                             />{" "}
-                                                            GST
+                                                            GST Included
                                                         </span>
                                                     ) : (
                                                         <span className="flex items-center gap-1 font-medium text-red-600">
@@ -260,17 +234,10 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                             <div className="flex items-center gap-3">
                                                 <div className="text-right">
                                                     <p className="text-foreground text-lg font-semibold">
-                                                        {formatNumber(total)}
+                                                        {formatNumber(
+                                                            item.amount
+                                                        )}
                                                     </p>
-                                                    {item.includeGst && (
-                                                        <p className="text-muted-foreground mt-1 text-xs">
-                                                            +
-                                                            {formatNumber(
-                                                                gstAmount
-                                                            )}{" "}
-                                                            GST
-                                                        </p>
-                                                    )}
                                                 </div>
                                                 {fileUrl && (
                                                     <div className="flex gap-2">
@@ -317,11 +284,11 @@ export function ExpenseDetails({ data }: { data: Props }) {
                             Total Amount
                         </h3>
                         <p className="text-primary mb-4 text-4xl font-bold">
-                            {formatNumber(getGrandTotal(data.items))}
+                            {formatNumber(getSubtotal(data.items))}
                         </p>
 
                         <p className="text-muted-foreground text-sm">
-                            Including all applicable taxes
+                            Total of all submitted items
                         </p>
                     </div>
 
@@ -342,19 +309,9 @@ export function ExpenseDetails({ data }: { data: Props }) {
                                 icon={<Receipt size={16} />}
                             />
                             <SummaryItem
-                                label="Subtotal"
-                                value={formatNumber(getSubtotal(data.items))}
-                                icon={<DollarSign size={16} />}
-                            />
-                            <SummaryItem
                                 label="GST Items"
                                 value={`${getGstItemCount(data.items)}/${data.items.length}`}
                                 icon={<CheckCircle size={16} />}
-                            />
-                            <SummaryItem
-                                label="GST Amount"
-                                value={formatNumber(getTotalGst(data.items))}
-                                icon={<FileText size={16} />}
                             />
                         </div>
                     </div>

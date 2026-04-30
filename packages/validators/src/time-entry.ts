@@ -194,7 +194,9 @@ export const extendedTimeEntrySchema = createTimeEntrySchema
 
 export type ExtendedTimeEntrySchema = z.input<typeof extendedTimeEntrySchema>;
 
-export const updateTimeEntrySchema = createTimeEntrySchema.partial();
+export const updateTimeEntrySchema = createTimeEntrySchema
+    .omit({ userId: true })
+    .partial();
 
 export type CreateTimeEntrySchema = z.infer<typeof createTimeEntrySchema>;
 

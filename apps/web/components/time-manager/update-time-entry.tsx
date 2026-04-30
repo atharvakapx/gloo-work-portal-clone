@@ -4,6 +4,7 @@ import { GlassDialogContent } from "@/components/ui/glass";
 import { useDeleteTimeEntry } from "@/hooks/time-entry/useDeleteTimeEntry";
 import { useUpdateTimeEntry } from "@/hooks/time-entry/useUpdateTimeEntry";
 import { useSession } from "@/lib/auth";
+import { isDelegatedTimeEntry } from "@/lib/calendar";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { TIME_ENTRY_TYPES, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
@@ -132,6 +133,19 @@ export function UpdateTimeEntry({
                     continue;
                 }
 
+                // durationInHours is a number on the form but stored as a
+                // numeric string on TimeEntry; compare both as numbers.
+                if (key === "durationInHours") {
+                    const newDuration = Number(data.durationInHours);
+                    const oldDuration = Number(defaultData.durationInHours);
+                    if (newDuration !== oldDuration) {
+                        Object.assign(updatedFields, {
+                            durationInHours: newDuration,
+                        });
+                    }
+                    continue;
+                }
+
                 // Normalize values for comparison
                 const newValue = normalize(data[key]);
 
@@ -207,7 +221,6 @@ export function UpdateTimeEntry({
             // This prevents any accidental date inclusion that could cause timezone shifts
             const payload: Partial<UpdateTimeEntrySchema> & { id: string } = {
                 ...updatedFields,
-                durationInHours: parseFloat(defaultData.durationInHours),
                 timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
                 id: defaultData.id,
             };
@@ -243,7 +256,11 @@ export function UpdateTimeEntry({
             <FormProvider {...methods}>
                 <Dialog open={open} onOpenChange={closeHandler}>
                     <GlassDialogContent
-                        title="Update Entry"
+                        title={
+                            isDelegatedTimeEntry(defaultData)
+                                ? `Update Entry · Assigned by ${defaultData.createdBy.name}`
+                                : "Update Entry"
+                        }
                         icon={<FolderOpen className="size-5" />}
                         maxWidth="4xl"
                         footer={
@@ -284,7 +301,10 @@ export function UpdateTimeEntry({
                             </div>
                         }
                     >
-                        <TimeEntryForm defaultData={defaultData} />
+                        <TimeEntryForm
+                            defaultData={defaultData}
+                            userId={defaultData.user.id}
+                        />
                     </GlassDialogContent>
                 </Dialog>
             </FormProvider>

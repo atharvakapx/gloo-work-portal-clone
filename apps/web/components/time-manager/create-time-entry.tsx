@@ -205,7 +205,7 @@ export function CreateTimeEntry({
                         submitText="Create Entry"
                         isSubmitting={isSubmitting}
                     >
-                        <TimeEntryForm />
+                        <TimeEntryForm userId={userId} />
                     </GlassDialogContent>
                 </Dialog>
             </FormProvider>

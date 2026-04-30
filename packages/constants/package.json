@@ -5,8 +5,7 @@
     "type": "module",
     "exports": {
         "./api": "./src/api.ts",
-        "./db": "./src/db.ts",
-        "./general": "./src/general.ts"
+        "./db": "./src/db.ts"
     },
     "files": [
         "dist"
