@@ -27,6 +27,7 @@ export function SelectUser({
 
     const { data: searchResults, isLoading } = useSearchUsers({
         q: debouncedQuery,
+        includeSelf: true,
     });
 
     const handleChange = (selectedId: string) => {

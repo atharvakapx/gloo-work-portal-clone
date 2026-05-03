@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 type Params = {
     q: string;
+    includeSelf?: boolean;
 };
 
 export async function getSearchUsers(params: Params) {
@@ -11,6 +12,10 @@ export async function getSearchUsers(params: Params) {
 
     if (params?.q) {
         searchParams.append("q", params.q);
+    }
+
+    if (params?.includeSelf) {
+        searchParams.append("includeSelf", "true");
     }
 
     const url = `/users/search?${searchParams.toString()}`;
