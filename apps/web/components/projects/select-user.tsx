@@ -27,6 +27,7 @@ export function SelectUser({
 
     const { data: searchResults, isLoading } = useSearchUsers({
         q: debouncedQuery,
+        includeSelf: true,
     });
 
     const handleChange = (selectedId: string) => {
@@ -37,15 +38,19 @@ export function SelectUser({
         setValue(`items.${index}.userId`, selectedId);
     };
 
-    const options = (searchResults || [])
-        .filter(
-            (user) =>
-                !excludeUserIds?.includes(user.id) || user.id === selected?.id
-        )
-        .map((user) => ({
-            label: user.name,
-            value: user.id,
-        }));
+    const filteredResults = (searchResults || []).filter(
+        (user) => !excludeUserIds?.includes(user.id) || user.id === selected?.id
+    );
+
+    const optionUsers =
+        selected && !filteredResults.some((u) => u.id === selected.id)
+            ? [selected, ...filteredResults]
+            : filteredResults;
+
+    const options = optionUsers.map((user) => ({
+        label: user.name,
+        value: user.id,
+    }));
 
     return (
         <Combobox

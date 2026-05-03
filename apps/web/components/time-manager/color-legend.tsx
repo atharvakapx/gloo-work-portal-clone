@@ -13,6 +13,7 @@ import {
     Info,
     Megaphone,
     Palmtree,
+    Pause,
     RefreshCw,
 } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -48,6 +49,12 @@ const LEGEND_ITEMS: LegendItem[] = [
         description: "Internal meetings & admin tasks",
         icon: <Briefcase size={14} />,
         colorKey: "administrative",
+    },
+    {
+        label: "Standby",
+        description: "Standby / on-hold time",
+        icon: <Pause size={14} />,
+        colorKey: "standby",
     },
     {
         label: "Leave",

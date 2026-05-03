@@ -579,8 +579,13 @@ export async function getUsersWithAppAccess(app: AppValue) {
         .orderBy(users.name);
 }
 
-export async function searchUsersByName(query: string, userId: string) {
+export async function searchUsersByName(
+    query: string,
+    userId: string,
+    options?: { includeSelf?: boolean }
+) {
     const trimmedQuery = query.trim();
+    const excludeSelf = !options?.includeSelf;
 
     // If query is empty, return any 20 users
     if (!trimmedQuery) {
@@ -588,9 +593,15 @@ export async function searchUsersByName(query: string, userId: string) {
             .select({
                 id: users.id,
                 name: users.name,
+                email: users.email,
             })
             .from(users)
-            .where(eq(users.isDeleted, false))
+            .where(
+                and(
+                    eq(users.isDeleted, false),
+                    excludeSelf ? ne(users.id, userId) : undefined
+                )
+            )
             .orderBy(users.createdAt)
             .limit(20);
     }
@@ -599,6 +610,7 @@ export async function searchUsersByName(query: string, userId: string) {
         .select({
             id: users.id,
             name: users.name,
+            email: users.email,
         })
         .from(users)
         .where(
@@ -609,7 +621,7 @@ export async function searchUsersByName(query: string, userId: string) {
                 OR ${users.name} ILIKE ${"%" + trimmedQuery + "%"}
               )`,
                 eq(users.isDeleted, false),
-                ne(users.id, userId)
+                excludeSelf ? ne(users.id, userId) : undefined
             )
         )
         .limit(6);

@@ -228,6 +228,14 @@ export const checkProjectAccessOrRejectUnauthorized = ({
             return next();
         }
 
+        // App-level admins (set by checkAppAccessOrRejectUnauthorized) get
+        // manager-equivalent access to every project in that app.
+        const userAppAccess = c.get("userAppAccess");
+        if (userAppAccess === APP_ACCESS_TYPES.ADMIN) {
+            c.set("userProjectAccess", PROJECT_ACCESS_TYPES.MANAGER);
+            return next();
+        }
+
         const projectId = c.req.param(projectIdParam);
 
         if (!projectId) {

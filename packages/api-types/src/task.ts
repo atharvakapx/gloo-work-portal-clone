@@ -4,6 +4,7 @@ import type { TaskStatusValue } from "@gloo-work-portal/types/db";
 type Assignee = {
     id: string;
     name: string;
+    email?: string;
 };
 
 export type Task = {
