@@ -593,6 +593,7 @@ export async function searchUsersByName(
             .select({
                 id: users.id,
                 name: users.name,
+                email: users.email,
             })
             .from(users)
             .where(
@@ -609,6 +610,7 @@ export async function searchUsersByName(
         .select({
             id: users.id,
             name: users.name,
+            email: users.email,
         })
         .from(users)
         .where(

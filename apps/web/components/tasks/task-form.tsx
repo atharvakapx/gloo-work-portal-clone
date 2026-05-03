@@ -598,6 +598,7 @@ export function TaskForm({
                                           (a) => a.id
                                       ) ?? [])
                             }
+                            defaultUsers={defaultData?.assignees}
                         />
 
                         {errors.assignees && (

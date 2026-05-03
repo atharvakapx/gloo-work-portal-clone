@@ -4,21 +4,42 @@ import { MultiSelect } from "@gloo-work-portal/ui/components/multi-select";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+type UserDisplayInfo = {
+    name?: string | null;
+    email?: string | null;
+};
+
+type DefaultUser = {
+    id: string;
+    name?: string | null;
+    email?: string | null;
+};
+
 type SelectUsersProps = {
     onValueChange: (selectedIds: string[]) => void;
     defaultValue?: string[];
+    defaultUsers?: DefaultUser[];
 };
+
+function resolveLabel(id: string, info: UserDisplayInfo | undefined): string {
+    const name = info?.name?.trim();
+    if (name) return name;
+    const email = info?.email?.trim();
+    if (email) return email;
+    return id;
+}
 
 export function SelectUsers({
     onValueChange,
     defaultValue = [],
+    defaultUsers,
 }: SelectUsersProps) {
     const [query, setQuery] = useState("");
     const [selectedUserIds, setSelectedUserIds] =
         useState<string[]>(defaultValue);
 
-    // Keep a stable map of userId -> label for all users we've seen
-    const userMapRef = useRef<Map<string, string>>(new Map());
+    // Stable map of userId -> { name, email } for all users we've seen
+    const userMapRef = useRef<Map<string, UserDisplayInfo>>(new Map());
 
     const debouncedQuery = useDebounce(query, 500);
 
@@ -26,11 +47,27 @@ export function SelectUsers({
         q: debouncedQuery,
     });
 
-    // Update the user map whenever search results change
+    // Pre-populate the cache with known assignees passed by the caller (e.g.
+    // existing task assignees on edit) so their chips don't fall back to id.
+    useEffect(() => {
+        if (defaultUsers) {
+            for (const user of defaultUsers) {
+                userMapRef.current.set(user.id, {
+                    name: user.name ?? null,
+                    email: user.email ?? null,
+                });
+            }
+        }
+    }, [defaultUsers]);
+
+    // Update the cache whenever search results arrive.
     useEffect(() => {
         if (searchResults) {
             for (const user of searchResults) {
-                userMapRef.current.set(user.id, user.name);
+                userMapRef.current.set(user.id, {
+                    name: user.name ?? null,
+                    email: user.email ?? null,
+                });
             }
         }
     }, [searchResults]);
@@ -53,7 +90,10 @@ export function SelectUsers({
     // Merge search results with cached labels for selected users
     const searchOptions: MultiSelectOption[] = (searchResults || []).map(
         (user) => ({
-            label: user.name,
+            label: resolveLabel(user.id, {
+                name: user.name,
+                email: user.email,
+            }),
             value: user.id,
         })
     );
@@ -63,7 +103,7 @@ export function SelectUsers({
     const selectedOptions: MultiSelectOption[] = selectedUserIds
         .filter((id) => !searchOptionIds.has(id))
         .map((id) => ({
-            label: userMapRef.current.get(id) ?? id,
+            label: resolveLabel(id, userMapRef.current.get(id)),
             value: id,
         }));
 
@@ -78,6 +118,7 @@ export function SelectUsers({
             searchValue={query}
             loading={isLoading}
             placeholder="Search and select users..."
+            maxCount={Number.POSITIVE_INFINITY}
         />
     );
 }

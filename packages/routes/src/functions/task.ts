@@ -108,6 +108,7 @@ function getTaskAssigneeSelect() {
     return {
         id: users.id,
         name: users.name,
+        email: users.email,
     };
 }
 
