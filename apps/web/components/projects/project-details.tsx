@@ -102,13 +102,15 @@ export function ProjectDetails() {
 
     // Determine permissions based on project access level
     const isManager = userProjectAccessType === PROJECT_ACCESS_TYPES.MANAGER;
+    // App admins get manager-equivalent privileges on every project in the app.
+    const hasManagerPrivileges = isManager || isAppAdmin;
 
     // Access control flags
     const canEditProject = isAppAdmin; // Only app admins can edit project details
-    const canEditTeam = isManager; // Only managers can edit team/access
-    const canSeeInvoices = isManager; // Only managers can see invoices
-    const canSeeExpenses = isManager; // Only managers can see expenses
-    const canSeeEstimates = isManager; // Only managers can see hourly estimates
+    const canEditTeam = hasManagerPrivileges; // Managers (and app admins) can edit team/access
+    const canSeeInvoices = hasManagerPrivileges; // Managers (and app admins) can see invoices
+    const canSeeExpenses = hasManagerPrivileges; // Managers (and app admins) can see expenses
+    const canSeeEstimates = hasManagerPrivileges; // Managers (and app admins) can see hourly estimates
 
     if (isLoading) {
         return <PageLoading />;
