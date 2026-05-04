@@ -1,5 +1,6 @@
 "use client";
 
+import { useUnreadAnnouncements } from "@/hooks/announcements/useUnreadAnnouncements";
 import { useAccessControl } from "@/hooks/general/useAccessControl";
 import { useTeamRuleSections } from "@/hooks/team-rules/useTeamRuleSections";
 import {
@@ -57,6 +58,13 @@ export function NavMain({
     const { data: teamRuleSections } = useTeamRuleSections({
         enabled: hasHouseRulesAccess,
     });
+    const hasAnnouncementsAccess =
+        currentUserRole === USER_TYPES.ADMIN ||
+        !!appAccessMap[APPS.ANNOUNCEMENTS];
+    const { data: unreadAnnouncements } = useUnreadAnnouncements({
+        enabled: hasAnnouncementsAccess,
+    });
+    const unreadCount = unreadAnnouncements?.length ?? 0;
 
     const fullUrl = `${pathname}${hash}`;
 
@@ -142,6 +150,15 @@ export function NavMain({
                                                         <span>
                                                             {item.title}
                                                         </span>
+                                                        {item.appKey ===
+                                                            APPS.ANNOUNCEMENTS &&
+                                                            unreadCount > 0 && (
+                                                                <span className="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-medium text-white">
+                                                                    {
+                                                                        unreadCount
+                                                                    }
+                                                                </span>
+                                                            )}
                                                     </SidebarMenuButton>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent
@@ -222,6 +239,15 @@ export function NavMain({
                                                         <span>
                                                             {item.title}
                                                         </span>
+                                                        {item.appKey ===
+                                                            APPS.ANNOUNCEMENTS &&
+                                                            unreadCount > 0 && (
+                                                                <span className="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-medium text-white">
+                                                                    {
+                                                                        unreadCount
+                                                                    }
+                                                                </span>
+                                                            )}
                                                         <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                                                     </SidebarMenuButton>
                                                 </Link>

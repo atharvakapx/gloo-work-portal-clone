@@ -42,6 +42,7 @@ export const DB_ID_PREFIXES = {
     LEAVE_SETTINGS: "lsg",
     PROJECT_INVOICE: "piv",
     TEAM_RULE_SECTION: "trs",
+    ANNOUNCEMENT: "ann",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -106,6 +107,7 @@ export const APPS = {
     TIME_MANAGER: "time_manager",
     LEAVE_MANAGER: "leave_manager",
     CLIENT_MANAGER: "client_manager",
+    ANNOUNCEMENTS: "announcements",
 } as const;
 
 export const PROJECT_STATUS = {
@@ -300,6 +302,10 @@ export const NOTIFICATION_TYPES = {
     SUBMISSIONS: {
         SUBMISSION_ANSWERED: "submission_answered",
         RESPONSE_REQUESTED: "response_requested",
+    },
+    ANNOUNCEMENTS: {
+        ANNOUNCEMENT_PUBLISHED: "announcement_published",
+        ANNOUNCEMENT_UPDATED: "announcement_updated",
     },
 } as const;
 
