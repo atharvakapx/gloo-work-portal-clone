@@ -15,6 +15,7 @@ import {
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
+import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
@@ -29,8 +30,11 @@ export default function EditAnnouncementPage() {
     const router = useRouter();
     const { data: session } = useSession();
     const { data: user } = useUser(session?.user.id ?? "");
-    const { data: announcement, isLoading } =
-        useAnnouncementById(announcementId);
+    const {
+        data: announcement,
+        isLoading,
+        isError,
+    } = useAnnouncementById(announcementId);
     const { mutateAsync, isPending } = useUpdateAnnouncement();
 
     const appAccessMap = mapAppAccesses(user?.appAccesses);
@@ -91,10 +95,16 @@ export default function EditAnnouncementPage() {
             </div>
 
             <div className="p-8">
-                {isLoading || !announcement ? (
+                {isLoading ? (
                     <div className="space-y-4">
                         <Skeleton className="h-12 w-full" />
                         <Skeleton className="h-72 w-full" />
+                    </div>
+                ) : isError ? (
+                    <PageError />
+                ) : !announcement ? (
+                    <div className="text-muted-foreground rounded-lg border border-dashed p-12 text-center">
+                        Announcement not found or has been deleted.
                     </div>
                 ) : (
                     <AnnouncementForm

@@ -22,7 +22,6 @@ export function useUnreadAnnouncements({
         staleTime: 0,
         refetchOnWindowFocus: true,
         refetchInterval: 60_000,
-        retry: false,
         enabled,
     });
 }

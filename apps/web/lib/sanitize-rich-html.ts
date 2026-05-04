@@ -1,4 +1,6 @@
-import DOMPurify from "dompurify";
+// Isomorphic build: native DOMPurify in the browser, jsdom-backed on the
+// server. Required so HTML rendered during SSR is sanitized too.
+import DOMPurify from "isomorphic-dompurify";
 
 const ALLOWED_TAGS = [
     "h1",

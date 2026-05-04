@@ -12,6 +12,7 @@ import {
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
+import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Pencil } from "lucide-react";
@@ -23,8 +24,11 @@ export default function AnnouncementDetailPage() {
     const announcementId = params?.announcementId ?? "";
     const { data: session } = useSession();
     const { data: user } = useUser(session?.user.id ?? "");
-    const { data: announcement, isLoading } =
-        useAnnouncementById(announcementId);
+    const {
+        data: announcement,
+        isLoading,
+        isError,
+    } = useAnnouncementById(announcementId);
 
     const appAccessMap = mapAppAccesses(user?.appAccesses);
     const canEdit =
@@ -60,6 +64,8 @@ export default function AnnouncementDetailPage() {
                         <Skeleton className="h-5 w-1/3" />
                         <Skeleton className="h-72 w-full" />
                     </div>
+                ) : isError ? (
+                    <PageError />
                 ) : !announcement ? (
                     <div className="text-muted-foreground rounded-lg border border-dashed p-12 text-center">
                         Announcement not found or has been deleted.
