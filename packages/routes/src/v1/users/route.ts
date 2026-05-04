@@ -59,9 +59,10 @@ usersRoutes.get(
 
 usersRoutes.get("/search", checkAuthOrRejectUnauthorized(), async (c) => {
     const q = c.req.query("q") ?? "";
+    const includeSelf = c.req.query("includeSelf") === "true";
     const user = c.get("user");
 
-    const users = await searchUsersByName(q, user.id);
+    const users = await searchUsersByName(q, user.id, { includeSelf });
 
     return c.json(
         getSuccessApiResponse(

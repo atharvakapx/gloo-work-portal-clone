@@ -103,6 +103,20 @@ const CATEGORY_COLORS = {
             borderFallback: "#f472b6",
         },
     },
+    standby: {
+        light: {
+            bg: "var(--tm-standby-bg)",
+            border: "var(--tm-standby)",
+            bgFallback: "rgba(55, 65, 81, 0.15)",
+            borderFallback: "#374151",
+        },
+        dark: {
+            bg: "var(--tm-standby-bg)",
+            border: "var(--tm-standby)",
+            bgFallback: "rgba(75, 85, 99, 0.25)",
+            borderFallback: "#6b7280",
+        },
+    },
     busy: {
         light: {
             bg: "var(--tm-busy-bg)",
@@ -167,6 +181,10 @@ function getEventColors(entry: TimeEntry, isDark: boolean = false) {
         }
         case TIME_ENTRY_CATEGORIES.PITCH: {
             const colors = CATEGORY_COLORS.pitch[theme];
+            return { bg: colors.bgFallback, border: colors.borderFallback };
+        }
+        case TIME_ENTRY_CATEGORIES.STANDBY: {
+            const colors = CATEGORY_COLORS.standby[theme];
             return { bg: colors.bgFallback, border: colors.borderFallback };
         }
         default: {

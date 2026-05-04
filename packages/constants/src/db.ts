@@ -190,6 +190,7 @@ export const TIME_ENTRY_CATEGORIES = {
     PROJECTS: "projects",
     PITCH: "pitch",
     ADMINISTRATIVE: "administrative",
+    STANDBY: "standby",
 } as const;
 
 export const TIME_ENTRY_TYPES = {

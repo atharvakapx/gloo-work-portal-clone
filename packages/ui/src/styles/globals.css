@@ -81,6 +81,8 @@ body,
     --tm-administrative-bg: rgba(139, 92, 246, 0.15);
     --tm-leave: #ec4899;
     --tm-leave-bg: rgba(236, 72, 153, 0.15);
+    --tm-standby: #374151;
+    --tm-standby-bg: rgba(55, 65, 81, 0.15);
     --tm-busy: #6b7280;
     --tm-busy-bg: rgba(107, 114, 128, 0.15);
 }
@@ -150,6 +152,8 @@ body,
     --tm-administrative-bg: rgba(139, 92, 246, 0.25);
     --tm-leave: #f472b6;
     --tm-leave-bg: rgba(236, 72, 153, 0.25);
+    --tm-standby: #6b7280;
+    --tm-standby-bg: rgba(75, 85, 99, 0.25);
     --tm-busy: #9ca3af;
     --tm-busy-bg: rgba(107, 114, 128, 0.25);
 }

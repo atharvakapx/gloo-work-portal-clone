@@ -132,17 +132,17 @@ function SubmissionCard({
 
     return (
         <article className="border-border/60 bg-card/70 rounded-2xl border p-4 shadow-sm">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <p className="text-foreground text-sm font-semibold">
+            <div className="flex flex-col gap-3">
+                <div className="min-w-0">
+                    <p className="text-foreground truncate text-sm font-semibold">
                         Requested by {submission.submittedBy.name}
                     </p>
-                    <p className="text-muted-foreground text-xs">
+                    <p className="text-muted-foreground truncate text-xs">
                         Assigned to{" "}
                         {submission.responseBy?.name ?? "Unassigned"}
                     </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     {submission.isAnswered ? (
                         <Badge variant="default" className="bg-green-600">
                             <CheckCircle2 className="mr-1 size-3" />
@@ -151,11 +151,6 @@ function SubmissionCard({
                     ) : (
                         <Badge variant="secondary">Pending</Badge>
                     )}
-                    <Badge variant="outline">
-                        {submission.responseDeadline
-                            ? `Due ${formatDateShort(submission.responseDeadline)}`
-                            : "No deadline"}
-                    </Badge>
                     {canToggle && (
                         <TooltipProvider>
                             <Tooltip>
