@@ -96,6 +96,7 @@ export const PROJECT_ACCESS_TYPES = {
 export const APPS = {
     DASHBOARD: "dashboard",
     TEAM_RULES: "house_rules",
+    ANNOUNCEMENTS: "announcements",
     TEAM_DIRECTORY: "team_directory",
     EXPENSES: "submit_expense_form",
     PASSWORD_MANAGER: "password_manager",
@@ -107,7 +108,6 @@ export const APPS = {
     TIME_MANAGER: "time_manager",
     LEAVE_MANAGER: "leave_manager",
     CLIENT_MANAGER: "client_manager",
-    ANNOUNCEMENTS: "announcements",
 } as const;
 
 export const PROJECT_STATUS = {

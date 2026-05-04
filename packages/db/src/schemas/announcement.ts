@@ -28,8 +28,8 @@ export const announcementTable = pgTable(
     ]
 );
 
-export const announcementReadReceiptTable = pgTable(
-    "announcement_read_receipts",
+export const announcementRecipientTable = pgTable(
+    "announcement_recipients",
     {
         ...getTableTrackingColumns(),
         announcementId: text("announcement_id")
@@ -38,13 +38,16 @@ export const announcementReadReceiptTable = pgTable(
         userId: text("user_id")
             .notNull()
             .references(() => users.id, { onDelete: "cascade" }),
-        ackedAt: timestamp("acked_at").defaultNow().notNull(),
+        ackedAt: timestamp("acked_at"),
     },
     (table) => [
         primaryKey({
             columns: [table.announcementId, table.userId],
-            name: "announcement_read_receipt_pk",
+            name: "announcement_recipient_pk",
         }),
-        index("announcement_read_receipt_user_idx").on(table.userId),
+        index("announcement_recipient_pending_idx").on(
+            table.userId,
+            table.ackedAt
+        ),
     ]
 );

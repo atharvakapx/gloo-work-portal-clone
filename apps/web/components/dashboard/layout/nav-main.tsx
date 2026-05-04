@@ -153,7 +153,7 @@ export function NavMain({
                                                         {item.appKey ===
                                                             APPS.ANNOUNCEMENTS &&
                                                             unreadCount > 0 && (
-                                                                <span className="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-medium text-white">
+                                                                <span className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-medium text-white">
                                                                     {
                                                                         unreadCount
                                                                     }
@@ -242,7 +242,7 @@ export function NavMain({
                                                         {item.appKey ===
                                                             APPS.ANNOUNCEMENTS &&
                                                             unreadCount > 0 && (
-                                                                <span className="ml-auto rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-medium text-white">
+                                                                <span className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-medium text-white">
                                                                     {
                                                                         unreadCount
                                                                     }

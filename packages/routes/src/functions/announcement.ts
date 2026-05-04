@@ -1,7 +1,6 @@
-import { getTotalCount } from "@gloo-work-portal/api-utils/db";
 import { db } from "@gloo-work-portal/db";
 import {
-    announcementReadReceiptTable,
+    announcementRecipientTable,
     announcementTable,
     appAccessTable,
     users,
@@ -23,13 +22,14 @@ import * as Sentry from "@sentry/node";
 import {
     and,
     asc,
+    count,
     desc,
     eq,
     ilike,
     isNotNull,
     isNull,
-    ne,
     or,
+    sql,
     type SQL,
 } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
@@ -38,6 +38,13 @@ export class AnnouncementNotFoundError extends Error {
     constructor(message = "Announcement not found!") {
         super(message);
         this.name = "AnnouncementNotFoundError";
+    }
+}
+
+export class NotAnAnnouncementRecipientError extends Error {
+    constructor(message = "You don't have access to this announcement.") {
+        super(message);
+        this.name = "NotAnAnnouncementRecipientError";
     }
 }
 
@@ -55,15 +62,45 @@ function getAnnouncementSelect() {
     };
 }
 
+// Master admins (USER_TYPES.ADMIN) bypass app-access checks and are always
+// recipients. Other users must have an explicit ANNOUNCEMENTS app-access row.
+// The creator is excluded — they can't acknowledge their own announcement.
+async function resolveEligibleRecipientIds(
+    createdBy: string
+): Promise<string[]> {
+    const rows = await db
+        .selectDistinct({ id: users.id })
+        .from(users)
+        .leftJoin(
+            appAccessTable,
+            and(
+                eq(appAccessTable.userId, users.id),
+                eq(appAccessTable.app, APPS.ANNOUNCEMENTS)
+            )
+        )
+        .where(
+            and(
+                eq(users.isDeleted, false),
+                sql`${users.id} <> ${createdBy}`,
+                or(
+                    eq(users.type, USER_TYPES.ADMIN),
+                    isNotNull(appAccessTable.userId)
+                )
+            )
+        );
+
+    return rows.map((r) => r.id);
+}
+
 export async function getAnnouncementsList(
     params: ApiParams,
     { userId }: { userId: string }
 ) {
     const { search, sort } = params;
 
-    let where: SQL<unknown> | undefined = eq(
-        announcementTable.isDeleted,
-        false
+    let where: SQL<unknown> | undefined = and(
+        eq(announcementTable.isDeleted, false),
+        eq(announcementRecipientTable.userId, userId)
     );
 
     if (search?.value) {
@@ -83,29 +120,28 @@ export async function getAnnouncementsList(
     const rows = await db
         .select({
             ...getAnnouncementSelect(),
-            ackedAt: announcementReadReceiptTable.ackedAt,
+            ackedAt: announcementRecipientTable.ackedAt,
         })
         .from(announcementTable)
-        .innerJoin(users, eq(announcementTable.createdBy, users.id))
-        .leftJoin(
-            announcementReadReceiptTable,
-            and(
-                eq(
-                    announcementReadReceiptTable.announcementId,
-                    announcementTable.id
-                ),
-                eq(announcementReadReceiptTable.userId, userId)
-            )
+        .innerJoin(
+            announcementRecipientTable,
+            eq(announcementRecipientTable.announcementId, announcementTable.id)
         )
+        .innerJoin(users, eq(announcementTable.createdBy, users.id))
         .where(where)
         .orderBy(orderBy)
         .limit(params.limit)
         .offset(params.offset);
 
-    const totalItemsCount = await getTotalCount({
-        table: announcementTable,
-        where,
-    });
+    // Recipient join scopes the count to announcements visible to this user.
+    const [{ totalItemsCount }] = await db
+        .select({ totalItemsCount: count(announcementTable.id) })
+        .from(announcementTable)
+        .innerJoin(
+            announcementRecipientTable,
+            eq(announcementRecipientTable.announcementId, announcementTable.id)
+        )
+        .where(where);
 
     const items = rows.map((row) => ({
         id: row.id,
@@ -120,10 +156,7 @@ export async function getAnnouncementsList(
             row.updatedAt instanceof Date
                 ? row.updatedAt.toISOString()
                 : row.updatedAt,
-        myAckStatus:
-            row.createdBy.id === userId || row.ackedAt
-                ? ("acked" as const)
-                : ("unread" as const),
+        myAckStatus: row.ackedAt ? ("acked" as const) : ("unread" as const),
         ackedAt:
             row.ackedAt instanceof Date
                 ? row.ackedAt.toISOString()
@@ -143,22 +176,21 @@ export async function getUnreadAnnouncementsForUser(userId: string) {
     const rows = await db
         .select(getAnnouncementSelect())
         .from(announcementTable)
-        .innerJoin(users, eq(announcementTable.createdBy, users.id))
-        .leftJoin(
-            announcementReadReceiptTable,
+        .innerJoin(
+            announcementRecipientTable,
             and(
                 eq(
-                    announcementReadReceiptTable.announcementId,
+                    announcementRecipientTable.announcementId,
                     announcementTable.id
                 ),
-                eq(announcementReadReceiptTable.userId, userId)
+                eq(announcementRecipientTable.userId, userId)
             )
         )
+        .innerJoin(users, eq(announcementTable.createdBy, users.id))
         .where(
             and(
                 eq(announcementTable.isDeleted, false),
-                ne(announcementTable.createdBy, userId),
-                isNull(announcementReadReceiptTable.userId)
+                isNull(announcementRecipientTable.ackedAt)
             )
         )
         .orderBy(asc(announcementTable.createdAt));
@@ -188,18 +220,20 @@ export async function getAnnouncementById({
     const [row] = await db
         .select({
             ...getAnnouncementSelect(),
-            ackedAt: announcementReadReceiptTable.ackedAt,
+            ackedAt: announcementRecipientTable.ackedAt,
+            recipientUserId: announcementRecipientTable.userId,
+            isCreator: sql<boolean>`${announcementTable.createdBy} = ${userId}`,
         })
         .from(announcementTable)
         .innerJoin(users, eq(announcementTable.createdBy, users.id))
         .leftJoin(
-            announcementReadReceiptTable,
+            announcementRecipientTable,
             and(
                 eq(
-                    announcementReadReceiptTable.announcementId,
+                    announcementRecipientTable.announcementId,
                     announcementTable.id
                 ),
-                eq(announcementReadReceiptTable.userId, userId)
+                eq(announcementRecipientTable.userId, userId)
             )
         )
         .where(
@@ -210,6 +244,12 @@ export async function getAnnouncementById({
         );
 
     if (!row) {
+        return undefined;
+    }
+
+    // Only creators (admins viewing their own posts) and recipients should be
+    // able to view a given announcement. Anyone else gets a 404 from the route.
+    if (!row.isCreator && !row.recipientUserId) {
         return undefined;
     }
 
@@ -227,7 +267,7 @@ export async function getAnnouncementById({
                 ? row.updatedAt.toISOString()
                 : row.updatedAt,
         myAckStatus:
-            row.createdBy.id === userId || row.ackedAt
+            row.isCreator || row.ackedAt
                 ? ("acked" as const)
                 : ("unread" as const),
         ackedAt:
@@ -240,41 +280,29 @@ export async function getAnnouncementById({
         return announcement;
     }
 
-    const activeUsers = await db
+    const recipientRows = await db
         .select({
             id: users.id,
             name: users.name,
             email: users.email,
+            ackedAt: announcementRecipientTable.ackedAt,
         })
-        .from(users)
-        .where(and(eq(users.isDeleted, false), ne(users.id, row.createdBy.id)));
+        .from(announcementRecipientTable)
+        .innerJoin(users, eq(users.id, announcementRecipientTable.userId))
+        .where(eq(announcementRecipientTable.announcementId, id));
 
-    const receipts = await db
-        .select({
-            userId: announcementReadReceiptTable.userId,
-            ackedAt: announcementReadReceiptTable.ackedAt,
-        })
-        .from(announcementReadReceiptTable)
-        .where(eq(announcementReadReceiptTable.announcementId, id));
-
-    const ackedMap = new Map(
-        receipts.map((r) => [
-            r.userId,
-            r.ackedAt instanceof Date ? r.ackedAt.toISOString() : r.ackedAt,
-        ])
-    );
-
-    const acked = activeUsers
-        .filter((u) => ackedMap.has(u.id))
-        .map((u) => ({
-            user: { id: u.id, name: u.name, email: u.email },
-            ackedAt: ackedMap.get(u.id) ?? null,
+    const acked = recipientRows
+        .filter((r) => r.ackedAt)
+        .map((r) => ({
+            user: { id: r.id, name: r.name, email: r.email },
+            ackedAt:
+                r.ackedAt instanceof Date ? r.ackedAt.toISOString() : r.ackedAt,
         }));
 
-    const pending = activeUsers
-        .filter((u) => !ackedMap.has(u.id))
-        .map((u) => ({
-            user: { id: u.id, name: u.name, email: u.email },
+    const pending = recipientRows
+        .filter((r) => !r.ackedAt)
+        .map((r) => ({
+            user: { id: r.id, name: r.name, email: r.email },
             ackedAt: null,
         }));
 
@@ -283,7 +311,7 @@ export async function getAnnouncementById({
         acknowledgements: {
             acked,
             pending,
-            totalActive: activeUsers.length,
+            totalActive: recipientRows.length,
         },
     };
 }
@@ -291,19 +319,36 @@ export async function getAnnouncementById({
 export async function createAnnouncement(
     data: CreateAnnouncementSchema & { createdBy: string }
 ) {
-    const [announcement] = await db
-        .insert(announcementTable)
-        .values({
-            title: data.title,
-            content: data.content,
-            createdBy: data.createdBy,
-        })
-        .returning({ id: announcementTable.id });
+    const recipientIds = await resolveEligibleRecipientIds(data.createdBy);
+
+    const announcement = await db.transaction(async (trx) => {
+        const [created] = await trx
+            .insert(announcementTable)
+            .values({
+                title: data.title,
+                content: data.content,
+                createdBy: data.createdBy,
+            })
+            .returning({ id: announcementTable.id });
+
+        if (recipientIds.length > 0) {
+            await trx.insert(announcementRecipientTable).values(
+                recipientIds.map((userId) => ({
+                    announcementId: created.id,
+                    userId,
+                    ackedAt: null,
+                }))
+            );
+        }
+
+        return created;
+    });
 
     await fanOutAnnouncementNotification({
         announcementId: announcement.id,
         title: data.title,
         createdBy: data.createdBy,
+        recipientIds,
         notificationType:
             NOTIFICATION_TYPES.ANNOUNCEMENTS.ANNOUNCEMENT_PUBLISHED,
         bodyText: "A new announcement has been posted",
@@ -343,6 +388,12 @@ export async function updateAnnouncement(
         updatePayload.updatedAt = new Date();
     }
 
+    // Resolve fresh recipients before opening the transaction so the audience
+    // reflects the eligible-user set at the moment of the re-ack.
+    const refreshedRecipientIds = data.requireReAck
+        ? await resolveEligibleRecipientIds(data.updatedBy)
+        : [];
+
     await db.transaction(async (trx) => {
         if (Object.keys(updatePayload).length > 0) {
             await trx
@@ -353,10 +404,18 @@ export async function updateAnnouncement(
 
         if (data.requireReAck) {
             await trx
-                .delete(announcementReadReceiptTable)
-                .where(
-                    eq(announcementReadReceiptTable.announcementId, data.id)
+                .delete(announcementRecipientTable)
+                .where(eq(announcementRecipientTable.announcementId, data.id));
+
+            if (refreshedRecipientIds.length > 0) {
+                await trx.insert(announcementRecipientTable).values(
+                    refreshedRecipientIds.map((userId) => ({
+                        announcementId: data.id,
+                        userId,
+                        ackedAt: null,
+                    }))
                 );
+            }
         }
     });
 
@@ -365,6 +424,7 @@ export async function updateAnnouncement(
             announcementId: data.id,
             title: updatePayload.title ?? existing.title,
             createdBy: data.updatedBy,
+            recipientIds: refreshedRecipientIds,
             notificationType:
                 NOTIFICATION_TYPES.ANNOUNCEMENTS.ANNOUNCEMENT_UPDATED,
             bodyText:
@@ -410,10 +470,7 @@ export async function acknowledgeAnnouncement({
     userId: string;
 }) {
     const [existing] = await db
-        .select({
-            id: announcementTable.id,
-            createdBy: announcementTable.createdBy,
-        })
+        .select({ id: announcementTable.id })
         .from(announcementTable)
         .where(
             and(
@@ -426,87 +483,78 @@ export async function acknowledgeAnnouncement({
         throw new AnnouncementNotFoundError();
     }
 
-    if (existing.createdBy === userId) {
-        throw new Error("Creators cannot acknowledge their own announcement.");
-    }
-
     const ackedAt = new Date();
 
-    await db
-        .insert(announcementReadReceiptTable)
-        .values({
-            announcementId,
-            userId,
-            ackedAt,
-        })
-        .onConflictDoUpdate({
-            target: [
-                announcementReadReceiptTable.announcementId,
-                announcementReadReceiptTable.userId,
-            ],
-            set: { ackedAt },
-        });
+    const [updated] = await db
+        .update(announcementRecipientTable)
+        .set({ ackedAt })
+        .where(
+            and(
+                eq(announcementRecipientTable.announcementId, announcementId),
+                eq(announcementRecipientTable.userId, userId),
+                isNull(announcementRecipientTable.ackedAt)
+            )
+        )
+        .returning({ ackedAt: announcementRecipientTable.ackedAt });
 
-    return { ackedAt: ackedAt.toISOString() };
+    if (updated?.ackedAt) {
+        return { ackedAt: updated.ackedAt.toISOString() };
+    }
+
+    // No row updated: either the user isn't a recipient, or they already
+    // acked. Disambiguate by reading the row.
+    const [recipient] = await db
+        .select({ ackedAt: announcementRecipientTable.ackedAt })
+        .from(announcementRecipientTable)
+        .where(
+            and(
+                eq(announcementRecipientTable.announcementId, announcementId),
+                eq(announcementRecipientTable.userId, userId)
+            )
+        );
+
+    if (!recipient) {
+        throw new NotAnAnnouncementRecipientError();
+    }
+
+    // Idempotent: already acked, return the prior timestamp.
+    return {
+        ackedAt:
+            recipient.ackedAt instanceof Date
+                ? recipient.ackedAt.toISOString()
+                : (recipient.ackedAt ?? ackedAt.toISOString()),
+    };
 }
 
 async function fanOutAnnouncementNotification({
     announcementId,
     title,
     createdBy,
+    recipientIds,
     notificationType,
     bodyText,
 }: {
     announcementId: string;
     title: string;
     createdBy: string;
+    recipientIds: string[];
     notificationType: (typeof NOTIFICATION_TYPES.ANNOUNCEMENTS)[keyof typeof NOTIFICATION_TYPES.ANNOUNCEMENTS];
     bodyText: string;
 }) {
+    if (recipientIds.length === 0) {
+        return;
+    }
+
     const [, error] = await tryCatch(
-        (async () => {
-            // Recipients = active users who can see Announcements:
-            //   - master admins (user.type === ADMIN bypass app access), OR
-            //   - users with an `appAccessTable` row for ANNOUNCEMENTS
-            // Excludes the creator and soft-deleted users (e.g. external
-            // vendors with no announcements access).
-            const recipients = await db
-                .selectDistinct({ id: users.id })
-                .from(users)
-                .leftJoin(
-                    appAccessTable,
-                    and(
-                        eq(appAccessTable.userId, users.id),
-                        eq(appAccessTable.app, APPS.ANNOUNCEMENTS)
-                    )
-                )
-                .where(
-                    and(
-                        eq(users.isDeleted, false),
-                        ne(users.id, createdBy),
-                        or(
-                            eq(users.type, USER_TYPES.ADMIN),
-                            isNotNull(appAccessTable.userId)
-                        )
-                    )
-                );
-
-            const recipientIds = recipients.map((r) => r.id);
-
-            if (recipientIds.length === 0) {
-                return;
-            }
-
-            await notificationService.sendToUsers(recipientIds, {
-                type: notificationType,
-                title,
-                description: bodyText,
-                link: `${API_ENV.WEBAPP_URL}/dashboard/announcements/${announcementId}`,
-                triggeredByUserId: createdBy,
-                priority: "high",
-                channels: ["in_app"],
-            });
-        })()
+        notificationService.sendToUsers(recipientIds, {
+            type: notificationType,
+            title,
+            description: bodyText,
+            link: `${API_ENV.WEBAPP_URL}/dashboard/announcements/${announcementId}`,
+            triggeredByUserId: createdBy,
+            priority: "high",
+            channels: ["in_app"],
+        })
     );
 
     if (error) {

@@ -46,7 +46,7 @@ export function DeleteAnnouncementDialog({
 
     return (
         <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-            <DialogContent>
+            <DialogContent className="sm:max-w-md">
                 <DialogHeader>
                     <DialogTitle>Delete announcement</DialogTitle>
                     <DialogDescription>

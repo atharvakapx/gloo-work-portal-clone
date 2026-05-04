@@ -29,6 +29,7 @@ import {
     getAnnouncementById,
     getAnnouncementsList,
     getUnreadAnnouncementsForUser,
+    NotAnAnnouncementRecipientError,
     updateAnnouncement,
 } from "../../functions/announcement";
 import type { HonoVariables } from "../../types";
@@ -268,6 +269,13 @@ announcementsRoutes.post(
                 return c.json(
                     getErrorApiResponse(message),
                     API_RESPONSE_STATUS_CODES.NOT_FOUND
+                );
+            }
+
+            if (ackError instanceof NotAnAnnouncementRecipientError) {
+                return c.json(
+                    getErrorApiResponse(message),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
                 );
             }
 
