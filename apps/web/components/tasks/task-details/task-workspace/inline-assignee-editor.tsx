@@ -32,7 +32,7 @@ export function InlineAssigneeEditor({
 
     const debouncedQuery = useDebounce(query, 300);
     const { data: searchResults, isLoading } = useSearchUsers(
-        { q: debouncedQuery },
+        { q: debouncedQuery, includeSelf: true },
         open
     );
 
