@@ -50,6 +50,14 @@ export function UpdateProject({
 
             const cleaned = JSON.parse(JSON.stringify(rest)); // removes undefined
 
+            // Flatten nested client {id, name} to top-level clientId so the
+            // form's clientId field is initialized; otherwise methods.reset
+            // wipes the value SelectClient writes on mount.
+            if (cleaned.client) {
+                cleaned.clientId = cleaned.client.id;
+                delete cleaned.client;
+            }
+
             // Normalize additionalLinks for form compatibility
             if (!cleaned.additionalLinks) {
                 cleaned.additionalLinks = [];
