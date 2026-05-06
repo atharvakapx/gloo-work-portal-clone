@@ -529,13 +529,29 @@ export async function updateProject(
         type,
         invoices,
         additionalLinks,
+        clientId,
     } = data;
+
+    if (clientId) {
+        const [client] = await db
+            .select({ id: clientTable.id })
+            .from(clientTable)
+            .where(eq(clientTable.id, clientId));
+
+        if (!client) {
+            throw new Error("Client doesn't exist!");
+        }
+    }
 
     const projectData: Partial<NewProject> = {
         description,
         title,
         status,
     };
+
+    if (clientId) {
+        projectData.clientId = clientId;
+    }
 
     if (additionalLinks !== undefined) {
         projectData.additionalLinks = additionalLinks;
