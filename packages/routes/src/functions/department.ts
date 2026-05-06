@@ -52,6 +52,17 @@ export async function createDepartment(
     return department;
 }
 
+export async function listDepartmentOptions() {
+    return db
+        .select({
+            id: departmentTable.id,
+            name: departmentTable.name,
+        })
+        .from(departmentTable)
+        .where(eq(departmentTable.isDeleted, false))
+        .orderBy(departmentTable.name);
+}
+
 export async function getAllDepartments(params: ApiParams) {
     const { sort, search } = params;
 
