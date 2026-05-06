@@ -22,7 +22,7 @@ import type {
     CreateTaskTemplateSchema,
     UpdateTaskTemplateSchema,
 } from "@gloo-work-portal/validators/task-template";
-import { SQL, and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { SQL, and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 
@@ -298,6 +298,7 @@ export async function getTaskTemplateById(id: string) {
             endTime: taskTemplateSubtaskTable.endTime,
             estimatedHours: taskTemplateSubtaskTable.estimatedHours,
             additionalLinks: taskTemplateSubtaskTable.additionalLinks,
+            sortOrder: taskTemplateSubtaskTable.sortOrder,
         })
         .from(taskTemplateSubtaskTable)
         .where(
@@ -305,7 +306,8 @@ export async function getTaskTemplateById(id: string) {
                 eq(taskTemplateSubtaskTable.templateId, template.id),
                 eq(taskTemplateSubtaskTable.isDeleted, false)
             )
-        );
+        )
+        .orderBy(asc(taskTemplateSubtaskTable.sortOrder));
 
     // Fetch assignees for all subtasks in a single query
     const allSubtaskIds = subtasks.map((s) => s.id);

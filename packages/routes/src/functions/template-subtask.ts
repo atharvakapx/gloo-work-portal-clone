@@ -13,7 +13,7 @@ import type {
     CreateTemplateSubtaskSchema,
     UpdateTemplateSubtaskSchema,
 } from "@gloo-work-portal/validators/template-subtask";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, max } from "drizzle-orm";
 
 export async function createTemplateSubtask(
     data: CreateTemplateSubtaskSchema & { templateId: string }
@@ -49,6 +49,18 @@ export async function createTemplateSubtask(
     }
 
     const subtask = await db.transaction(async (trx) => {
+        const [orderResult] = await trx
+            .select({ maxOrder: max(taskTemplateSubtaskTable.sortOrder) })
+            .from(taskTemplateSubtaskTable)
+            .where(
+                and(
+                    eq(taskTemplateSubtaskTable.templateId, templateId),
+                    eq(taskTemplateSubtaskTable.isDeleted, false)
+                )
+            );
+
+        const sortOrder = (orderResult?.maxOrder ?? -1) + 1;
+
         const subtaskData: NewTaskTemplateSubtask = {
             templateId,
             title,
@@ -61,6 +73,7 @@ export async function createTemplateSubtask(
             endTime: endTime ?? undefined,
             estimatedHours: estimatedHours ?? undefined,
             additionalLinks,
+            sortOrder,
         };
 
         const [subtask] = await trx
@@ -179,6 +192,57 @@ export async function updateTemplateSubtask(
     });
 
     return { id: data.id };
+}
+
+export async function reorderTemplateSubtasks(
+    templateId: string,
+    orderedIds: string[]
+) {
+    const [template] = await db
+        .select({ id: taskTemplateTable.id })
+        .from(taskTemplateTable)
+        .where(
+            and(
+                eq(taskTemplateTable.id, templateId),
+                eq(taskTemplateTable.isDeleted, false)
+            )
+        );
+
+    if (!template) {
+        throw new Error("Task template not found!");
+    }
+
+    const existingSubtasks = await db
+        .select({ id: taskTemplateSubtaskTable.id })
+        .from(taskTemplateSubtaskTable)
+        .where(
+            and(
+                eq(taskTemplateSubtaskTable.templateId, templateId),
+                eq(taskTemplateSubtaskTable.isDeleted, false)
+            )
+        );
+
+    if (orderedIds.length !== existingSubtasks.length) {
+        throw new Error("Ordered IDs must include all active subtasks!");
+    }
+
+    const existingIds = new Set(existingSubtasks.map((s) => s.id));
+    for (const id of orderedIds) {
+        if (!existingIds.has(id)) {
+            throw new Error(`Subtask with id "${id}" not found!`);
+        }
+    }
+
+    await db.transaction(async (trx) => {
+        for (let i = 0; i < orderedIds.length; i++) {
+            await trx
+                .update(taskTemplateSubtaskTable)
+                .set({ sortOrder: i })
+                .where(eq(taskTemplateSubtaskTable.id, orderedIds[i]));
+        }
+    });
+
+    return { success: true };
 }
 
 export async function deleteTemplateSubtask(id: string, templateId: string) {
