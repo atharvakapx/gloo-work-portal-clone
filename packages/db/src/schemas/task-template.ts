@@ -4,6 +4,7 @@ import {
     date,
     foreignKey,
     index,
+    integer,
     jsonb,
     numeric,
     pgTable,
@@ -88,6 +89,7 @@ export const taskTemplateSubtaskTable = pgTable("task_template_subtasks", {
     additionalLinks: jsonb("additional_links")
         .default([])
         .$type<{ description: string; link: string }[]>(),
+    sortOrder: integer("sort_order").notNull().default(0),
     isDeleted: boolean("is_deleted").notNull().default(false),
 });
 

@@ -20,6 +20,7 @@ export type TemplateSubtask = {
     endTime: string | null;
     estimatedHours: string | null;
     additionalLinks: { description: string; link: string }[] | null;
+    sortOrder: number;
     assignees: TaskTemplateAssignee[];
 };
 
@@ -33,6 +34,10 @@ export type UpdateTemplateSubtaskApiResponse = ApiResponseSuccess<{
 
 export type DeleteTemplateSubtaskApiResponse = ApiResponseSuccess<{
     id: string;
+}>;
+
+export type ReorderTemplateSubtasksApiResponse = ApiResponseSuccess<{
+    success: boolean;
 }>;
 
 export type TaskTemplate = {

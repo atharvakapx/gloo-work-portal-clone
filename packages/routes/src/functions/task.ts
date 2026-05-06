@@ -329,7 +329,8 @@ export async function createTask(
                         eq(taskTemplateSubtaskTable.templateId, templateId),
                         eq(taskTemplateSubtaskTable.isDeleted, false)
                     )
-                );
+                )
+                .orderBy(asc(taskTemplateSubtaskTable.sortOrder));
 
             if (templateSubtasks.length > 0) {
                 // Fetch assignees for all template subtasks
