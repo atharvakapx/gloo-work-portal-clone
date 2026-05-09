@@ -2,8 +2,12 @@
 
 import { GlassCard } from "@/components/ui/glass/glass-card";
 import { useDeleteTemplateSubtask } from "@/hooks/task-templates/useDeleteTemplateSubtask";
+import { useReorderTemplateSubtasks } from "@/hooks/task-templates/useReorderTemplateSubtasks";
 import { useTaskTemplate } from "@/hooks/task-templates/useTaskTemplate";
-import type { TemplateSubtask } from "@gloo-work-portal/api-types";
+import type {
+    TaskTemplate,
+    TemplateSubtask,
+} from "@gloo-work-portal/api-types";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -25,11 +29,29 @@ import {
 import { PageLoading } from "@gloo-work-portal/ui/components/page-loading";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import {
+    DndContext,
+    KeyboardSensor,
+    PointerSensor,
+    closestCenter,
+    useSensor,
+    useSensors,
+    type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+    SortableContext,
+    sortableKeyboardCoordinates,
+    useSortable,
+    verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { useQueryClient } from "@tanstack/react-query";
 import DOMPurify from "dompurify";
 import {
     Calendar,
     Clock,
     ExternalLink,
+    GripVertical,
     Link2,
     ListTodo,
     Pencil,
@@ -46,6 +68,132 @@ type Props = {
     templateId: string;
     setOpen: (open: boolean) => void;
 };
+
+function SortableSubtaskRow({
+    subtask,
+    onEdit,
+    onDelete,
+}: {
+    subtask: TemplateSubtask;
+    onEdit: (subtask: TemplateSubtask) => void;
+    onDelete: (id: string) => void;
+}) {
+    const {
+        attributes,
+        listeners,
+        setNodeRef,
+        transform,
+        transition,
+        isDragging,
+    } = useSortable({ id: subtask.id });
+
+    const style = {
+        transform: CSS.Transform.toString(transform),
+        transition,
+        opacity: isDragging ? 0.5 : 1,
+    };
+
+    return (
+        <div ref={setNodeRef} style={style}>
+            <GlassCard className="group p-4">
+                <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-1 items-start gap-2">
+                        <button
+                            type="button"
+                            {...attributes}
+                            {...listeners}
+                            aria-label="Drag to reorder subtask"
+                            className="text-muted-foreground mt-0.5 shrink-0 cursor-grab active:cursor-grabbing"
+                        >
+                            <GripVertical className="size-4" />
+                        </button>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                                <p className="text-sm font-semibold">
+                                    {subtask.title}
+                                </p>
+                                {subtask.isUrgent && (
+                                    <Badge
+                                        variant="destructive"
+                                        className="px-1.5 py-0 text-[10px]"
+                                    >
+                                        Urgent
+                                    </Badge>
+                                )}
+                            </div>
+                            {subtask.description && (
+                                <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
+                                    {subtask.description.replace(
+                                        /<[^>]*>/g,
+                                        ""
+                                    )}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="size-7 opacity-0 group-hover:opacity-100"
+                            onClick={() => onEdit(subtask)}
+                        >
+                            <Pencil className="size-3.5" />
+                        </Button>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-destructive size-7 opacity-0 group-hover:opacity-100"
+                            onClick={() => onDelete(subtask.id)}
+                        >
+                            <Trash2 className="size-3.5" />
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Meta row */}
+                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs">
+                    {subtask.estimatedHours && (
+                        <div className="text-muted-foreground flex items-center gap-1">
+                            <Clock size={12} />
+                            {formatHours(subtask.estimatedHours)}
+                        </div>
+                    )}
+                    {subtask.startDate && (
+                        <div className="text-muted-foreground flex items-center gap-1">
+                            <Calendar size={12} />
+                            {subtask.startDate}
+                            {subtask.dueDate && ` - ${subtask.dueDate}`}
+                        </div>
+                    )}
+                    {!subtask.isBillable && (
+                        <Badge
+                            variant="outline"
+                            className="text-muted-foreground px-1.5 py-0 text-[10px]"
+                        >
+                            Non-billable
+                        </Badge>
+                    )}
+                </div>
+
+                {/* Assignees */}
+                {subtask.assignees && subtask.assignees.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                        {subtask.assignees.map((assignee) => (
+                            <Badge
+                                key={assignee.id}
+                                variant="outline"
+                                className="text-xs"
+                            >
+                                {assignee.name}
+                            </Badge>
+                        ))}
+                    </div>
+                )}
+            </GlassCard>
+        </div>
+    );
+}
 
 function formatHours(hours: string | null): string {
     if (!hours) return "-";
@@ -70,6 +218,53 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
     const [deleteSubtaskId, setDeleteSubtaskId] = useState<string | null>(null);
 
     const { mutateAsync: deleteSubtask } = useDeleteTemplateSubtask();
+    const { mutateAsync: reorderSubtasks } = useReorderTemplateSubtasks();
+    const queryClient = useQueryClient();
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, {
+            activationConstraint: { distance: 8 },
+        }),
+        useSensor(KeyboardSensor, {
+            coordinateGetter: sortableKeyboardCoordinates,
+        })
+    );
+
+    async function handleSubtaskDragEnd(event: DragEndEvent) {
+        const { active, over } = event;
+        if (!over || active.id === over.id || !template?.subtasks) return;
+
+        const subtasks = template.subtasks;
+        const oldIndex = subtasks.findIndex((s) => s.id === active.id);
+        const newIndex = subtasks.findIndex((s) => s.id === over.id);
+        if (oldIndex === -1 || newIndex === -1) return;
+
+        const reordered = [...subtasks];
+        const [moved] = reordered.splice(oldIndex, 1);
+        reordered.splice(newIndex, 0, moved);
+
+        const queryKey = ["task-templates", template.id];
+
+        // Optimistic update
+        queryClient.setQueryData<TaskTemplate | undefined>(queryKey, (old) =>
+            old ? { ...old, subtasks: reordered } : old
+        );
+
+        const toast = new ToastNotification("reorder-template-subtasks");
+        try {
+            await reorderSubtasks({
+                templateId: template.id,
+                orderedIds: reordered.map((s) => s.id),
+            });
+            toast.success("Subtasks reordered!");
+        } catch (error) {
+            // Rollback on failure
+            queryClient.invalidateQueries({ queryKey });
+            toast.error("Failed to reorder subtasks", {
+                description: getErrorMessage(error),
+            });
+        }
+    }
 
     async function handleDeleteSubtask() {
         if (!deleteSubtaskId || !template) return;
@@ -309,119 +504,37 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                             {/* Existing subtasks */}
                             {template.subtasks &&
                                 template.subtasks.length > 0 && (
-                                    <div className="space-y-2">
-                                        {template.subtasks.map((subtask) => (
-                                            <GlassCard
-                                                key={subtask.id}
-                                                className="group p-4"
-                                            >
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex items-center gap-2">
-                                                            <p className="text-sm font-semibold">
-                                                                {subtask.title}
-                                                            </p>
-                                                            {subtask.isUrgent && (
-                                                                <Badge
-                                                                    variant="destructive"
-                                                                    className="px-1.5 py-0 text-[10px]"
-                                                                >
-                                                                    Urgent
-                                                                </Badge>
-                                                            )}
-                                                        </div>
-                                                        {subtask.description && (
-                                                            <p className="text-muted-foreground mt-1 line-clamp-2 text-xs">
-                                                                {subtask.description.replace(
-                                                                    /<[^>]*>/g,
-                                                                    ""
-                                                                )}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    <div className="flex shrink-0 items-center gap-1">
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="size-7 opacity-0 group-hover:opacity-100"
-                                                            onClick={() =>
-                                                                setEditingSubtask(
-                                                                    subtask
-                                                                )
+                                    <DndContext
+                                        sensors={sensors}
+                                        collisionDetection={closestCenter}
+                                        onDragEnd={handleSubtaskDragEnd}
+                                    >
+                                        <SortableContext
+                                            items={template.subtasks.map(
+                                                (s) => s.id
+                                            )}
+                                            strategy={
+                                                verticalListSortingStrategy
+                                            }
+                                        >
+                                            <div className="space-y-2">
+                                                {template.subtasks.map(
+                                                    (subtask) => (
+                                                        <SortableSubtaskRow
+                                                            key={subtask.id}
+                                                            subtask={subtask}
+                                                            onEdit={
+                                                                setEditingSubtask
                                                             }
-                                                        >
-                                                            <Pencil className="size-3.5" />
-                                                        </Button>
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            className="text-destructive size-7 opacity-0 group-hover:opacity-100"
-                                                            onClick={() =>
-                                                                setDeleteSubtaskId(
-                                                                    subtask.id
-                                                                )
+                                                            onDelete={
+                                                                setDeleteSubtaskId
                                                             }
-                                                        >
-                                                            <Trash2 className="size-3.5" />
-                                                        </Button>
-                                                    </div>
-                                                </div>
-
-                                                {/* Meta row */}
-                                                <div className="mt-2.5 flex flex-wrap items-center gap-3 text-xs">
-                                                    {subtask.estimatedHours && (
-                                                        <div className="text-muted-foreground flex items-center gap-1">
-                                                            <Clock size={12} />
-                                                            {formatHours(
-                                                                subtask.estimatedHours
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                    {subtask.startDate && (
-                                                        <div className="text-muted-foreground flex items-center gap-1">
-                                                            <Calendar
-                                                                size={12}
-                                                            />
-                                                            {subtask.startDate}
-                                                            {subtask.dueDate &&
-                                                                ` - ${subtask.dueDate}`}
-                                                        </div>
-                                                    )}
-                                                    {!subtask.isBillable && (
-                                                        <Badge
-                                                            variant="outline"
-                                                            className="text-muted-foreground px-1.5 py-0 text-[10px]"
-                                                        >
-                                                            Non-billable
-                                                        </Badge>
-                                                    )}
-                                                </div>
-
-                                                {/* Assignees */}
-                                                {subtask.assignees &&
-                                                    subtask.assignees.length >
-                                                        0 && (
-                                                        <div className="mt-2 flex flex-wrap gap-1">
-                                                            {subtask.assignees.map(
-                                                                (assignee) => (
-                                                                    <Badge
-                                                                        key={
-                                                                            assignee.id
-                                                                        }
-                                                                        variant="outline"
-                                                                        className="text-xs"
-                                                                    >
-                                                                        {
-                                                                            assignee.name
-                                                                        }
-                                                                    </Badge>
-                                                                )
-                                                            )}
-                                                        </div>
-                                                    )}
-                                            </GlassCard>
-                                        ))}
-                                    </div>
+                                                        />
+                                                    )
+                                                )}
+                                            </div>
+                                        </SortableContext>
+                                    </DndContext>
                                 )}
 
                             {/* Empty state */}

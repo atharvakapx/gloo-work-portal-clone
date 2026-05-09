@@ -1,3 +1,4 @@
+import { AnnouncementAckModal } from "@/components/announcements/announcement-ack-modal";
 import { AppSidebar } from "@/components/dashboard/layout/app-sidebar";
 import {
     SidebarInset,
@@ -25,6 +26,7 @@ export default function DashLayout({
                     <div className="flex-1 pb-8">{children}</div>
                 </div>
             </SidebarInset>
+            <AnnouncementAckModal />
         </SidebarProvider>
     );
 }

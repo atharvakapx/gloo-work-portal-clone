@@ -1,0 +1,1 @@
+ALTER TABLE "task_template_subtasks" ADD COLUMN "sort_order" integer DEFAULT 0 NOT NULL;
