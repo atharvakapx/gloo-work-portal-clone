@@ -42,6 +42,7 @@ export const DB_ID_PREFIXES = {
     LEAVE_SETTINGS: "lsg",
     PROJECT_INVOICE: "piv",
     TEAM_RULE_SECTION: "trs",
+    ANNOUNCEMENT: "ann",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -95,6 +96,7 @@ export const PROJECT_ACCESS_TYPES = {
 export const APPS = {
     DASHBOARD: "dashboard",
     TEAM_RULES: "house_rules",
+    ANNOUNCEMENTS: "announcements",
     TEAM_DIRECTORY: "team_directory",
     EXPENSES: "submit_expense_form",
     PASSWORD_MANAGER: "password_manager",
@@ -300,6 +302,10 @@ export const NOTIFICATION_TYPES = {
     SUBMISSIONS: {
         SUBMISSION_ANSWERED: "submission_answered",
         RESPONSE_REQUESTED: "response_requested",
+    },
+    ANNOUNCEMENTS: {
+        ANNOUNCEMENT_PUBLISHED: "announcement_published",
+        ANNOUNCEMENT_UPDATED: "announcement_updated",
     },
 } as const;
 
