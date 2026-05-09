@@ -3,19 +3,14 @@
 import { DeleteAnnouncementDialog } from "@/components/announcements/delete-announcement-dialog";
 import { useAnnouncements } from "@/hooks/announcements/useAnnouncements";
 import { useInfiniteScrollTrigger } from "@/hooks/general/useInfiniteScrollTrigger";
-import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
-import { mapAppAccesses } from "@/lib/mapAppAccesses";
 import type { AnnouncementListItem } from "@gloo-work-portal/api-types";
-import {
-    APP_ACCESS_TYPES,
-    APPS,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import type { Search } from "@gloo-work-portal/types/api";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
+import { formatDate } from "@gloo-work-portal/utils/date";
 import { Check, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -26,7 +21,6 @@ type AnnouncementListProps = {
 
 export function AnnouncementList({ search }: AnnouncementListProps) {
     const { data: session } = useSession();
-    const { data: user } = useUser(session?.user.id ?? "");
     const { data, isLoading, fetchNextPage, hasNextPage, isFetchingNextPage } =
         useAnnouncements({ search });
     const [deleteTarget, setDeleteTarget] =
@@ -34,10 +28,8 @@ export function AnnouncementList({ search }: AnnouncementListProps) {
 
     const { ref } = useInfiniteScrollTrigger({ fetchNextPage });
 
-    const appAccessMap = mapAppAccesses(user?.appAccesses);
-    const isAdmin =
-        session?.user.type === USER_TYPES.ADMIN ||
-        appAccessMap[APPS.ANNOUNCEMENTS] === APP_ACCESS_TYPES.ADMIN;
+    const currentUserId = session?.user.id;
+    const isSuperAdmin = session?.user.type === USER_TYPES.ADMIN;
 
     const allAnnouncements =
         data?.pages
@@ -76,9 +68,9 @@ export function AnnouncementList({ search }: AnnouncementListProps) {
                     <AnnouncementRow
                         key={announcement.id}
                         announcement={announcement}
-                        isAdmin={isAdmin}
+                        isSuperAdmin={isSuperAdmin}
                         onDelete={setDeleteTarget}
-                        currentUserId={session?.user.id}
+                        currentUserId={currentUserId}
                     />
                 ))}
             </div>
@@ -110,17 +102,18 @@ export function AnnouncementList({ search }: AnnouncementListProps) {
 
 function AnnouncementRow({
     announcement,
-    isAdmin,
+    isSuperAdmin,
     onDelete,
     currentUserId,
 }: {
     announcement: AnnouncementListItem;
-    isAdmin: boolean;
+    isSuperAdmin: boolean;
     onDelete: (a: AnnouncementListItem) => void;
     currentUserId: string | undefined;
 }) {
     const isCreator = announcement.createdBy.id === currentUserId;
     const isAcked = announcement.myAckStatus === "acked";
+    const canManage = isSuperAdmin || isCreator;
 
     return (
         <div className="bg-card flex items-center gap-3 rounded-lg border px-4 py-3">
@@ -134,7 +127,7 @@ function AnnouncementRow({
                     </div>
                     <div className="text-muted-foreground text-sm">
                         {announcement.createdBy.name ?? "Unknown"} ·{" "}
-                        {new Date(announcement.createdAt).toLocaleDateString()}
+                        {formatDate(announcement.createdAt)}
                     </div>
                 </Link>
             </div>
@@ -155,7 +148,7 @@ function AnnouncementRow({
                 </Badge>
             )}
 
-            {isAdmin && (
+            {canManage && (
                 <>
                     <Button variant="ghost" size="icon" asChild>
                         <Link

@@ -6,14 +6,8 @@ import {
 } from "@/components/announcements/announcement-form";
 import { useAnnouncementById } from "@/hooks/announcements/useAnnouncementById";
 import { useUpdateAnnouncement } from "@/hooks/announcements/useUpdateAnnouncement";
-import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
-import { mapAppAccesses } from "@/lib/mapAppAccesses";
-import {
-    APP_ACCESS_TYPES,
-    APPS,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
@@ -29,7 +23,6 @@ export default function EditAnnouncementPage() {
     const announcementId = params?.announcementId ?? "";
     const router = useRouter();
     const { data: session } = useSession();
-    const { data: user } = useUser(session?.user.id ?? "");
     const {
         data: announcement,
         isLoading,
@@ -37,22 +30,26 @@ export default function EditAnnouncementPage() {
     } = useAnnouncementById(announcementId);
     const { mutateAsync, isPending } = useUpdateAnnouncement();
 
-    const appAccessMap = mapAppAccesses(user?.appAccesses);
-    const isAdmin =
-        session?.user.type === USER_TYPES.ADMIN ||
-        appAccessMap[APPS.ANNOUNCEMENTS] === APP_ACCESS_TYPES.ADMIN;
+    const isSuperAdmin = session?.user.type === USER_TYPES.ADMIN;
+    const canManage =
+        !!announcement &&
+        (isSuperAdmin || announcement.createdBy.id === session?.user.id);
 
     useEffect(() => {
-        if (user && !isAdmin) {
+        if (announcement && !canManage) {
             router.replace(`/dashboard/announcements/${announcementId}`);
         }
-    }, [user, isAdmin, router, announcementId]);
+    }, [announcement, canManage, router, announcementId]);
 
-    if (!user || !isAdmin) {
+    if (announcement && !canManage) {
         return null;
     }
 
     async function handleSubmit(data: AnnouncementFormData) {
+        if (!canManage) {
+            return;
+        }
+
         const toast = new ToastNotification("update-announcement");
         toast.loading("Saving announcement...");
 
@@ -117,6 +114,7 @@ export default function EditAnnouncementPage() {
                         onSubmit={handleSubmit}
                         isSubmitting={isPending}
                         submitLabel="Save Changes"
+                        canRequireReAck={canManage}
                     />
                 )}
             </div>

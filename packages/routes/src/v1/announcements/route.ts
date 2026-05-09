@@ -8,7 +8,11 @@ import type {
     UpdateAnnouncementApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
-import { APP_ACCESS_TYPES, APPS } from "@gloo-work-portal/constants/db";
+import {
+    APP_ACCESS_TYPES,
+    APPS,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import {
     getErrorApiResponse,
     getRequestParams,
@@ -30,6 +34,7 @@ import {
     getAnnouncementsList,
     getUnreadAnnouncementsForUser,
     NotAnAnnouncementRecipientError,
+    NotAnnouncementOwnerError,
     updateAnnouncement,
 } from "../../functions/announcement";
 import type { HonoVariables } from "../../types";
@@ -181,7 +186,12 @@ announcementsRoutes.patch(
         }
 
         const [result, updateError] = await tryCatch(
-            updateAnnouncement({ ...data, id, updatedBy: user.id })
+            updateAnnouncement({
+                ...data,
+                id,
+                updatedBy: user.id,
+                updatedByIsSuperAdmin: user.type === USER_TYPES.ADMIN,
+            })
         );
 
         if (updateError) {
@@ -191,6 +201,13 @@ announcementsRoutes.patch(
                 return c.json(
                     getErrorApiResponse(message),
                     API_RESPONSE_STATUS_CODES.NOT_FOUND
+                );
+            }
+
+            if (updateError instanceof NotAnnouncementOwnerError) {
+                return c.json(
+                    getErrorApiResponse(message),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
                 );
             }
 
@@ -221,7 +238,7 @@ announcementsRoutes.delete(
         const { id } = c.req.param();
 
         const [result, deleteError] = await tryCatch(
-            deleteAnnouncement(id, user.id)
+            deleteAnnouncement(id, user.id, user.type === USER_TYPES.ADMIN)
         );
 
         if (deleteError) {
@@ -231,6 +248,13 @@ announcementsRoutes.delete(
                 return c.json(
                     getErrorApiResponse(message),
                     API_RESPONSE_STATUS_CODES.NOT_FOUND
+                );
+            }
+
+            if (deleteError instanceof NotAnnouncementOwnerError) {
+                return c.json(
+                    getErrorApiResponse(message),
+                    API_RESPONSE_STATUS_CODES.FORBIDDEN
                 );
             }
 

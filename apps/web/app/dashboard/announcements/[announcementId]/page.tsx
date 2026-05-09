@@ -3,14 +3,8 @@
 import { AcknowledgementTracker } from "@/components/announcements/acknowledgement-tracker";
 import { AnnouncementDetail } from "@/components/announcements/announcement-detail";
 import { useAnnouncementById } from "@/hooks/announcements/useAnnouncementById";
-import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
-import { mapAppAccesses } from "@/lib/mapAppAccesses";
-import {
-    APP_ACCESS_TYPES,
-    APPS,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
+import { USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { PageError } from "@gloo-work-portal/ui/components/page-error";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
@@ -23,17 +17,16 @@ export default function AnnouncementDetailPage() {
     const params = useParams<{ announcementId: string }>();
     const announcementId = params?.announcementId ?? "";
     const { data: session } = useSession();
-    const { data: user } = useUser(session?.user.id ?? "");
     const {
         data: announcement,
         isLoading,
         isError,
     } = useAnnouncementById(announcementId);
 
-    const appAccessMap = mapAppAccesses(user?.appAccesses);
+    const isSuperAdmin = session?.user.type === USER_TYPES.ADMIN;
     const canEdit =
-        session?.user.type === USER_TYPES.ADMIN ||
-        appAccessMap[APPS.ANNOUNCEMENTS] === APP_ACCESS_TYPES.ADMIN;
+        !!announcement &&
+        (isSuperAdmin || announcement.createdBy.id === session?.user.id);
 
     return (
         <>

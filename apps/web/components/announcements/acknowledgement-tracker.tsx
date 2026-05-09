@@ -2,6 +2,7 @@
 
 import type { AnnouncementAcknowledger } from "@gloo-work-portal/api-types";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
+import { formatDate } from "@gloo-work-portal/utils/date";
 import { Check, Clock } from "lucide-react";
 
 type AcknowledgementTrackerProps = {
@@ -87,7 +88,7 @@ function Column({
                             </div>
                             {ackedAt && (
                                 <span className="text-muted-foreground text-xs">
-                                    {new Date(ackedAt).toLocaleString()}
+                                    {formatDate(ackedAt, true)}
                                 </span>
                             )}
                         </div>

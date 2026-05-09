@@ -22,6 +22,7 @@ type AnnouncementFormProps = {
     onSubmit: (data: AnnouncementFormData) => void;
     isSubmitting: boolean;
     submitLabel: string;
+    canRequireReAck?: boolean;
 };
 
 async function handleImageUpload(file: File): Promise<string> {
@@ -43,6 +44,7 @@ export function AnnouncementForm({
     onSubmit,
     isSubmitting,
     submitLabel,
+    canRequireReAck = false,
 }: AnnouncementFormProps) {
     const {
         register,
@@ -108,7 +110,7 @@ export function AnnouncementForm({
                 )}
             </div>
 
-            {mode === "edit" && (
+            {mode === "edit" && canRequireReAck && (
                 <div className="bg-muted/40 flex flex-col gap-2 rounded-lg border p-4">
                     <Controller
                         name="requireReAck"

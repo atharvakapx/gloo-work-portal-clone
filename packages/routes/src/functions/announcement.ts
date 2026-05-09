@@ -48,6 +48,23 @@ export class NotAnAnnouncementRecipientError extends Error {
     }
 }
 
+export class NotAnnouncementOwnerError extends Error {
+    constructor(
+        message = "Only the creator can edit or delete this announcement."
+    ) {
+        super(message);
+        this.name = "NotAnnouncementOwnerError";
+    }
+}
+
+function canManageAnnouncement(
+    createdBy: string,
+    actorId: string,
+    actorIsSuperAdmin: boolean
+) {
+    return actorIsSuperAdmin || createdBy === actorId;
+}
+
 function getAnnouncementSelect() {
     return {
         id: announcementTable.id,
@@ -394,10 +411,18 @@ export async function createAnnouncement(
 }
 
 export async function updateAnnouncement(
-    data: UpdateAnnouncementSchema & { id: string; updatedBy: string }
+    data: UpdateAnnouncementSchema & {
+        id: string;
+        updatedBy: string;
+        updatedByIsSuperAdmin: boolean;
+    }
 ) {
     const [existing] = await db
-        .select({ id: announcementTable.id, title: announcementTable.title })
+        .select({
+            id: announcementTable.id,
+            title: announcementTable.title,
+            createdBy: announcementTable.createdBy,
+        })
         .from(announcementTable)
         .where(
             and(
@@ -408,6 +433,16 @@ export async function updateAnnouncement(
 
     if (!existing) {
         throw new AnnouncementNotFoundError();
+    }
+
+    if (
+        !canManageAnnouncement(
+            existing.createdBy,
+            data.updatedBy,
+            data.updatedByIsSuperAdmin
+        )
+    ) {
+        throw new NotAnnouncementOwnerError();
     }
 
     const updatePayload: {
@@ -473,9 +508,16 @@ export async function updateAnnouncement(
     return { id: data.id };
 }
 
-export async function deleteAnnouncement(id: string, deletedBy: string) {
+export async function deleteAnnouncement(
+    id: string,
+    deletedBy: string,
+    deletedByIsSuperAdmin: boolean
+) {
     const [existing] = await db
-        .select({ id: announcementTable.id })
+        .select({
+            id: announcementTable.id,
+            createdBy: announcementTable.createdBy,
+        })
         .from(announcementTable)
         .where(
             and(
@@ -486,6 +528,16 @@ export async function deleteAnnouncement(id: string, deletedBy: string) {
 
     if (!existing) {
         throw new AnnouncementNotFoundError();
+    }
+
+    if (
+        !canManageAnnouncement(
+            existing.createdBy,
+            deletedBy,
+            deletedByIsSuperAdmin
+        )
+    ) {
+        throw new NotAnnouncementOwnerError();
     }
 
     await db

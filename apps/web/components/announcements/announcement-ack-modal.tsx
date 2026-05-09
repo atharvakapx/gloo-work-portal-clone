@@ -15,6 +15,7 @@ import {
     DialogTitle,
 } from "@gloo-work-portal/ui/components/dialog";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { formatDate } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -86,7 +87,7 @@ export function AnnouncementAckModal() {
                     </DialogTitle>
                     <p className="text-muted-foreground text-sm">
                         From {current.createdBy.name ?? "Unknown"} ·{" "}
-                        {new Date(current.createdAt).toLocaleString()}
+                        {formatDate(current.createdAt, true)}
                     </p>
                 </DialogHeader>
 

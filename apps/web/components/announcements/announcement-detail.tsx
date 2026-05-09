@@ -6,6 +6,7 @@ import type { AnnouncementWithAcknowledgements } from "@gloo-work-portal/api-typ
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
+import { formatDate } from "@gloo-work-portal/utils/date";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
 import { Check } from "lucide-react";
 
@@ -48,7 +49,7 @@ export function AnnouncementDetail({
                     <p className="text-muted-foreground text-sm">
                         Posted by{" "}
                         {announcement.createdBy.name ?? "Unknown user"} ·{" "}
-                        {new Date(announcement.createdAt).toLocaleString()}
+                        {formatDate(announcement.createdAt, true)}
                     </p>
                 </div>
 

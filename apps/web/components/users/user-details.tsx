@@ -7,7 +7,7 @@ import {
     AvatarImage,
 } from "@gloo-work-portal/ui/components/avatar";
 import { Button } from "@gloo-work-portal/ui/components/button";
-import { Capitalize } from "@gloo-work-portal/utils/string";
+import { Capitalize, getInitials } from "@gloo-work-portal/utils/string";
 import { IconBrandDiscord } from "@tabler/icons-react";
 import { format, parse } from "date-fns";
 import {
@@ -30,9 +30,6 @@ import { FaArrowLeftLong } from "react-icons/fa6";
 import { LuPencilLine } from "react-icons/lu";
 import { UserAccess } from "./user-access";
 import { UserLeaveSettings } from "./user-leave-settings";
-
-const defaultImg =
-    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
 
 export function UserDetails({
     user,
@@ -63,12 +60,10 @@ export function UserDetails({
                         <div className="flex flex-col items-center space-y-4 sm:flex-row sm:space-x-6 sm:space-y-0">
                             <Avatar className="border-background size-24 border-4 shadow-lg">
                                 <AvatarImage
-                                    src={user.image?.url ?? defaultImg}
-                                    className="object-cover"
+                                    src={user.image?.url ?? undefined}
                                 />
-                                <AvatarFallback className="from-primary/20 to-primary/10 text-primary bg-gradient-to-br text-xl font-semibold">
-                                    {user?.name?.charAt(0)?.toUpperCase() ||
-                                        "U"}
+                                <AvatarFallback className="from-primary/20 to-primary/10 text-primary bg-gradient-to-br text-3xl font-semibold">
+                                    {getInitials(user.name)}
                                 </AvatarFallback>
                             </Avatar>
 
