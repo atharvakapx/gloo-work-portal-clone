@@ -146,15 +146,17 @@ projectsRoutes.get(
     async (c) => {
         const { id } = c.req.param();
         const user = c.get("user");
+        const userAppAccess = c.get("userAppAccess");
 
         // Check project access level
         const { hasAccess, accessType } = await checkProjectAccess(user.id, id);
 
-        // Admin users bypass project-level checks
+        // Superadmin and app-level admins bypass project-membership checks
+        // (matches checkProjectAccessOrRejectUnauthorized middleware behavior).
         const isAdmin = user.type === USER_TYPES.ADMIN;
+        const isAppAdmin = userAppAccess === APP_ACCESS_TYPES.ADMIN;
 
-        // Non-admin users must have project access
-        if (!isAdmin && !hasAccess) {
+        if (!isAdmin && !isAppAdmin && !hasAccess) {
             return c.json(
                 getErrorApiResponse(
                     "Unauthorized! You do not have access to this project."
@@ -172,9 +174,11 @@ projectsRoutes.get(
             );
         }
 
-        // Only Manager and Admin can see invoices
+        // Admins, app-admins, and project Managers can see invoices
         const canSeeInvoices =
-            isAdmin || accessType === PROJECT_ACCESS_TYPES.MANAGER;
+            isAdmin ||
+            isAppAdmin ||
+            accessType === PROJECT_ACCESS_TYPES.MANAGER;
 
         // Filter out invoices for non-managers
         const filteredProject = canSeeInvoices

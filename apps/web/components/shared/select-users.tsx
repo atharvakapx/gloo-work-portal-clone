@@ -45,6 +45,7 @@ export function SelectUsers({
 
     const { data: searchResults, isLoading } = useSearchUsers({
         q: debouncedQuery,
+        includeSelf: true,
     });
 
     // Pre-populate the cache with known assignees passed by the caller (e.g.
