@@ -679,17 +679,20 @@ export async function getTeamCapacity(
         }
     }
 
-    // Fold project_access_departments allocations into each dept's
-    // `unassignedHours` bucket, pro-rated by working-day overlap with the
-    // dashboard window. Tracked separately from billable/non-billable so the
-    // UI can render placeholder hours as a distinct bar segment.
+    const projectWorkingDayCache = new Map<string, number>();
+
     for (const allocation of departmentAllocations) {
         if (!allocation.projectEndDate) continue;
 
-        const projectWorkingDays = countWorkingDays(
-            allocation.projectStartDate,
-            allocation.projectEndDate
-        );
+        const projectKey = `${allocation.projectStartDate}|${allocation.projectEndDate}`;
+        let projectWorkingDays = projectWorkingDayCache.get(projectKey);
+        if (projectWorkingDays === undefined) {
+            projectWorkingDays = countWorkingDays(
+                allocation.projectStartDate,
+                allocation.projectEndDate
+            );
+            projectWorkingDayCache.set(projectKey, projectWorkingDays);
+        }
         if (projectWorkingDays <= 0) continue;
 
         const intersectStart =

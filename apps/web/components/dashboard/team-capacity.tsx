@@ -104,47 +104,40 @@ function CapacityBar({
               )
             : 0;
 
-    const hasBillable = billablePercent > 0;
-    const hasNonBillable = nonBillablePercent > 0;
-    const hasUnassigned = unassignedPercent > 0;
-
-    const billableIsLast = hasBillable && !hasNonBillable && !hasUnassigned;
-    const nonBillableIsFirst = !hasBillable;
-    const nonBillableIsLast = hasNonBillable && !hasUnassigned;
-    const unassignedIsFirst = !hasBillable && !hasNonBillable;
+    const segments = [
+        billablePercent > 0,
+        nonBillablePercent > 0,
+        unassignedPercent > 0,
+    ];
+    const firstIdx = segments.indexOf(true);
+    const lastIdx = segments.lastIndexOf(true);
+    const cornerClass = (i: number) =>
+        i === firstIdx && i === lastIdx
+            ? "rounded-full"
+            : i === firstIdx
+              ? "rounded-l-full"
+              : i === lastIdx
+                ? "rounded-r-full"
+                : "";
 
     return (
         <div className="flex items-center gap-2">
             <div className="bg-muted flex h-2.5 flex-1 overflow-hidden rounded-full">
-                {hasBillable && (
+                {segments[0] && (
                     <div
-                        className={`bg-primary h-full transition-all ${
-                            billableIsLast ? "rounded-full" : "rounded-l-full"
-                        }`}
+                        className={`bg-primary h-full transition-all ${cornerClass(0)}`}
                         style={{ width: `${billablePercent}%` }}
                     />
                 )}
-                {hasNonBillable && (
+                {segments[1] && (
                     <div
-                        className={`bg-primary/40 h-full transition-all ${
-                            nonBillableIsFirst && nonBillableIsLast
-                                ? "rounded-full"
-                                : nonBillableIsFirst
-                                  ? "rounded-l-full"
-                                  : nonBillableIsLast
-                                    ? "rounded-r-full"
-                                    : ""
-                        }`}
+                        className={`bg-primary/40 h-full transition-all ${cornerClass(1)}`}
                         style={{ width: `${nonBillablePercent}%` }}
                     />
                 )}
-                {hasUnassigned && (
+                {segments[2] && (
                     <div
-                        className={`h-full bg-amber-400 transition-all ${
-                            unassignedIsFirst
-                                ? "rounded-full"
-                                : "rounded-r-full"
-                        }`}
+                        className={`h-full bg-amber-400 transition-all ${cornerClass(2)}`}
                         style={{ width: `${unassignedPercent}%` }}
                     />
                 )}
