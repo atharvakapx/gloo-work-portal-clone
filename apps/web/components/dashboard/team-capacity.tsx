@@ -73,11 +73,13 @@ function CapacityBar({
     availableHours,
     billableHours,
     nonBillableHours,
+    unassignedHours = 0,
 }: {
     totalHours: number;
     availableHours: number;
     billableHours: number;
     nonBillableHours: number;
+    unassignedHours?: number;
 }) {
     const percentage =
         availableHours > 0
@@ -94,9 +96,22 @@ function CapacityBar({
                   100 - billablePercent
               )
             : 0;
+    const unassignedPercent =
+        availableHours > 0
+            ? Math.min(
+                  (unassignedHours / availableHours) * 100,
+                  100 - billablePercent - nonBillablePercent
+              )
+            : 0;
 
     const hasBillable = billablePercent > 0;
     const hasNonBillable = nonBillablePercent > 0;
+    const hasUnassigned = unassignedPercent > 0;
+
+    const billableIsLast = hasBillable && !hasNonBillable && !hasUnassigned;
+    const nonBillableIsFirst = !hasBillable;
+    const nonBillableIsLast = hasNonBillable && !hasUnassigned;
+    const unassignedIsFirst = !hasBillable && !hasNonBillable;
 
     return (
         <div className="flex items-center gap-2">
@@ -104,7 +119,7 @@ function CapacityBar({
                 {hasBillable && (
                     <div
                         className={`bg-primary h-full transition-all ${
-                            hasNonBillable ? "rounded-l-full" : "rounded-full"
+                            billableIsLast ? "rounded-full" : "rounded-l-full"
                         }`}
                         style={{ width: `${billablePercent}%` }}
                     />
@@ -112,9 +127,25 @@ function CapacityBar({
                 {hasNonBillable && (
                     <div
                         className={`bg-primary/40 h-full transition-all ${
-                            hasBillable ? "rounded-r-full" : "rounded-full"
+                            nonBillableIsFirst && nonBillableIsLast
+                                ? "rounded-full"
+                                : nonBillableIsFirst
+                                  ? "rounded-l-full"
+                                  : nonBillableIsLast
+                                    ? "rounded-r-full"
+                                    : ""
                         }`}
                         style={{ width: `${nonBillablePercent}%` }}
+                    />
+                )}
+                {hasUnassigned && (
+                    <div
+                        className={`h-full bg-amber-400 transition-all ${
+                            unassignedIsFirst
+                                ? "rounded-full"
+                                : "rounded-r-full"
+                        }`}
+                        style={{ width: `${unassignedPercent}%` }}
                     />
                 )}
             </div>
@@ -187,8 +218,9 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
                 availableHours={dept.availableHours}
                 billableHours={dept.billableHours}
                 nonBillableHours={dept.nonBillableHours}
+                unassignedHours={dept.unassignedHours}
             />
-            <div className="text-muted-foreground flex items-center gap-3 text-xs">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
                 <span className="flex items-center gap-1">
                     <span className="bg-primary inline-block size-2 rounded-full" />
                     Billable: {dept.billableHours}h
@@ -196,6 +228,10 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
                 <span className="flex items-center gap-1">
                     <span className="bg-primary/40 inline-block size-2 rounded-full" />
                     Non-billable: {dept.nonBillableHours}h
+                </span>
+                <span className="flex items-center gap-1">
+                    <span className="inline-block size-2 rounded-full bg-amber-400" />
+                    Unassigned: {dept.unassignedHours}h
                 </span>
             </div>
         </div>

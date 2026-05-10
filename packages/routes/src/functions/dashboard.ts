@@ -23,6 +23,7 @@ import {
     expenseTable,
     leadTable,
     leaveApplicationTable,
+    projectAccessDepartmentTable,
     projectTable,
     taskAssigneeTable,
     taskTable,
@@ -524,46 +525,76 @@ export async function getTeamCapacity(
     endDate: string,
     period?: string
 ): Promise<TeamCapacityResponse> {
-    const [activeUsers, timeEntries] = await Promise.all([
-        db
-            .select({
-                userId: users.id,
-                userName: users.name,
-                availableHoursPerMonth: users.availableHoursPerMonth,
-                departmentId: departmentTable.id,
-                departmentName: departmentTable.name,
-            })
-            .from(users)
-            .leftJoin(
-                departmentUserTable,
-                eq(departmentUserTable.userId, users.id)
-            )
-            .leftJoin(
-                departmentTable,
-                eq(departmentTable.id, departmentUserTable.departmentId)
-            )
-            .where(eq(users.isDeleted, false)),
-        db
-            .select({
-                userId: timeEntryTable.userId,
-                totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-                billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.BILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
-                nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.UNBILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
-            })
-            .from(timeEntryTable)
-            .where(
-                and(
-                    eq(timeEntryTable.isDeleted, false),
-                    inArray(timeEntryTable.type, [
-                        TIME_ENTRY_TYPES.BILLED_TASK,
-                        TIME_ENTRY_TYPES.UNBILLED_TASK,
-                    ]),
-                    gte(timeEntryTable.date, startDate),
-                    lte(timeEntryTable.date, endDate)
+    const [activeUsers, timeEntries, departmentAllocations] = await Promise.all(
+        [
+            db
+                .select({
+                    userId: users.id,
+                    userName: users.name,
+                    availableHoursPerMonth: users.availableHoursPerMonth,
+                    departmentId: departmentTable.id,
+                    departmentName: departmentTable.name,
+                })
+                .from(users)
+                .leftJoin(
+                    departmentUserTable,
+                    eq(departmentUserTable.userId, users.id)
                 )
-            )
-            .groupBy(timeEntryTable.userId),
-    ]);
+                .leftJoin(
+                    departmentTable,
+                    eq(departmentTable.id, departmentUserTable.departmentId)
+                )
+                .where(eq(users.isDeleted, false)),
+            db
+                .select({
+                    userId: timeEntryTable.userId,
+                    totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
+                    billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.BILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                    nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.UNBILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                })
+                .from(timeEntryTable)
+                .where(
+                    and(
+                        eq(timeEntryTable.isDeleted, false),
+                        inArray(timeEntryTable.type, [
+                            TIME_ENTRY_TYPES.BILLED_TASK,
+                            TIME_ENTRY_TYPES.UNBILLED_TASK,
+                        ]),
+                        gte(timeEntryTable.date, startDate),
+                        lte(timeEntryTable.date, endDate)
+                    )
+                )
+                .groupBy(timeEntryTable.userId),
+            db
+                .select({
+                    departmentId: projectAccessDepartmentTable.departmentId,
+                    departmentName: departmentTable.name,
+                    bHours: projectAccessDepartmentTable.bHours,
+                    nbHours: projectAccessDepartmentTable.nbHours,
+                    projectStartDate: projectTable.startDate,
+                    projectEndDate: projectTable.endDate,
+                })
+                .from(projectAccessDepartmentTable)
+                .innerJoin(
+                    projectTable,
+                    eq(projectTable.id, projectAccessDepartmentTable.projectId)
+                )
+                .innerJoin(
+                    departmentTable,
+                    eq(
+                        departmentTable.id,
+                        projectAccessDepartmentTable.departmentId
+                    )
+                )
+                .where(
+                    and(
+                        eq(projectTable.isDeleted, false),
+                        lte(projectTable.startDate, endDate),
+                        gte(projectTable.endDate, startDate)
+                    )
+                ),
+        ]
+    );
 
     const timeMap = new Map(timeEntries.map((t) => [t.userId, t]));
 
@@ -640,9 +671,60 @@ export async function getTeamCapacity(
                 totalHours: entry.totalHours,
                 billableHours: entry.billableHours,
                 nonBillableHours: entry.nonBillableHours,
+                unassignedHours: 0,
                 availableHours: entry.availableHours,
                 memberCount: 0,
                 members: [entry],
+            });
+        }
+    }
+
+    // Fold project_access_departments allocations into each dept's
+    // `unassignedHours` bucket, pro-rated by working-day overlap with the
+    // dashboard window. Tracked separately from billable/non-billable so the
+    // UI can render placeholder hours as a distinct bar segment.
+    for (const allocation of departmentAllocations) {
+        if (!allocation.projectEndDate) continue;
+
+        const projectWorkingDays = countWorkingDays(
+            allocation.projectStartDate,
+            allocation.projectEndDate
+        );
+        if (projectWorkingDays <= 0) continue;
+
+        const intersectStart =
+            allocation.projectStartDate > startDate
+                ? allocation.projectStartDate
+                : startDate;
+        const intersectEnd =
+            allocation.projectEndDate < endDate
+                ? allocation.projectEndDate
+                : endDate;
+        if (intersectStart > intersectEnd) continue;
+
+        const intersectDays = countWorkingDays(intersectStart, intersectEnd);
+        const ratio = intersectDays / projectWorkingDays;
+
+        const proRatedUnassigned =
+            (parseFloat(allocation.bHours ?? "0") +
+                parseFloat(allocation.nbHours ?? "0")) *
+            ratio;
+
+        const existing = departmentMap.get(allocation.departmentId);
+        if (existing) {
+            existing.unassignedHours += proRatedUnassigned;
+            existing.totalHours += proRatedUnassigned;
+        } else {
+            departmentMap.set(allocation.departmentId, {
+                departmentId: allocation.departmentId,
+                departmentName: allocation.departmentName,
+                totalHours: proRatedUnassigned,
+                billableHours: 0,
+                nonBillableHours: 0,
+                unassignedHours: proRatedUnassigned,
+                availableHours: 0,
+                memberCount: 0,
+                members: [],
             });
         }
     }
@@ -652,6 +734,7 @@ export async function getTeamCapacity(
         totalHours: Number(dept.totalHours.toFixed(1)),
         billableHours: Number(dept.billableHours.toFixed(1)),
         nonBillableHours: Number(dept.nonBillableHours.toFixed(1)),
+        unassignedHours: Number(dept.unassignedHours.toFixed(1)),
         availableHours: Number(dept.availableHours.toFixed(1)),
         memberCount: dept.members.length,
     }));
