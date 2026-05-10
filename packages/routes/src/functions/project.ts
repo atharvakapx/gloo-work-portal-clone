@@ -1,4 +1,9 @@
-import type { Project, ProjectInvoice } from "@gloo-work-portal/api-types";
+import type {
+    Project,
+    ProjectAccess,
+    ProjectAccessDepartment,
+    ProjectInvoice,
+} from "@gloo-work-portal/api-types";
 import {
     buildFilterQuery,
     buildSearchQuery,
@@ -133,6 +138,49 @@ async function fetchProjectTeamDepartments(projectId: string) {
             eq(departmentTable.id, projectAccessDepartmentTable.departmentId)
         )
         .where(eq(projectAccessDepartmentTable.projectId, projectId));
+}
+
+async function fetchProjectTeamsByProjectIds(
+    projectIds: string[]
+): Promise<Map<string, ProjectAccess[]>> {
+    const map = new Map<string, ProjectAccess[]>();
+    if (projectIds.length === 0) return map;
+
+    const rows = await db
+        .select(getProjectAccessSelect())
+        .from(projectAccessTable)
+        .innerJoin(users, eq(users.id, projectAccessTable.userId))
+        .where(inArray(projectAccessTable.projectId, projectIds));
+
+    for (const row of rows) {
+        const arr = map.get(row.projectId);
+        if (arr) arr.push(row);
+        else map.set(row.projectId, [row]);
+    }
+    return map;
+}
+
+async function fetchProjectTeamDepartmentsByProjectIds(
+    projectIds: string[]
+): Promise<Map<string, ProjectAccessDepartment[]>> {
+    const map = new Map<string, ProjectAccessDepartment[]>();
+    if (projectIds.length === 0) return map;
+
+    const rows = await db
+        .select(getProjectAccessDepartmentSelect())
+        .from(projectAccessDepartmentTable)
+        .innerJoin(
+            departmentTable,
+            eq(departmentTable.id, projectAccessDepartmentTable.departmentId)
+        )
+        .where(inArray(projectAccessDepartmentTable.projectId, projectIds));
+
+    for (const row of rows) {
+        const arr = map.get(row.projectId);
+        if (arr) arr.push(row);
+        else map.set(row.projectId, [row]);
+    }
+    return map;
 }
 
 export async function createProject(
@@ -273,16 +321,18 @@ export async function getAllProjectsOfClient(
 
     const result: Project[] = [];
 
+    const projectIds = projects.map((p) => p.id);
+    const [teamMap, teamDepartmentMap] = await Promise.all([
+        fetchProjectTeamsByProjectIds(projectIds),
+        fetchProjectTeamDepartmentsByProjectIds(projectIds),
+    ]);
+
     for (const project of projects) {
-        const team = await db
-            .select(getProjectAccessSelect())
-            .from(projectAccessTable)
-            .innerJoin(users, eq(users.id, projectAccessTable.userId))
-            .where(eq(projectAccessTable.projectId, project.id));
-
-        const teamDepartments = await fetchProjectTeamDepartments(project.id);
-
-        result.push({ ...project, team, teamDepartments });
+        result.push({
+            ...project,
+            team: teamMap.get(project.id) ?? [],
+            teamDepartments: teamDepartmentMap.get(project.id) ?? [],
+        });
     }
 
     const totalProjectsCount = await getTotalCount({
@@ -368,16 +418,18 @@ export async function getAllProjectsOfUser(
 
     const result = [];
 
+    const projectIds = projects.map((p) => p.id);
+    const [teamMap, teamDepartmentMap] = await Promise.all([
+        fetchProjectTeamsByProjectIds(projectIds),
+        fetchProjectTeamDepartmentsByProjectIds(projectIds),
+    ]);
+
     for (const project of projects) {
-        const team = await db
-            .select(getProjectAccessSelect())
-            .from(projectAccessTable)
-            .innerJoin(users, eq(users.id, projectAccessTable.userId))
-            .where(eq(projectAccessTable.projectId, project.id));
-
-        const teamDepartments = await fetchProjectTeamDepartments(project.id);
-
-        result.push({ ...project, team, teamDepartments });
+        result.push({
+            ...project,
+            team: teamMap.get(project.id) ?? [],
+            teamDepartments: teamDepartmentMap.get(project.id) ?? [],
+        });
     }
 
     const countResult = await db
@@ -455,16 +507,18 @@ export async function getAllProjects(params: ApiParams) {
 
     const result = [];
 
+    const projectIds = projects.map((p) => p.id);
+    const [teamMap, teamDepartmentMap] = await Promise.all([
+        fetchProjectTeamsByProjectIds(projectIds),
+        fetchProjectTeamDepartmentsByProjectIds(projectIds),
+    ]);
+
     for (const project of projects) {
-        const team = await db
-            .select(getProjectAccessSelect())
-            .from(projectAccessTable)
-            .innerJoin(users, eq(users.id, projectAccessTable.userId))
-            .where(eq(projectAccessTable.projectId, project.id));
-
-        const teamDepartments = await fetchProjectTeamDepartments(project.id);
-
-        result.push({ ...project, team, teamDepartments });
+        result.push({
+            ...project,
+            team: teamMap.get(project.id) ?? [],
+            teamDepartments: teamDepartmentMap.get(project.id) ?? [],
+        });
     }
 
     const countResult = await db

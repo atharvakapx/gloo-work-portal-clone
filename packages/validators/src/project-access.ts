@@ -45,8 +45,8 @@ const projectAccessDepartmentSchema = z
 
 export const createProjectAccessSchema = z
     .object({
-        items: z.array(projectAccessItemSchema),
-        departments: z.array(projectAccessDepartmentSchema),
+        items: z.array(projectAccessItemSchema).default([]),
+        departments: z.array(projectAccessDepartmentSchema).default([]),
     })
     .superRefine((data, ctx) => {
         const activeUsers = data.items.filter((i) => i.access).length;

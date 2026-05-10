@@ -18,6 +18,9 @@ import {
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useRef } from "react";
 import { FormProvider, useForm } from "react-hook-form";
+import type { z } from "zod";
+
+type ProjectAccessFormValues = z.input<typeof createProjectAccessSchema>;
 import {
     ProjectAccessFieldsProvider,
     ProjectAccessForm,
@@ -57,7 +60,7 @@ export function ProjectAccess({
             access: true,
         })) ?? [];
 
-    const methods = useForm<CreateProjectAccessSchema>({
+    const methods = useForm<ProjectAccessFormValues>({
         resolver: zodResolver(createProjectAccessSchema),
         defaultValues: {
             items: mapTeamToItems(defaultData),
@@ -75,14 +78,19 @@ export function ProjectAccess({
         }
     }, [defaultData, open]); // eslint-disable-line
 
-    async function onSubmit(data: CreateProjectAccessSchema) {
+    async function onSubmit(data: ProjectAccessFormValues) {
         const toast = new ToastNotification("update-project-access");
+
+        const payload: CreateProjectAccessSchema = {
+            items: data.items ?? [],
+            departments: data.departments ?? [],
+        };
 
         try {
             toast.loading("Updating project access");
 
             const response = await mutateAsync({
-                ...data,
+                ...payload,
                 projectId: defaultData.id,
             });
 

@@ -39,7 +39,7 @@ import {
     startOfWeek,
     startOfYear,
 } from "date-fns";
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { getUnreadNotificationCount } from "./notification";
 
 const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
@@ -590,7 +590,10 @@ export async function getTeamCapacity(
                     and(
                         eq(projectTable.isDeleted, false),
                         lte(projectTable.startDate, endDate),
-                        gte(projectTable.endDate, startDate)
+                        or(
+                            isNull(projectTable.endDate),
+                            gte(projectTable.endDate, startDate)
+                        )
                     )
                 ),
         ]
@@ -682,36 +685,53 @@ export async function getTeamCapacity(
     const projectWorkingDayCache = new Map<string, number>();
 
     for (const allocation of departmentAllocations) {
-        if (!allocation.projectEndDate) continue;
-
-        const projectKey = `${allocation.projectStartDate}|${allocation.projectEndDate}`;
-        let projectWorkingDays = projectWorkingDayCache.get(projectKey);
-        if (projectWorkingDays === undefined) {
-            projectWorkingDays = countWorkingDays(
-                allocation.projectStartDate,
-                allocation.projectEndDate
-            );
-            projectWorkingDayCache.set(projectKey, projectWorkingDays);
-        }
-        if (projectWorkingDays <= 0) continue;
+        const totalAllocation =
+            parseFloat(allocation.bHours ?? "0") +
+            parseFloat(allocation.nbHours ?? "0");
 
         const intersectStart =
             allocation.projectStartDate > startDate
                 ? allocation.projectStartDate
                 : startDate;
-        const intersectEnd =
-            allocation.projectEndDate < endDate
-                ? allocation.projectEndDate
-                : endDate;
-        if (intersectStart > intersectEnd) continue;
 
-        const intersectDays = countWorkingDays(intersectStart, intersectEnd);
-        const ratio = intersectDays / projectWorkingDays;
+        let proRatedUnassigned: number;
 
-        const proRatedUnassigned =
-            (parseFloat(allocation.bHours ?? "0") +
-                parseFloat(allocation.nbHours ?? "0")) *
-            ratio;
+        if (allocation.projectEndDate) {
+            // Bounded project: pro-rate the allocation over project lifetime.
+            const projectKey = `${allocation.projectStartDate}|${allocation.projectEndDate}`;
+            let projectWorkingDays = projectWorkingDayCache.get(projectKey);
+            if (projectWorkingDays === undefined) {
+                projectWorkingDays = countWorkingDays(
+                    allocation.projectStartDate,
+                    allocation.projectEndDate
+                );
+                projectWorkingDayCache.set(projectKey, projectWorkingDays);
+            }
+            if (projectWorkingDays <= 0) continue;
+
+            const intersectEnd =
+                allocation.projectEndDate < endDate
+                    ? allocation.projectEndDate
+                    : endDate;
+            if (intersectStart > intersectEnd) continue;
+
+            const intersectDays = countWorkingDays(
+                intersectStart,
+                intersectEnd
+            );
+            proRatedUnassigned =
+                (totalAllocation * intersectDays) / projectWorkingDays;
+        } else {
+            // Open-ended project: treat bHours/nbHours as a monthly commitment
+            // and scale to the dashboard window using the same working-day
+            // logic as user availability.
+            if (intersectStart > endDate) continue;
+            const intersectDays = countWorkingDays(intersectStart, endDate);
+            proRatedUnassigned =
+                (totalAllocation * intersectDays) / WORKING_DAYS_PER_MONTH;
+        }
+
+        if (proRatedUnassigned <= 0) continue;
 
         const existing = departmentMap.get(allocation.departmentId);
         if (existing) {

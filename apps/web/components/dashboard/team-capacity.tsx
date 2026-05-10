@@ -81,25 +81,30 @@ function CapacityBar({
     nonBillableHours: number;
     unassignedHours?: number;
 }) {
-    const percentage =
-        availableHours > 0
-            ? Math.round((totalHours / availableHours) * 100)
-            : 0;
+    const hasCapacity = availableHours > 0;
+    const percentage = hasCapacity
+        ? Math.round((totalHours / availableHours) * 100)
+        : 0;
+    // For depts with no defined capacity but committed hours (e.g. placeholder
+    // allocations on a department with no current members), fall back to
+    // totalHours so the bar still visualizes the breakdown rather than showing
+    // empty next to a non-zero legend.
+    const denominator = hasCapacity ? availableHours : totalHours;
     const billablePercent =
-        availableHours > 0
-            ? Math.min((billableHours / availableHours) * 100, 100)
+        denominator > 0
+            ? Math.min((billableHours / denominator) * 100, 100)
             : 0;
     const nonBillablePercent =
-        availableHours > 0
+        denominator > 0
             ? Math.min(
-                  (nonBillableHours / availableHours) * 100,
+                  (nonBillableHours / denominator) * 100,
                   100 - billablePercent
               )
             : 0;
     const unassignedPercent =
-        availableHours > 0
+        denominator > 0
             ? Math.min(
-                  (unassignedHours / availableHours) * 100,
+                  (unassignedHours / denominator) * 100,
                   100 - billablePercent - nonBillablePercent
               )
             : 0;
@@ -145,7 +150,7 @@ function CapacityBar({
             <span
                 className={`w-12 text-right text-xs tabular-nums ${percentage > 100 ? "text-destructive font-medium" : "text-muted-foreground"}`}
             >
-                {percentage}%
+                {hasCapacity ? `${percentage}%` : "—"}
             </span>
         </div>
     );
