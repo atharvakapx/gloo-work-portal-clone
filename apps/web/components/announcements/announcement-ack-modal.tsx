@@ -93,7 +93,7 @@ export function AnnouncementAckModal() {
 
                 <div className="max-h-[55vh] overflow-y-auto rounded-lg border p-4">
                     <div
-                        className="tiptap prose prose-sm dark:prose-invert max-w-none [&_li]:mb-1 [&_ol]:ml-4 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:ml-4 [&_ul]:list-disc"
+                        className="tiptap max-w-none"
                         dangerouslySetInnerHTML={{ __html: sanitized }}
                     />
                 </div>
