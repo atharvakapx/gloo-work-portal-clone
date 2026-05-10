@@ -216,7 +216,7 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
                 availableHours={dept.availableHours}
                 billableHours={dept.billableHours}
                 nonBillableHours={dept.nonBillableHours}
-                unassignedHours={dept.unassignedHours}
+                unassignedHours={dept.unassignedHours ?? 0}
             />
             <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
                 <span className="flex items-center gap-1">
@@ -229,7 +229,7 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
                 </span>
                 <span className="flex items-center gap-1">
                     <span className="inline-block size-2 rounded-full bg-amber-400" />
-                    Unassigned: {dept.unassignedHours}h
+                    Unassigned: {dept.unassignedHours ?? 0}h
                 </span>
             </div>
         </div>

@@ -520,7 +520,30 @@ function countWorkingDays(startDate: string, endDate: string): number {
     return count;
 }
 
+function toFiniteNumber(value: unknown): number {
+    const n = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(n) ? n : 0;
+}
+
 export async function getTeamCapacity(
+    startDate: string,
+    endDate: string,
+    period?: string
+): Promise<TeamCapacityResponse> {
+    try {
+        return await computeTeamCapacity(startDate, endDate, period);
+    } catch (err) {
+        console.error("getTeamCapacity failed", {
+            startDate,
+            endDate,
+            period,
+            err,
+        });
+        throw err;
+    }
+}
+
+async function computeTeamCapacity(
     startDate: string,
     endDate: string,
     period?: string
@@ -633,8 +656,9 @@ export async function getTeamCapacity(
 
     const entries: CapacityEntry[] = activeUsers.map((user) => {
         const time = timeMap.get(user.userId);
-        const monthlyHours =
-            user.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
+        const monthlyHours = Number.isFinite(user.availableHoursPerMonth)
+            ? (user.availableHoursPerMonth as number)
+            : DEFAULT_AVAILABLE_HOURS_PER_MONTH;
         const availableHours = getAvailableHours(monthlyHours);
 
         return {
@@ -642,10 +666,12 @@ export async function getTeamCapacity(
             userName: user.userName,
             departmentId: user.departmentId,
             departmentName: user.departmentName,
-            totalHours: Number(Number(time?.totalHours ?? 0).toFixed(1)),
-            billableHours: Number(Number(time?.billableHours ?? 0).toFixed(1)),
+            totalHours: Number(toFiniteNumber(time?.totalHours).toFixed(1)),
+            billableHours: Number(
+                toFiniteNumber(time?.billableHours).toFixed(1)
+            ),
             nonBillableHours: Number(
-                Number(time?.nonBillableHours ?? 0).toFixed(1)
+                toFiniteNumber(time?.nonBillableHours).toFixed(1)
             ),
             availableHours,
         };
@@ -686,8 +712,8 @@ export async function getTeamCapacity(
 
     for (const allocation of departmentAllocations) {
         const totalAllocation =
-            parseFloat(allocation.bHours ?? "0") +
-            parseFloat(allocation.nbHours ?? "0");
+            toFiniteNumber(allocation.bHours) +
+            toFiniteNumber(allocation.nbHours);
 
         const intersectStart =
             allocation.projectStartDate > startDate
@@ -731,7 +757,9 @@ export async function getTeamCapacity(
                 (totalAllocation * intersectDays) / WORKING_DAYS_PER_MONTH;
         }
 
-        if (proRatedUnassigned <= 0) continue;
+        if (!Number.isFinite(proRatedUnassigned) || proRatedUnassigned <= 0) {
+            continue;
+        }
 
         const existing = departmentMap.get(allocation.departmentId);
         if (existing) {
