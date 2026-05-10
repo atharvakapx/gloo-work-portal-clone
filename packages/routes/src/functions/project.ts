@@ -640,7 +640,9 @@ export async function updateProject(
         projectData.startDate = new Date(startDate).toISOString();
     }
 
-    if (endDate) {
+    if (endDate === null) {
+        projectData.endDate = null;
+    } else if (endDate) {
         projectData.endDate = new Date(endDate).toISOString();
     }
 

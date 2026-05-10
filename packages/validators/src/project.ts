@@ -63,7 +63,7 @@ export const createProjectSchema = z
             .transform((val) => val && constructDateFromISOString(val)),
         endDate: z
             .string()
-            .optional()
+            .nullish()
             .check((val) => {
                 if (val.value) {
                     const date = constructDateFromISOString(val.value);
@@ -137,7 +137,7 @@ export const updateProjectSchema = createProjectSchema
                     }
                 }
             })
-            .optional(),
+            .nullish(),
     })
     .check((ctx) => {
         if (ctx.value.startDate && ctx.value.endDate) {
