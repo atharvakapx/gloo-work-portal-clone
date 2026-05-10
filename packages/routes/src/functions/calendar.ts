@@ -4,6 +4,7 @@ import { users } from "@gloo-work-portal/db/schemas";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { decryptKey, encryptKey } from "@gloo-work-portal/utils/encryption";
 import type { ConnectCalendarSchema } from "@gloo-work-portal/validators/calendar";
+import * as Sentry from "@sentry/node";
 import axios, { AxiosError } from "axios";
 import { eq } from "drizzle-orm";
 
@@ -101,8 +102,21 @@ export async function connectGoogleCalendar(
             const watchMod = await import("./google-calendar/watch");
             const result = await watchMod.startGoogleCalendarWatch(data.userId);
             if (!result.ok) {
+                // An auth-error here means the access token Google JUST gave
+                // us doesn't work. That's an emergency, not a routine failure.
                 console.warn(
                     `[google-calendar] startGoogleCalendarWatch failed for user ${data.userId} after connect: ${result.reason} — ${result.message}`
+                );
+                Sentry.captureMessage(
+                    "google-calendar startGoogleCalendarWatch failed after fresh connect",
+                    {
+                        level: "error",
+                        tags: {
+                            userId: data.userId,
+                            reason: result.reason,
+                        },
+                        extra: { message: result.message },
+                    }
                 );
             }
         } catch (err) {
@@ -110,6 +124,13 @@ export async function connectGoogleCalendar(
                 `[google-calendar] startGoogleCalendarWatch threw for user ${data.userId} after connect:`,
                 err
             );
+            Sentry.captureException(err, {
+                tags: {
+                    area: "google-calendar",
+                    op: "startWatchAfterConnect",
+                    userId: data.userId,
+                },
+            });
         }
     }
 
@@ -210,6 +231,7 @@ export async function withFreshAccessToken<T>(
 
         // Attempt refresh.
         let newAccessToken: string;
+        let rotatedRefreshToken: string | undefined;
         try {
             const tokenResponse = await axios.post(
                 "https://oauth2.googleapis.com/token",
@@ -221,8 +243,14 @@ export async function withFreshAccessToken<T>(
                 })
             );
             newAccessToken = tokenResponse.data.access_token;
+            // Google occasionally rotates the refresh token in the response;
+            // when that happens we MUST persist the new one or the old token
+            // becomes a permanent silent lockout on the next 401.
+            const maybeRotated = tokenResponse.data.refresh_token;
+            if (typeof maybeRotated === "string" && maybeRotated.length > 0) {
+                rotatedRefreshToken = maybeRotated;
+            }
             if (!newAccessToken) {
-                // Treat as revoked.
                 await clearGoogleCalendarTokens(userId);
                 throw new GoogleCalendarTokenRevokedError();
             }
@@ -238,10 +266,15 @@ export async function withFreshAccessToken<T>(
             throw refreshErr;
         }
 
-        // Persist new access token.
+        // Persist new access token (and rotated refresh token if Google sent one).
         await db
             .update(users)
-            .set({ googleAccessToken: encryptKey(newAccessToken) })
+            .set({
+                googleAccessToken: encryptKey(newAccessToken),
+                ...(rotatedRefreshToken
+                    ? { googleRefreshToken: encryptKey(rotatedRefreshToken) }
+                    : {}),
+            })
             .where(eq(users.id, userId));
 
         // Retry callback once with the fresh token.
@@ -290,7 +323,14 @@ export async function getBusyTimeFromGoogleCalendar(
         ) {
             return [];
         }
+        // We still return [] so the time-manager page doesn't blow up, but
+        // a network/5xx/decryption failure here means the busy-slot overlay
+        // shows "free" everywhere and the user double-books real meetings.
+        // Surface to Sentry so we can see this when it happens.
         console.error("getBusyTimeFromGoogleCalendar failed:", err);
+        Sentry.captureException(err, {
+            tags: { area: "google-calendar", op: "getBusyTime", userId },
+        });
         return [];
     }
 }

@@ -408,6 +408,11 @@ export async function stopGoogleCalendarWatch(userId: string): Promise<void> {
             channelResourceId: null,
             channelToken: null,
             channelExpiresAt: null,
+            // Clear syncToken too — without this, a reconnect would resume
+            // against Google's old token and immediately 410, forcing an
+            // unnecessary full resync. Better to start fresh.
+            syncToken: null,
+            status: GOOGLE_CALENDAR_SYNC_STATUSES.DISCONNECTED,
         })
         .where(eq(googleCalendarSyncTable.userId, userId));
 }

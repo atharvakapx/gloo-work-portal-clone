@@ -10,12 +10,13 @@ import {
 } from "@gloo-work-portal/db/schemas";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { getQueueService } from "@gloo-work-portal/queue";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 
 import {
     GoogleCalendarNotConnectedError,
     GoogleCalendarTokenRevokedError,
 } from "../calendar";
+import * as Sentry from "@sentry/node";
 import {
     GoogleSyncTokenExpiredError,
     listEvents,
@@ -325,6 +326,10 @@ async function applyFieldUpdate(
             .where(eq(timeEntryTable.id, local.id));
         return;
     }
+    // Optimistic lock: only apply if the row hasn't been edited locally
+    // since we loaded it. Otherwise a concurrent app-side edit between our
+    // load and this UPDATE would be silently clobbered. If the predicate
+    // misses, the next webhook/poll cycle will re-evaluate from fresh state.
     await db
         .update(timeEntryTable)
         .set({
@@ -342,7 +347,14 @@ async function applyFieldUpdate(
             googleSyncStatus: GOOGLE_SYNC_STATUSES.SYNCED,
             googleSyncError: null,
         })
-        .where(eq(timeEntryTable.id, local.id));
+        .where(
+            and(
+                eq(timeEntryTable.id, local.id),
+                local.updatedAt
+                    ? eq(timeEntryTable.updatedAt, local.updatedAt)
+                    : isNull(timeEntryTable.updatedAt)
+            )
+        );
 }
 
 /**
@@ -432,7 +444,25 @@ async function pageThroughEvents(
         );
 
         for (const event of response.items) {
-            await applyPullEvent(event, syncRow);
+            try {
+                await applyPullEvent(event, syncRow);
+            } catch (err) {
+                // Poison-pill protection: a single bad event must NOT abort
+                // the page. Otherwise we never get to the final page's
+                // `nextSyncToken` and pg-boss retries the same job
+                // indefinitely against the same bad event.
+                console.error(
+                    `[google-calendar] pull event ${event.id} failed for user ${userId}:`,
+                    err
+                );
+                Sentry.captureException(err, {
+                    tags: {
+                        area: "google-calendar-pull",
+                        userId,
+                        eventId: event.id,
+                    },
+                });
+            }
         }
 
         if (!response.nextPageToken) {
@@ -453,15 +483,21 @@ async function pageThroughEvents(
 // Job processor
 // ---------------------------------------------------------------------------
 
+// Mirror of MAX_WATCH_ERROR_COUNT in watch.ts. After this many consecutive
+// pull failures we escalate the sync row to ERROR so the UI can surface it
+// and the cron stops re-enqueuing.
+const MAX_PULL_ERROR_COUNT = 5;
+
 async function recordPullError(userId: string, err: unknown): Promise<void> {
     const message = err instanceof Error ? err.message : "Unknown error";
-    // Atomic increment via SQL — avoids the SELECT+UPDATE race that lost
-    // increments under concurrent failures.
+    // Atomic increment + escalate-to-error via SQL CASE. Same pattern as
+    // recordWatchError so the two error counters behave consistently.
     await db
         .update(googleCalendarSyncTable)
         .set({
             lastError: message.slice(0, 500),
             errorCount: sql`${googleCalendarSyncTable.errorCount} + 1`,
+            status: sql`CASE WHEN ${googleCalendarSyncTable.errorCount} + 1 >= ${MAX_PULL_ERROR_COUNT} THEN ${GOOGLE_CALENDAR_SYNC_STATUSES.ERROR} ELSE ${googleCalendarSyncTable.status} END`,
         })
         .where(eq(googleCalendarSyncTable.userId, userId));
 }

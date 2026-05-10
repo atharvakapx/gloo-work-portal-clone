@@ -1,5 +1,6 @@
 "use client";
 
+import { OAUTH_STATE_STORAGE_KEY } from "@/components/time-manager/connect-google-calendar";
 import { useConnectGoogleCalendar } from "@/hooks/calendar/useConnectGoogleCalendar";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,6 +10,7 @@ export default function ConnectGoogleCalendarPage() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const code = searchParams.get("code");
+    const incomingState = searchParams.get("state");
     const oauthError = searchParams.get("error");
 
     const { mutateAsync, isPending } = useConnectGoogleCalendar();
@@ -22,6 +24,23 @@ export default function ConnectGoogleCalendarPage() {
         if (ranRef.current) return;
         if (!code) return;
         ranRef.current = true;
+
+        // CSRF check: the state we stored before redirecting must match the
+        // one Google echoed back. If a victim is tricked into loading a
+        // crafted `?code=...` URL, sessionStorage will be empty (they never
+        // started the flow from this tab) and we abort.
+        const expectedState = sessionStorage.getItem(OAUTH_STATE_STORAGE_KEY);
+        sessionStorage.removeItem(OAUTH_STATE_STORAGE_KEY);
+        if (
+            !expectedState ||
+            !incomingState ||
+            expectedState !== incomingState
+        ) {
+            setErrorMessage(
+                "Authorization could not be verified. Please start the connection again from Time Manager."
+            );
+            return;
+        }
 
         (async () => {
             try {
@@ -38,7 +57,7 @@ export default function ConnectGoogleCalendarPage() {
                 setErrorMessage(message);
             }
         })();
-    }, [code, mutateAsync, router]);
+    }, [code, incomingState, mutateAsync, router]);
 
     if (errorMessage) {
         return (

@@ -6,6 +6,7 @@ import {
     stopGoogleCalendarWatch,
 } from "@gloo-work-portal/routes/functions/google-calendar";
 import { decryptKey } from "@gloo-work-portal/utils/encryption";
+import * as Sentry from "@sentry/node";
 import { eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { timingSafeEqual } from "node:crypto";
@@ -55,10 +56,19 @@ googleCalendarWebhookRoutes.post("/calendar/google/webhook", async (c) => {
     try {
         storedToken = decryptKey(syncRow.channelToken);
     } catch (err) {
+        // Decrypt failure means our key rotated or the ciphertext is corrupt.
+        // Always 200 (don't expose to attacker), but capture so we notice.
         console.warn(
             `[google-calendar] webhook for channel ${channelId} could not decrypt stored token:`,
             err
         );
+        Sentry.captureException(err, {
+            tags: {
+                area: "google-calendar-webhook",
+                reason: "decrypt_failed",
+                channelId,
+            },
+        });
         return c.text("ok", 200);
     }
     const incomingBuf = Buffer.from(incomingToken);
@@ -67,12 +77,20 @@ googleCalendarWebhookRoutes.post("/calendar/google/webhook", async (c) => {
         console.warn(
             `[google-calendar] webhook for channel ${channelId}: token length mismatch`
         );
+        Sentry.captureMessage("google-calendar webhook token length mismatch", {
+            level: "warning",
+            tags: { channelId },
+        });
         return c.text("ok", 200);
     }
     if (!timingSafeEqual(incomingBuf, storedBuf)) {
         console.warn(
             `[google-calendar] webhook for channel ${channelId}: token mismatch`
         );
+        Sentry.captureMessage("google-calendar webhook token mismatch", {
+            level: "warning",
+            tags: { channelId },
+        });
         return c.text("ok", 200);
     }
 
@@ -120,6 +138,16 @@ googleCalendarWebhookRoutes.post("/calendar/google/webhook", async (c) => {
     if (resourceState === "not_exists") {
         console.warn(
             `[google-calendar] webhook for channel ${channelId}: resource gone`
+        );
+        // Google says the calendar resource is gone — user deleted their
+        // primary calendar (rare) or worse. This is a sticky error that
+        // needs investigation, not just a row update.
+        Sentry.captureMessage(
+            "google-calendar webhook resource_state=not_exists",
+            {
+                level: "warning",
+                tags: { channelId, userId: syncRow.userId },
+            }
         );
         await db
             .update(googleCalendarSyncTable)

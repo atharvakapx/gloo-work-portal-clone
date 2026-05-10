@@ -27,6 +27,7 @@ import {
     type GoogleEventInsertInput,
     type GoogleEventResource,
 } from "./client";
+import * as Sentry from "@sentry/node";
 import { hasWriteScope, userIsAllowlisted } from "./scope";
 
 // ---------------------------------------------------------------------------
@@ -59,15 +60,33 @@ export async function enqueueGoogleCalendarPush(
 ): Promise<void> {
     try {
         await getQueueService().addJob(QUEUE_NAMES.GOOGLE_CALENDAR_PUSH, data, {
-            // Stable per-entry id (not per-kind) so a quick create→update→delete
-            // sequence dedupes to one in-flight job. The worker re-reads the
-            // entry's latest state and decides what to do, so collapsing
-            // multiple kinds is safe.
-            id: `push:${data.entryId}`,
+            // Per-kind id. A naive `push:${entryId}` would let pg-boss drop a
+            // queued `update` while a `create` is still active, leaving the
+            // entry stale on Google until the user touches it again. Per-kind
+            // keeps each verb independently runnable.
+            id: `push:${data.kind}:${data.entryId}`,
             retries: 5,
         });
     } catch (err) {
+        // Silent enqueue failures leave the entry's googleSyncStatus stuck
+        // at whatever it was; the row UI then claims sync state that no
+        // longer reflects reality. Surface to Sentry + flag the entry so
+        // the UI shows ERROR.
         console.error("[google-calendar] enqueue push failed:", err);
+        Sentry.captureException(err, {
+            tags: {
+                queue: QUEUE_NAMES.GOOGLE_CALENDAR_PUSH,
+                entryId: data.entryId,
+                kind: data.kind,
+            },
+        });
+        await db
+            .update(timeEntryTable)
+            .set({
+                googleSyncStatus: GOOGLE_SYNC_STATUSES.ERROR,
+                googleSyncError: "Failed to queue sync — will retry",
+            })
+            .where(eq(timeEntryTable.id, data.entryId));
     }
 }
 

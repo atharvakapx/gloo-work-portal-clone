@@ -31,30 +31,33 @@ export type DisconnectGoogleCalendarResult = {
 export async function disconnectGoogleCalendar(
     userId: string
 ): Promise<DisconnectGoogleCalendarResult> {
-    // The three steps are independent of each other — running them in
-    // parallel removes ~2 RTTs of latency from the disconnect endpoint.
-    await Promise.all([
-        stopGoogleCalendarWatch(userId),
-        db
-            .update(users)
-            .set({
-                googleAccessToken: null,
-                googleRefreshToken: null,
-                googleScope: null,
-                googleConnectedAt: null,
-                googleEmail: null,
-            })
-            .where(eq(users.id, userId)),
-        db
-            .update(timeEntryTable)
-            .set({ googleSyncStatus: GOOGLE_SYNC_STATUSES.STALE })
-            .where(
-                and(
-                    eq(timeEntryTable.userId, userId),
-                    isNotNull(timeEntryTable.googleEventId)
-                )
-            ),
-    ]);
+    // ORDER MATTERS — DO NOT parallelise.
+    // stopGoogleCalendarWatch reads the user's tokens via withFreshAccessToken
+    // to talk to Google. If we ran this in parallel with the UPDATE that nulls
+    // the tokens, the stop call would race-fail and Google would keep firing
+    // webhooks for up to 7 days. Stop the channel first, THEN clear tokens.
+    await stopGoogleCalendarWatch(userId);
+
+    await db
+        .update(users)
+        .set({
+            googleAccessToken: null,
+            googleRefreshToken: null,
+            googleScope: null,
+            googleConnectedAt: null,
+            googleEmail: null,
+        })
+        .where(eq(users.id, userId));
+
+    await db
+        .update(timeEntryTable)
+        .set({ googleSyncStatus: GOOGLE_SYNC_STATUSES.STALE })
+        .where(
+            and(
+                eq(timeEntryTable.userId, userId),
+                isNotNull(timeEntryTable.googleEventId)
+            )
+        );
 
     return { disconnected: true };
 }

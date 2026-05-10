@@ -16,8 +16,23 @@ const GOOGLE_OAUTH_SCOPE = [
     "email",
 ].join(" ");
 
+// Key under which we stash the per-flow CSRF state. Read by the callback
+// page to confirm the redirect was started from this browser session.
+export const OAUTH_STATE_STORAGE_KEY = "google-calendar-oauth-state";
+
+function generateOAuthState(): string {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function startGoogleOAuthFlow() {
     const redirectUri = `${window.location.origin}/dashboard/connect-calendar/google`;
+    // CSRF defence: bind the OAuth round-trip to this browser session. Without
+    // a state param, an attacker can pre-build a `?code=...` URL and trick a
+    // logged-in victim into linking the attacker's Google account.
+    const state = generateOAuthState();
+    sessionStorage.setItem(OAUTH_STATE_STORAGE_KEY, state);
 
     const params = new URLSearchParams({
         client_id: WEB_ENV.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
@@ -26,6 +41,7 @@ function startGoogleOAuthFlow() {
         scope: GOOGLE_OAUTH_SCOPE,
         access_type: "offline", // important to get refresh token
         prompt: "consent", // ensures refresh token even if already authorized
+        state,
     });
 
     const url = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
