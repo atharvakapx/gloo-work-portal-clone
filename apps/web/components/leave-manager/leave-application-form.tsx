@@ -179,8 +179,8 @@ export function LeaveApplicationForm() {
                     <CardHeader>
                         <CardTitle>Time Off Details</CardTitle>
                         <CardDescription>
-                            Select date and time blocks (2-hour blocks between
-                            9:30am - 6:30pm)
+                            Select date and time block (9:30–11:30am or
+                            4:30–6:30pm)
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
