@@ -45,6 +45,9 @@ export const users = pgTable(
         noOfMonths: smallint("no_of_months"),
         googleAccessToken: text("google_access_token"),
         googleRefreshToken: text("google_refresh_token"),
+        googleScope: text("google_scope"),
+        googleConnectedAt: timestamp("google_connected_at"),
+        googleEmail: text("google_email"),
         birthday: date("birthday"),
         availableHoursPerMonth: smallint("available_hours_per_month").default(
             115

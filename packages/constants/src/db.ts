@@ -15,6 +15,7 @@ export const DB_ID_PREFIXES = {
     COST: "cst",
     CAMPAIGN: "cmp",
     TIME_ENTRY: "tme",
+    GOOGLE_CALENDAR_SYNC: "gcs",
     RECURRENCE_PATTERN: "rcp",
     EXPENSE_ITEM: "etm",
     LEAD_LOG: "llg",
@@ -379,3 +380,32 @@ export const SUPPORTED_COUNTRIES = {
 } as const;
 
 export type SupportedCountryCode = keyof typeof SUPPORTED_COUNTRIES;
+
+export const GOOGLE_SYNC_STATUSES = {
+    UNSYNCED: "unsynced",
+    PENDING: "pending",
+    SYNCED: "synced",
+    ERROR: "error",
+    STALE: "stale",
+} as const;
+
+export type GoogleSyncStatus =
+    (typeof GOOGLE_SYNC_STATUSES)[keyof typeof GOOGLE_SYNC_STATUSES];
+
+export const GOOGLE_CALENDAR_SYNC_STATUSES = {
+    ACTIVE: "active",
+    PAUSED: "paused",
+    ERROR: "error",
+    DISCONNECTED: "disconnected",
+} as const;
+
+export type GoogleCalendarSyncStatus =
+    (typeof GOOGLE_CALENDAR_SYNC_STATUSES)[keyof typeof GOOGLE_CALENDAR_SYNC_STATUSES];
+
+export const QUEUE_NAMES = {
+    SEND_EMAIL: "send-email",
+    GOOGLE_CALENDAR_PUSH: "google-calendar-push",
+    GOOGLE_CALENDAR_PULL: "google-calendar-pull",
+} as const;
+
+export type QueueName = (typeof QUEUE_NAMES)[keyof typeof QUEUE_NAMES];

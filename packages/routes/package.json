@@ -6,7 +6,8 @@
     "exports": {
         "./v1": "./src/v1/route.ts",
         "./types": "./src/types.ts",
-        "./functions/leave": "./src/functions/leave/index.ts"
+        "./functions/leave": "./src/functions/leave/index.ts",
+        "./functions/google-calendar": "./src/functions/google-calendar/index.ts"
     },
     "files": [
         "dist"
@@ -40,6 +41,7 @@
         "@gloo-work-portal/db": "workspace:*",
         "@gloo-work-portal/env": "workspace:*",
         "@gloo-work-portal/notifications": "workspace:*",
+        "@gloo-work-portal/queue": "workspace:*",
         "@gloo-work-portal/storage": "workspace:*",
         "@gloo-work-portal/types": "workspace:*",
         "@gloo-work-portal/utils": "workspace:*",

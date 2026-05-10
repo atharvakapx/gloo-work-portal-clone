@@ -15,9 +15,18 @@ const apiEnvSchema = z.object({
     S3_PUBLIC_URL: z.string(),
     ENCRYPTION_SECRET: z.string(),
     WEBAPP_URL: z.string(),
+    API_PUBLIC_URL: z.string().url(),
     DISCORD_WEBHOOK_URL: z.string().optional(),
     GOOGLE_CLIENT_ID: z.string(),
     GOOGLE_CLIENT_SECRET: z.string(),
+    // z.coerce.boolean() coerces via Boolean(value), which makes the string
+    // "false" truthy and silently flips every sync gate. Enum + transform
+    // means only the literal "true" enables sync.
+    GOOGLE_CALENDAR_SYNC_ENABLED: z
+        .enum(["true", "false"])
+        .default("false")
+        .transform((v) => v === "true"),
+    GOOGLE_CALENDAR_SYNC_ALLOWED_USER_IDS: z.string().optional(),
     SENTRY_DSN: z.string().optional(),
 });
 

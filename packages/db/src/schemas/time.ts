@@ -4,12 +4,15 @@ import {
     boolean,
     check,
     date,
+    index,
+    integer,
     jsonb,
     numeric,
     pgEnum,
     pgTable,
     text,
     time,
+    timestamp,
 } from "drizzle-orm/pg-core";
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
@@ -31,6 +34,14 @@ export const recurrenceFrequencyEnum = pgEnum("recurrence_frequency", [
     "weekly",
     "monthly",
     "yearly",
+]);
+
+export const googleSyncStatusEnum = pgEnum("google_sync_status", [
+    "unsynced",
+    "pending",
+    "synced",
+    "error",
+    "stale",
 ]);
 
 export const recurrencePatternTable = pgTable("recurrence_patterns", {
@@ -110,6 +121,20 @@ export const timeEntryTable = pgTable(
         additionalLinks: jsonb("additional_links")
             .default([])
             .$type<{ description: string; link: string }[]>(),
+
+        // Google Calendar sync
+        googleEventId: text("google_event_id"),
+        googleCalendarId: text("google_calendar_id"),
+        googleEtag: text("google_etag"),
+        googleVersion: integer("google_version").notNull().default(0),
+        googleLastPushedAt: timestamp("google_last_pushed_at"),
+        googleLastPulledAt: timestamp("google_last_pulled_at"),
+        googleSyncStatus: googleSyncStatusEnum("google_sync_status")
+            .notNull()
+            .default("unsynced"),
+        googleSyncError: text("google_sync_error"),
+        cancelledAt: timestamp("cancelled_at"),
+        cancelledBySource: text("cancelled_by_source"),
     },
     (table) => [
         // Time validation - allow unscheduled entries (no times) or valid time ranges
@@ -127,6 +152,12 @@ export const timeEntryTable = pgTable(
             (${table.isRecurrenceException} = false) OR 
             (${table.isRecurrenceException} = true AND ${table.originalDate} IS NOT NULL)
         `
+        ),
+
+        // Google Calendar lookup
+        index("time_entries_user_google_event_idx").on(
+            table.userId,
+            table.googleEventId
         ),
     ]
 );

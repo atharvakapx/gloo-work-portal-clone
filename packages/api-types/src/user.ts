@@ -44,6 +44,10 @@ export type User = {
     managers: { id: string; name: string }[];
     image: UserImage;
     hasGoogleCalendar?: boolean;
+    googleEmail?: string | null;
+    googleConnectedAt?: Date | null;
+    googleScope?: string | null;
+    googleScopeNeedsUpgrade?: boolean;
     appAccesses?: {
         accessType: AppAccessTypeValue;
         app: AppValue;

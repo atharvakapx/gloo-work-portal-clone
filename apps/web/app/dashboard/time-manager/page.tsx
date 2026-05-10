@@ -1,6 +1,7 @@
 "use client";
 
 import { ColorLegend } from "@/components/time-manager/color-legend";
+import { ConnectGoogleCalendar } from "@/components/time-manager/connect-google-calendar";
 import { ResponseRequestBadge } from "@/components/time-manager/response-request-badge";
 import { TaskQueueList } from "@/components/time-manager/task-queue-list";
 import { TimeManagerCalendar } from "@/components/time-manager/time-manager-calendar";
@@ -85,7 +86,7 @@ export default function TimeManagerPage() {
 
                         <div className="flex items-center gap-3">
                             <ResponseRequestBadge />
-                            {/* <ConnectGoogleCalendar /> */}
+                            <ConnectGoogleCalendar />
                         </div>
                     </div>
 

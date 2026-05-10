@@ -4,6 +4,7 @@ export * from "./client";
 export * from "./cost";
 export * from "./department";
 export * from "./expense";
+export * from "./google-calendar-sync";
 export * from "./lead";
 export * from "./leave";
 export * from "./notification";
