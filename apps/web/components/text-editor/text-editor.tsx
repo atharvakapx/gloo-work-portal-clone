@@ -82,10 +82,13 @@ export function TextEditor({
 
                 // When external apps (e.g. Discord) paste text/html, ProseMirror
                 // uses it directly and skips tiptap-markdown. Re-dispatch as
-                // plain-text-only so tiptap-markdown's clipboardTextParser runs.
+                // plain-text-only so tiptap-markdown's clipboardTextParser runs —
+                // unless the HTML carries structured content like a table, which
+                // we want TipTap to consume natively (Excel/Word/Numbers).
                 const html = event.clipboardData?.getData("text/html");
                 const text = event.clipboardData?.getData("text/plain");
-                if (html && text) {
+                const hasStructuredHtml = !!html && /<table[\s>]/i.test(html);
+                if (html && text && !hasStructuredHtml) {
                     event.preventDefault();
                     const dt = new DataTransfer();
                     dt.setData("text/plain", text);

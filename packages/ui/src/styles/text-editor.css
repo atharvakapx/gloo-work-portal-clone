@@ -4,11 +4,27 @@
     margin-top: 0;
 }
 
+/* Paragraph spacing — explicit so editor and published view never drift */
+.tiptap p {
+    margin: 1em 0;
+}
+
+/* Preserve "press Enter for a blank line" — empty paragraphs would otherwise collapse */
+.tiptap p:empty::before {
+    content: "\00a0";
+}
+
 /* List styles */
 .tiptap ul,
 .tiptap ol {
     padding: 0 1rem;
     margin: 1.25rem 1rem 1.25rem 0.4rem;
+}
+
+/* StarterKit's <ol> ships without a class; restore decimal numbering */
+.tiptap ol {
+    list-style: decimal;
+    padding-left: 1.5rem;
 }
 
 .tiptap li p {
@@ -23,15 +39,10 @@
 .tiptap h4,
 .tiptap h5,
 .tiptap h6 {
-    line-height: 1.1;
-    margin-top: 2.5rem;
+    line-height: 1.2;
+    margin-top: 0.75em;
+    margin-bottom: 0.25em;
     text-wrap: pretty;
-}
-
-.tiptap h1,
-.tiptap h2 {
-    margin-top: 3.5rem;
-    margin-bottom: 1.5rem;
 }
 
 .tiptap h1 {

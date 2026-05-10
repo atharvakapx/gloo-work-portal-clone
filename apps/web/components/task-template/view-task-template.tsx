@@ -420,7 +420,7 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                                     Description
                                 </span>
                                 <div
-                                    className="tiptap prose prose-sm dark:prose-invert border-border max-h-60 overflow-auto rounded-lg border p-4"
+                                    className="tiptap border-border max-h-60 overflow-auto rounded-lg border p-4"
                                     dangerouslySetInnerHTML={{
                                         __html: sanitizedDescription,
                                     }}

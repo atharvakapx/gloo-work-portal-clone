@@ -2,11 +2,13 @@ import { AdditionalLinks } from "@/components/leads/additional-links";
 import { SelectTemplate } from "@/components/shared/select-template";
 import { SelectUsers } from "@/components/shared/select-users";
 import { getTaskTemplateById } from "@/hooks/task-templates/useTaskTemplate";
+import { uploadFile } from "@/hooks/uploads/useUploadFile";
 import { useSession } from "@/lib/auth";
 import type { Task, TemplateSubtask } from "@gloo-work-portal/api-types";
 import {
     PROJECT_ACCESS_TYPES,
     TASK_STATUS,
+    UPLOAD_TYPES,
     USER_TYPES,
 } from "@gloo-work-portal/constants/db";
 import type { ProjectAccessTypeValue } from "@gloo-work-portal/types/db";
@@ -238,6 +240,17 @@ export function TaskForm({
 
     // Watch assignees so we can pass current value as defaultValue to SelectUsers on remount
     const watchedAssignees = watch("assignees", []) as string[];
+
+    async function handleImageUpload(file: File): Promise<string> {
+        const result = await uploadFile({
+            file,
+            type: UPLOAD_TYPES.EDITOR_IMAGE,
+        });
+        if (!result.readUrl) {
+            throw new Error("Upload failed: no URL returned");
+        }
+        return result.readUrl;
+    }
 
     return (
         <div className="flex flex-col gap-6">
@@ -571,6 +584,7 @@ export function TaskForm({
                     key={`description-${templateKey}`}
                     value={description}
                     onChange={(value) => setValue("description", value)}
+                    onImageUpload={handleImageUpload}
                 />
             </GlassFormSection>
 
