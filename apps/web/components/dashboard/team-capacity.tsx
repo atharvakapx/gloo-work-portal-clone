@@ -73,55 +73,84 @@ function CapacityBar({
     availableHours,
     billableHours,
     nonBillableHours,
+    unassignedHours = 0,
 }: {
     totalHours: number;
     availableHours: number;
     billableHours: number;
     nonBillableHours: number;
+    unassignedHours?: number;
 }) {
-    const percentage =
-        availableHours > 0
-            ? Math.round((totalHours / availableHours) * 100)
-            : 0;
+    const hasCapacity = availableHours > 0;
+    const percentage = hasCapacity
+        ? Math.round((totalHours / availableHours) * 100)
+        : 0;
+    // For depts with no defined capacity but committed hours (e.g. placeholder
+    // allocations on a department with no current members), fall back to
+    // totalHours so the bar still visualizes the breakdown rather than showing
+    // empty next to a non-zero legend.
+    const denominator = hasCapacity ? availableHours : totalHours;
     const billablePercent =
-        availableHours > 0
-            ? Math.min((billableHours / availableHours) * 100, 100)
+        denominator > 0
+            ? Math.min((billableHours / denominator) * 100, 100)
             : 0;
     const nonBillablePercent =
-        availableHours > 0
+        denominator > 0
             ? Math.min(
-                  (nonBillableHours / availableHours) * 100,
+                  (nonBillableHours / denominator) * 100,
                   100 - billablePercent
               )
             : 0;
+    const unassignedPercent =
+        denominator > 0
+            ? Math.min(
+                  (unassignedHours / denominator) * 100,
+                  100 - billablePercent - nonBillablePercent
+              )
+            : 0;
 
-    const hasBillable = billablePercent > 0;
-    const hasNonBillable = nonBillablePercent > 0;
+    const segments = [
+        billablePercent > 0,
+        nonBillablePercent > 0,
+        unassignedPercent > 0,
+    ];
+    const firstIdx = segments.indexOf(true);
+    const lastIdx = segments.lastIndexOf(true);
+    const cornerClass = (i: number) =>
+        i === firstIdx && i === lastIdx
+            ? "rounded-full"
+            : i === firstIdx
+              ? "rounded-l-full"
+              : i === lastIdx
+                ? "rounded-r-full"
+                : "";
 
     return (
         <div className="flex items-center gap-2">
             <div className="bg-muted flex h-2.5 flex-1 overflow-hidden rounded-full">
-                {hasBillable && (
+                {segments[0] && (
                     <div
-                        className={`bg-primary h-full transition-all ${
-                            hasNonBillable ? "rounded-l-full" : "rounded-full"
-                        }`}
+                        className={`bg-primary h-full transition-all ${cornerClass(0)}`}
                         style={{ width: `${billablePercent}%` }}
                     />
                 )}
-                {hasNonBillable && (
+                {segments[1] && (
                     <div
-                        className={`bg-primary/40 h-full transition-all ${
-                            hasBillable ? "rounded-r-full" : "rounded-full"
-                        }`}
+                        className={`bg-primary/40 h-full transition-all ${cornerClass(1)}`}
                         style={{ width: `${nonBillablePercent}%` }}
+                    />
+                )}
+                {segments[2] && (
+                    <div
+                        className={`h-full bg-amber-400 transition-all ${cornerClass(2)}`}
+                        style={{ width: `${unassignedPercent}%` }}
                     />
                 )}
             </div>
             <span
                 className={`w-12 text-right text-xs tabular-nums ${percentage > 100 ? "text-destructive font-medium" : "text-muted-foreground"}`}
             >
-                {percentage}%
+                {hasCapacity ? `${percentage}%` : "—"}
             </span>
         </div>
     );
@@ -187,8 +216,9 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
                 availableHours={dept.availableHours}
                 billableHours={dept.billableHours}
                 nonBillableHours={dept.nonBillableHours}
+                unassignedHours={dept.unassignedHours ?? 0}
             />
-            <div className="text-muted-foreground flex items-center gap-3 text-xs">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
                 <span className="flex items-center gap-1">
                     <span className="bg-primary inline-block size-2 rounded-full" />
                     Billable: {dept.billableHours}h
@@ -196,6 +226,10 @@ function DepartmentRow({ dept }: { dept: DepartmentCapacity }) {
                 <span className="flex items-center gap-1">
                     <span className="bg-primary/40 inline-block size-2 rounded-full" />
                     Non-billable: {dept.nonBillableHours}h
+                </span>
+                <span className="flex items-center gap-1">
+                    <span className="inline-block size-2 rounded-full bg-amber-400" />
+                    Unassigned: {dept.unassignedHours ?? 0}h
                 </span>
             </div>
         </div>
