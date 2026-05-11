@@ -52,6 +52,7 @@ import {
     campaignTable,
 } from "./schemas/poof";
 import {
+    projectAccessDepartmentTable,
     projectAccessTable,
     projectSubmissionFilesTable,
     projectSubmissionTable,
@@ -119,6 +120,13 @@ export type NewProject = InferInsertModel<typeof projectTable>;
 
 export type ProjectAccess = InferSelectModel<typeof projectAccessTable>;
 export type NewProjectAccess = InferInsertModel<typeof projectAccessTable>;
+
+export type ProjectAccessDepartment = InferSelectModel<
+    typeof projectAccessDepartmentTable
+>;
+export type NewProjectAccessDepartment = InferInsertModel<
+    typeof projectAccessDepartmentTable
+>;
 
 export type ProjectSubmission = InferSelectModel<typeof projectSubmissionTable>;
 export type NewProjectSubmission = InferInsertModel<

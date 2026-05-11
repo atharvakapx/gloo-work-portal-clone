@@ -72,7 +72,7 @@ export function AnnouncementDetail({
 
             <div className="rounded-lg border p-6">
                 <div
-                    className="tiptap prose prose-sm dark:prose-invert min-h-[100px] max-w-none [&_li]:mb-1 [&_ol]:ml-4 [&_ol]:list-decimal [&_p]:mb-2 [&_ul]:ml-4 [&_ul]:list-disc"
+                    className="tiptap min-h-25 max-w-none"
                     dangerouslySetInnerHTML={{ __html: sanitized }}
                 />
             </div>
