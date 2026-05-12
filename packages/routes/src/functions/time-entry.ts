@@ -23,6 +23,7 @@ import { SQL, and, eq, isNull, not, exists, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getPaginationMetadata } from "../utils/pagination";
 import { getBusyTimeFromGoogleCalendar } from "./calendar";
+import { enqueueGoogleCalendarPush } from "./google-calendar/push";
 
 function getTimeEntrySelect() {
     return {
@@ -67,6 +68,7 @@ function getTimeEntrySelect() {
             projectName: leadTable.projectName,
             companyName: leadTable.companyName,
         },
+        googleSyncStatus: timeEntryTable.googleSyncStatus,
     };
 }
 
@@ -151,6 +153,17 @@ export async function createTimeEntry(
             id: timeEntryTable.id,
         });
 
+    if (timeEntry?.id) {
+        try {
+            await enqueueGoogleCalendarPush({
+                kind: "create",
+                entryId: timeEntry.id,
+            });
+        } catch (err) {
+            console.error("[google-calendar] enqueue create failed:", err);
+        }
+    }
+
     return timeEntry;
 }
 
@@ -169,6 +182,7 @@ export async function getAllTimeEntriesOfUser(
     let defaultWhere: SQL<unknown> = and(
         eq(timeEntryTable.userId, userId),
         eq(timeEntryTable.isDeleted, false),
+        isNull(timeEntryTable.cancelledAt),
         or(
             isNull(timeEntryTable.taskId),
             not(
@@ -251,6 +265,9 @@ export async function updateTimeEntry(
             id: timeEntryTable.id,
             taskId: timeEntryTable.taskId,
             isDeleted: timeEntryTable.isDeleted,
+            isUnscheduled: timeEntryTable.isUnscheduled,
+            googleEventId: timeEntryTable.googleEventId,
+            googleCalendarId: timeEntryTable.googleCalendarId,
         })
         .from(timeEntryTable)
         .where(eq(timeEntryTable.id, data.id));
@@ -401,6 +418,18 @@ export async function updateTimeEntry(
         }
     }
 
+    // The worker re-reads the entry and converts kind=update into a delete
+    // when it observes isUnscheduled=true on the row, so we don't need to
+    // pre-classify the transition here.
+    try {
+        await enqueueGoogleCalendarPush({
+            kind: "update",
+            entryId: data.id,
+        });
+    } catch (err) {
+        console.error("[google-calendar] enqueue update failed:", err);
+    }
+
     return { id: data.id };
 }
 
@@ -410,7 +439,12 @@ export async function softDeleteTimeEntry(
     isAdmin: boolean
 ) {
     const [existingEntry] = await db
-        .select({ id: timeEntryTable.id, userId: timeEntryTable.userId })
+        .select({
+            id: timeEntryTable.id,
+            userId: timeEntryTable.userId,
+            googleEventId: timeEntryTable.googleEventId,
+            googleCalendarId: timeEntryTable.googleCalendarId,
+        })
         .from(timeEntryTable)
         .where(eq(timeEntryTable.id, id));
 
@@ -426,6 +460,17 @@ export async function softDeleteTimeEntry(
         .update(timeEntryTable)
         .set({ isDeleted: true })
         .where(eq(timeEntryTable.id, id));
+
+    try {
+        await enqueueGoogleCalendarPush({
+            kind: "delete",
+            entryId: id,
+            googleEventId: existingEntry.googleEventId ?? undefined,
+            googleCalendarId: existingEntry.googleCalendarId ?? undefined,
+        });
+    } catch (err) {
+        console.error("[google-calendar] enqueue delete failed:", err);
+    }
 
     return { id };
 }

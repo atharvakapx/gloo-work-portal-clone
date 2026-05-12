@@ -8,6 +8,13 @@ import type {
 } from "@gloo-work-portal/types/db";
 import type { CalendarBusyTime } from "./calendar.ts";
 
+export type GoogleSyncStatusValue =
+    | "unsynced"
+    | "pending"
+    | "synced"
+    | "error"
+    | "stale";
+
 export type TimeEntry = {
     id: string;
     title: string;
@@ -50,6 +57,7 @@ export type TimeEntry = {
         projectName: string | null;
         companyName: string;
     } | null;
+    googleSyncStatus?: GoogleSyncStatusValue | null;
 };
 
 export type CreateTimeEntryApiResponse = ApiResponseSuccess<{

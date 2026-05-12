@@ -29,6 +29,7 @@ import type {
 } from "@gloo-work-portal/validators/user";
 import { type SQL, and, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { FREEBUSY_SCOPE_URL, WRITE_SCOPE_URL } from "./google-calendar/scope";
 import { getPaginationMetadata } from "../utils/pagination";
 
 async function getManagersForUsers(
@@ -86,6 +87,21 @@ function getUserSelect() {
                 ELSE false
             END
         )`.as("has_google_calendar"),
+        googleEmail: users.googleEmail,
+        googleConnectedAt: users.googleConnectedAt,
+        googleScope: users.googleScope,
+        // Mirror of `scopeNeedsUpgrade` in google-calendar/scope.ts — the
+        // scope substrings are interpolated from the same constants so the
+        // SQL and the TS helper cannot drift.
+        googleScopeNeedsUpgrade: sql<boolean>`(
+            CASE
+                WHEN ${users.googleAccessToken} IS NULL OR ${users.googleRefreshToken} IS NULL THEN false
+                WHEN ${users.googleScope} IS NULL THEN true
+                WHEN ${users.googleScope} LIKE ${`%${WRITE_SCOPE_URL}%`}
+                     AND ${users.googleScope} LIKE ${`%${FREEBUSY_SCOPE_URL}%`} THEN false
+                ELSE true
+            END
+        )`.as("google_scope_needs_upgrade"),
         image: {
             id: uploadTable.id,
             key: uploadTable.key,

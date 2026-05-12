@@ -702,6 +702,9 @@ importers:
       '@gloo-work-portal/notifications':
         specifier: workspace:*
         version: link:../notifications
+      '@gloo-work-portal/queue':
+        specifier: workspace:*
+        version: link:../queue
       '@gloo-work-portal/storage':
         specifier: workspace:*
         version: link:../storage

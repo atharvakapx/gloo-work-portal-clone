@@ -10,6 +10,11 @@ import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import { connectCalendarSchema } from "@gloo-work-portal/validators/calendar";
 import { Hono } from "hono";
 import { connectGoogleCalendar } from "../../../functions/calendar";
+import {
+    disconnectGoogleCalendar,
+    enqueueGoogleCalendarPull,
+    getGoogleCalendarStatus,
+} from "../../../functions/google-calendar";
 import type { HonoVariables } from "../../../types";
 import {
     checkAppAccessOrRejectUnauthorized,
@@ -57,6 +62,93 @@ calendarGoogleRoutes.post(
                 { connected: true },
                 "Google Calendar connected successfully!"
             ) satisfies ConnectGoogleCalendarApiResponse,
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+calendarGoogleRoutes.delete(
+    "/",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.TIME_MANAGER,
+    }),
+    async (c) => {
+        const [result, error] = await tryCatch(
+            disconnectGoogleCalendar(c.get("user").id)
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(getErrorMessage(error)),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Google Calendar disconnected successfully!"
+            ),
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+calendarGoogleRoutes.get(
+    "/status",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.TIME_MANAGER,
+    }),
+    async (c) => {
+        const [status, error] = await tryCatch(
+            getGoogleCalendarStatus(c.get("user").id)
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(getErrorMessage(error)),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                status,
+                "Google Calendar status fetched successfully!"
+            ),
+            API_RESPONSE_STATUS_CODES.SUCCESS
+        );
+    }
+);
+
+// Manual sync trigger — enqueues a pull job for the current user immediately.
+// Useful when webhook delivery is broken (e.g. ngrok URL went stale) or when
+// debugging the pull pipeline in isolation. Mirrors what the hourly poll-
+// fallback cron does, but on demand.
+calendarGoogleRoutes.post(
+    "/sync-now",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.TIME_MANAGER,
+    }),
+    async (c) => {
+        const userId = c.get("user").id;
+        const [, error] = await tryCatch(enqueueGoogleCalendarPull(userId));
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(getErrorMessage(error)),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                { enqueued: true },
+                "Google Calendar pull enqueued"
+            ),
             API_RESPONSE_STATUS_CODES.SUCCESS
         );
     }
