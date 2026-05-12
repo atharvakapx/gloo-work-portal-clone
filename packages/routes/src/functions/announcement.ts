@@ -5,20 +5,12 @@ import {
     appAccessTable,
     users,
 } from "@gloo-work-portal/db/schemas";
-import { API_ENV } from "@gloo-work-portal/env/api";
-import { notificationService } from "@gloo-work-portal/notifications";
 import type { ApiParams } from "@gloo-work-portal/types/api";
-import { tryCatch } from "@gloo-work-portal/utils/general";
 import type {
     CreateAnnouncementSchema,
     UpdateAnnouncementSchema,
 } from "@gloo-work-portal/validators/announcement";
-import {
-    APPS,
-    NOTIFICATION_TYPES,
-    USER_TYPES,
-} from "@gloo-work-portal/constants/db";
-import * as Sentry from "@sentry/node";
+import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import {
     and,
     asc,
@@ -370,7 +362,7 @@ export async function getAnnouncementById({
 export async function createAnnouncement(
     data: CreateAnnouncementSchema & { createdBy: string }
 ) {
-    const { announcement, recipientIds } = await db.transaction(async (trx) => {
+    const announcement = await db.transaction(async (trx) => {
         const [created] = await trx
             .insert(announcementTable)
             .values({
@@ -394,17 +386,7 @@ export async function createAnnouncement(
             );
         }
 
-        return { announcement: created, recipientIds: ids };
-    });
-
-    await fanOutAnnouncementNotification({
-        announcementId: announcement.id,
-        title: data.title,
-        createdBy: data.createdBy,
-        recipientIds,
-        notificationType:
-            NOTIFICATION_TYPES.ANNOUNCEMENTS.ANNOUNCEMENT_PUBLISHED,
-        bodyText: "A new announcement has been posted",
+        return created;
     });
 
     return announcement;
@@ -459,7 +441,7 @@ export async function updateAnnouncement(
         updatePayload.updatedAt = new Date();
     }
 
-    const refreshedRecipientIds = await db.transaction(async (trx) => {
+    await db.transaction(async (trx) => {
         if (Object.keys(updatePayload).length > 0) {
             await trx
                 .update(announcementTable)
@@ -468,7 +450,7 @@ export async function updateAnnouncement(
         }
 
         if (!data.requireReAck) {
-            return [];
+            return;
         }
 
         await trx
@@ -488,22 +470,7 @@ export async function updateAnnouncement(
                 }))
             );
         }
-
-        return ids;
     });
-
-    if (data.requireReAck) {
-        await fanOutAnnouncementNotification({
-            announcementId: data.id,
-            title: updatePayload.title ?? existing.title,
-            createdBy: data.updatedBy,
-            recipientIds: refreshedRecipientIds,
-            notificationType:
-                NOTIFICATION_TYPES.ANNOUNCEMENTS.ANNOUNCEMENT_UPDATED,
-            bodyText:
-                "An announcement was updated and needs your acknowledgement",
-        });
-    }
 
     return { id: data.id };
 }
@@ -614,47 +581,4 @@ export async function acknowledgeAnnouncement({
                 ? recipient.ackedAt.toISOString()
                 : (recipient.ackedAt ?? ackedAt.toISOString()),
     };
-}
-
-async function fanOutAnnouncementNotification({
-    announcementId,
-    title,
-    createdBy,
-    recipientIds,
-    notificationType,
-    bodyText,
-}: {
-    announcementId: string;
-    title: string;
-    createdBy: string;
-    recipientIds: string[];
-    notificationType: (typeof NOTIFICATION_TYPES.ANNOUNCEMENTS)[keyof typeof NOTIFICATION_TYPES.ANNOUNCEMENTS];
-    bodyText: string;
-}) {
-    if (recipientIds.length === 0) {
-        return;
-    }
-
-    const [, error] = await tryCatch(
-        notificationService.sendToUsers(recipientIds, {
-            type: notificationType,
-            title,
-            description: bodyText,
-            link: `${API_ENV.WEBAPP_URL}/dashboard/announcements/${announcementId}`,
-            triggeredByUserId: createdBy,
-            priority: "high",
-            channels: ["in_app"],
-        })
-    );
-
-    if (error) {
-        // Notification failure must not break the announcement.
-        Sentry.captureException(error, {
-            tags: {
-                feature: "announcements",
-                operation: "fan_out_notification",
-            },
-            extra: { announcementId, notificationType, createdBy },
-        });
-    }
 }
