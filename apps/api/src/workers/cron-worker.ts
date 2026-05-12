@@ -1,13 +1,22 @@
 #!/usr/bin/env node
-import { USER_TYPES } from "@gloo-work-portal/constants/db";
+import {
+    GOOGLE_CALENDAR_SYNC_STATUSES,
+    USER_TYPES,
+} from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
-import { users } from "@gloo-work-portal/db/schemas";
+import { googleCalendarSyncTable, users } from "@gloo-work-portal/db/schemas";
+import { API_ENV } from "@gloo-work-portal/env/api";
+import {
+    enqueueGoogleCalendarPull,
+    renewGoogleCalendarWatch,
+} from "@gloo-work-portal/routes/functions/google-calendar";
+import { initializeQueue } from "@gloo-work-portal/queue";
 import {
     carryForwardPublicHolidays,
     resetLeaveBalancesForNewYear,
     sendBirthdayReminders,
 } from "@gloo-work-portal/routes/functions/leave";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, or } from "drizzle-orm";
 import cron, { type ScheduledTask } from "node-cron";
 import { Sentry } from "../instrument.js";
 
@@ -96,6 +105,106 @@ async function runPublicHolidayCarryForward() {
     }
 }
 
+async function renewExpiringGoogleChannels() {
+    if (!API_ENV.GOOGLE_CALENDAR_SYNC_ENABLED) return;
+
+    try {
+        console.log(
+            `[${new Date().toISOString()}] Running Google Calendar channel renewal...`
+        );
+
+        const cutoff = new Date(Date.now() + 36 * 60 * 60 * 1000); // 36h from now
+        const rows = await db
+            .select({ userId: googleCalendarSyncTable.userId })
+            .from(googleCalendarSyncTable)
+            .where(
+                and(
+                    eq(
+                        googleCalendarSyncTable.status,
+                        GOOGLE_CALENDAR_SYNC_STATUSES.ACTIVE
+                    ),
+                    isNotNull(googleCalendarSyncTable.channelExpiresAt),
+                    lt(googleCalendarSyncTable.channelExpiresAt, cutoff)
+                )
+            );
+
+        for (const { userId } of rows) {
+            // Jitter 0-60s to avoid thundering herd
+            await new Promise((r) =>
+                setTimeout(r, Math.floor(Math.random() * 60_000))
+            );
+            try {
+                await renewGoogleCalendarWatch(userId);
+            } catch (err) {
+                console.error(
+                    `[google-calendar] renew failed for user ${userId}:`,
+                    err
+                );
+                Sentry.captureException(err, {
+                    tags: { userId, job: "renewExpiringGoogleChannels" },
+                });
+                // Per-user errors don't break the loop — keep going.
+            }
+        }
+
+        console.log(
+            `[${new Date().toISOString()}] Google Calendar channel renewal complete: ${rows.length} channel(s) processed`
+        );
+    } catch (error) {
+        console.error("Error running Google Calendar channel renewal:", error);
+        Sentry.captureException(error);
+    }
+}
+
+async function pollFallbackGoogleSync() {
+    if (!API_ENV.GOOGLE_CALENDAR_SYNC_ENABLED) return;
+
+    try {
+        console.log(
+            `[${new Date().toISOString()}] Running Google Calendar poll fallback...`
+        );
+
+        const cutoff = new Date(Date.now() - 60 * 60 * 1000); // 1h ago
+        const rows = await db
+            .select({ userId: googleCalendarSyncTable.userId })
+            .from(googleCalendarSyncTable)
+            .where(
+                and(
+                    eq(
+                        googleCalendarSyncTable.status,
+                        GOOGLE_CALENDAR_SYNC_STATUSES.ACTIVE
+                    ),
+                    or(
+                        isNull(googleCalendarSyncTable.lastIncrementalSyncAt),
+                        lt(
+                            googleCalendarSyncTable.lastIncrementalSyncAt,
+                            cutoff
+                        )
+                    )
+                )
+            );
+
+        for (const { userId } of rows) {
+            try {
+                await enqueueGoogleCalendarPull(userId);
+            } catch (err) {
+                console.error(
+                    `[google-calendar] poll-fallback enqueue failed for user ${userId}:`,
+                    err
+                );
+                Sentry.captureException(err);
+            }
+        }
+
+        console.log(
+            `[${new Date().toISOString()}] Google Calendar poll fallback complete: ${rows.length} user(s) enqueued`
+        );
+    } catch (error) {
+        console.error("Error running Google Calendar poll fallback:", error);
+        Sentry.captureException(error);
+    }
+}
+
 function registerCronJobs() {
     // Birthday reminders - runs daily at 9:00 AM SGT
     const birthdayTask = cron.schedule("0 9 * * *", runBirthdayReminders, {
@@ -123,15 +232,39 @@ function registerCronJobs() {
     console.log(
         "Registered: Public holiday carry-forward (annually at 00:05 Jan 1st SGT)"
     );
+
+    // Google Calendar channel renewal - daily at 03:15 UTC
+    const renewChannelsTask = cron.schedule(
+        "15 3 * * *",
+        renewExpiringGoogleChannels,
+        { timezone: "UTC" }
+    );
+    tasks.push(renewChannelsTask);
+    console.log(
+        "Registered: Google Calendar channel renewal (daily at 03:15 UTC)"
+    );
+
+    // Google Calendar poll fallback - hourly
+    const pollFallbackTask = cron.schedule(
+        "0 * * * *",
+        pollFallbackGoogleSync,
+        { timezone: "UTC" }
+    );
+    tasks.push(pollFallbackTask);
+    console.log(
+        "Registered: Google Calendar poll fallback (hourly at :00 UTC)"
+    );
 }
 
-function startCronWorker() {
-    registerCronJobs();
+async function startCronWorker() {
+    // The cron worker runs in its own process and needs its own pg-boss
+    // connection in order to enqueue jobs (e.g. google-calendar-pull from
+    // pollFallbackGoogleSync). Without this, getQueueService() returns an
+    // uninitialized instance and addJob throws "Queue service not initialized".
+    await initializeQueue();
+    console.log("Queue service initialized for cron worker");
 
-    // Run idempotent jobs on startup for catch-up
-    runBirthdayReminders();
-    runNewYearLeaveReset();
-    runPublicHolidayCarryForward();
+    registerCronJobs();
 
     console.log(`Cron worker started with ${tasks.length} scheduled job(s)`);
 }
@@ -157,6 +290,10 @@ process.on("message", (msg) => {
     }
 });
 
-startCronWorker();
+startCronWorker().catch((err) => {
+    console.error("Cron worker startup failed:", err);
+    Sentry.captureException(err);
+    process.exit(1);
+});
 
 process.title = "cron-worker";

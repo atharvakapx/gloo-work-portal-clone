@@ -640,6 +640,51 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                         const eventType = info.event.extendedProps.type;
                         if (eventType === "busy-slot") return;
 
+                        // Sync indicator dot
+                        const syncStatus = info.event.extendedProps
+                            .googleSyncStatus as
+                            | "unsynced"
+                            | "pending"
+                            | "synced"
+                            | "error"
+                            | "stale"
+                            | null
+                            | undefined;
+                        if (
+                            syncStatus === "pending" ||
+                            syncStatus === "error" ||
+                            syncStatus === "stale"
+                        ) {
+                            const dot = document.createElement("span");
+                            dot.className = "fc-event-sync-indicator";
+                            dot.style.position = "absolute";
+                            dot.style.top = "3px";
+                            dot.style.right = "3px";
+                            dot.style.width = "6px";
+                            dot.style.height = "6px";
+                            dot.style.borderRadius = "9999px";
+                            dot.style.pointerEvents = "none";
+                            if (syncStatus === "pending") {
+                                dot.style.backgroundColor = "#f59e0b";
+                                dot.style.opacity = "0.85";
+                                dot.title = "Syncing to Google Calendar…";
+                            } else if (syncStatus === "error") {
+                                dot.style.backgroundColor = "#dc2626";
+                                dot.title = "Google Calendar sync failed";
+                            } else {
+                                // stale
+                                dot.style.backgroundColor = "#9ca3af";
+                                dot.title =
+                                    "No longer syncing to Google Calendar";
+                            }
+                            // Ensure parent has relative positioning so absolute child anchors correctly
+                            const computed = window.getComputedStyle(info.el);
+                            if (computed.position === "static") {
+                                info.el.style.position = "relative";
+                            }
+                            info.el.appendChild(dot);
+                        }
+
                         const handler = (e: MouseEvent) => {
                             e.preventDefault();
                             const timeEntry = info.event.extendedProps
@@ -664,6 +709,10 @@ export function TimeManagerCalendar({ userId }: { userId: string }) {
                             info.el.removeEventListener("contextmenu", handler);
                             contextMenuHandlers.delete(info.el);
                         }
+                        const dot = info.el.querySelector(
+                            ".fc-event-sync-indicator"
+                        );
+                        if (dot) dot.remove();
                     }}
                     slotLabelFormat={{
                         hour: "numeric",

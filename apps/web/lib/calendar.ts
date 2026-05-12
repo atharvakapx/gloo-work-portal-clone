@@ -235,28 +235,54 @@ export function transformToFullCalendarEvents(
                 type: "time-entry",
                 timeEntry: entry,
                 category: entry.category,
+                googleSyncStatus: entry.googleSyncStatus ?? null,
             },
         };
     });
 
     const theme = isDarkMode ? "dark" : "light";
     const busyColors = CATEGORY_COLORS.busy[theme];
-    const busyEvents: EventInput[] = busySlots.map((slot, idx) => {
-        return {
-            id: `busy-${idx}`,
-            title: "Busy",
-            start: slot.start,
-            end: slot.end,
-            editable: false,
-            overlap: false,
-            display: "auto",
-            backgroundColor: busyColors.bgFallback,
-            borderColor: busyColors.borderFallback,
-            extendedProps: {
-                type: "busy-slot",
-            },
-        };
-    });
+
+    // De-duplicate Google freeBusy slots that line up with our own time entries.
+    // Once two-way sync is on, our entries are mirrored as Google events, so
+    // freeBusy reports them as busy time — without this filter the user sees
+    // every synced entry twice (once as the entry, once as a "Busy" overlay).
+    // We keep slots that DON'T overlap any local entry — those are foreign
+    // Google events the user added directly, which we still want to surface.
+    const entryRanges = entries
+        .filter((e) => !!e.startTime && !!e.endTime && !e.allDay)
+        .map((e) => ({
+            startMs: new Date(`${e.date}T${e.startTime}`).getTime(),
+            endMs: new Date(`${e.date}T${e.endTime}`).getTime(),
+        }));
+
+    const slotOverlapsAnyEntry = (slotStart: string, slotEnd: string) => {
+        const sStart = new Date(slotStart).getTime();
+        const sEnd = new Date(slotEnd).getTime();
+        if (!isFinite(sStart) || !isFinite(sEnd)) return false;
+        return entryRanges.some(
+            ({ startMs, endMs }) => sStart < endMs && sEnd > startMs
+        );
+    };
+
+    const busyEvents: EventInput[] = busySlots
+        .filter((slot) => !slotOverlapsAnyEntry(slot.start, slot.end))
+        .map((slot, idx) => {
+            return {
+                id: `busy-${idx}`,
+                title: "Busy",
+                start: slot.start,
+                end: slot.end,
+                editable: false,
+                overlap: false,
+                display: "auto",
+                backgroundColor: busyColors.bgFallback,
+                borderColor: busyColors.borderFallback,
+                extendedProps: {
+                    type: "busy-slot",
+                },
+            };
+        });
 
     return [...entryEvents, ...busyEvents];
 }
