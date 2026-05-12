@@ -266,11 +266,6 @@ async function startCronWorker() {
 
     registerCronJobs();
 
-    // Run idempotent jobs on startup for catch-up
-    runBirthdayReminders();
-    runNewYearLeaveReset();
-    runPublicHolidayCarryForward();
-
     console.log(`Cron worker started with ${tasks.length} scheduled job(s)`);
 }
 

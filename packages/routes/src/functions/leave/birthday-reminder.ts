@@ -23,10 +23,23 @@ type UpcomingBirthday = {
     daysUntil: number;
 };
 
+const SGT_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Singapore",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+});
+
+function getSgtDateString(): string {
+    return SGT_DATE_FORMATTER.format(new Date());
+}
+
 export async function getUpcomingBirthdays(
     daysAhead: number = 10
 ): Promise<UpcomingBirthday[]> {
-    const today = startOfDay(new Date());
+    const today = startOfDay(
+        parse(getSgtDateString(), "yyyy-MM-dd", new Date())
+    );
     const currentYear = today.getFullYear();
 
     const usersWithBirthdays = await db
@@ -102,6 +115,8 @@ export async function sendBirthdayReminders(): Promise<{
 
     let notificationsSent = 0;
 
+    const sgtDate = getSgtDateString();
+
     for (const birthday of upcomingBirthdays) {
         const daysText =
             birthday.daysUntil === 0
@@ -113,12 +128,15 @@ export async function sendBirthdayReminders(): Promise<{
         for (const adminId of adminUserIds) {
             if (adminId === birthday.id) continue;
 
+            const notificationId = `ntf_birthday_${adminId}_${birthday.id}_${sgtDate}`;
+
             await notificationService.sendToUser(adminId, {
                 type: NOTIFICATION_TYPES.LEAVES.UPCOMING_BIRTHDAY,
                 title: "Upcoming Birthday",
                 description: `${birthday.name}'s birthday is ${daysText}!`,
                 link: `${API_ENV.WEBAPP_URL}/dashboard/leave-manager`,
                 priority: "low",
+                notificationId,
             });
             notificationsSent++;
         }
