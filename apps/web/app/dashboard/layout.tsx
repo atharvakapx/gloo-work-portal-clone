@@ -1,9 +1,14 @@
+"use client";
+
 import { AnnouncementAckModal } from "@/components/announcements/announcement-ack-modal";
 import { AppSidebar } from "@/components/dashboard/layout/app-sidebar";
 import {
     SidebarInset,
     SidebarProvider,
 } from "@gloo-work-portal/ui/components/sidebar";
+import { useQueryClient } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import type React from "react";
 
 export default function DashLayout({
@@ -11,6 +16,16 @@ export default function DashLayout({
 }: {
     children: React.ReactNode;
 }) {
+    const pathname = usePathname();
+    const queryClient = useQueryClient();
+    useEffect(() => {
+        queryClient
+            .invalidateQueries({ queryKey: ["unread-announcements"] })
+            .catch((error) => {
+                console.warn("announcements.invalidate_failed", error);
+            });
+    }, [pathname, queryClient]);
+
     return (
         <SidebarProvider
             style={

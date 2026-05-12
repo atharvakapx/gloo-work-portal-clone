@@ -6,6 +6,11 @@ import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
 import { mapAppAccesses } from "@/lib/mapAppAccesses";
 import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
+import {
+    getAnnouncementsDismissalSnapshot,
+    markAnnouncementsDismissed,
+    useAnnouncementsModalStore,
+} from "@/stores/useAnnouncementsModalStore";
 import { APPS, USER_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import {
@@ -22,7 +27,8 @@ import { useEffect, useState } from "react";
 
 export function AnnouncementAckModal() {
     const { data: session } = useSession();
-    const { data: user } = useUser(session?.user.id ?? "");
+    const userId = session?.user.id ?? "";
+    const { data: user } = useUser(userId, !!userId);
     const appAccessMap = mapAppAccesses(user?.appAccesses);
     const hasAccess =
         session?.user.type === USER_TYPES.ADMIN ||
@@ -31,12 +37,32 @@ export function AnnouncementAckModal() {
     const { data: items = [] } = useUnreadAnnouncements({ enabled: hasAccess });
     const { mutateAsync, isPending } = useAcknowledgeAnnouncement();
     const [currentIndex, setCurrentIndex] = useState(0);
+    const isForcedOpen = useAnnouncementsModalStore((s) => s.isForcedOpen);
+
+    const [snapshot, setSnapshot] = useState<string[] | null | undefined>(
+        undefined
+    );
 
     useEffect(() => {
         if (currentIndex >= items.length) {
             setCurrentIndex(0);
         }
     }, [items.length, currentIndex]);
+
+    useEffect(() => {
+        if (!userId) {
+            setSnapshot(null);
+            return;
+        }
+
+        setSnapshot(getAnnouncementsDismissalSnapshot(userId));
+    }, [userId, isForcedOpen]);
+
+    const hasNewIds = items.some((i) => !snapshot?.includes(i.id));
+    const shouldShow =
+        snapshot !== undefined &&
+        items.length > 0 &&
+        (isForcedOpen || !snapshot || hasNewIds);
 
     const current = items[currentIndex];
 
@@ -45,7 +71,6 @@ export function AnnouncementAckModal() {
     }
 
     async function handleAcknowledge() {
-        // Snapshot the id before await — items may shrink while in-flight.
         const targetId = current.id;
         const toast = new ToastNotification("ack-modal");
 
@@ -64,17 +89,27 @@ export function AnnouncementAckModal() {
         }
     }
 
+    function handleOpenChange(open: boolean) {
+        if (open) {
+            return;
+        }
+
+        if (userId) {
+            const ids = items.map((i) => i.id);
+            markAnnouncementsDismissed(userId, ids);
+            setSnapshot(ids);
+        }
+
+        useAnnouncementsModalStore.getState().close();
+    }
+
     const sanitized = sanitizeRichHtml(current.content);
+    const footerCopy =
+        "Acknowledge now or dismiss this dialog and use the bell icon later.";
 
     return (
-        <Dialog open onOpenChange={() => undefined}>
-            <DialogContent
-                showCloseButton={false}
-                onPointerDownOutside={(e) => e.preventDefault()}
-                onEscapeKeyDown={(e) => e.preventDefault()}
-                onInteractOutside={(e) => e.preventDefault()}
-                className="bg-card/95 max-h-[90vh] sm:max-w-3xl"
-            >
+        <Dialog open={shouldShow} onOpenChange={handleOpenChange}>
+            <DialogContent className="bg-card/95 max-h-[90vh] sm:max-w-3xl">
                 <DialogHeader>
                     <p className="text-muted-foreground text-xs uppercase tracking-wide">
                         New announcement
@@ -100,7 +135,7 @@ export function AnnouncementAckModal() {
 
                 <div className="flex items-center justify-between gap-3 pt-2">
                     <p className="text-muted-foreground text-xs">
-                        You must acknowledge to continue using the dashboard.
+                        {footerCopy}
                     </p>
                     <Button onClick={handleAcknowledge} disabled={isPending}>
                         <Check className="mr-2 h-4 w-4" />
