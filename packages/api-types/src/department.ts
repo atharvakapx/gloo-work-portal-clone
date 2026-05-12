@@ -34,3 +34,12 @@ export type GetAllDepartmentsApiResponse = ApiResponseSuccess<
 >;
 
 export type GetDepartmentByIdApiResponse = ApiResponseSuccess<Department>;
+
+export type DepartmentOption = {
+    id: string;
+    name: string;
+};
+
+export type GetDepartmentOptionsApiResponse = ApiResponseSuccess<
+    DepartmentOption[]
+>;

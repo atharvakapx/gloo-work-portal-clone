@@ -26,6 +26,16 @@ export type ProjectAccess = {
     };
 };
 
+export type ProjectAccessDepartment = {
+    projectId: string;
+    bHours: string | null;
+    nbHours: string | null;
+    department: {
+        id: string;
+        name: string;
+    };
+};
+
 export type Project = {
     id: string;
     description: string | null;
@@ -44,6 +54,7 @@ export type Project = {
     };
     additionalLinks?: { description: string; link: string }[] | null;
     team?: ProjectAccess[];
+    teamDepartments?: ProjectAccessDepartment[];
     invoices?: ProjectInvoice[];
 };
 

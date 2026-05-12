@@ -24,12 +24,10 @@ import {
 } from "@gloo-work-portal/ui/components/sidebar";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
 import { getErrorMessage } from "@gloo-work-portal/utils/general";
+import { getInitials } from "@gloo-work-portal/utils/string";
 import { IconDotsVertical, IconLogout } from "@tabler/icons-react";
 import { ShieldCheck, User as UserIcon } from "lucide-react";
 import Link from "next/link";
-
-const profileImg =
-    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
 
 export function NavUser({ user }: { user: User }) {
     const { isMobile } = useSidebar();
@@ -60,11 +58,11 @@ export function NavUser({ user }: { user: User }) {
                         >
                             <Avatar className="h-8 w-8 rounded-lg">
                                 <AvatarImage
-                                    src={user.image.url ?? profileImg}
+                                    src={user.image.url ?? undefined}
                                     alt={user.name}
                                 />
                                 <AvatarFallback className="rounded-lg">
-                                    CN
+                                    {getInitials(user.name)}
                                 </AvatarFallback>
                             </Avatar>
 
@@ -97,11 +95,11 @@ export function NavUser({ user }: { user: User }) {
                             <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                                 <Avatar className="h-8 w-8 rounded-lg">
                                     <AvatarImage
-                                        src={user.image.url ?? profileImg}
+                                        src={user.image.url ?? undefined}
                                         alt={user.name}
                                     />
                                     <AvatarFallback className="rounded-lg">
-                                        CN
+                                        {getInitials(user.name)}
                                     </AvatarFallback>
                                 </Avatar>
                                 <div className="grid flex-1 text-left text-sm leading-tight">

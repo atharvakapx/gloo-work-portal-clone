@@ -18,6 +18,7 @@ import {
 import { getTableIdColumnType, getTableTrackingColumns } from "../utils";
 import { users } from "./auth";
 import { clientTable } from "./client";
+import { departmentTable } from "./department";
 import { uploadTable } from "./upload";
 
 export const projectTable = pgTable(
@@ -76,6 +77,27 @@ export const projectAccessTable = pgTable(
         primaryKey({
             columns: [table.projectId, table.userId],
             name: "project_access_pk",
+        }),
+    ]
+);
+
+export const projectAccessDepartmentTable = pgTable(
+    "project_access_departments",
+    {
+        ...getTableTrackingColumns(),
+        projectId: text("project_id")
+            .notNull()
+            .references(() => projectTable.id),
+        departmentId: text("department_id")
+            .notNull()
+            .references(() => departmentTable.id),
+        bHours: numeric("b_hours", { precision: 5, scale: 2 }).default("0"),
+        nbHours: numeric("nb_hours", { precision: 5, scale: 2 }).default("0"),
+    },
+    (table) => [
+        primaryKey({
+            columns: [table.projectId, table.departmentId],
+            name: "project_access_departments_pk",
         }),
     ]
 );

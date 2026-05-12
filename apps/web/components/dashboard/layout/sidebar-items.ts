@@ -68,6 +68,25 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         ],
     },
     {
+        title: "Announcements",
+        url: "/dashboard/announcements",
+        icon: IconSpeakerphone,
+        appKey: APPS.ANNOUNCEMENTS,
+        requiredLevel: APP_ACCESS_TYPES.USER,
+        items: [
+            {
+                title: "View Announcements",
+                url: "",
+                requiredLevel: APP_ACCESS_TYPES.USER,
+            },
+            {
+                title: "New Announcement",
+                url: "/create",
+                requiredLevel: APP_ACCESS_TYPES.ADMIN,
+            },
+        ],
+    },
+    {
         title: "Team Directory",
         url: "/dashboard/team-directory",
         icon: IconAddressBook,

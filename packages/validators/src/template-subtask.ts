@@ -169,10 +169,20 @@ export const updateTemplateSubtaskSchema = baseTemplateSubtaskFields
         }
     });
 
+export const reorderTemplateSubtasksSchema = z.object({
+    orderedIds: z
+        .array(z.string().min(1))
+        .min(1, "At least one ID is required"),
+});
+
 export type CreateTemplateSubtaskSchema = z.infer<
     typeof createTemplateSubtaskSchema
 >;
 
 export type UpdateTemplateSubtaskSchema = z.infer<
     typeof updateTemplateSubtaskSchema
+>;
+
+export type ReorderTemplateSubtasksSchema = z.infer<
+    typeof reorderTemplateSubtasksSchema
 >;

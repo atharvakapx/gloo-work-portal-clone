@@ -1,4 +1,9 @@
-import type { Project, ProjectInvoice } from "@gloo-work-portal/api-types";
+import type {
+    Project,
+    ProjectAccess,
+    ProjectAccessDepartment,
+    ProjectInvoice,
+} from "@gloo-work-portal/api-types";
 import {
     buildFilterQuery,
     buildSearchQuery,
@@ -14,6 +19,8 @@ import {
 import { db } from "@gloo-work-portal/db";
 import {
     clientTable,
+    departmentTable,
+    projectAccessDepartmentTable,
     projectAccessTable,
     projectInvoiceTable,
     projectTable,
@@ -23,7 +30,11 @@ import {
     uploadTable,
     users,
 } from "@gloo-work-portal/db/schemas";
-import type { NewProject, NewProjectAccess } from "@gloo-work-portal/db/types";
+import type {
+    NewProject,
+    NewProjectAccess,
+    NewProjectAccessDepartment,
+} from "@gloo-work-portal/db/types";
 import { API_ENV } from "@gloo-work-portal/env/api";
 import { notificationService } from "@gloo-work-portal/notifications";
 import { storage } from "@gloo-work-portal/storage";
@@ -104,6 +115,72 @@ function getProjectAccessSelect() {
             name: users.name,
         },
     };
+}
+
+function getProjectAccessDepartmentSelect() {
+    return {
+        projectId: projectAccessDepartmentTable.projectId,
+        bHours: projectAccessDepartmentTable.bHours,
+        nbHours: projectAccessDepartmentTable.nbHours,
+        department: {
+            id: departmentTable.id,
+            name: departmentTable.name,
+        },
+    };
+}
+
+async function fetchProjectTeamDepartments(projectId: string) {
+    return db
+        .select(getProjectAccessDepartmentSelect())
+        .from(projectAccessDepartmentTable)
+        .innerJoin(
+            departmentTable,
+            eq(departmentTable.id, projectAccessDepartmentTable.departmentId)
+        )
+        .where(eq(projectAccessDepartmentTable.projectId, projectId));
+}
+
+async function fetchProjectTeamsByProjectIds(
+    projectIds: string[]
+): Promise<Map<string, ProjectAccess[]>> {
+    const map = new Map<string, ProjectAccess[]>();
+    if (projectIds.length === 0) return map;
+
+    const rows = await db
+        .select(getProjectAccessSelect())
+        .from(projectAccessTable)
+        .innerJoin(users, eq(users.id, projectAccessTable.userId))
+        .where(inArray(projectAccessTable.projectId, projectIds));
+
+    for (const row of rows) {
+        const arr = map.get(row.projectId);
+        if (arr) arr.push(row);
+        else map.set(row.projectId, [row]);
+    }
+    return map;
+}
+
+async function fetchProjectTeamDepartmentsByProjectIds(
+    projectIds: string[]
+): Promise<Map<string, ProjectAccessDepartment[]>> {
+    const map = new Map<string, ProjectAccessDepartment[]>();
+    if (projectIds.length === 0) return map;
+
+    const rows = await db
+        .select(getProjectAccessDepartmentSelect())
+        .from(projectAccessDepartmentTable)
+        .innerJoin(
+            departmentTable,
+            eq(departmentTable.id, projectAccessDepartmentTable.departmentId)
+        )
+        .where(inArray(projectAccessDepartmentTable.projectId, projectIds));
+
+    for (const row of rows) {
+        const arr = map.get(row.projectId);
+        if (arr) arr.push(row);
+        else map.set(row.projectId, [row]);
+    }
+    return map;
 }
 
 export async function createProject(
@@ -244,14 +321,18 @@ export async function getAllProjectsOfClient(
 
     const result: Project[] = [];
 
-    for (const project of projects) {
-        const team = await db
-            .select(getProjectAccessSelect())
-            .from(projectAccessTable)
-            .innerJoin(users, eq(users.id, projectAccessTable.userId))
-            .where(eq(projectAccessTable.projectId, project.id));
+    const projectIds = projects.map((p) => p.id);
+    const [teamMap, teamDepartmentMap] = await Promise.all([
+        fetchProjectTeamsByProjectIds(projectIds),
+        fetchProjectTeamDepartmentsByProjectIds(projectIds),
+    ]);
 
-        result.push({ ...project, team });
+    for (const project of projects) {
+        result.push({
+            ...project,
+            team: teamMap.get(project.id) ?? [],
+            teamDepartments: teamDepartmentMap.get(project.id) ?? [],
+        });
     }
 
     const totalProjectsCount = await getTotalCount({
@@ -337,14 +418,18 @@ export async function getAllProjectsOfUser(
 
     const result = [];
 
-    for (const project of projects) {
-        const team = await db
-            .select(getProjectAccessSelect())
-            .from(projectAccessTable)
-            .innerJoin(users, eq(users.id, projectAccessTable.userId))
-            .where(eq(projectAccessTable.projectId, project.id));
+    const projectIds = projects.map((p) => p.id);
+    const [teamMap, teamDepartmentMap] = await Promise.all([
+        fetchProjectTeamsByProjectIds(projectIds),
+        fetchProjectTeamDepartmentsByProjectIds(projectIds),
+    ]);
 
-        result.push({ ...project, team });
+    for (const project of projects) {
+        result.push({
+            ...project,
+            team: teamMap.get(project.id) ?? [],
+            teamDepartments: teamDepartmentMap.get(project.id) ?? [],
+        });
     }
 
     const countResult = await db
@@ -422,14 +507,18 @@ export async function getAllProjects(params: ApiParams) {
 
     const result = [];
 
-    for (const project of projects) {
-        const team = await db
-            .select(getProjectAccessSelect())
-            .from(projectAccessTable)
-            .innerJoin(users, eq(users.id, projectAccessTable.userId))
-            .where(eq(projectAccessTable.projectId, project.id));
+    const projectIds = projects.map((p) => p.id);
+    const [teamMap, teamDepartmentMap] = await Promise.all([
+        fetchProjectTeamsByProjectIds(projectIds),
+        fetchProjectTeamDepartmentsByProjectIds(projectIds),
+    ]);
 
-        result.push({ ...project, team });
+    for (const project of projects) {
+        result.push({
+            ...project,
+            team: teamMap.get(project.id) ?? [],
+            teamDepartments: teamDepartmentMap.get(project.id) ?? [],
+        });
     }
 
     const countResult = await db
@@ -501,7 +590,9 @@ export async function getProjectById(id: string) {
         }))
     );
 
-    const result = { ...project, team, invoices };
+    const teamDepartments = await fetchProjectTeamDepartments(id);
+
+    const result = { ...project, team, teamDepartments, invoices };
 
     return result;
 }
@@ -529,13 +620,29 @@ export async function updateProject(
         type,
         invoices,
         additionalLinks,
+        clientId,
     } = data;
+
+    if (clientId) {
+        const [client] = await db
+            .select({ id: clientTable.id })
+            .from(clientTable)
+            .where(eq(clientTable.id, clientId));
+
+        if (!client) {
+            throw new Error("Client doesn't exist!");
+        }
+    }
 
     const projectData: Partial<NewProject> = {
         description,
         title,
         status,
     };
+
+    if (clientId) {
+        projectData.clientId = clientId;
+    }
 
     if (additionalLinks !== undefined) {
         projectData.additionalLinks = additionalLinks;
@@ -549,7 +656,9 @@ export async function updateProject(
         projectData.startDate = new Date(startDate).toISOString();
     }
 
-    if (endDate) {
+    if (endDate === null) {
+        projectData.endDate = null;
+    } else if (endDate) {
         projectData.endDate = new Date(endDate).toISOString();
     }
 
@@ -623,7 +732,7 @@ export async function updateProject(
 export async function updateProjectAccess(
     data: CreateProjectAccessSchema & { projectId: string }
 ) {
-    const { items, projectId } = data;
+    const { items, departments, projectId } = data;
 
     // Ensure project exists
     const [existingProject] = await db
@@ -716,6 +825,69 @@ export async function updateProjectAccess(
         }
     }
 
+    // Diff department rows
+    const existingDeptList = await db
+        .select({
+            departmentId: projectAccessDepartmentTable.departmentId,
+            bHours: projectAccessDepartmentTable.bHours,
+            nbHours: projectAccessDepartmentTable.nbHours,
+        })
+        .from(projectAccessDepartmentTable)
+        .where(eq(projectAccessDepartmentTable.projectId, projectId));
+
+    const existingDeptMap = new Map<
+        string,
+        { bHours: number; nbHours: number }
+    >();
+
+    for (const entry of existingDeptList) {
+        existingDeptMap.set(entry.departmentId, {
+            bHours: parseFloat(entry.bHours ?? "0"),
+            nbHours: parseFloat(entry.nbHours ?? "0"),
+        });
+    }
+
+    const deptToUpdate: {
+        departmentId: string;
+        bHours: number;
+        nbHours: number;
+    }[] = [];
+    const deptToInsert: NewProjectAccessDepartment[] = [];
+    const deptToRevoke: string[] = [];
+
+    for (const dept of departments) {
+        const existing = existingDeptMap.get(dept.departmentId);
+        const normalizedBHours = Number(dept.bHours) || 0;
+        const normalizedNbHours = Number(dept.nbHours) || 0;
+
+        if (!dept.access) {
+            if (existing) deptToRevoke.push(dept.departmentId);
+            continue;
+        }
+
+        if (!existing) {
+            deptToInsert.push({
+                projectId,
+                departmentId: dept.departmentId,
+                bHours: normalizedBHours.toFixed(2),
+                nbHours: normalizedNbHours.toFixed(2),
+            });
+            continue;
+        }
+
+        const hasChanged =
+            existing.bHours !== normalizedBHours ||
+            existing.nbHours !== normalizedNbHours;
+
+        if (hasChanged) {
+            deptToUpdate.push({
+                departmentId: dept.departmentId,
+                bHours: normalizedBHours,
+                nbHours: normalizedNbHours,
+            });
+        }
+    }
+
     // Run in a transaction
     await db.transaction(async (tx) => {
         // Bulk delete
@@ -748,6 +920,43 @@ export async function updateProjectAccess(
                     and(
                         eq(projectAccessTable.userId, userId),
                         eq(projectAccessTable.projectId, projectId)
+                    )
+                );
+        }
+
+        // Department rows
+        if (deptToRevoke.length > 0) {
+            await tx
+                .delete(projectAccessDepartmentTable)
+                .where(
+                    and(
+                        eq(projectAccessDepartmentTable.projectId, projectId),
+                        inArray(
+                            projectAccessDepartmentTable.departmentId,
+                            deptToRevoke
+                        )
+                    )
+                );
+        }
+
+        if (deptToInsert.length > 0) {
+            await tx.insert(projectAccessDepartmentTable).values(deptToInsert);
+        }
+
+        for (const { departmentId, bHours, nbHours } of deptToUpdate) {
+            await tx
+                .update(projectAccessDepartmentTable)
+                .set({
+                    bHours: bHours.toFixed(2),
+                    nbHours: nbHours.toFixed(2),
+                })
+                .where(
+                    and(
+                        eq(projectAccessDepartmentTable.projectId, projectId),
+                        eq(
+                            projectAccessDepartmentTable.departmentId,
+                            departmentId
+                        )
                     )
                 );
         }
@@ -1004,6 +1213,18 @@ export async function duplicateProject({
                     accessType: member.accessType,
                     bHours: member.bHours ?? "0",
                     nbHours: member.nbHours ?? "0",
+                }))
+            );
+        }
+
+        // 2b. Copy department access placeholders
+        if (source.teamDepartments && source.teamDepartments.length > 0) {
+            await tx.insert(projectAccessDepartmentTable).values(
+                source.teamDepartments.map((dept) => ({
+                    projectId: created.id,
+                    departmentId: dept.department.id,
+                    bHours: dept.bHours ?? "0",
+                    nbHours: dept.nbHours ?? "0",
                 }))
             );
         }

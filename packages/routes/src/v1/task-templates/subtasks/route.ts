@@ -1,6 +1,7 @@
 import type {
     CreateTemplateSubtaskApiResponse,
     DeleteTemplateSubtaskApiResponse,
+    ReorderTemplateSubtasksApiResponse,
     UpdateTemplateSubtaskApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -13,12 +14,14 @@ import {
 import { getErrorMessage, tryCatch } from "@gloo-work-portal/utils/general";
 import {
     createTemplateSubtaskSchema,
+    reorderTemplateSubtasksSchema,
     updateTemplateSubtaskSchema,
 } from "@gloo-work-portal/validators/template-subtask";
 import { Hono } from "hono";
 import {
     createTemplateSubtask,
     deleteTemplateSubtask,
+    reorderTemplateSubtasks,
     updateTemplateSubtask,
 } from "../../../functions/template-subtask";
 import type { HonoVariables } from "../../../types";
@@ -70,6 +73,48 @@ templateSubtasksRoutes.post(
                 "Template subtask created successfully!"
             ) satisfies CreateTemplateSubtaskApiResponse,
             API_RESPONSE_STATUS_CODES.CREATED
+        );
+    }
+);
+
+// Reorder subtasks
+templateSubtasksRoutes.post(
+    "/reorder",
+    checkAuthOrRejectUnauthorized(),
+    checkAppAccessOrRejectUnauthorized({
+        appName: APPS.PROJECT_MANAGER,
+    }),
+    async (c) => {
+        const { templateId } = c.req.param();
+
+        const { data, error } = await validateReqBody(
+            c.req,
+            reorderTemplateSubtasksSchema
+        );
+
+        if (error) {
+            return c.json(
+                getErrorApiResponse(error),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        const [result, reorderError] = await tryCatch(
+            reorderTemplateSubtasks(templateId, data.orderedIds)
+        );
+
+        if (reorderError) {
+            return c.json(
+                getErrorApiResponse(getErrorMessage(reorderError)),
+                API_RESPONSE_STATUS_CODES.BAD_REQUEST
+            );
+        }
+
+        return c.json(
+            getSuccessApiResponse(
+                result,
+                "Template subtasks reordered successfully!"
+            ) satisfies ReorderTemplateSubtasksApiResponse
         );
     }
 );

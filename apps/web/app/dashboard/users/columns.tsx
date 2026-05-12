@@ -5,11 +5,8 @@ import {
     AvatarFallback,
     AvatarImage,
 } from "@gloo-work-portal/ui/components/avatar";
-import { Capitalize } from "@gloo-work-portal/utils/string";
+import { Capitalize, getInitials } from "@gloo-work-portal/utils/string";
 import { type ColumnDef } from "@tanstack/react-table";
-
-const profileImg =
-    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
 
 export const columns: ColumnDef<User>[] = [
     {
@@ -19,11 +16,11 @@ export const columns: ColumnDef<User>[] = [
             <div className="flex items-center gap-2">
                 <Avatar className="size-6">
                     <AvatarImage
-                        src={original.image?.url ?? profileImg}
+                        src={original.image?.url ?? undefined}
                         alt="profile"
                     />
-                    <AvatarFallback>
-                        {original.name?.charAt(0)?.toUpperCase() || "U"}
+                    <AvatarFallback className="text-[10px]">
+                        {getInitials(original.name)}
                     </AvatarFallback>
                 </Avatar>
 

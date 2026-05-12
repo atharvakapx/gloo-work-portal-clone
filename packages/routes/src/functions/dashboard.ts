@@ -23,6 +23,7 @@ import {
     expenseTable,
     leadTable,
     leaveApplicationTable,
+    projectAccessDepartmentTable,
     projectTable,
     taskAssigneeTable,
     taskTable,
@@ -38,7 +39,7 @@ import {
     startOfWeek,
     startOfYear,
 } from "date-fns";
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 import { getUnreadNotificationCount } from "./notification";
 
 const DEFAULT_AVAILABLE_HOURS_PER_MONTH = 115;
@@ -519,51 +520,107 @@ function countWorkingDays(startDate: string, endDate: string): number {
     return count;
 }
 
+function toFiniteNumber(value: unknown): number {
+    const n = typeof value === "number" ? value : Number(value);
+    return Number.isFinite(n) ? n : 0;
+}
+
 export async function getTeamCapacity(
     startDate: string,
     endDate: string,
     period?: string
 ): Promise<TeamCapacityResponse> {
-    const [activeUsers, timeEntries] = await Promise.all([
-        db
-            .select({
-                userId: users.id,
-                userName: users.name,
-                availableHoursPerMonth: users.availableHoursPerMonth,
-                departmentId: departmentTable.id,
-                departmentName: departmentTable.name,
-            })
-            .from(users)
-            .leftJoin(
-                departmentUserTable,
-                eq(departmentUserTable.userId, users.id)
-            )
-            .leftJoin(
-                departmentTable,
-                eq(departmentTable.id, departmentUserTable.departmentId)
-            )
-            .where(eq(users.isDeleted, false)),
-        db
-            .select({
-                userId: timeEntryTable.userId,
-                totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
-                billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.BILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
-                nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.UNBILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
-            })
-            .from(timeEntryTable)
-            .where(
-                and(
-                    eq(timeEntryTable.isDeleted, false),
-                    inArray(timeEntryTable.type, [
-                        TIME_ENTRY_TYPES.BILLED_TASK,
-                        TIME_ENTRY_TYPES.UNBILLED_TASK,
-                    ]),
-                    gte(timeEntryTable.date, startDate),
-                    lte(timeEntryTable.date, endDate)
+    try {
+        return await computeTeamCapacity(startDate, endDate, period);
+    } catch (err) {
+        console.error("getTeamCapacity failed", {
+            startDate,
+            endDate,
+            period,
+            err,
+        });
+        throw err;
+    }
+}
+
+async function computeTeamCapacity(
+    startDate: string,
+    endDate: string,
+    period?: string
+): Promise<TeamCapacityResponse> {
+    const [activeUsers, timeEntries, departmentAllocations] = await Promise.all(
+        [
+            db
+                .select({
+                    userId: users.id,
+                    userName: users.name,
+                    availableHoursPerMonth: users.availableHoursPerMonth,
+                    departmentId: departmentTable.id,
+                    departmentName: departmentTable.name,
+                })
+                .from(users)
+                .leftJoin(
+                    departmentUserTable,
+                    eq(departmentUserTable.userId, users.id)
                 )
-            )
-            .groupBy(timeEntryTable.userId),
-    ]);
+                .leftJoin(
+                    departmentTable,
+                    eq(departmentTable.id, departmentUserTable.departmentId)
+                )
+                .where(eq(users.isDeleted, false)),
+            db
+                .select({
+                    userId: timeEntryTable.userId,
+                    totalHours: sql<number>`COALESCE(SUM(CAST(${timeEntryTable.durationInHours} AS numeric)), 0)`,
+                    billableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.BILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                    nonBillableHours: sql<number>`COALESCE(SUM(CASE WHEN ${timeEntryTable.type} = ${TIME_ENTRY_TYPES.UNBILLED_TASK} THEN CAST(${timeEntryTable.durationInHours} AS numeric) ELSE 0 END), 0)`,
+                })
+                .from(timeEntryTable)
+                .where(
+                    and(
+                        eq(timeEntryTable.isDeleted, false),
+                        inArray(timeEntryTable.type, [
+                            TIME_ENTRY_TYPES.BILLED_TASK,
+                            TIME_ENTRY_TYPES.UNBILLED_TASK,
+                        ]),
+                        gte(timeEntryTable.date, startDate),
+                        lte(timeEntryTable.date, endDate)
+                    )
+                )
+                .groupBy(timeEntryTable.userId),
+            db
+                .select({
+                    departmentId: projectAccessDepartmentTable.departmentId,
+                    departmentName: departmentTable.name,
+                    bHours: projectAccessDepartmentTable.bHours,
+                    nbHours: projectAccessDepartmentTable.nbHours,
+                    projectStartDate: projectTable.startDate,
+                    projectEndDate: projectTable.endDate,
+                })
+                .from(projectAccessDepartmentTable)
+                .innerJoin(
+                    projectTable,
+                    eq(projectTable.id, projectAccessDepartmentTable.projectId)
+                )
+                .innerJoin(
+                    departmentTable,
+                    eq(
+                        departmentTable.id,
+                        projectAccessDepartmentTable.departmentId
+                    )
+                )
+                .where(
+                    and(
+                        eq(projectTable.isDeleted, false),
+                        lte(projectTable.startDate, endDate),
+                        or(
+                            isNull(projectTable.endDate),
+                            gte(projectTable.endDate, startDate)
+                        )
+                    )
+                ),
+        ]
+    );
 
     const timeMap = new Map(timeEntries.map((t) => [t.userId, t]));
 
@@ -599,8 +656,9 @@ export async function getTeamCapacity(
 
     const entries: CapacityEntry[] = activeUsers.map((user) => {
         const time = timeMap.get(user.userId);
-        const monthlyHours =
-            user.availableHoursPerMonth ?? DEFAULT_AVAILABLE_HOURS_PER_MONTH;
+        const monthlyHours = Number.isFinite(user.availableHoursPerMonth)
+            ? (user.availableHoursPerMonth as number)
+            : DEFAULT_AVAILABLE_HOURS_PER_MONTH;
         const availableHours = getAvailableHours(monthlyHours);
 
         return {
@@ -608,10 +666,12 @@ export async function getTeamCapacity(
             userName: user.userName,
             departmentId: user.departmentId,
             departmentName: user.departmentName,
-            totalHours: Number(Number(time?.totalHours ?? 0).toFixed(1)),
-            billableHours: Number(Number(time?.billableHours ?? 0).toFixed(1)),
+            totalHours: Number(toFiniteNumber(time?.totalHours).toFixed(1)),
+            billableHours: Number(
+                toFiniteNumber(time?.billableHours).toFixed(1)
+            ),
             nonBillableHours: Number(
-                Number(time?.nonBillableHours ?? 0).toFixed(1)
+                toFiniteNumber(time?.nonBillableHours).toFixed(1)
             ),
             availableHours,
         };
@@ -640,9 +700,82 @@ export async function getTeamCapacity(
                 totalHours: entry.totalHours,
                 billableHours: entry.billableHours,
                 nonBillableHours: entry.nonBillableHours,
+                unassignedHours: 0,
                 availableHours: entry.availableHours,
                 memberCount: 0,
                 members: [entry],
+            });
+        }
+    }
+
+    const projectWorkingDayCache = new Map<string, number>();
+
+    for (const allocation of departmentAllocations) {
+        const totalAllocation =
+            toFiniteNumber(allocation.bHours) +
+            toFiniteNumber(allocation.nbHours);
+
+        const intersectStart =
+            allocation.projectStartDate > startDate
+                ? allocation.projectStartDate
+                : startDate;
+
+        let proRatedUnassigned: number;
+
+        if (allocation.projectEndDate) {
+            // Bounded project: pro-rate the allocation over project lifetime.
+            const projectKey = `${allocation.projectStartDate}|${allocation.projectEndDate}`;
+            let projectWorkingDays = projectWorkingDayCache.get(projectKey);
+            if (projectWorkingDays === undefined) {
+                projectWorkingDays = countWorkingDays(
+                    allocation.projectStartDate,
+                    allocation.projectEndDate
+                );
+                projectWorkingDayCache.set(projectKey, projectWorkingDays);
+            }
+            if (projectWorkingDays <= 0) continue;
+
+            const intersectEnd =
+                allocation.projectEndDate < endDate
+                    ? allocation.projectEndDate
+                    : endDate;
+            if (intersectStart > intersectEnd) continue;
+
+            const intersectDays = countWorkingDays(
+                intersectStart,
+                intersectEnd
+            );
+            proRatedUnassigned =
+                (totalAllocation * intersectDays) / projectWorkingDays;
+        } else {
+            // Open-ended project: treat bHours/nbHours as a monthly commitment
+            // and scale to the dashboard window using the same working-day
+            // logic as user availability.
+            if (intersectStart > endDate) continue;
+            const intersectDays = countWorkingDays(intersectStart, endDate);
+            proRatedUnassigned =
+                (totalAllocation * intersectDays) / WORKING_DAYS_PER_MONTH;
+        }
+
+        if (!Number.isFinite(proRatedUnassigned) || proRatedUnassigned <= 0) {
+            continue;
+        }
+
+        const existing = departmentMap.get(allocation.departmentId);
+        if (existing) {
+            existing.unassignedHours += proRatedUnassigned;
+            existing.totalHours += proRatedUnassigned;
+        } else {
+            departmentMap.set(allocation.departmentId, {
+                departmentId: allocation.departmentId,
+                departmentName: allocation.departmentName,
+                totalHours: proRatedUnassigned,
+                billableHours: 0,
+                nonBillableHours: 0,
+                unassignedHours: proRatedUnassigned,
+                availableHours: 0,
+                memberCount: 0,
+                members: [],
             });
         }
     }
@@ -652,6 +785,7 @@ export async function getTeamCapacity(
         totalHours: Number(dept.totalHours.toFixed(1)),
         billableHours: Number(dept.billableHours.toFixed(1)),
         nonBillableHours: Number(dept.nonBillableHours.toFixed(1)),
+        unassignedHours: Number(dept.unassignedHours.toFixed(1)),
         availableHours: Number(dept.availableHours.toFixed(1)),
         memberCount: dept.members.length,
     }));

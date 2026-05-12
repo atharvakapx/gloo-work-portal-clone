@@ -3,6 +3,7 @@ import type {
     DeleteDepartmentApiResponse,
     GetAllDepartmentsApiResponse,
     GetDepartmentByIdApiResponse,
+    GetDepartmentOptionsApiResponse,
     UpdateDepartmentApiResponse,
 } from "@gloo-work-portal/api-types";
 import { API_RESPONSE_STATUS_CODES } from "@gloo-work-portal/constants/api";
@@ -24,6 +25,7 @@ import {
     deleteDepartment,
     getAllDepartments,
     getDepartmentById,
+    listDepartmentOptions,
     updateDepartment,
 } from "../../functions/department";
 import type { HonoVariables } from "../../types";
@@ -87,6 +89,21 @@ departmentsRoutes.get(
                 departments,
                 "All departments fetched successfully!"
             ) satisfies GetAllDepartmentsApiResponse
+        );
+    }
+);
+
+departmentsRoutes.get(
+    "/options",
+    checkAuthOrRejectUnauthorized(),
+    async (c) => {
+        const options = await listDepartmentOptions();
+
+        return c.json(
+            getSuccessApiResponse(
+                options,
+                "Department options fetched successfully!"
+            ) satisfies GetDepartmentOptionsApiResponse
         );
     }
 );

@@ -1,3 +1,4 @@
+export * from "./announcement.ts";
 export * from "./calendar.ts";
 export * from "./dashboard.ts";
 export * from "./campaign.ts";

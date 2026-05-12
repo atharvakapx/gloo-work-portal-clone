@@ -8,6 +8,7 @@ import { adminLeavesRoutes } from "./admin/leaves/route";
 import { adminPublicHolidaysRoutes } from "./admin/public-holidays/route";
 import { adminTeamRulesRoutes } from "./admin/team-rules/route";
 import { adminTimeManagerRoutes } from "./admin/time-manager/route";
+import { announcementsRoutes } from "./announcements/route";
 import { authRoutes } from "./auth/route";
 import { calendarGoogleRoutes } from "./calendar/google/route";
 import { googleCalendarWebhookRoutes } from "./calendar/google/webhook/route";
@@ -147,5 +148,6 @@ v1Routes.route("/", adminTeamRulesRoutes);
 v1Routes.route("/", adminTimeManagerRoutes);
 v1Routes.route("/", userDashboardRoutes);
 v1Routes.route("/", adminDashboardRoutes);
+v1Routes.route("/", announcementsRoutes);
 
 export { v1Routes };

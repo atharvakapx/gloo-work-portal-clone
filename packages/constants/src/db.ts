@@ -43,6 +43,7 @@ export const DB_ID_PREFIXES = {
     LEAVE_SETTINGS: "lsg",
     PROJECT_INVOICE: "piv",
     TEAM_RULE_SECTION: "trs",
+    ANNOUNCEMENT: "ann",
 } as const;
 
 export const EXPENSE_TYPES = {
@@ -96,6 +97,7 @@ export const PROJECT_ACCESS_TYPES = {
 export const APPS = {
     DASHBOARD: "dashboard",
     TEAM_RULES: "house_rules",
+    ANNOUNCEMENTS: "announcements",
     TEAM_DIRECTORY: "team_directory",
     EXPENSES: "submit_expense_form",
     PASSWORD_MANAGER: "password_manager",
@@ -302,6 +304,10 @@ export const NOTIFICATION_TYPES = {
         SUBMISSION_ANSWERED: "submission_answered",
         RESPONSE_REQUESTED: "response_requested",
     },
+    ANNOUNCEMENTS: {
+        ANNOUNCEMENT_PUBLISHED: "announcement_published",
+        ANNOUNCEMENT_UPDATED: "announcement_updated",
+    },
 } as const;
 
 export const QUOTATION_PRICING_TYPES = {
@@ -347,19 +353,11 @@ export const HALF_DAY_PERIODS = {
     AFTERNOON: "afternoon",
 } as const;
 
-export const TIME_OFF_START_OPTIONS = [
-    "09:30",
-    "11:30",
-    "13:30",
-    "15:30",
-] as const;
+export const TIME_OFF_START_OPTIONS = ["09:30", "16:30"] as const;
 
 export const TIME_OFF_END_MAP: Record<string, string> = {
     "09:30": "11:30",
-    "11:30": "13:30",
-    "13:30": "15:30",
-    "15:30": "17:30",
-    "17:30": "19:30",
+    "16:30": "18:30",
 };
 
 export const LEAVE_BALANCE_ADJUSTMENT_TYPES = {

@@ -21,19 +21,14 @@ function Avatar({
     );
 }
 
-const profileImg =
-    "https://static.vecteezy.com/system/resources/previews/005/544/718/non_2x/profile-icon-design-free-vector.jpg";
-
 function AvatarImage({
     className,
-    src,
     ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Image>) {
     return (
         <AvatarPrimitive.Image
             data-slot="avatar-image"
-            className={cn("aspect-square size-full", className)}
-            src={src || profileImg}
+            className={cn("aspect-square size-full object-cover", className)}
             {...props}
         />
     );
@@ -47,7 +42,7 @@ function AvatarFallback({
         <AvatarPrimitive.Fallback
             data-slot="avatar-fallback"
             className={cn(
-                "bg-muted flex size-full items-center justify-center rounded-full",
+                "bg-muted flex size-full items-center justify-center rounded-full text-sm font-medium uppercase",
                 className
             )}
             {...props}

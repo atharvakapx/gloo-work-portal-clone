@@ -1,6 +1,10 @@
 import type { TeamDirectoryUser } from "@gloo-work-portal/api-types";
-import { Avatar, AvatarImage } from "@gloo-work-portal/ui/components/avatar";
-import { AvatarFallback } from "@radix-ui/react-avatar";
+import {
+    Avatar,
+    AvatarFallback,
+    AvatarImage,
+} from "@gloo-work-portal/ui/components/avatar";
+import { getInitials } from "@gloo-work-portal/utils/string";
 import Link from "next/link";
 import { FaDiscord, FaPhoneAlt } from "react-icons/fa";
 import { FaLocationDot } from "react-icons/fa6";
@@ -23,8 +27,8 @@ export function RenderTeamDirectory({ data }: { data: TeamDirectoryUser[] }) {
                                     src={user.image?.url ?? undefined}
                                     alt="profile"
                                 />
-                                <AvatarFallback className="from-primary/20 to-primary/10 text-primary bg-gradient-to-br text-xl font-bold">
-                                    {user.name?.charAt(0)?.toUpperCase() || "U"}
+                                <AvatarFallback className="from-primary/20 to-primary/10 text-primary bg-gradient-to-br text-2xl font-bold">
+                                    {getInitials(user.name)}
                                 </AvatarFallback>
                             </Avatar>
                         </div>
