@@ -128,11 +128,9 @@ export async function sendBirthdayReminders(): Promise<{
 
     for (const birthday of dueBirthdays) {
         const daysText =
-            birthday.daysUntil === 0
-                ? "today"
-                : birthday.daysUntil === 1
-                  ? "tomorrow"
-                  : `in ${birthday.daysUntil} days`;
+            birthday.daysUntil === 1
+                ? "tomorrow"
+                : `in ${birthday.daysUntil} days`;
 
         for (const adminId of adminUserIds) {
             if (adminId === birthday.id) continue;
