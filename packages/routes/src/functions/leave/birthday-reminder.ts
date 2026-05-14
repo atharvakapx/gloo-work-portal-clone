@@ -94,14 +94,23 @@ async function getLeaveManagerAdmins(): Promise<string[]> {
     return admins.map((a) => a.userId);
 }
 
+const REMINDER_DAYS = new Set<number>([10, 1]);
+
 export async function sendBirthdayReminders(): Promise<{
     birthdaysFound: number;
     notificationsSent: number;
 }> {
     const upcomingBirthdays = await getUpcomingBirthdays(10);
 
-    if (upcomingBirthdays.length === 0) {
-        return { birthdaysFound: 0, notificationsSent: 0 };
+    const dueBirthdays = upcomingBirthdays.filter((b) =>
+        REMINDER_DAYS.has(b.daysUntil)
+    );
+
+    if (dueBirthdays.length === 0) {
+        return {
+            birthdaysFound: upcomingBirthdays.length,
+            notificationsSent: 0,
+        };
     }
 
     const adminUserIds = await getLeaveManagerAdmins();
@@ -117,7 +126,7 @@ export async function sendBirthdayReminders(): Promise<{
 
     const sgtDate = getSgtDateString();
 
-    for (const birthday of upcomingBirthdays) {
+    for (const birthday of dueBirthdays) {
         const daysText =
             birthday.daysUntil === 0
                 ? "today"
