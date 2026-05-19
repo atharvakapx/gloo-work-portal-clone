@@ -14,8 +14,17 @@ const {
     S3_ENDPOINT,
     S3_BUCKET,
     S3_REGION,
-    S3_PUBLIC_URL,
 } = API_ENV;
+
+// CDN hostname for public objects. Hardcoded per env because the hostnames are
+// settled (cdn.gloo.work / cdn-dev.gloo.work) and pushing them through env is
+// just a footgun — a missing or typo'd value silently bakes broken URLs into
+// the description HTML. Edit here if a new env (e.g. real `preview`) needs its
+// own CDN.
+const PUBLIC_CDN_URL =
+    API_ENV.API_ENV === "production"
+        ? "https://cdn.gloo.work"
+        : "https://cdn-dev.gloo.work";
 
 const s3Client = new S3Client({
     region: S3_REGION,
@@ -60,7 +69,7 @@ export class Storage {
 
     async getFileUrl(args: { key: string; isPublic: boolean }) {
         if (args.isPublic) {
-            return `${S3_PUBLIC_URL}/${this.getKey(args.key, args.isPublic)}`;
+            return `${PUBLIC_CDN_URL}/${this.getKey(args.key, args.isPublic)}`;
         }
 
         const command = new GetObjectCommand({
