@@ -1,7 +1,7 @@
 "use client";
 
+import { RichTextView } from "@/components/rich-description";
 import { useAcknowledgeAnnouncement } from "@/hooks/announcements/useAcknowledgeAnnouncement";
-import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
 import type { Announcement } from "@gloo-work-portal/api-types";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { ToastNotification } from "@gloo-work-portal/ui/lib/utils";
@@ -30,7 +30,6 @@ export function AnnouncementsItem({
 }: AnnouncementsItemProps) {
     const { mutateAsync, isPending } = useAcknowledgeAnnouncement();
     const preview = buildPreview(item.content);
-    const sanitized = sanitizeRichHtml(item.content);
 
     async function handleAcknowledge() {
         const toast = new ToastNotification("ann-item-ack");
@@ -74,9 +73,9 @@ export function AnnouncementsItem({
             </button>
             {isExpanded && (
                 <div className="flex flex-col gap-3 px-4 pb-4">
-                    <div
-                        className="tiptap max-w-none text-sm"
-                        dangerouslySetInnerHTML={{ __html: sanitized }}
+                    <RichTextView
+                        html={item.content}
+                        className="min-h-0 text-sm"
                     />
                     <div className="flex justify-end">
                         <Button

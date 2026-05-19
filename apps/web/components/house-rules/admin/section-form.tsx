@@ -1,6 +1,7 @@
 "use client";
 
 import { TeamRulesEditor } from "@/components/house-rules/admin/team-rules-editor";
+import { RichTextView } from "@/components/rich-description";
 import { useAdminTeamRuleSections } from "@/hooks/team-rules/useAdminTeamRuleSections";
 import { Button } from "@gloo-work-portal/ui/components/button";
 import { Input } from "@gloo-work-portal/ui/components/input";
@@ -12,7 +13,6 @@ import {
     TabsList,
     TabsTrigger,
 } from "@gloo-work-portal/ui/components/tabs";
-import DOMPurify from "dompurify";
 import { Eye, Save } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
@@ -254,19 +254,16 @@ export function SectionForm({
                                 </h2>
                             </div>
                         )}
-                        {/* Content is sanitized with DOMPurify before rendering */}
-                        <div
-                            className="team-rules-content"
-                            dangerouslySetInnerHTML={{
-                                __html: DOMPurify.sanitize(content || ""),
-                            }}
+                        <RichTextView
+                            html={content}
+                            className="team-rules-content min-h-0"
+                            emptyState={
+                                <p className="text-muted-foreground text-center italic">
+                                    No content yet. Switch to the Edit tab to
+                                    add content.
+                                </p>
+                            }
                         />
-                        {!content && (
-                            <p className="text-muted-foreground text-center italic">
-                                No content yet. Switch to the Edit tab to add
-                                content.
-                            </p>
-                        )}
                     </div>
                 </TabsContent>
             </Tabs>

@@ -5,7 +5,7 @@ import { useUnreadAnnouncements } from "@/hooks/announcements/useUnreadAnnouncem
 import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
 import { mapAppAccesses } from "@/lib/mapAppAccesses";
-import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
+import { RichTextView } from "@/components/rich-description";
 import {
     getAnnouncementsDismissalSnapshot,
     markAnnouncementsDismissed,
@@ -103,7 +103,6 @@ export function AnnouncementAckModal() {
         useAnnouncementsModalStore.getState().close();
     }
 
-    const sanitized = sanitizeRichHtml(current.content);
     const footerCopy =
         "Acknowledge now or dismiss this dialog and use the bell icon later.";
 
@@ -127,10 +126,7 @@ export function AnnouncementAckModal() {
                 </DialogHeader>
 
                 <div className="max-h-[55vh] overflow-y-auto rounded-lg border p-4">
-                    <div
-                        className="tiptap max-w-none"
-                        dangerouslySetInnerHTML={{ __html: sanitized }}
-                    />
+                    <RichTextView html={current.content} className="min-h-0" />
                 </div>
 
                 <div className="flex items-center justify-between gap-3 pt-2">

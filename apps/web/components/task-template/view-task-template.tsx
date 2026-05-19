@@ -46,7 +46,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useQueryClient } from "@tanstack/react-query";
-import DOMPurify from "dompurify";
+import { RichTextView } from "@/components/rich-description";
 import {
     Calendar,
     Clock,
@@ -290,10 +290,6 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
         setEditingSubtask(null);
     }
 
-    const sanitizedDescription = template?.description
-        ? DOMPurify.sanitize(template.description)
-        : "";
-
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogContent
@@ -414,16 +410,14 @@ export function ViewTaskTemplate({ templateId, setOpen, open }: Props) {
                         </GlassCard>
 
                         {/* Description */}
-                        {sanitizedDescription && (
+                        {template?.description && (
                             <div className="flex flex-col gap-2">
                                 <span className="text-muted-foreground text-sm font-medium">
                                     Description
                                 </span>
-                                <div
-                                    className="tiptap border-border max-h-60 overflow-auto rounded-lg border p-4"
-                                    dangerouslySetInnerHTML={{
-                                        __html: sanitizedDescription,
-                                    }}
+                                <RichTextView
+                                    html={template.description}
+                                    className="border-border max-h-60 overflow-auto rounded-lg border p-4"
                                 />
                             </div>
                         )}

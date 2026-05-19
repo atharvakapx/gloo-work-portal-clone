@@ -41,9 +41,7 @@ export type CreateTaskApiResponse = ApiResponseSuccess<{
     id: string;
 }>;
 
-export type UpdateTaskApiResponse = ApiResponseSuccess<{
-    id: string;
-}>;
+export type UpdateTaskApiResponse = ApiResponseSuccess<Task>;
 
 export type DeleteTaskApiResponse = ApiResponseSuccess<{
     id: string;
