@@ -1,6 +1,6 @@
 "use client";
 
-import { TextEditor } from "@/components/text-editor/text-editor";
+import { RichTextEditor } from "@/components/rich-description";
 import { uploadFile } from "@/hooks/uploads/useUploadFile";
 import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -96,9 +96,11 @@ export function AnnouncementForm({
                     control={control}
                     rules={{ required: "Content is required" }}
                     render={({ field }) => (
-                        <TextEditor
+                        <RichTextEditor
                             value={field.value}
                             onChange={field.onChange}
+                            enableImageUpload
+                            enableTables
                             onImageUpload={handleImageUpload}
                         />
                     )}

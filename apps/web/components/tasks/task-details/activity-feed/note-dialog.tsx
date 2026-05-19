@@ -1,6 +1,6 @@
 "use client";
 
-import { TextEditor } from "@/components/text-editor/text-editor";
+import { RichTextEditor } from "@/components/rich-description";
 import { GlassDialogContent, GlassFormSection } from "@/components/ui/glass";
 import { useCreateTaskNote } from "@/hooks/task-notes/useCreateTaskNote";
 import { useUpdateTaskNote } from "@/hooks/task-notes/useUpdateTaskNote";
@@ -112,9 +112,11 @@ export function NoteDialog({ open, note, taskId, onClose }: NoteDialogProps) {
                         title="Compose a rich note"
                         description="Use formatting, highlights, and spacing to keep context crystal clear."
                     >
-                        <TextEditor
+                        <RichTextEditor
                             value={value}
                             onChange={setValue}
+                            enableImageUpload
+                            enableTables
                             onImageUpload={handleImageUpload}
                         />
                     </GlassFormSection>

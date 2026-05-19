@@ -16,8 +16,19 @@ export const useUpdateTask = () => {
 
     return useMutation({
         mutationFn: (data: Data) => updateTask(data),
-        mutationKey: ["tasks", { type: "update" }],
-        onSuccess: async () => {
+        mutationKey: ["tasks", "update"],
+        onSuccess: async (data, variables) => {
+            // PATCH now returns the full Task. Seed the per-task cache before
+            // invalidating so consumers reading from cache (e.g. the inline
+            // description editor's local state sync) see the canonical
+            // persisted value immediately, instead of waiting for the refetch.
+            if (data?.success && data.result) {
+                queryClient.setQueryData(
+                    ["tasks", { taskId: variables.id }],
+                    data.result
+                );
+            }
+
             await queryClient.invalidateQueries({ queryKey: ["tasks"] });
             await queryClient.invalidateQueries({
                 queryKey: ["project-tasks"],
