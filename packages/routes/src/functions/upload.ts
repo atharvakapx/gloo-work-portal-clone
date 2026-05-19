@@ -1,4 +1,4 @@
-import { UPLOAD_STATUSES } from "@gloo-work-portal/constants/db";
+import { UPLOAD_STATUSES, UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { db } from "@gloo-work-portal/db";
 import { uploadTable } from "@gloo-work-portal/db/schemas";
 import { generateDbId } from "@gloo-work-portal/db/utils";
@@ -7,7 +7,14 @@ import type { UploadTypeValue } from "@gloo-work-portal/types/db";
 import { getFileExtension } from "@gloo-work-portal/utils/general";
 import type { CreateUploadSchema } from "@gloo-work-portal/validators/upload";
 
-export const PUBLIC_UPLOAD_TYPES: UploadTypeValue[] = [];
+// Editor images are embedded into description HTML as <img src="..."> and must
+// stay reachable forever. Routing them through getFileUrl's public branch
+// returns an unsigned `${S3_PUBLIC_URL}/public/editor-image/...` URL with no
+// expiry. Requires `S3_PUBLIC_URL` to be set to the public CDN host —
+// see docs/r2-public-cdn-setup.md.
+export const PUBLIC_UPLOAD_TYPES: UploadTypeValue[] = [
+    UPLOAD_TYPES.EDITOR_IMAGE,
+];
 
 export async function createUpload(
     data: CreateUploadSchema & { uploadedBy: string }
