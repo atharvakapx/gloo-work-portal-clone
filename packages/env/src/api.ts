@@ -12,7 +12,6 @@ const apiEnvSchema = z.object({
     S3_ENDPOINT: z.string(),
     S3_BUCKET: z.string(),
     S3_REGION: z.string(),
-    S3_PUBLIC_URL: z.string(),
     ENCRYPTION_SECRET: z.string(),
     WEBAPP_URL: z.string(),
     API_PUBLIC_URL: z.string().url(),

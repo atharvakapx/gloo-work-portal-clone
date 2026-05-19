@@ -1,7 +1,7 @@
 "use client";
 
 import { useAcknowledgeAnnouncement } from "@/hooks/announcements/useAcknowledgeAnnouncement";
-import { sanitizeRichHtml } from "@/lib/sanitize-rich-html";
+import { RichTextView } from "@/components/rich-description";
 import type { AnnouncementWithAcknowledgements } from "@gloo-work-portal/api-types";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { Button } from "@gloo-work-portal/ui/components/button";
@@ -37,8 +37,6 @@ export function AnnouncementDetail({
         }
     }
 
-    const sanitized = sanitizeRichHtml(announcement.content);
-
     return (
         <div className="space-y-6">
             <div className="flex items-start justify-between gap-4">
@@ -71,10 +69,7 @@ export function AnnouncementDetail({
             </div>
 
             <div className="rounded-lg border p-6">
-                <div
-                    className="tiptap min-h-25 max-w-none"
-                    dangerouslySetInnerHTML={{ __html: sanitized }}
-                />
+                <RichTextView html={announcement.content} />
             </div>
 
             {!isCreator && !isAcked && (

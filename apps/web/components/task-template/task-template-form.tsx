@@ -7,7 +7,7 @@ import { UPLOAD_TYPES } from "@gloo-work-portal/constants/db";
 import { Label } from "@gloo-work-portal/ui/components/label";
 import { useFormContext } from "react-hook-form";
 import { uploadFile } from "@/hooks/uploads/useUploadFile";
-import { TextEditor } from "../text-editor/text-editor";
+import { RichTextEditor } from "@/components/rich-description";
 import {
     GlassFormSection,
     GlassInputField,
@@ -101,9 +101,11 @@ export function TaskTemplateForm({ defaultData }: TaskTemplateFormProps) {
                     Description
                 </Label>
 
-                <TextEditor
+                <RichTextEditor
                     defaultValue={defaultData?.description ?? ""}
                     onChange={(value) => setValue("description", value)}
+                    enableImageUpload
+                    enableTables
                     onImageUpload={handleImageUpload}
                 />
             </GlassFormSection>

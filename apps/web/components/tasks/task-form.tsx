@@ -21,7 +21,7 @@ import { Capitalize } from "@gloo-work-portal/utils/string";
 import { ChevronDown, ChevronRight, Clock, ListTodo, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useFormContext } from "react-hook-form";
-import { TextEditor } from "../text-editor/text-editor";
+import { RichTextEditor } from "@/components/rich-description";
 import {
     GlassDateField,
     GlassFormSection,
@@ -580,10 +580,12 @@ export function TaskForm({
                     Description
                 </Label>
 
-                <TextEditor
+                <RichTextEditor
                     key={`description-${templateKey}`}
                     value={description}
                     onChange={(value) => setValue("description", value)}
+                    enableImageUpload
+                    enableTables
                     onImageUpload={handleImageUpload}
                 />
             </GlassFormSection>

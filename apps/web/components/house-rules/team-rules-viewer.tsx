@@ -1,9 +1,9 @@
 "use client";
 
+import { RichTextView } from "@/components/rich-description";
 import { useTeamRuleSections } from "@/hooks/team-rules/useTeamRuleSections";
 import { Separator } from "@gloo-work-portal/ui/components/separator";
 import { Skeleton } from "@gloo-work-portal/ui/components/skeleton";
-import DOMPurify from "dompurify";
 
 export function TeamRulesViewer() {
     const { data, isLoading, error } = useTeamRuleSections();
@@ -57,12 +57,9 @@ export function TeamRulesViewer() {
                                 </div>
                             )}
 
-                            {/* Content sanitized with DOMPurify to prevent XSS */}
-                            <div
-                                className="team-rules-content"
-                                dangerouslySetInnerHTML={{
-                                    __html: DOMPurify.sanitize(section.content),
-                                }}
+                            <RichTextView
+                                html={section.content}
+                                className="team-rules-content min-h-0"
                             />
                         </div>
                         {idx < sections.length - 1 && <Separator />}

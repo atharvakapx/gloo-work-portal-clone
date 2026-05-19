@@ -23,15 +23,23 @@ import { useRef } from "react";
 
 type MenuBarProps = {
     editor: Editor | null;
+    enableImageUpload?: boolean;
+    enableTables?: boolean;
     onImageUpload?: (file: File) => Promise<string>;
 };
 
-export function MenuBar({ editor, onImageUpload }: MenuBarProps) {
+export function MenuBar({
+    editor,
+    enableImageUpload = false,
+    enableTables = false,
+    onImageUpload,
+}: MenuBarProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     if (!editor) return null;
 
-    const isInTable = editor.isActive("table");
+    const showImageUpload = enableImageUpload && !!onImageUpload;
+    const isInTable = enableTables && editor.isActive("table");
 
     async function handleImageSelect(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
@@ -108,80 +116,92 @@ export function MenuBar({ editor, onImageUpload }: MenuBarProps) {
                 </Toggle>
             ))}
 
-            <Separator orientation="vertical" className="mx-1 h-6" />
-
-            {/* Table controls */}
-            <Toggle
-                size="sm"
-                onClick={() =>
-                    editor
-                        .chain()
-                        .focus()
-                        .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
-                        .run()
-                }
-                pressed={false}
-                title="Insert table"
-            >
-                <Table className="size-4" />
-            </Toggle>
-
-            {isInTable && (
+            {enableTables && (
                 <>
+                    <Separator orientation="vertical" className="mx-1 h-6" />
+
                     <Toggle
                         size="sm"
                         onClick={() =>
-                            editor.chain().focus().addRowAfter().run()
+                            editor
+                                .chain()
+                                .focus()
+                                .insertTable({
+                                    rows: 3,
+                                    cols: 3,
+                                    withHeaderRow: true,
+                                })
+                                .run()
                         }
                         pressed={false}
-                        title="Add row"
+                        title="Insert table"
                     >
-                        <Rows2 className="size-4" />
+                        <Table className="size-4" />
                     </Toggle>
-                    <Toggle
-                        size="sm"
-                        onClick={() =>
-                            editor.chain().focus().addColumnAfter().run()
-                        }
-                        pressed={false}
-                        title="Add column"
-                    >
-                        <Columns2 className="size-4" />
-                    </Toggle>
-                    <Toggle
-                        size="sm"
-                        onClick={() => editor.chain().focus().deleteRow().run()}
-                        pressed={false}
-                        title="Delete row"
-                    >
-                        <Minus className="size-4" />
-                    </Toggle>
-                    <Toggle
-                        size="sm"
-                        onClick={() =>
-                            editor.chain().focus().deleteColumn().run()
-                        }
-                        pressed={false}
-                        title="Delete column"
-                    >
-                        <Minus className="size-4 rotate-90" />
-                    </Toggle>
-                    <Toggle
-                        size="sm"
-                        onClick={() =>
-                            editor.chain().focus().deleteTable().run()
-                        }
-                        pressed={false}
-                        title="Delete table"
-                    >
-                        <Trash2 className="size-4" />
-                    </Toggle>
+
+                    {isInTable && (
+                        <>
+                            <Toggle
+                                size="sm"
+                                onClick={() =>
+                                    editor.chain().focus().addRowAfter().run()
+                                }
+                                pressed={false}
+                                title="Add row"
+                            >
+                                <Rows2 className="size-4" />
+                            </Toggle>
+                            <Toggle
+                                size="sm"
+                                onClick={() =>
+                                    editor
+                                        .chain()
+                                        .focus()
+                                        .addColumnAfter()
+                                        .run()
+                                }
+                                pressed={false}
+                                title="Add column"
+                            >
+                                <Columns2 className="size-4" />
+                            </Toggle>
+                            <Toggle
+                                size="sm"
+                                onClick={() =>
+                                    editor.chain().focus().deleteRow().run()
+                                }
+                                pressed={false}
+                                title="Delete row"
+                            >
+                                <Minus className="size-4" />
+                            </Toggle>
+                            <Toggle
+                                size="sm"
+                                onClick={() =>
+                                    editor.chain().focus().deleteColumn().run()
+                                }
+                                pressed={false}
+                                title="Delete column"
+                            >
+                                <Minus className="size-4 rotate-90" />
+                            </Toggle>
+                            <Toggle
+                                size="sm"
+                                onClick={() =>
+                                    editor.chain().focus().deleteTable().run()
+                                }
+                                pressed={false}
+                                title="Delete table"
+                            >
+                                <Trash2 className="size-4" />
+                            </Toggle>
+                        </>
+                    )}
                 </>
             )}
 
             <Separator orientation="vertical" className="mx-1 h-6" />
 
-            {/* Undo */}
             <Toggle
                 size="sm"
                 onClick={() => editor.chain().focus().undo().run()}
@@ -192,8 +212,7 @@ export function MenuBar({ editor, onImageUpload }: MenuBarProps) {
                 <Undo2 className="size-4" />
             </Toggle>
 
-            {/* Image upload */}
-            {onImageUpload && (
+            {showImageUpload && (
                 <>
                     <Separator orientation="vertical" className="mx-1 h-6" />
                     <Toggle

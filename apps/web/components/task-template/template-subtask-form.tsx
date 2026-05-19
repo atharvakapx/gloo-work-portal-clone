@@ -26,7 +26,7 @@ import {
     useForm,
     useFormContext,
 } from "react-hook-form";
-import { TextEditor } from "../text-editor/text-editor";
+import { RichTextEditor } from "@/components/rich-description";
 import {
     GlassDateField,
     GlassDialogContent,
@@ -506,9 +506,11 @@ function SubtemplateFormFields({
                 <Label className="mb-2" htmlFor="description">
                     Description
                 </Label>
-                <TextEditor
+                <RichTextEditor
                     defaultValue={existingSubtask?.description ?? ""}
                     onChange={(value) => setValue("description", value)}
+                    enableImageUpload
+                    enableTables
                     onImageUpload={onImageUpload}
                 />
             </GlassFormSection>

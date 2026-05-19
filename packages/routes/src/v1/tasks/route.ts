@@ -171,7 +171,7 @@ tasksRoutes.patch(
             }
         }
 
-        const [task, updateTaskError] = await tryCatch(
+        const [, updateTaskError] = await tryCatch(
             updateTask({ ...data, id, userId: user.id })
         );
 
@@ -184,9 +184,20 @@ tasksRoutes.patch(
             );
         }
 
+        // Response mirrors GET visibility; the isAssignee guard above must stay
+        // in sync so PATCH and GET return the same envelope for the same caller.
+        const updatedTask = await getTaskById(id);
+
+        if (!updatedTask) {
+            return c.json(
+                getErrorApiResponse("Task not found after update!"),
+                API_RESPONSE_STATUS_CODES.INTERNAL_SERVER_ERROR
+            );
+        }
+
         return c.json(
             getSuccessApiResponse(
-                task,
+                updatedTask,
                 "Task updated successfully!"
             ) satisfies UpdateTaskApiResponse,
             API_RESPONSE_STATUS_CODES.SUCCESS

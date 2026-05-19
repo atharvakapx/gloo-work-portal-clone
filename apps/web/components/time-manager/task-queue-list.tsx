@@ -25,7 +25,7 @@ import {
 import { ToastNotification, cn } from "@gloo-work-portal/ui/lib/utils";
 import { formatDate } from "@gloo-work-portal/utils/date";
 import { format, isSameDay } from "date-fns";
-import DOMPurify from "dompurify";
+import { RichTextView } from "@/components/rich-description";
 import {
     AlertTriangle,
     Briefcase,
@@ -448,13 +448,9 @@ export function TaskQueueList({ userId }: TaskQueueListProps) {
                                         </div>
                                     </div>
                                     {task.description && (
-                                        <div
-                                            className="text-muted-foreground line-clamp-2 max-w-[75%] text-xs [&_*]:m-0 [&_*]:inline"
-                                            dangerouslySetInnerHTML={{
-                                                __html: DOMPurify.sanitize(
-                                                    task.description
-                                                ),
-                                            }}
+                                        <RichTextView
+                                            html={task.description}
+                                            className="text-muted-foreground line-clamp-2 min-h-0 max-w-[75%] text-xs [&_*]:m-0 [&_*]:inline"
                                         />
                                     )}
                                     <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-xs">
