@@ -5,8 +5,13 @@ import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
 import {
+    formatDateShort,
+    formatToLocalDateString,
+} from "@gloo-work-portal/utils/date";
+import {
     AlertCircle,
     Briefcase,
+    CalendarDays,
     Clock,
     Folder,
     GripVertical,
@@ -34,6 +39,14 @@ function formatDuration(hours: string | number): string {
     const mins = Math.round((h - hrs) * 60);
     if (mins === 0) return `${hrs}h`;
     return `${hrs}h ${mins}m`;
+}
+
+// Parse a YYYY-MM-DD string as a local calendar date. Mirrors the convention
+// in time-manager-calendar.tsx — `new Date("2026-05-20")` parses as UTC
+// midnight, which shifts the rendered day by one in negative-UTC zones.
+function parseDueDateLocal(dateStr: string): Date {
+    const [y, m, d] = dateStr.split("T")[0].split("-").map(Number);
+    return new Date(y, m - 1, d);
 }
 
 /**
@@ -81,9 +94,27 @@ export function UnscheduledTasksRow({
     const { resolvedTheme } = useTheme();
     const isDarkMode = resolvedTheme === "dark";
 
-    // Filter to only show unscheduled entries
+    // Recomputed each render so overdue styling rolls over at local midnight.
+    const todayStr = formatToLocalDateString(new Date());
+
+    // Filter to only show unscheduled entries, sorted to surface the most
+    // pressing work: urgent first, then earliest due date, with undated tiles
+    // last. dueDate is stored as YYYY-MM-DD so string compare = chronological.
     const unscheduledEntries = useMemo(() => {
-        return entries.filter((entry) => entry.isUnscheduled);
+        const unscheduled = entries.filter((entry) => entry.isUnscheduled);
+        return unscheduled.sort((a, b) => {
+            if (a.isHighPriority !== b.isHighPriority) {
+                return a.isHighPriority ? -1 : 1;
+            }
+            const aDate = a.task?.dueDate ?? null;
+            const bDate = b.task?.dueDate ?? null;
+            if (!aDate && !bDate) return 0;
+            if (!aDate) return 1;
+            if (!bDate) return -1;
+            if (aDate < bDate) return -1;
+            if (aDate > bDate) return 1;
+            return 0;
+        });
     }, [entries]);
 
     if (unscheduledEntries.length === 0) {
@@ -127,6 +158,11 @@ export function UnscheduledTasksRow({
                             : getCategoryColorKey(entry.category);
                         const colors = TIME_MANAGER_COLORS[colorKey][themeKey];
                         const isDelegated = isDelegatedTimeEntry(entry);
+                        const dueDate = entry.task?.dueDate;
+                        const isOverdue = !!dueDate && dueDate < todayStr;
+                        const dueLabel = dueDate
+                            ? formatDateShort(parseDueDateLocal(dueDate))
+                            : null;
 
                         return (
                             <div
@@ -200,6 +236,25 @@ export function UnscheduledTasksRow({
                                             </div>
                                         )}
                                     </div>
+                                    {dueLabel && (
+                                        <div
+                                            aria-label={`${isOverdue ? "Overdue, due" : "Due"} ${dueLabel}`}
+                                            className={cn(
+                                                "flex items-center gap-1 text-[10px] font-medium",
+                                                isOverdue
+                                                    ? "text-destructive"
+                                                    : "text-muted-foreground"
+                                            )}
+                                        >
+                                            <CalendarDays
+                                                size={10}
+                                                aria-hidden="true"
+                                            />
+                                            <span className="whitespace-nowrap">
+                                                {dueLabel}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         );
