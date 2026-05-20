@@ -2,7 +2,7 @@ import { useSearchUsers } from "@/hooks/users/useSearchUsers";
 import type { MultiSelectOption } from "@gloo-work-portal/ui/components/multi-select";
 import { MultiSelect } from "@gloo-work-portal/ui/components/multi-select";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 type UserDisplayInfo = {
     name?: string | null;
@@ -38,9 +38,6 @@ export function SelectUsers({
     const [selectedUserIds, setSelectedUserIds] =
         useState<string[]>(defaultValue);
 
-    // Stable map of userId -> { name, email } for all users we've seen
-    const userMapRef = useRef<Map<string, UserDisplayInfo>>(new Map());
-
     const debouncedQuery = useDebounce(query, 500);
 
     const { data: searchResults, isLoading } = useSearchUsers({
@@ -48,30 +45,28 @@ export function SelectUsers({
         includeSelf: true,
     });
 
-    // Pre-populate the cache with known assignees passed by the caller (e.g.
-    // existing task assignees on edit) so their chips don't fall back to id.
-    useEffect(() => {
+    // Render-synchronous label cache: computed during render so chips show
+    // names on the first paint instead of falling back to raw user IDs.
+    const userMap = useMemo(() => {
+        const map = new Map<string, UserDisplayInfo>();
         if (defaultUsers) {
             for (const user of defaultUsers) {
-                userMapRef.current.set(user.id, {
+                map.set(user.id, {
                     name: user.name ?? null,
                     email: user.email ?? null,
                 });
             }
         }
-    }, [defaultUsers]);
-
-    // Update the cache whenever search results arrive.
-    useEffect(() => {
         if (searchResults) {
             for (const user of searchResults) {
-                userMapRef.current.set(user.id, {
+                map.set(user.id, {
                     name: user.name ?? null,
                     email: user.email ?? null,
                 });
             }
         }
-    }, [searchResults]);
+        return map;
+    }, [defaultUsers, searchResults]);
 
     const defaultValueKey = defaultValue.join(",");
 
@@ -104,7 +99,7 @@ export function SelectUsers({
     const selectedOptions: MultiSelectOption[] = selectedUserIds
         .filter((id) => !searchOptionIds.has(id))
         .map((id) => ({
-            label: resolveLabel(id, userMapRef.current.get(id)),
+            label: resolveLabel(id, userMap.get(id)),
             value: id,
         }));
 

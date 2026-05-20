@@ -163,15 +163,22 @@ export function TaskForm({
     const startTime = watch("startTime");
     const endTime = watch("endTime");
 
-    // Calculate estimated hours automatically
+    // Auto-derive estimatedHours from start/end times — but ONLY when both are
+    // set. Otherwise the user is picking a duration from the dropdown (or the
+    // edit-modal reset just hydrated one); we must not clobber it with null.
     const estimatedHours = useMemo(() => {
         return calculateEstimatedHours(startTime, endTime);
     }, [startTime, endTime]);
 
-    // Update the form value when estimated hours changes
     useEffect(() => {
-        setValue("estimatedHours", estimatedHours);
-    }, [estimatedHours, setValue]);
+        // Store as a string so it matches the dropdown's string option values
+        // (e.g. "0.5"). Storing a number causes Radix Select to render no
+        // selection and makes onSubmit's string-equality diff spuriously flag
+        // the field as changed.
+        if (startTime && endTime && estimatedHours !== null) {
+            setValue("estimatedHours", estimatedHours.toString());
+        }
+    }, [estimatedHours, setValue, startTime, endTime]);
 
     // Auto-set current user as assignee for team users
     useEffect(() => {

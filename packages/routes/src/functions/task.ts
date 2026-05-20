@@ -184,6 +184,24 @@ export async function createTask(
     let newProjectMembersForNotification: string[] = [];
 
     const task = await db.transaction(async (trx) => {
+        // Compute the canonical durationInHours up-front so we can store
+        // the same value on the task row AND on any auto-created time entries.
+        const hasSpecificTimes = startTime && endTime;
+        let canonicalDurationHours: string;
+        if (hasSpecificTimes) {
+            const [startH, startM] = startTime.split(":").map(Number);
+            const [endH, endM] = endTime.split(":").map(Number);
+            const startMinutes = startH * 60 + startM;
+            const endMinutes = endH * 60 + endM;
+            canonicalDurationHours = ((endMinutes - startMinutes) / 60).toFixed(
+                2
+            );
+        } else {
+            canonicalDurationHours = (
+                estimatedHours ?? DEFAULT_ESTIMATED_HOURS
+            ).toFixed(2);
+        }
+
         const [task] = await trx
             .insert(taskTable)
             .values({
@@ -200,7 +218,7 @@ export async function createTask(
                 additionalLinks,
                 startTime: startTime ?? undefined,
                 endTime: endTime ?? undefined,
-                estimatedHours: estimatedHours?.toString() ?? undefined,
+                estimatedHours: canonicalDurationHours,
             })
             .returning({
                 id: taskTable.id,
@@ -260,27 +278,8 @@ export async function createTask(
                 await trx.insert(projectAccessTable).values(projectAccessData);
             }
 
-            // Auto-create time entries for ALL assignees
-            // If times provided: create scheduled entry
-            // If no times: create unscheduled entry with estimatedHours (default 0.5 = 30 mins)
-            const hasSpecificTimes = startTime && endTime;
-
-            let durationInHours: string;
-            if (hasSpecificTimes) {
-                // Calculate duration from times
-                const [startH, startM] = startTime.split(":").map(Number);
-                const [endH, endM] = endTime.split(":").map(Number);
-                const startMinutes = startH * 60 + startM;
-                const endMinutes = endH * 60 + endM;
-                durationInHours = ((endMinutes - startMinutes) / 60).toFixed(2);
-            } else {
-                // Use estimatedHours or default to 0.5 (30 mins)
-                durationInHours = (
-                    estimatedHours ?? DEFAULT_ESTIMATED_HOURS
-                ).toFixed(2);
-            }
-
-            // Determine category based on project type
+            // Auto-create time entries for ALL assignees, sharing the
+            // canonical duration with the task row.
             const timeEntryCategory =
                 project.type === "retainer" ? "retainers" : "projects";
 
@@ -297,7 +296,7 @@ export async function createTask(
                 date: startDate,
                 startTime: hasSpecificTimes ? startTime : null,
                 endTime: hasSpecificTimes ? endTime : null,
-                durationInHours,
+                durationInHours: canonicalDurationHours,
                 category: timeEntryCategory as "projects" | "retainers",
                 hourlyRate: "0",
                 isHighPriority: isUrgent ?? false,
@@ -403,6 +402,36 @@ export async function createTask(
                     const subtaskAssignees =
                         assigneesBySubtaskId.get(tmplSubtask.id) ?? [];
 
+                    // Canonical duration: same value goes into the subtask row
+                    // and any auto-created time entries.
+                    const subtaskHasSpecificTimes =
+                        tmplSubtask.startTime && tmplSubtask.endTime;
+                    let subtaskDuration: string;
+                    if (subtaskHasSpecificTimes) {
+                        const [sH, sM] = tmplSubtask
+                            .startTime!.split(":")
+                            .map(Number);
+                        const [eH, eM] = tmplSubtask
+                            .endTime!.split(":")
+                            .map(Number);
+                        const sMinutes = sH * 60 + sM;
+                        const eMinutes = eH * 60 + eM;
+                        subtaskDuration = ((eMinutes - sMinutes) / 60).toFixed(
+                            2
+                        );
+                    } else {
+                        // Guard against corrupt template estimatedHours that
+                        // would otherwise insert "NaN" into numeric(5,2).
+                        const parsedTmpl = tmplSubtask.estimatedHours
+                            ? parseFloat(tmplSubtask.estimatedHours)
+                            : DEFAULT_ESTIMATED_HOURS;
+                        subtaskDuration = (
+                            Number.isNaN(parsedTmpl)
+                                ? DEFAULT_ESTIMATED_HOURS
+                                : parsedTmpl
+                        ).toFixed(2);
+                    }
+
                     const [newSubtask] = await trx
                         .insert(taskTable)
                         .values({
@@ -419,8 +448,7 @@ export async function createTask(
                             isUrgent: tmplSubtask.isUrgent,
                             isBillable: tmplSubtask.isBillable,
                             additionalLinks: tmplSubtask.additionalLinks,
-                            estimatedHours:
-                                tmplSubtask.estimatedHours ?? undefined,
+                            estimatedHours: subtaskDuration,
                         })
                         .returning({ id: taskTable.id });
 
@@ -471,33 +499,6 @@ export async function createTask(
                                 for (const uid of newProjectMembers) {
                                     usersWithProjectAccess.add(uid);
                                 }
-                            }
-
-                            // Create time entries for subtask assignees
-                            // Follow same pattern as main task time entry creation (lines 262-306)
-                            const subtaskHasSpecificTimes =
-                                tmplSubtask.startTime && tmplSubtask.endTime;
-
-                            let subtaskDuration: string;
-                            if (subtaskHasSpecificTimes) {
-                                const [sH, sM] = tmplSubtask
-                                    .startTime!.split(":")
-                                    .map(Number);
-                                const [eH, eM] = tmplSubtask
-                                    .endTime!.split(":")
-                                    .map(Number);
-                                const sMinutes = sH * 60 + sM;
-                                const eMinutes = eH * 60 + eM;
-                                subtaskDuration = (
-                                    (eMinutes - sMinutes) /
-                                    60
-                                ).toFixed(2);
-                            } else {
-                                subtaskDuration = (
-                                    tmplSubtask.estimatedHours
-                                        ? parseFloat(tmplSubtask.estimatedHours)
-                                        : DEFAULT_ESTIMATED_HOURS
-                                ).toFixed(2);
                             }
 
                             const subtaskTimeEntries: NewTimeEntry[] =
@@ -1028,10 +1029,18 @@ export async function updateTask(
                         60
                     ).toFixed(2);
                 } else if (startTime === null && endTime === null) {
+                    // estimatedHours is undefined when the caller only cleared
+                    // the times (validator preserves "field omitted"). Fall
+                    // back to the existing column value before defaulting, so
+                    // we don't silently overwrite a meaningful estimate with
+                    // DEFAULT_ESTIMATED_HOURS.
+                    const fallbackHours = existingTask.estimatedHours
+                        ? parseFloat(existingTask.estimatedHours)
+                        : DEFAULT_ESTIMATED_HOURS;
                     (
                         timeEntryUpdateData as Record<string, unknown>
                     ).durationInHours = (
-                        estimatedHours ?? DEFAULT_ESTIMATED_HOURS
+                        estimatedHours ?? fallbackHours
                     ).toFixed(2);
                 }
             }

@@ -5,7 +5,7 @@ import { getTaskStatusClass } from "@/components/tasks/status-styles";
 import { InlineAssigneeEditor } from "@/components/tasks/task-details/task-workspace/inline-assignee-editor";
 import { UpdateTask } from "@/components/tasks/update-task";
 import { useSession } from "@/lib/auth";
-import { formatMinutesToLabel } from "@/lib/date-time";
+import { estimatedHoursToMinutes, formatMinutesToLabel } from "@/lib/date-time";
 import type { Project, Task } from "@gloo-work-portal/api-types";
 import {
     PROJECT_ACCESS_TYPES,
@@ -72,7 +72,9 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
     const hasSubtasks = task.subtasks && task.subtasks.length > 0;
 
     function renderSubtaskRow(subtask: Task) {
-        const timeLabel = formatMinutesToLabel(subtask.totalTimeMinutes);
+        const timeLabel = formatMinutesToLabel(
+            estimatedHoursToMinutes(subtask.estimatedHours)
+        );
         const isClosed = subtask.status === TASK_STATUS.CLOSED;
 
         return (
@@ -150,7 +152,7 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                     )}
                 </div>
 
-                {/* Time Planned */}
+                {/* Estimate */}
                 <div className="col-span-1 flex items-center">
                     {timeLabel ? (
                         <div className="text-foreground flex items-center gap-1 text-sm">
@@ -159,7 +161,7 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                     ) : (
                         <div
                             className="flex items-center gap-1 text-xs text-orange-600"
-                            title="Not yet scheduled in Time Manager"
+                            title="No estimate set"
                         >
                             <AlertTriangle
                                 size={14}
@@ -234,7 +236,7 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                                 <ArrowDown className="text-primary h-3.5 w-3.5" />
                             )}
                         </button>
-                        <div className="col-span-1">Time</div>
+                        <div className="col-span-1">Estimate</div>
                         <div className="col-span-1 text-right">Actions</div>
                     </div>
 
@@ -300,15 +302,14 @@ export function TaskSubtasks({ task, project }: TaskSubtasksProps) {
                         className="mt-0.5 shrink-0 text-blue-600 dark:text-blue-400"
                     />
                     <p className="text-xs text-blue-800 dark:text-blue-200">
-                        <strong>Time Manager Integration:</strong> This section
-                        shows the total time planned for each subtask. The
-                        warning icon{" "}
+                        <strong>Estimates:</strong> The Estimate column shows
+                        the duration set on each subtask. The warning icon{" "}
                         <AlertTriangle
                             size={12}
                             className="inline text-orange-500"
                         />{" "}
-                        highlights subtasks that have not been plotted in Time
-                        Manager yet.
+                        highlights subtasks that don&apos;t have an estimate set
+                        yet.
                     </p>
                 </div>
             )}

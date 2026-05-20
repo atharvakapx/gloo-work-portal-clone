@@ -81,8 +81,12 @@ export const createTaskSchema = z
             .optional()
             .nullable()
             .transform((val) => {
-                if (val === null || val === undefined || val === "")
-                    return null;
+                // Preserve undefined so updateTask can distinguish "field
+                // omitted from payload" (skip column) from "explicit null"
+                // (clear column). Treating both as null caused partial
+                // updates (e.g. assignees-only) to wipe estimated_hours.
+                if (val === undefined) return undefined;
+                if (val === null || val === "") return null;
                 const num = typeof val === "string" ? parseFloat(val) : val;
                 return isNaN(num) ? null : num;
             }),
