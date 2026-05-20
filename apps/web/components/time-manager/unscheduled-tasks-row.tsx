@@ -4,9 +4,11 @@ import { TIME_MANAGER_COLORS, isDelegatedTimeEntry } from "@/lib/calendar";
 import type { TimeEntry } from "@gloo-work-portal/api-types";
 import { Badge } from "@gloo-work-portal/ui/components/badge";
 import { cn } from "@gloo-work-portal/ui/lib/utils";
+import { formatDateOnly, formatDateShort } from "@gloo-work-portal/utils/date";
 import {
     AlertCircle,
     Briefcase,
+    CalendarDays,
     Clock,
     Folder,
     GripVertical,
@@ -81,9 +83,26 @@ export function UnscheduledTasksRow({
     const { resolvedTheme } = useTheme();
     const isDarkMode = resolvedTheme === "dark";
 
-    // Filter to only show unscheduled entries
+    const todayStr = useMemo(() => formatDateOnly(new Date()), []);
+
+    // Filter to only show unscheduled entries, sorted to surface the most
+    // pressing work: urgent first, then earliest due date, with undated tiles
+    // last. dueDate is stored as YYYY-MM-DD so string compare = chronological.
     const unscheduledEntries = useMemo(() => {
-        return entries.filter((entry) => entry.isUnscheduled);
+        const unscheduled = entries.filter((entry) => entry.isUnscheduled);
+        return unscheduled.sort((a, b) => {
+            if (a.isHighPriority !== b.isHighPriority) {
+                return a.isHighPriority ? -1 : 1;
+            }
+            const aDate = a.task?.dueDate ?? null;
+            const bDate = b.task?.dueDate ?? null;
+            if (!aDate && !bDate) return 0;
+            if (!aDate) return 1;
+            if (!bDate) return -1;
+            if (aDate < bDate) return -1;
+            if (aDate > bDate) return 1;
+            return 0;
+        });
     }, [entries]);
 
     if (unscheduledEntries.length === 0) {
@@ -200,6 +219,23 @@ export function UnscheduledTasksRow({
                                             </div>
                                         )}
                                     </div>
+                                    {entry.task?.dueDate && (
+                                        <div
+                                            className={cn(
+                                                "flex items-center gap-1 text-[10px] font-medium",
+                                                entry.task.dueDate < todayStr
+                                                    ? "text-destructive"
+                                                    : "text-muted-foreground"
+                                            )}
+                                        >
+                                            <CalendarDays size={10} />
+                                            <span className="whitespace-nowrap">
+                                                {formatDateShort(
+                                                    entry.task.dueDate
+                                                )}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         );
