@@ -48,13 +48,18 @@ export function SelectProject({ defaultData }: { defaultData?: ProjectType }) {
         setValue("project", selectedProject);
     };
 
-    const options =
+    const baseOptions =
         data?.pages
             .flatMap((page) => page.projects)
             .map((p) => ({
                 label: p.title,
                 value: p.id,
             })) ?? [];
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [{ label: selected.title, value: selected.id }, ...baseOptions]
+            : baseOptions;
 
     return (
         <div className="flex w-full flex-col gap-2">

@@ -49,10 +49,15 @@ export function SelectCategory({
         setValue("categoryId", selectedId);
     };
 
-    const options = (searchResults?.serviceCategories || []).map((c) => ({
+    const baseOptions = (searchResults?.serviceCategories || []).map((c) => ({
         label: c.name,
         value: c.id,
     }));
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [{ label: selected.name, value: selected.id }, ...baseOptions]
+            : baseOptions;
 
     return (
         <div className="flex w-full flex-col gap-2">

@@ -14,10 +14,14 @@ export function SelectUser({
     index: number;
 }) {
     const [query, setQuery] = useState("");
+    const [selected, setSelected] = useState<SearchUserResult | null>(
+        defaultData ?? null
+    );
 
     const debouncedQuery = useDebounce(query, 500);
     const { data: searchResults, isLoading } = useSearchUsers({
         q: debouncedQuery,
+        includeSelf: true,
     });
 
     const {
@@ -31,18 +35,26 @@ export function SelectUser({
 
     useEffect(() => {
         if (defaultData) {
+            setSelected(defaultData);
             setValue(`assignedUsers.${index}.userId`, defaultData.id);
         }
     }, [defaultData, index, setValue]);
 
     const handleChange = (selectedId: string) => {
+        const picked = searchResults?.find((u) => u.id === selectedId);
+        setSelected(picked ?? null);
         setValue(`assignedUsers.${index}.userId`, selectedId);
     };
 
-    const options = (searchResults || []).map((u) => ({
+    const baseOptions = (searchResults || []).map((u) => ({
         label: u.name,
         value: u.id,
     }));
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [{ label: selected.name, value: selected.id }, ...baseOptions]
+            : baseOptions;
 
     const error = (errors.assignedUsers as FieldErrors[] | undefined)?.[index]
         ?.userId?.message as string | undefined;

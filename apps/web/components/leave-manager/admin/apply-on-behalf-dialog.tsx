@@ -65,6 +65,10 @@ export function ApplyOnBehalfDialog({
 }: ApplyOnBehalfDialogProps) {
     const [userSearch, setUserSearch] = useState("");
     const [debouncedUserSearch, setDebouncedUserSearch] = useState("");
+    const [selectedUser, setSelectedUser] = useState<{
+        id: string;
+        label: string;
+    } | null>(null);
 
     const { data: searchResults, isLoading: isSearching } = useSearchUsers(
         { q: debouncedUserSearch },
@@ -79,14 +83,24 @@ export function ApplyOnBehalfDialog({
         return () => clearTimeout(timer);
     }, [userSearch]);
 
-    const userOptions = useMemo(
-        () =>
-            (searchResults ?? []).map((u) => ({
-                value: u.id,
-                label: u.name || "Unknown",
-            })),
-        [searchResults]
-    );
+    const userOptions = useMemo(() => {
+        const searchOptions = (searchResults ?? []).map((u) => ({
+            value: u.id,
+            label: u.name || "Unknown",
+        }));
+
+        if (
+            selectedUser &&
+            !searchOptions.some((o) => o.value === selectedUser.id)
+        ) {
+            return [
+                { value: selectedUser.id, label: selectedUser.label },
+                ...searchOptions,
+            ];
+        }
+
+        return searchOptions;
+    }, [searchResults, selectedUser]);
 
     const {
         control,
@@ -131,6 +145,7 @@ export function ApplyOnBehalfDialog({
             toast.success("Leave application submitted successfully!");
             reset();
             setUserSearch("");
+            setSelectedUser(null);
             onClose();
         } catch (error) {
             toast.error("Failed to submit leave application", {
@@ -142,6 +157,7 @@ export function ApplyOnBehalfDialog({
     function handleClose() {
         reset();
         setUserSearch("");
+        setSelectedUser(null);
         onClose();
     }
 
@@ -165,7 +181,20 @@ export function ApplyOnBehalfDialog({
                         <Combobox
                             options={userOptions}
                             value={selectedUserId}
-                            onChange={(val) => setValue("userId", val)}
+                            onChange={(val) => {
+                                setValue("userId", val);
+                                const picked = (searchResults ?? []).find(
+                                    (u) => u.id === val
+                                );
+                                if (picked) {
+                                    setSelectedUser({
+                                        id: picked.id,
+                                        label: picked.name || "Unknown",
+                                    });
+                                } else if (!val) {
+                                    setSelectedUser(null);
+                                }
+                            }}
                             onSearchChange={setUserSearch}
                             searchValue={userSearch}
                             loading={isSearching}
