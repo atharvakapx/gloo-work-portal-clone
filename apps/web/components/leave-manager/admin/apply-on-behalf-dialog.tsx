@@ -3,6 +3,7 @@
 import { FileUploader } from "@/components/upload/file-uploader";
 import { useApplyOnBehalf } from "@/hooks/leaves";
 import { useSearchUsers } from "@/hooks/users/useSearchUsers";
+import type { SearchUserResult } from "@gloo-work-portal/api-types";
 import {
     HALF_DAY_PERIODS,
     LEAVE_TYPES,
@@ -65,10 +66,9 @@ export function ApplyOnBehalfDialog({
 }: ApplyOnBehalfDialogProps) {
     const [userSearch, setUserSearch] = useState("");
     const [debouncedUserSearch, setDebouncedUserSearch] = useState("");
-    const [selectedUser, setSelectedUser] = useState<{
-        id: string;
-        label: string;
-    } | null>(null);
+    const [selectedUser, setSelectedUser] = useState<SearchUserResult | null>(
+        null
+    );
 
     const { data: searchResults, isLoading: isSearching } = useSearchUsers(
         { q: debouncedUserSearch },
@@ -94,7 +94,10 @@ export function ApplyOnBehalfDialog({
             !searchOptions.some((o) => o.value === selectedUser.id)
         ) {
             return [
-                { value: selectedUser.id, label: selectedUser.label },
+                {
+                    value: selectedUser.id,
+                    label: selectedUser.name || "Unknown",
+                },
                 ...searchOptions,
             ];
         }
@@ -183,17 +186,10 @@ export function ApplyOnBehalfDialog({
                             value={selectedUserId}
                             onChange={(val) => {
                                 setValue("userId", val);
-                                const picked = (searchResults ?? []).find(
-                                    (u) => u.id === val
+                                setSelectedUser(
+                                    searchResults?.find((u) => u.id === val) ??
+                                        null
                                 );
-                                if (picked) {
-                                    setSelectedUser({
-                                        id: picked.id,
-                                        label: picked.name || "Unknown",
-                                    });
-                                } else if (!val) {
-                                    setSelectedUser(null);
-                                }
                             }}
                             onSearchChange={setUserSearch}
                             searchValue={userSearch}
