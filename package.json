@@ -18,6 +18,7 @@
         "format:check": "prettier --check .",
         "format": "prettier --write --ignore-unknown . ",
         "check-types": "turbo run check-types",
+        "check:supply-chain": "node scripts/check-supply-chain.mjs",
         "api:worker": "cd apps/api && pnpm dev:worker",
         "api:cron": "cd apps/api && pnpm dev:cron",
         "shadcn:add": "cd apps/web && pnpm dlx shadcn@canary add",
@@ -43,7 +44,8 @@
         "node": ">=24"
     },
     "lint-staged": {
-        "**/*": "prettier --write --ignore-unknown"
+        "**/*": "prettier --write --ignore-unknown",
+        "**/*.{js,cjs,mjs,jsx,ts,tsx,cts,mts}": "node scripts/check-supply-chain.mjs"
     },
     "dependencies": {
         "@dotenvx/dotenvx": "^1.51.2"
