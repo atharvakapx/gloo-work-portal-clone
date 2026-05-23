@@ -72,6 +72,18 @@ export function UpdateTask({
                 cleaned.endTime = cleaned.endTime.substring(0, 5);
             }
 
+            // Normalize estimatedHours so the Scheduling dropdown finds a match.
+            // DB returns numeric(5,2) as "0.50"; dropdown values are "0.5".
+            if (
+                cleaned.estimatedHours != null &&
+                cleaned.estimatedHours !== ""
+            ) {
+                const parsed = parseFloat(String(cleaned.estimatedHours));
+                cleaned.estimatedHours = Number.isNaN(parsed)
+                    ? null
+                    : parsed.toString();
+            }
+
             methods.reset(cleaned);
         }
     }, [defaultData, open, methods]);

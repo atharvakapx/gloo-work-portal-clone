@@ -24,6 +24,9 @@ jobs:
                   node-version: 22
                   cache: "pnpm"
 
+            - name: Supply-chain guard
+              run: node scripts/check-supply-chain.mjs
+
             - name: Install dependencies
               run: pnpm install --frozen-lockfile
 

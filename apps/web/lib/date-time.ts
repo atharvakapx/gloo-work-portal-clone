@@ -22,3 +22,12 @@ export function formatMinutesToLabel(minutes: number | null | undefined) {
 
     return `${remainingMinutes}m`;
 }
+
+export function estimatedHoursToMinutes(
+    hoursStr: string | null | undefined
+): number | null {
+    if (!hoursStr) return null;
+    const parsed = parseFloat(hoursStr);
+    if (Number.isNaN(parsed)) return null;
+    return Math.round(parsed * 60);
+}

@@ -3,7 +3,7 @@
 import { useDeleteTask } from "@/hooks/tasks/useDeleteTask";
 import { useUser } from "@/hooks/users/userUser";
 import { useSession } from "@/lib/auth";
-import { formatMinutesToLabel } from "@/lib/date-time";
+import { estimatedHoursToMinutes, formatMinutesToLabel } from "@/lib/date-time";
 import { hasAppAccess } from "@/lib/mapAppAccesses";
 import type { Project, Task } from "@gloo-work-portal/api-types";
 import {
@@ -126,6 +126,8 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
         }
     }
 
+    const estimatedMinutes = estimatedHoursToMinutes(task.estimatedHours);
+
     return (
         <div className="space-y-4">
             {/* breadcrumb navigation */}
@@ -211,7 +213,8 @@ export function TaskHeader({ task, project }: TaskHeaderProps) {
                     {/* Estimated Time */}
                     <div className="bg-muted/60 text-muted-foreground flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium">
                         <Clock size={14} />
-                        {formatMinutesToLabel(task.totalTimeMinutes) ||
+                        Est:{" "}
+                        {formatMinutesToLabel(estimatedMinutes) ||
                             "No estimate"}
                     </div>
 

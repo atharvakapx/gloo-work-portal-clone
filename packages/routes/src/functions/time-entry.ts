@@ -198,6 +198,22 @@ export async function getAllTimeEntriesOfUser(
                         )
                 )
             )
+        ),
+        or(
+            isNull(timeEntryTable.projectId),
+            not(
+                exists(
+                    db
+                        .select({ id: projectTable.id })
+                        .from(projectTable)
+                        .where(
+                            and(
+                                eq(projectTable.id, timeEntryTable.projectId),
+                                eq(projectTable.isDeleted, true)
+                            )
+                        )
+                )
+            )
         )
     ) as SQL<unknown>;
 
