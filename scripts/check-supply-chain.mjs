@@ -32,6 +32,20 @@ const CREATE_REQUIRE_ALLOWLIST = new Set(["apps/api/build.mjs"]);
 
 const FILE_ALLOWLIST = new Set(["scripts/check-supply-chain.mjs"]);
 
+const KNOWN_BAD_GITIGNORE_LINES = [
+    {
+        pattern: "config.bat",
+        reason: "Was added by the postcss/Shai-Hulud injector to keep its loader file out of commits — see incident commits 58bb6691 (introduction) and d907e914 (cleanup).",
+    },
+];
+
+const KNOWN_BAD_FILENAMES = [
+    {
+        name: "config.bat",
+        reason: "Windows loader filename associated with the postcss/Shai-Hulud injector.",
+    },
+];
+
 const PATTERNS = [
     {
         id: "global-index-loader",
@@ -132,6 +146,64 @@ function toRepoRelative(p) {
     return relative(process.cwd(), resolve(p));
 }
 
+function listAllTrackedFiles() {
+    try {
+        const out = execFileSync(
+            "git",
+            ["ls-files", "--cached", "--others", "--exclude-standard"],
+            { encoding: "utf8" }
+        );
+        return out.split("\n").filter(Boolean);
+    } catch {
+        return [];
+    }
+}
+
+function scanGitignoreFiles(allTracked) {
+    const findings = [];
+    const gitignorePaths = allTracked.filter(
+        (p) => p === ".gitignore" || p.endsWith("/.gitignore")
+    );
+    for (const relPath of gitignorePaths) {
+        const absPath = resolve(relPath);
+        if (!isReadableFile(absPath)) continue;
+        const lines = readFileSync(absPath, "utf8").split("\n");
+        for (let i = 0; i < lines.length; i++) {
+            const trimmed = lines[i].trim();
+            if (!trimmed || trimmed.startsWith("#")) continue;
+            for (const bad of KNOWN_BAD_GITIGNORE_LINES) {
+                if (trimmed === bad.pattern) {
+                    findings.push({
+                        file: relPath,
+                        line: i + 1,
+                        id: "gitignore-breadcrumb",
+                        message: `'${bad.pattern}' in .gitignore. ${bad.reason}`,
+                    });
+                }
+            }
+        }
+    }
+    return findings;
+}
+
+function scanForKnownBadFilenames(allTracked) {
+    const findings = [];
+    for (const relPath of allTracked) {
+        const basename = relPath.split("/").pop() ?? "";
+        for (const bad of KNOWN_BAD_FILENAMES) {
+            if (basename === bad.name) {
+                findings.push({
+                    file: relPath,
+                    line: 0,
+                    id: "known-bad-filename",
+                    message: `Tracked file '${bad.name}'. ${bad.reason}`,
+                });
+            }
+        }
+    }
+    return findings;
+}
+
 function main() {
     const argFiles = process.argv.slice(2);
     const files =
@@ -140,6 +212,10 @@ function main() {
             : listTrackedSourceFiles();
 
     const findings = files.flatMap(scanFile);
+
+    const allTracked = listAllTrackedFiles();
+    findings.push(...scanGitignoreFiles(allTracked));
+    findings.push(...scanForKnownBadFilenames(allTracked));
 
     if (findings.length === 0) {
         console.log(
