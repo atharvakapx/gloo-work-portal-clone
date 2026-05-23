@@ -59,10 +59,18 @@ export function SelectClient({ defaultData }: { defaultData?: ClientType }) {
         setValue("clientId", selectedId);
     };
 
-    const options = (searchResults?.clients || []).map((client) => ({
+    const baseOptions = (searchResults?.clients || []).map((client) => ({
         label: client.organizationName ?? "Unknown",
         value: client.id,
     }));
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [
+                  { label: selected.name ?? "Unknown", value: selected.id },
+                  ...baseOptions,
+              ]
+            : baseOptions;
 
     return (
         <div className="flex w-full flex-col gap-2">

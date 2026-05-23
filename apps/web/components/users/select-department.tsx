@@ -53,10 +53,15 @@ export function SelectDepartment({
         setValue("departmentId", selectedId);
     };
 
-    const options = (searchResults?.departments || []).map((dept) => ({
+    const baseOptions = (searchResults?.departments || []).map((dept) => ({
         label: dept.name,
         value: dept.id,
     }));
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [{ label: selected.name, value: selected.id }, ...baseOptions]
+            : baseOptions;
 
     return (
         <div className="flex w-full flex-col gap-2">

@@ -3,6 +3,7 @@
 import { FileUploader } from "@/components/upload/file-uploader";
 import { useApplyOnBehalf } from "@/hooks/leaves";
 import { useSearchUsers } from "@/hooks/users/useSearchUsers";
+import type { SearchUserResult } from "@gloo-work-portal/api-types";
 import {
     HALF_DAY_PERIODS,
     LEAVE_TYPES,
@@ -65,6 +66,9 @@ export function ApplyOnBehalfDialog({
 }: ApplyOnBehalfDialogProps) {
     const [userSearch, setUserSearch] = useState("");
     const [debouncedUserSearch, setDebouncedUserSearch] = useState("");
+    const [selectedUser, setSelectedUser] = useState<SearchUserResult | null>(
+        null
+    );
 
     const { data: searchResults, isLoading: isSearching } = useSearchUsers(
         { q: debouncedUserSearch },
@@ -79,14 +83,27 @@ export function ApplyOnBehalfDialog({
         return () => clearTimeout(timer);
     }, [userSearch]);
 
-    const userOptions = useMemo(
-        () =>
-            (searchResults ?? []).map((u) => ({
-                value: u.id,
-                label: u.name || "Unknown",
-            })),
-        [searchResults]
-    );
+    const userOptions = useMemo(() => {
+        const searchOptions = (searchResults ?? []).map((u) => ({
+            value: u.id,
+            label: u.name || "Unknown",
+        }));
+
+        if (
+            selectedUser &&
+            !searchOptions.some((o) => o.value === selectedUser.id)
+        ) {
+            return [
+                {
+                    value: selectedUser.id,
+                    label: selectedUser.name || "Unknown",
+                },
+                ...searchOptions,
+            ];
+        }
+
+        return searchOptions;
+    }, [searchResults, selectedUser]);
 
     const {
         control,
@@ -131,6 +148,7 @@ export function ApplyOnBehalfDialog({
             toast.success("Leave application submitted successfully!");
             reset();
             setUserSearch("");
+            setSelectedUser(null);
             onClose();
         } catch (error) {
             toast.error("Failed to submit leave application", {
@@ -142,6 +160,7 @@ export function ApplyOnBehalfDialog({
     function handleClose() {
         reset();
         setUserSearch("");
+        setSelectedUser(null);
         onClose();
     }
 
@@ -165,7 +184,13 @@ export function ApplyOnBehalfDialog({
                         <Combobox
                             options={userOptions}
                             value={selectedUserId}
-                            onChange={(val) => setValue("userId", val)}
+                            onChange={(val) => {
+                                setValue("userId", val);
+                                setSelectedUser(
+                                    searchResults?.find((u) => u.id === val) ??
+                                        null
+                                );
+                            }}
                             onSearchChange={setUserSearch}
                             searchValue={userSearch}
                             loading={isSearching}

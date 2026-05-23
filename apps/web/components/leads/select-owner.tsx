@@ -26,6 +26,7 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
 
     const { data: searchResults, isLoading } = useSearchUsers({
         q: debouncedQuery,
+        includeSelf: true,
     });
 
     useEffect(() => {
@@ -47,10 +48,15 @@ export function SelectOwner({ defaultData }: { defaultData?: Lead }) {
         setValue("ownerId", selectedId);
     };
 
-    const options = (searchResults || []).map((user) => ({
+    const baseOptions = (searchResults || []).map((user) => ({
         label: user.name,
         value: user.id,
     }));
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [{ label: selected.name, value: selected.id }, ...baseOptions]
+            : baseOptions;
 
     return (
         <div className="flex w-full flex-col gap-2">
