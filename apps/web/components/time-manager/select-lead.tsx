@@ -51,10 +51,21 @@ export function SelectLead({ defaultData }: { defaultData?: LeadType }) {
         setValue("leadId", selectedId);
     };
 
-    const options = (searchResults || []).map((lead) => ({
+    const baseOptions = (searchResults || []).map((lead) => ({
         label: `${lead.projectName || "Untitled"} (${lead.companyName})`,
         value: lead.id,
     }));
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [
+                  {
+                      label: `${selected.projectName || "Untitled"} (${selected.companyName})`,
+                      value: selected.id,
+                  },
+                  ...baseOptions,
+              ]
+            : baseOptions;
 
     return (
         <div className="flex w-full flex-col gap-2">

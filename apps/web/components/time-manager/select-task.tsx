@@ -13,7 +13,7 @@ import { Label } from "@gloo-work-portal/ui/components/label";
 import { useDebounce } from "@gloo-work-portal/ui/hooks/useDebounce";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormContext } from "react-hook-form";
 
 type TaskType = {
@@ -42,6 +42,18 @@ export function SelectTask({
     const projectId = (watch("projectId") ?? "") as string;
     const type = watch("type") as TimeEntryTypeValue;
     const category = watch("category") as TimeEntryCategoryValue;
+
+    // Clear stale task selection when the user switches to a different project
+    // so the previously-picked task can't leak into the new project's dropdown.
+    const prevProjectId = useRef(projectId);
+    useEffect(() => {
+        if (prevProjectId.current && prevProjectId.current !== projectId) {
+            setSelected(null);
+            setValue("taskId", "");
+            setQuery("");
+        }
+        prevProjectId.current = projectId;
+    }, [projectId, setValue]);
 
     const debouncedQuery = useDebounce(query, 500); // Debounce search
 
@@ -75,10 +87,15 @@ export function SelectTask({
         setValue("taskId", selectedId);
     };
 
-    const options = (tasks?.tasks || []).map((task) => ({
+    const baseOptions = (tasks?.tasks || []).map((task) => ({
         label: task.title,
         value: task.id,
     }));
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [{ label: selected.title, value: selected.id }, ...baseOptions]
+            : baseOptions;
 
     return (
         <div className="flex w-full flex-col gap-2">

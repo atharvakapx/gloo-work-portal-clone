@@ -53,10 +53,15 @@ export function SelectProject({
         setValue("projectId", selectedId);
     };
 
-    const options = (searchResults || []).map((project) => ({
+    const baseOptions = (searchResults || []).map((project) => ({
         label: project.title,
         value: project.id,
     }));
+
+    const options =
+        selected && !baseOptions.some((o) => o.value === selected.id)
+            ? [{ label: selected.title, value: selected.id }, ...baseOptions]
+            : baseOptions;
 
     const isDisabled = clientId !== undefined && !clientId;
 
