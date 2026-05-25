@@ -9,6 +9,9 @@ import { db } from "@gloo-work-portal/db";
 import {
     clientContactsTable,
     clientTable,
+    projectTable,
+    taskTable,
+    timeEntryTable,
     users,
 } from "@gloo-work-portal/db/schemas";
 import type { NewClient } from "@gloo-work-portal/db/types";
@@ -18,7 +21,7 @@ import type {
     CreateClientSchema,
     UpdateClientSchema,
 } from "@gloo-work-portal/validators/client";
-import { SQL, and, eq, sql } from "drizzle-orm";
+import { SQL, and, eq, inArray, or, sql } from "drizzle-orm";
 import { getPaginationMetadata } from "../utils/pagination";
 
 const ALLOWED_SORT_COLUMNS = ["name", "email", "createdAt"];
@@ -256,10 +259,59 @@ export async function deleteClient(id: string) {
         throw new Error("Client not found!");
     }
 
-    await db
-        .update(clientTable)
-        .set({ isDeleted: true })
-        .where(eq(clientTable.id, id));
+    // Cascade to every project under this client, every task on those projects
+    // (parents and subtasks share the same projectId), and every time entry
+    // logged against the client or any of its projects. Without this, deleted
+    // clients leak orphaned projects/tasks/hours into dashboards.
+    await db.transaction(async (trx) => {
+        const projectsForClient = await trx
+            .select({ id: projectTable.id })
+            .from(projectTable)
+            .where(
+                and(
+                    eq(projectTable.clientId, id),
+                    eq(projectTable.isDeleted, false)
+                )
+            );
+        const projectIds = projectsForClient.map((p) => p.id);
+
+        await trx
+            .update(clientTable)
+            .set({ isDeleted: true })
+            .where(eq(clientTable.id, id));
+
+        if (projectIds.length > 0) {
+            await trx
+                .update(projectTable)
+                .set({ isDeleted: true })
+                .where(inArray(projectTable.id, projectIds));
+
+            await trx
+                .update(taskTable)
+                .set({ isDeleted: true })
+                .where(
+                    and(
+                        inArray(taskTable.projectId, projectIds),
+                        eq(taskTable.isDeleted, false)
+                    )
+                );
+        }
+
+        await trx
+            .update(timeEntryTable)
+            .set({ isDeleted: true })
+            .where(
+                and(
+                    or(
+                        eq(timeEntryTable.clientId, id),
+                        projectIds.length > 0
+                            ? inArray(timeEntryTable.projectId, projectIds)
+                            : sql`false`
+                    ),
+                    eq(timeEntryTable.isDeleted, false)
+                )
+            );
+    });
 
     return id;
 }

@@ -14,6 +14,7 @@ import { db } from "@gloo-work-portal/db";
 import {
     leadLogsTable,
     leadTable,
+    timeEntryTable,
     uploadTable,
     users,
 } from "@gloo-work-portal/db/schemas";
@@ -677,10 +678,24 @@ export async function deleteLead(id: string) {
         throw new Error("Lead not found!");
     }
 
-    await db
-        .update(leadTable)
-        .set({ isDeleted: true })
-        .where(eq(leadTable.id, id));
+    // Cascade to time entries logged against this lead so they stop appearing
+    // in user dashboards / time-tracker views once the lead is removed.
+    await db.transaction(async (trx) => {
+        await trx
+            .update(leadTable)
+            .set({ isDeleted: true })
+            .where(eq(leadTable.id, id));
+
+        await trx
+            .update(timeEntryTable)
+            .set({ isDeleted: true })
+            .where(
+                and(
+                    eq(timeEntryTable.leadId, id),
+                    eq(timeEntryTable.isDeleted, false)
+                )
+            );
+    });
 
     return id;
 }
