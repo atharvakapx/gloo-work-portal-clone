@@ -1509,6 +1509,9 @@ export async function getUserTasksForTimeManager({
 /**
  * Soft delete a task (set isDeleted = true)
  * Only Admin users or the task creator can delete
+ *
+ * Cascades to every descendant subtask (any depth) and all their time entries,
+ * so deleted work never leaks into dashboards or per-project time aggregates.
  */
 export async function deleteTask(taskId: string) {
     const [existingTask] = await db
@@ -1525,17 +1528,38 @@ export async function deleteTask(taskId: string) {
         throw new Error("Task not found!");
     }
 
-    // Soft delete the task
-    await db
-        .update(taskTable)
-        .set({ isDeleted: true })
-        .where(eq(taskTable.id, taskId));
+    await db.transaction(async (trx) => {
+        // parent_task_id is self-referential without a depth limit, so walk the
+        // tree with a recursive CTE before flipping is_deleted (otherwise the
+        // recursion would terminate against rows we just updated).
+        const descendants = await trx.execute<{ id: string }>(sql`
+            WITH RECURSIVE descendant_tasks AS (
+                SELECT id FROM tasks
+                WHERE id = ${taskId} AND is_deleted = false
+                UNION
+                SELECT t.id FROM tasks t
+                INNER JOIN descendant_tasks d ON t.parent_task_id = d.id
+                WHERE t.is_deleted = false
+            )
+            SELECT id FROM descendant_tasks
+        `);
+        const taskIds = descendants.rows.map((row) => row.id);
 
-    // Also soft delete any associated time entries
-    await db
-        .update(timeEntryTable)
-        .set({ isDeleted: true })
-        .where(eq(timeEntryTable.taskId, taskId));
+        await trx
+            .update(taskTable)
+            .set({ isDeleted: true })
+            .where(inArray(taskTable.id, taskIds));
+
+        await trx
+            .update(timeEntryTable)
+            .set({ isDeleted: true })
+            .where(
+                and(
+                    inArray(timeEntryTable.taskId, taskIds),
+                    eq(timeEntryTable.isDeleted, false)
+                )
+            );
+    });
 
     return { id: taskId };
 }

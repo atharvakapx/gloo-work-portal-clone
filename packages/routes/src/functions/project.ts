@@ -1058,10 +1058,32 @@ export async function deleteProject(id: string) {
         throw new Error("Project not found!");
     }
 
-    await db
-        .update(projectTable)
-        .set({ isDeleted: true })
-        .where(eq(projectTable.id, id));
+    // Cascade to every task (parents and subtasks both carry the same projectId)
+    // and every time entry on the project, so deleted work disappears from
+    // dashboards and per-project aggregates instead of orphaning live rows.
+    await db.transaction(async (trx) => {
+        await trx
+            .update(projectTable)
+            .set({ isDeleted: true })
+            .where(eq(projectTable.id, id));
+
+        await trx
+            .update(taskTable)
+            .set({ isDeleted: true })
+            .where(
+                and(eq(taskTable.projectId, id), eq(taskTable.isDeleted, false))
+            );
+
+        await trx
+            .update(timeEntryTable)
+            .set({ isDeleted: true })
+            .where(
+                and(
+                    eq(timeEntryTable.projectId, id),
+                    eq(timeEntryTable.isDeleted, false)
+                )
+            );
+    });
 
     return id;
 }
