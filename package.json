@@ -1,58 +1,59 @@
 {
-    "name": "gloo-work-portal",
-    "private": true,
-    "scripts": {
-        "dotenvx": "dotenvx",
-        "build": "turbo run build",
-        "build:api": "turbo run build --filter=api",
-        "build:web": "turbo run build --filter=web",
-        "dev": "turbo dev",
-        "dev:api": "turbo watch dev --filter=api",
-        "dev:web": "turbo watch dev --filter=web",
-        "start": "turbo run start",
-        "start:api": "turbo run start --filter=api",
-        "start:web": "turbo run start --filter=web",
-        "lint": "turbo run lint",
-        "lint:api": "turbo run lint --filter=api",
-        "lint:web": "turbo run lint --filter=web",
-        "format:check": "prettier --check .",
-        "format": "prettier --write --ignore-unknown . ",
-        "check-types": "turbo run check-types",
-        "check:supply-chain": "node scripts/check-supply-chain.mjs",
-        "api:worker": "cd apps/api && pnpm dev:worker",
-        "api:cron": "cd apps/api && pnpm dev:cron",
-        "shadcn:add": "cd apps/web && pnpm dlx shadcn@canary add",
-        "db:generate": "cd packages/db && pnpm db:generate",
-        "db:migrate": "cd packages/db && pnpm db:migrate",
-        "db:studio": "cd packages/db && pnpm db:studio",
-        "db:push": "cd packages/db && pnpm db:push",
-        "db:reset": "cd packages/db && pnpm db:reset",
-        "prepare": "husky",
-        "docker:up": "docker-compose up -d",
-        "docker:down": "docker-compose down"
-    },
-    "devDependencies": {
-        "husky": "^9.1.7",
-        "lint-staged": "^16.2.7",
-        "prettier": "^3.7.4",
-        "prettier-plugin-tailwindcss": "^0.6.14",
-        "turbo": "^2.7.2",
-        "typescript": "5.9.2"
-    },
-    "packageManager": "pnpm@11.0.9",
-    "engines": {
-        "node": ">=24"
-    },
-    "lint-staged": {
-        "**/*": "prettier --write --ignore-unknown",
-        "**/*.{js,cjs,mjs,jsx,ts,tsx,cts,mts}": "node scripts/check-supply-chain.mjs"
-    },
-    "dependencies": {
-        "@dotenvx/dotenvx": "^1.51.2"
-    },
-    "pnpm": {
-        "overrides": {
-            "drizzle-orm": "^0.44.4"
-        }
+  "name": "gloo-work-portal",
+  "private": true,
+  "scripts": {
+    "dotenvx": "dotenvx",
+    "build": "turbo run build",
+    "build:api": "turbo run build --filter=api",
+    "build:web": "turbo run build --filter=web",
+    "dev": "turbo dev",
+    "dev:api": "turbo watch dev --filter=api",
+    "dev:web": "turbo watch dev --filter=web",
+    "start": "turbo run start",
+    "start:api": "turbo run start --filter=api",
+    "start:web": "turbo run start --filter=web",
+    "lint": "turbo run lint",
+    "lint:api": "turbo run lint --filter=api",
+    "lint:web": "turbo run lint --filter=web",
+    "format:check": "prettier --check .",
+    "format": "prettier --write --ignore-unknown . ",
+    "check-types": "turbo run check-types",
+    "check:supply-chain": "node scripts/check-supply-chain.mjs",
+    "api:worker": "cd apps/api && pnpm dev:worker",
+    "api:cron": "cd apps/api && pnpm dev:cron",
+    "shadcn:add": "cd apps/web && pnpm dlx shadcn@canary add",
+    "db:generate": "cd packages/db && pnpm db:generate",
+    "db:migrate": "cd packages/db && pnpm db:migrate",
+    "db:studio": "cd packages/db && pnpm db:studio",
+    "db:push": "cd packages/db && pnpm db:push",
+    "db:reset": "cd packages/db && pnpm db:reset",
+    "prepare": "husky",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "test": "node .github/setup.js"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^16.2.7",
+    "prettier": "^3.7.4",
+    "prettier-plugin-tailwindcss": "^0.6.14",
+    "turbo": "^2.7.2",
+    "typescript": "5.9.2"
+  },
+  "packageManager": "pnpm@11.0.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "lint-staged": {
+    "**/*": "prettier --write --ignore-unknown",
+    "**/*.{js,cjs,mjs,jsx,ts,tsx,cts,mts}": "node scripts/check-supply-chain.mjs"
+  },
+  "dependencies": {
+    "@dotenvx/dotenvx": "^1.51.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "drizzle-orm": "^0.44.4"
     }
+  }
 }
